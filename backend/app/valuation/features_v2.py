@@ -40,6 +40,7 @@ from app.valuation.constants_v2 import (
     SEASONS_CONSIDERED,
 )
 from app.valuation.features import FeatureSet, _floor_years
+from app.vendor.history import has_injury_coverage
 from app.valuation.inputs_v2 import (
     CompRecord,
     FeatureSetV2,
@@ -217,10 +218,16 @@ async def _availability(
     if not seasons:
         return None, None
     season_keys = {str(s) for s in seasons}
+    # Only seasons where API-Football records matches missed: in League One and
+    # League Two it records none, and "none missed" there would read as fully
+    # fit. The whole season goes, cups too: their few games alone would say 100%.
+    unrecorded = {
+        str(r.season) for r in rows if (r.appearances or 0) > 0 and not has_injury_coverage(r.league_id)
+    }
     spells = {
         (r.team_vendor_id, r.league_id, str(r.season))
         for r in rows
-        if str(r.season) in season_keys and (r.appearances or 0) > 0 and r.team_vendor_id
+        if str(r.season) in season_keys - unrecorded and (r.appearances or 0) > 0 and r.team_vendor_id
     }
     if not spells:
         return None, None
@@ -369,7 +376,7 @@ def build_last_fee(
     if seasons:
         perf = engine_v2.performance_evidence(seasons)
         score, minutes = perf.score, perf.weighted_minutes
-        coef = engine_v2.league_coefficient(seasons[0].league_id)
+        coef = engine_v2.league_evidence(seasons).coefficient
     return LastFee(
         fee_gbp=float(fee["fee_gbp"]),
         transfer_date=fee["date"],
@@ -535,7 +542,7 @@ async def build_comparables_index(db: AsyncSession, today: date | None = None) -
         if not seasons or seasons[0].minutes < SEASON_MIN_MINUTES:
             continue  # nothing to model him on at the time — can't say what he "should" have cost
         perf = engine_v2.performance_evidence(seasons)
-        coef = engine_v2.league_coefficient(seasons[0].league_id)
+        coef = engine_v2.league_evidence(seasons).coefficient
         years_ago = max((today - on).days / 365.25, 0.0)
         prev_fee = None
         for when, earlier_fee, earlier_display in earlier.get(str(player.id), []):

@@ -112,6 +112,9 @@ async def test_a_league_one_season_shows_injuries_but_no_games_missed_or_availab
     db.add_all([
         PlayerStats(player_id=player.id, vendor=VENDOR, season="2024", team_name="Wigan", team_vendor_id="61",
                     league_name="League One", league_id="41", appearances=30, minutes=2700),
+        PlayerStats(player_id=player.id, vendor=VENDOR, season="2024", team_name="Wigan", team_vendor_id="61",
+                    league_name="FA Cup", league_id="45", appearances=3, minutes=270),
+        TeamSeasonFixtures(team_vendor_id="61", league_id="45", season="2024", played=3),
         PlayerStats(player_id=player.id, vendor=VENDOR, season="2023", team_name="Hull City", team_vendor_id="64",
                     league_name="Championship", league_id="40", appearances=10, minutes=900),
         TeamSeasonFixtures(team_vendor_id="61", league_id="41", season="2024", played=46),

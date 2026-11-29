@@ -25,6 +25,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Valuation: "free transfer likely".** Shown under the model value when it's under £250k with under a year left on his contract (`free_transfer_likely` on the valuation response).
+- **Backtest: a table by selling league,** with the coefficient each league's fees imply (`scripts/valuation_backtest.py`).
 - **Division filter on the market:** Premier League, Championship, League One, League Two and Other.
   - A club opens on its own division and the ones either side, unless it has a default saved view. "Browse all" is one click away.
   - A player's division comes from his club on TransferX, else his real-world team.
@@ -311,6 +313,14 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **List from the War Room.** Each expiring-contract row gets a **List** button, or shows "listed" if he already is.
 
 ### Changed
+- **Valuation: English Football League weightings** (leagues spec §5.2, calibrated on the backtest).
+  - **Coefficients:**
+    - Championship: 0.36 to 0.21. Its players were overvalued by 66% against real fees; now +11%.
+    - League One: 0.08.
+    - League Two: 0.04. Both fell to the 0.13 default before.
+  - **Blended league weighting:** a player whose recent seasons were in different leagues gets a blend of their weightings, so a promoted player isn't priced as Premier League on Championship form.
+  - **Lower floor:** League One and League Two values can go below £100k, to £25k.
+  - **Overall:** median error against 152 real fees is 88.9%, from 89.2%. Players sold from the Premier League now come out 21% under, from 8%. (`backend/app/valuation/constants_v2.py`, `engine_v2.py`, `features_v2.py`)
 - **Offers and deals run out when the buying club's transfer window closes** ([product ADR 0014](./product/decisions/0014-offers-and-deals-run-out-at-the-window-close.md), migration `0118`). This amends ADR 0010.
   - **Offers:** by default an offer expires when the window closes. Between windows, it expires when the next window closes. With no windows set up, it lasts 7 days as before.
   - **Deals:** a deal between two clubs that hasn't completed by then collapses automatically, with its budget released. Both clubs are warned two days before (`DEAL_EXPIRING`), and the job is `expire_deals`.
@@ -416,6 +426,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **Valuation availability no longer reads League One and League Two seasons as fully fit.** API-Football records no matches missed there, and cup games alone gave 100%. Those seasons are now left out, in the valuation and the injuries tab. (`backend/app/valuation/features_v2.py`, `backend/app/players/ledger.py`)
 - **League One and League Two injury seasons no longer show 100% availability.** API-Football records their injury periods but not the matches missed. Those seasons now show "n/a" for games missed, longest and availability, with a note explaining why. (`backend/app/players/ledger.py`, `frontend/src/components/players/ledger/LedgerTabs.tsx`)
 - **"Buyable on TransferX" leaves out clubs that aren't playable this season.** Before this, it listed relegated clubs' players, who can't be signed. (`backend/app/players/service.py`)
 - **History backfill no longer stops after one failed fetch.**

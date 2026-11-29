@@ -70,7 +70,7 @@ Verified in the code on 22 November 2026.
 | **Players** | A player belongs to a club through an active contract (`Player.current_club_id`). An active loan gives ownership to the parent club. There is no "team" level | `players/service.get_owning_club_id` |
 | **Club and real-world team** | No explicit link. The real-world check works out a club's team from the team most of its players are registered to, then falls back to matching names (`lower(Club.name)`) | `players/real_world.py` |
 | **Leagues synced** | Whatever is in `world_leagues`: today the top five leagues plus the Champions League and Europa League. The refresh runs at 17:00 and 22:00 UK | `jobs/daily_refresh.py` |
-| **Valuation (`market-v2`)** | A coefficient per API-Football league id. The Championship (40) is 0.36. League One and League Two aren't listed, so they get the default of 0.13, the same as any unknown league. Comparable sales start at £500k (`COMPS_MIN_FEE_GBP`). The v1 model has a £100k minimum (`MIN_FAIR_VALUE_GBP`) | `valuation/constants_v2.py`, `valuation/constants.py` |
+| **Valuation (`market-v2`)** | A coefficient per API-Football league id. When this spec was written, the Championship (40) was 0.36, and League One and League Two fell to the default of 0.13. They're now 0.21, 0.08 and 0.04 (§5.5). Comparable sales start at £500k (`COMPS_MIN_FEE_GBP`). The v1 model has a £100k minimum (`MIN_FAIR_VALUE_GBP`); League One and League Two now go down to £25k | `valuation/constants_v2.py`, `valuation/constants.py` |
 | **Transfer windows** | Keyed by the buying club's **country**. A window holds completion only ([product ADR 0010](../../product/decisions/0010-deals-run-all-year-windows-hold-completion.md)) | `transfer_window/service.py` |
 | **Anonymous buyer** | Shown as "A {league} club", from the club's domestic `league_name` | `clubs/models.Club.masking_league` |
 | **Players' gender** | Not recorded | `players/models.py` |
@@ -218,8 +218,16 @@ Measured on 28 November 2026, on a local database.
 - **How the injuries tab shows it:** for a season played only in those leagues, games missed, longest and availability show "n/a", with a note explaining why. Before this, those seasons showed 100% availability.
 - **In code:** the ledger's `by_season` carries a `recorded` flag.
 
+**Valuation** (§5.2; detail and backtest in the [valuation model](../valuation/model.md))
+- **Coefficients, calibrated on the backtest's new by-league table:** Championship 0.21 (from 0.36, which overvalued its players by 66%), League One 0.08, League Two 0.04.
+  - **Fees behind them:** 42 from the Championship, but only 6 from League One and 2 from League Two.
+- **Promoted players:** the coefficient blends the leagues of the seasons the score is built from, so a promoted player isn't valued as Premier League on Championship form.
+- **Floor:** values in League One and League Two can go down to £25k.
+- **"Free transfer likely":** shown under the model value when it's under £250k with under a year left on his contract.
+- **Availability:** a season with League One or League Two football no longer counts as "never missed a game", in the valuation or the injuries tab.
+- **Promoted clubs' wages:** set at onboarding from the old values, so they were reset with `scripts/reset_club_wages.py` (CHANGELOG).
+
 **Still to do in Phase A**
-- League coefficients and a lower value floor for League One and League Two (§5.2). The valuation's games-missed input reads League One and League Two seasons as "never missed a game", so it needs the same coverage rule.
 - The "bring them in" request (§5.3).
 - Turning the leagues on in production.
 

@@ -81,6 +81,8 @@ class ValuationResponse(BaseModel):
     last_transfer: LastTransfer | None = None
     # market-v3 only; null on earlier rows (boxscore-v1 and market-v2).
     fee_anchor: FeeAnchorInfo | None = None
+    # A low value with under a year on his contract (engine_v2.free_transfer_likely).
+    free_transfer_likely: bool = False
 
     model_config = {"from_attributes": True}
 

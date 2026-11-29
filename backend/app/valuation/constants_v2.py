@@ -91,7 +91,17 @@ LEAGUE_COEFFICIENTS: dict[str, float] = {
     "61": 0.62,  # Ligue 1
     "94": 0.38,  # Primeira Liga
     "88": 0.33,  # Eredivisie
-    "40": 0.36,  # Championship (parachute money, PL-adjacent buyers)
+    # The English Football League, calibrated on the backtest's by-league table
+    # (scripts/valuation_backtest.py, 2026-11-29): 42 fees from the
+    # Championship implied 0.21 against the 0.36 it had, which overvalued its
+    # players by about 75%. League One's six fees can't settle its own: at
+    # 0.10 they were overvalued by about 60% after the market step, at 0.06
+    # undervalued by about 40%, so the middle. League Two had two fees, too
+    # few to check: half of League One, as the leagues spec suggests (§5.2).
+    # Recheck both as fees from these leagues come in.
+    "40": 0.21,  # Championship
+    "41": 0.08,  # League One
+    "42": 0.04,  # League Two
     "71": 0.30,  # Brazil Série A
     "144": 0.28,  # Belgian Pro League
     "203": 0.26,  # Süper Lig
@@ -99,6 +109,25 @@ LEAGUE_COEFFICIENTS: dict[str, float] = {
     "179": 0.18,  # Scottish Premiership
 }
 DEFAULT_LEAGUE_COEFFICIENT = 0.13
+
+# The league coefficient blends the leagues of the seasons the score is built
+# from (engine_v2.league_evidence), by minutes × these weights: the score's
+# SEASON_RECENCY_WEIGHTS squared. With the score's own weights, the backtest
+# (2026-11-29) undervalued players sold from the Premier League with an
+# earlier season elsewhere and did worse outside England. Squared, it had the
+# lowest median error overall (88.9%, against 89.3% using the latest league alone)
+# and the most fees within ±25% and ±50% for Premier League sales.
+LEAGUE_BLEND_RECENCY_WEIGHTS: tuple[float, ...] = tuple(w * w for w in SEASON_RECENCY_WEIGHTS)
+
+# Leagues where many players move for under £100k, or on a free: a value may
+# go below v1's £100k floor, rounded to the nearest £25k under £1m.
+LOW_VALUE_LEAGUE_IDS: frozenset[str] = frozenset({"41", "42"})
+LOW_VALUE_FLOOR_GBP = 25_000.0
+LOW_VALUE_ROUNDING_GBP = 25_000.0
+LOW_VALUE_ROUNDING_BELOW_GBP = 1_000_000.0
+# "Free transfer likely": a value under this with under a year left on his contract.
+FREE_TRANSFER_LIKELY_BELOW_GBP = 250_000.0
+FREE_TRANSFER_LIKELY_YEARS = 1.0
 
 # ── Stage C: age, potential, trajectory ───────────────────────────────────────
 
