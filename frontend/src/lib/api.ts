@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { AxiosRequestConfig } from "axios";
+import type { AxiosHeaderValue, AxiosRequestConfig } from "axios";
 import { REFRESH_TOKEN_KEY, useAuthStore } from "../store/auth";
 
 // Explicit VITE_API_BASE_URL wins (Railway prod build). Otherwise: the Vite
@@ -108,9 +108,13 @@ api.interceptors.response.use(
       };
       return api(original);
     } catch {
-      // Refresh failed — clear auth state; router guard will redirect to /login
+      // Refresh failed — clear auth state; router guard will redirect to /login.
+      // A public endpoint (the market, a listing) still answers signed out, so
+      // ask once more without the token; a signed-in one fails as before.
       useAuthStore.getState().logout();
-      return Promise.reject(error);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { Authorization: _expired, ...headers } = (original.headers ?? {}) as Record<string, AxiosHeaderValue>;
+      return api({ ...original, headers });
     }
   }
 );

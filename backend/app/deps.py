@@ -32,23 +32,32 @@ async def get_optional_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_optional_bearer),
     db: AsyncSession = Depends(get_db),
 ) -> User | None:
-    """Returns the authenticated user, or None if no/invalid token provided.
-    A read-only "view as" token can't change anything here either."""
+    """The signed-in user, or None when no token is sent. A token that is
+    sent but no longer valid (expired, its session signed out, its user
+    gone) is a 401, as on a signed-in endpoint: treating it as signed out
+    would hide what the viewer may see (a listing's valuation, for one) and,
+    with no 401, the web app would never refresh it. A read-only "view as"
+    token can't change anything here either."""
     if credentials is None:
         return None
+    credentials_exc = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
     try:
         payload = auth_service.decode_access_token(credentials.credentials)
+        user_id = uuid.UUID(payload["sub"])
     except Exception:
-        return None
+        raise credentials_exc
     if payload.get("ro") and request.method not in auth_service.SAFE_METHODS:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=auth_service.READ_ONLY_DETAIL)
     if payload.get("sid") and not await auth_service.session_alive(db, payload["sid"]):
-        return None
-    try:
-        user = await auth_service.get_user_by_id(db, uuid.UUID(payload["sub"]))
-        return user if (user and user.is_active) else None
-    except Exception:
-        return None
+        raise credentials_exc
+    user = await auth_service.get_user_by_id(db, user_id)
+    if user is None or not user.is_active:
+        raise credentials_exc
+    return user
 
 
 # ── Role-gated dependencies ───────────────────────────────────────────────────
