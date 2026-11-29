@@ -49,6 +49,11 @@ Out of scope: local setup ([`../engineering/getting-started.md`](../engineering/
   - Admin → Health.
 - **Roll back:** redeploy an earlier deployment from the Railway dashboard (Deployments → Redeploy). A migration that has already run isn't undone by that.
 - **CLI:** the Railway CLI works from a developer machine (`railway login`, then `railway link --project ravishing-laughter`). It was used to set up `stats-worker`.
+- **Service settings live on Railway, not in the repo** (checked 2026-11-29 through `railway api`).
+  - **Build:** each service builds from its own `Dockerfile`, in `backend/` or `frontend/`. Railway uses one whenever it finds it, whatever the builder setting says.
+  - **Restarts:** `backend` and `frontend` restart on failure, up to 10 times. `stats-worker` never restarts.
+  - **`railway.json` removed (2026-11-29):** the repo had `backend/railway.json` and `frontend/railway.json`, and Railway read them through each service's root directory. Their only effect was capping restarts at 3, because their "NIXPACKS" builder was already overridden by the Dockerfile. Railway stops reading these files after 2026-12-01; its replacement is `.railway/railway.ts`, which this repo doesn't use.
+  - **To change a setting:** use the dashboard, or `railway api`.
 
 ## Railway demo environment
 
@@ -92,7 +97,7 @@ A second Railway service refreshes API-Football data at 17:00 and 22:00 UK time 
 - cron `0 16,17,21,22 * * *`;
 - restart policy Never.
 
-Railway no longer accepts a per-service config file path; `railway.json` is deprecated in favour of `.railway/railway.ts`. So the worker also picks up `backend/railway.json`, whose restart-on-failure applies to it. For that reason the worker always exits 0 after a refresh, failed or not: the failure is on Admin → Jobs and in Slack. Only a crash exits non-zero.
+The worker always exits 0 after a refresh, failed or not: the failure is on Admin → Jobs and in Slack. Only a crash exits non-zero. Its restart policy is Never, so a failed refresh is never run again by a restart.
 
 The image's `entrypoint.sh` runs a command it's given instead of migrations and the web server.
 

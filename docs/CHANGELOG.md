@@ -325,6 +325,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **List from the War Room.** Each expiring-contract row gets a **List** button, or shows "listed" if he already is.
 
 ### Changed
+- **Removed `backend/railway.json` and `frontend/railway.json`.** Railway deprecated them, and they stop being read after 2026-12-01.
+  - **Their only effect:** capping the backend's and frontend's restarts at 3. Both now use Railway's own setting of 10.
+  - **Builds are unchanged:** each service already built from its Dockerfile, whatever the files' "NIXPACKS" said.
+  - See [environments and deployment](./operations/environments-and-deployment.md#deployment-process).
 - **Valuation: English Football League weightings** (leagues spec §5.2, calibrated on the backtest).
   - **Coefficients:**
     - Championship: 0.36 to 0.21. Its players were overvalued by 66% against real fees; now +11%.
