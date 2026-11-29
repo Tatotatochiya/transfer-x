@@ -29,6 +29,9 @@ Usage (inside Docker, or a shell on the Railway API service):
     python scripts/backfill_player_history.py
     python scripts/backfill_player_history.py --stages recent --refresh   # weekly
 Options: --seasons 3, --limit N (players), --per-minute 300, --max-calls 30000.
+--leagues 40,41,42 runs it for every player with current-season stats in those
+leagues instead (the EFL, whose clubs aren't on TransferX: data first, per
+docs/feature_spec/leagues-and-club-teams §5.1).
 """
 
 import argparse
@@ -52,6 +55,10 @@ from app.vendor import history  # noqa: E402
 from app.vendor.client import ApiFootballClient, ApiFootballError  # noqa: E402
 
 STAGES = ("seasons", "transfers", "sidelined", "loans", "injuries", "fixtures", "recent")
+
+
+RATE_LIMIT_RETRIES = 3
+RATE_LIMIT_WAIT = 65  # seconds: past the minute the limit counts over
 
 
 class Budget(Exception):
@@ -103,16 +110,20 @@ async def main(args) -> None:
         current = args.current_season or int(
             (await db.execute(select(func.max(PlayerStats.season)))).scalar() or 2025)
         seasons = [current - i for i in range(args.seasons + 1)]
+        if args.leagues:
+            in_leagues = select(PlayerStats.player_id).where(
+                PlayerStats.league_id.in_(args.leagues.split(",")), PlayerStats.season == str(current))
+            who = Player.id.in_(in_leagues)
+        else:
+            who = Player.status.in_([PlayerStatus.CONTRACTED, PlayerStatus.FREE_AGENT])
         players = (await db.execute(
-            select(Player).where(Player.status.in_([PlayerStatus.CONTRACTED, PlayerStatus.FREE_AGENT]),
-                                 Player.vendor_id.isnot(None))
-            .order_by(Player.name, Player.id)
+            select(Player).where(who, Player.vendor_id.isnot(None)).order_by(Player.name, Player.id)
         )).scalars().all()
         if args.limit:
             players = players[: args.limit]
         by_vendor = {str(p.vendor_id): p.id for p in players}
         ids = [p.id for p in players]
-        print(f"{len(players)} TransferX players · seasons {', '.join(f'{s}/{(s + 1) % 100:02d}' for s in seasons)}"
+        print(f"{len(players)} {'players in leagues ' + args.leagues if args.leagues else 'TransferX players'} · seasons {', '.join(f'{s}/{(s + 1) % 100:02d}' for s in seasons)}"
               f" · stages {', '.join(stages)}{' · DRY RUN' if args.dry_run else ''}")
 
         planned: Counter = Counter()
@@ -126,15 +137,30 @@ async def main(args) -> None:
             planned[stage] += 1
             if args.dry_run:
                 return
-            try:
-                results = await fetch()
-            except Budget:
-                raise
-            except Exception as exc:  # one bad item never stops the run; it isn't logged, so it's retried next time
-                await db.rollback()
-                failed[stage] += 1
-                print(f"  ! {stage} {key}: {type(exc).__name__}: {str(exc)[:160]}")
-                return
+            # A savepoint, so a failed fetch undoes only itself: a full rollback
+            # would expire every loaded player, and the next step's lazy load
+            # would fail outside the async context (MissingGreenlet).
+            for attempt in range(RATE_LIMIT_RETRIES + 1):
+                try:
+                    async with db.begin_nested():
+                        results = await fetch()
+                    break
+                except Budget:
+                    raise
+                except ApiFootballError as exc:
+                    # The per-minute limit is shared with every other user of
+                    # the key (production too): wait it out and try again.
+                    if "rateLimit" in str(exc) and attempt < RATE_LIMIT_RETRIES:
+                        print(f"  … per-minute limit reached; waiting {RATE_LIMIT_WAIT}s")
+                        await asyncio.sleep(RATE_LIMIT_WAIT)
+                        continue
+                    failed[stage] += 1
+                    print(f"  ! {stage} {key}: {type(exc).__name__}: {str(exc)[:160]}")
+                    return
+                except Exception as exc:  # one bad item never stops the run; it isn't logged, so it's retried next time
+                    failed[stage] += 1
+                    print(f"  ! {stage} {key}: {type(exc).__name__}: {str(exc)[:160]}")
+                    return
             await history.mark_fetched(db, key, results if isinstance(results, int) else None)
             await db.commit()
             done[stage] += 1
@@ -208,4 +234,5 @@ if __name__ == "__main__":
     parser.add_argument("--per-minute", type=int, default=300)
     parser.add_argument("--max-calls", type=int, default=30000)
     parser.add_argument("--refresh", action="store_true", help="re-fetch items already fetched")
+    parser.add_argument("--leagues", help="comma-separated API-Football league ids: their players, not TransferX's")
     asyncio.run(main(parser.parse_args()))

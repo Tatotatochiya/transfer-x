@@ -67,6 +67,8 @@ class ClubResponse(BaseModel):
     brand_secondary: str | None = None
     role: ClubRole
     verified: bool
+    # False: not taking part in transfers this season (Club.playable).
+    playable: bool = True
     created_at: datetime
     finance: ClubFinanceResponse | None = None
     my_role: str | None = None  # OWNER | MANAGER | READONLY — set by router, not DB

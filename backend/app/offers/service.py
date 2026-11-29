@@ -429,6 +429,12 @@ async def check_new_offer(
             "Shortlist him to follow his form and contract."
         )
 
+    # Either club may be out of the leagues TransferX runs this season.
+    from app.clubs import service as clubs_service
+
+    await clubs_service.check_playable(db, await players_service.get_owning_club_id(db, player), theirs=True)
+    await clubs_service.check_playable(db, from_club_id)
+
     # His listing may shut this club out (by name or league). It applies to
     # any offer while he's listed, not only one made against the listing.
     if from_club_id is not None:

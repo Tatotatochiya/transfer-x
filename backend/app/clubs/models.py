@@ -54,6 +54,11 @@ class Club(Base):
     # for a club nobody uses; set by staff with a reason.
     house_club: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     house_personality: Mapped[str | None] = mapped_column(String(20), nullable=True)  # hard | fair | eager
+    # Whether the club takes part in transfers this season (migration 0119).
+    # A club relegated out of the leagues TransferX runs keeps its account and
+    # history but can't make, answer or list anything, and no one can make it
+    # an offer or enquiry (clubs.service.check_playable). Set at season change.
+    playable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -1,6 +1,6 @@
 ---
 title: "Leagues and club teams: the EFL, and a club's first and women's teams"
-last_updated: 2026-11-22
+last_updated: 2026-11-28
 status: Draft
 owner: "TODO — assign a Product Owner"
 ---
@@ -16,7 +16,7 @@ This spec covers two related changes:
 
 It also lays out the business decisions these changes depend on, with a recommendation for each.
 
-**Status: Draft.** Nothing here is built. Sections 3 and 4 list the decisions to make before Phase B starts. Phase A can start once decision D1 is made.
+**Status: Phase A in progress.** D1 is decided: data first (2026-11-28). See [§5.5](#55-phase-a-progress) for what's built and measured. Phases B and C aren't started.
 
 ## Scope
 
@@ -162,6 +162,56 @@ No data model change. These leagues are added as data, with valuation and market
 - **Anonymous buyer.** "A League Two club" narrows the field to 24 clubs. That's acceptable (the same as a Premier League club today, from 20), but show the buying club, before it sends anonymously, which league will be shown.
 - **Players at EFL clubs not on TransferX.** Their page says their club isn't on TransferX, as now. Add the review's "Ask TransferX to bring them in" button (§5.1, option 1). It records the interest and shows staff the demand for each club.
 - **Demo mode.** No change. The house clubs stay as they are. An EFL house club can be added later if demos need one.
+
+### 5.5 Phase A progress
+
+Measured on 28 November 2026, on a local database.
+
+**Leagues and coverage**
+- **League ids confirmed** from API-Football's `/leagues`: 40 Championship, 41 League One, 42 League Two.
+- **Coverage:** all three have fixture events, lineups and per-player stats.
+- **Injuries:** API-Football covers none for League One or League Two. The refresh and the backfill skip those calls (`vendor/history.NO_INJURY_COVERAGE`).
+
+**Quota**
+- **The plan is Ultra:** 75,000 requests a day, so the daily quota isn't a constraint.
+- **The per-minute limit is shared** with every user of the key, production included.
+  - The history backfill at 300 a minute hit that limit.
+  - It now runs at 200 a minute, waits out a rate-limit error and retries.
+  - A failed fetch no longer ends the run.
+
+**Refresh, with the EFL added**
+- **Duration:** 254 s for 10 leagues.
+- **API calls:** 866, which includes a week of finished matches.
+- **New players:** 2,279.
+
+**Data quality, 2026 season** (players with a game played)
+
+| League | Players | Average minutes | Rows with no rating |
+|---|---|---|---|
+| Premier League | 461 | 472 | 0% |
+| Championship | 606 | 664 | 0% |
+| League One | 584 | 601 | 1% |
+| League Two | 582 | 640 | 1% |
+
+**History.** `scripts/backfill_player_history.py --leagues 40,41,42` loads the same seven stages as for TransferX players: the current season and three past seasons. That's 2,001 players and about 12,100 calls.
+
+**Promotion and relegation: `scripts/apply_season_change.py`**
+- **World teams first:** each team gets the domestic league it plays in this season, and players not under contract at a TransferX club are linked to their team now. A contract at a TransferX club is never changed.
+- **Relegated:** a relegated club keeps its account, squad and history, but stops being playable (`Club.playable`, migration `0119`).
+  - **It can't trade:** it can't make offers or answer them, list players, enquire or run deals.
+  - **No one can approach it:** no club can make it an offer or enquiry.
+  - **Banner:** it sees a banner saying it isn't taking part this season.
+- **Promoted:** a promoted club is onboarded like the other Premier League clubs.
+- **Audit:** each change is an audit event on the club.
+- **First run, for 2026:**
+  - Burnley, West Ham and Wolves moved to the Championship and were frozen.
+  - Coventry, Hull City and Ipswich were onboarded.
+
+**Still to do in Phase A**
+- League coefficients and a lower value floor for League One and League Two (§5.2).
+- The division filter and the "bring them in" request (§5.3).
+- Showing "injury data not available" for League One and League Two players.
+- Turning the leagues on in production.
 
 ### 5.4 Not in Phase A
 

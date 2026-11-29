@@ -71,6 +71,21 @@ async def ensure_club_capability(db: AsyncSession, user: User, cap: Capability) 
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Your club role does not allow this action ({cap.value} required)",
         )
+    await _ensure_playable(db, user, cap)
+
+
+# A club that isn't playable this season (Club.playable) keeps read access and
+# its admin, but can't trade or run deals.
+_TRADING = (Capability.MARKET_WRITE, Capability.DEAL_WRITE)
+
+
+async def _ensure_playable(db: AsyncSession, user: User, cap: Capability) -> None:
+    if cap not in _TRADING:
+        return
+    from app.clubs import service as clubs_service
+    club = await clubs_service.get_club_for_user(db, uuid.UUID(str(user.id)))
+    if club is not None and not club.playable:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=clubs_service.not_playable(club.name))
 
 
 async def ensure_capability_if_club_member(db: AsyncSession, user: User, cap: Capability) -> None:
@@ -89,6 +104,7 @@ async def ensure_capability_if_club_member(db: AsyncSession, user: User, cap: Ca
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Your club role does not allow this action ({cap.value} required)",
         )
+    await _ensure_playable(db, user, cap)
 
 
 def require_club_capability(cap: Capability):
