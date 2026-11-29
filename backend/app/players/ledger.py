@@ -93,6 +93,7 @@ async def build_ledger(db: AsyncSession, player, *, include_injuries: bool) -> d
     from app.players.models import PlayerInjury, PlayerTransfer
     from app.stats.models import (PlayerFixtureRating, PlayerForm, PlayerInjuryFixture, PlayerStats,
                                   TeamSeasonFixtures)
+    from app.vendor.history import has_injury_coverage
 
     rows = (await db.execute(select(PlayerStats).where(PlayerStats.player_id == player.id))).scalars().all()
     countries = await _countries(db)
@@ -159,36 +160,54 @@ async def build_ledger(db: AsyncSession, player, *, include_injuries: bool) -> d
         missed = (await db.execute(select(PlayerInjuryFixture).where(
             PlayerInjuryFixture.player_id == player.id,
             PlayerInjuryFixture.injury_type == "Missing Fixture"))).scalars().all()
+
+        # His spells each season: the competitions he played for his clubs.
+        # Only those API-Football records matches missed in count: in League
+        # One and League Two it records none, so "0 missed" there means "not
+        # recorded", not "fit" (vendor/history.NO_INJURY_COVERAGE).
+        spells_by_season = {}
+        for s in {r.season for r in rows if r.season}:
+            spells_by_season[s] = [(r.team_vendor_id, r.league_id) for r in rows
+                                   if r.season == s and (r.appearances or 0)
+                                   and _YOUTH.sub("", r.team_name or "").lower() not in countries
+                                   and not (competition(r) or "").lower().startswith("friendlies")]
+
+        def recorded(season: str) -> bool:
+            spells = spells_by_season.get(season) or []
+            return not spells or any(has_injury_coverage(lg) for _, lg in spells)
+
         today = date.today()
         items = []
         for p in periods:
             if p.fixture_date is None:
                 continue
             end = p.end_date or today
+            season = season_of(p.fixture_date)
             games = sum(1 for m in missed if m.fixture_date and p.fixture_date <= m.fixture_date <= end)
             items.append({
                 "start": p.fixture_date.isoformat(), "end": p.end_date.isoformat() if p.end_date else None,
-                "type": p.injury_type, "season": season_of(p.fixture_date),
-                "games_missed": games, "severe": bool(SEVERE.search(p.injury_type or "")),
+                "type": p.injury_type, "season": season,
+                "games_missed": games if recorded(season) else None,
+                "severe": bool(SEVERE.search(p.injury_type or "")),
             })
         # Availability: matches missed against the matches his clubs played in
-        # the competitions he played that season.
+        # the competitions he played that season, where misses are recorded.
         counts = (await db.execute(select(TeamSeasonFixtures))).scalars().all()
         played = {(c.team_vendor_id, c.league_id, c.season): c.played for c in counts}
         by_season = {}
-        for s in {r.season for r in rows if r.season}:
-            spells = [(r.team_vendor_id, r.league_id) for r in rows
-                      if r.season == s and (r.appearances or 0) and _YOUTH.sub("", r.team_name or "").lower() not in countries
-                      and not (competition(r) or "").lower().startswith("friendlies")]
+        for s, all_spells in spells_by_season.items():
+            spells = [(t, lg) for t, lg in all_spells if has_injury_coverage(lg)]
             total = sum(played.get((t, lg, s)) or 0 for t, lg in spells)
             known = all(played.get((t, lg, s)) is not None for t, lg in spells) and total > 0
             lost = sum(1 for m in missed if m.season == s and (m.team_vendor_id, m.league_id) in set(spells))
             season_items = [i for i in items if i["season"] == s]
+            is_recorded = recorded(s)
             by_season[s] = {
                 "injuries": len(season_items),
-                "games_missed": sum(i["games_missed"] for i in season_items),
-                "longest": max((i["games_missed"] for i in season_items), default=0),
+                "games_missed": sum(i["games_missed"] for i in season_items) if is_recorded else None,
+                "longest": max((i["games_missed"] for i in season_items), default=0) if is_recorded else None,
                 "availability": round(100 * (1 - lost / total)) if known else None,
+                "recorded": is_recorded,
             }
         injuries = {"periods": items, "by_season": by_season}
 

@@ -69,6 +69,8 @@ class ClubResponse(BaseModel):
     verified: bool
     # False: not taking part in transfers this season (Club.playable).
     playable: bool = True
+    # premier_league … league_two, else "other" (app/world/divisions.py).
+    division: str = "other"
     created_at: datetime
     finance: ClubFinanceResponse | None = None
     my_role: str | None = None  # OWNER | MANAGER | READONLY — set by router, not DB

@@ -239,7 +239,7 @@ export function InjuriesLedger({ ledger }: { ledger: PlayerLedger }) {
   const covered = new Set(seasons.map((s) => s.season));
   const periods = (injuries?.periods ?? []).filter((p) => covered.has(p.season));
   // Open the latest season with an injury that cost games.
-  const firstHurt = seasons.find((s) => periods.some((p) => p.season === s.season && p.games_missed > 0));
+  const firstHurt = seasons.find((s) => periods.some((p) => p.season === s.season && (p.games_missed ?? 0) > 0));
   const [expanded, toggle] = useExpanded(firstHurt ? [rowId(firstHurt)] : []);
   if (!injuries) return <p className="text-small text-text-muted">Sign in to see his injury record.</p>;
 
@@ -250,32 +250,34 @@ export function InjuriesLedger({ ledger }: { ledger: PlayerLedger }) {
     seen.add(s.season);
     const by = first ? injuries.by_season[s.season] : undefined;
     const own = first ? periods.filter((p) => p.season === s.season) : [];
+    const unrecorded = by?.recorded === false;
     return {
       id: rowId(s), season: s.label,
       club: <ClubCell name={s.club} logo={s.club_logo} loan={s.is_loan} />,
       cells: [
         by?.injuries ? by.injuries : MUTED,
-        by?.games_missed ? <MissedCell games={by.games_missed} /> : MUTED,
-        by?.availability == null ? MUTED : <AvailCell pct={by.availability} />,
-        by?.longest ? `${by.longest} g` : MUTED,
+        unrecorded ? NOT_RECORDED : by?.games_missed ? <MissedCell games={by.games_missed} /> : MUTED,
+        unrecorded ? NOT_RECORDED : by?.availability == null ? MUTED : <AvailCell pct={by.availability} />,
+        unrecorded ? NOT_RECORDED : by?.longest ? `${by.longest} g` : MUTED,
         <span className="text-text-secondary">{s.totals.apps}</span>,
       ],
       sub: own.length ? own.map((p, i) => ({
         id: `${rowId(s)}:${i}`,
         season: new Date(p.start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
         club: <InjuryPill injury={p} />,
-        cells: ["", p.games_missed ? `${p.games_missed} g` : "—", "", "",
+        cells: ["", p.games_missed == null ? NOT_RECORDED : p.games_missed ? `${p.games_missed} g` : "—", "", "",
           p.end ? `to ${new Date(p.end).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "ongoing"],
       })) : undefined,
     };
   });
 
   const total = periods.length;
-  const missed = periods.reduce((a, p) => a + p.games_missed, 0);
+  const missed = periods.reduce((a, p) => a + (p.games_missed ?? 0), 0);
   const last = [...periods].sort((a, b) => b.start.localeCompare(a.start))[0];
-  const longest = [...periods].sort((a, b) => b.games_missed - a.games_missed)[0];
+  const longest = [...periods].sort((a, b) => (b.games_missed ?? 0) - (a.games_missed ?? 0))[0];
   const known = seasons.map((s) => injuries.by_season[s.season]).filter((b) => b?.availability != null);
   const since = seasons.length ? seasons[seasons.length - 1].label : null;
+  const anyUnrecorded = seasons.some((s) => injuries.by_season[s.season]?.recorded === false);
   return (
     <div className="flex flex-col gap-3.5">
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-border sm:grid-cols-4">
@@ -301,9 +303,17 @@ export function InjuriesLedger({ ledger }: { ledger: PlayerLedger }) {
         Availability is the share of his clubs&rsquo; matches he wasn&rsquo;t missing through injury, where the match count is known.
         From API-Football&rsquo;s public injury records; this isn&rsquo;t medical data.
       </p>
+      {anyUnrecorded && (
+        <p className="text-small text-text-muted">
+          n/a: API-Football doesn&rsquo;t record matches missed in League One or League Two, so those seasons
+          show his injuries but no games missed or availability.
+        </p>
+      )}
     </div>
   );
 }
+
+const NOT_RECORDED = <span className="text-text-muted" title="Not recorded in this league">n/a</span>;
 
 function Tile({ label, value, sub, danger }: { label: string; value: string; sub: string; danger?: boolean }) {
   return (

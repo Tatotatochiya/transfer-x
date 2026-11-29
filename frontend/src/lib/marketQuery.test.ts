@@ -12,4 +12,9 @@ describe("marketParams", () => {
   it("sends nothing for an empty filter but the sort and buyable", () => {
     expect(marketParams(DEFAULT_PLAYER_FILTERS)).toEqual({ sort_by: "name", sort_dir: "asc", buyable: true });
   });
+
+  it("sends the divisions as one comma-separated value", () => {
+    expect(marketParams({ ...DEFAULT_PLAYER_FILTERS, divisions: "premier_league,championship" }))
+      .toMatchObject({ divisions: "premier_league,championship" });
+  });
 });

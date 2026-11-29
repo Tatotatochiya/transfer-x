@@ -1,4 +1,5 @@
 import { DEFAULT_PLAYER_FILTERS, type PlayerFilterState } from "../players/PlayerFilters";
+import { divisionsLabel } from "../../lib/divisions";
 
 export interface ActiveFilterChip {
   key: string;
@@ -30,6 +31,7 @@ export function activeFilterChips(f: PlayerFilterState): ActiveFilterChip[] {
   // "On TransferX" is the default, so removing it turns it off rather than
   // resetting it.
   if (f.buyable) chips.push({ key: "buyable", label: "On TransferX", remove: (x) => ({ ...x, buyable: false }) });
+  if (f.divisions) chips.push({ key: "divisions", label: divisionsLabel(f.divisions), remove: reset("divisions") });
   if (f.position) chips.push({ key: "position", label: f.position, remove: reset("position") });
   if (f.status) chips.push({ key: "status", label: STATUS_LABEL[f.status] ?? f.status, remove: reset("status") });
   if (f.min_age || f.max_age) {

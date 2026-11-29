@@ -12,6 +12,7 @@ export function marketParams(filters: PlayerFilterState): Record<string, string 
     ...(filters.status         && { status: filters.status }),
     ...(filters.open_to_offers && { open_to_offers: true }),
     ...(filters.buyable        && { buyable: true }),
+    ...(filters.divisions      && { divisions: filters.divisions }),
     ...(filters.min_age        && { min_age: Number(filters.min_age) }),
     ...(filters.max_age        && { max_age: Number(filters.max_age) }),
     ...(filters.nationality    && { nationality: filters.nationality }),

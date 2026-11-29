@@ -21,6 +21,7 @@ const player = (n: number, over: Record<string, unknown> = {}) => ({
 
 const TOTAL = 60;
 let views: unknown[] = [];
+let clubDivision: string | undefined;
 
 function marketPage(params: Params) {
   const page = Number(params.page);
@@ -38,7 +39,7 @@ function serve(url: string, config?: { params?: Params }) {
   if (url === "/players/market") return Promise.resolve({ data: marketPage(params) });
   if (url === "/clubs/me/search-views") return Promise.resolve({ data: views });
   if (url === "/clubs/me") {
-    return Promise.resolve({ data: { id: "c1", name: "Ashfield United", finance: { transfer_remaining: 232_500_000, wage_remaining_weekly: 49_900_000 } } });
+    return Promise.resolve({ data: { id: "c1", name: "Ashfield United", division: clubDivision, finance: { transfer_remaining: 232_500_000, wage_remaining_weekly: 49_900_000 } } });
   }
   if (url === "/players/form/batch") return Promise.resolve({ data: {} });
   if (url === "/valuation/players") return Promise.resolve({ data: { valuations: {} } });
@@ -70,6 +71,7 @@ function signIn(user_type: "CLUB" | "PLAYER" | null) {
 describe("PlayerMarketPage, players first", () => {
   beforeEach(() => {
     views = [];
+    clubDivision = undefined;
     viewport(390);
     signIn("CLUB");
     try { localStorage.clear(); } catch { /* none */ }
@@ -214,5 +216,22 @@ describe("PlayerMarketPage, players first", () => {
     expect(await screen.findByRole("button", { name: /Sort: Best value/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove filter MID" })).toBeInTheDocument();
     await waitFor(() => expect(lastOf(marketCalls())).toMatchObject({ position: "MID", sort_by: "value", sort_dir: "desc" }));
+  });
+
+  it("a club opens on its own division and the ones either side; Browse all is one click", async () => {
+    clubDivision = "league_one";
+    renderWithProviders(<PlayerMarketPage />);
+    const chip = await screen.findByRole("button", { name: "Remove filter Championship, League One, League Two" });
+    await waitFor(() => expect(lastOf(marketCalls())).toMatchObject({ divisions: "championship,league_one,league_two" }));
+    await userEvent.click(chip);
+    await waitFor(() => expect(lastOf(marketCalls())).not.toHaveProperty("divisions"));
+  });
+
+  it("a default saved view wins over the division default", async () => {
+    clubDivision = "premier_league";
+    views = [{ id: "v1", name: "Everyone", is_default: true, filters: { position: "MID" } }];
+    renderWithProviders(<PlayerMarketPage />);
+    await waitFor(() => expect(lastOf(marketCalls())).toMatchObject({ position: "MID" }));
+    expect(lastOf(marketCalls())).not.toHaveProperty("divisions");
   });
 });

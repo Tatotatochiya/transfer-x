@@ -32,6 +32,7 @@ import FiltersSheet from "../../components/market/FiltersSheet";
 import RecommendationsRow from "../../components/market/RecommendationsRow";
 import { useCompare } from "../../context/CompareContext";
 import { fetchMarket } from "../../lib/marketQuery";
+import { nearbyDivisions } from "../../lib/divisions";
 
 // ── Saveable filter keys (search + club_search are intentionally excluded) ────
 
@@ -52,6 +53,7 @@ function applySavedFilters(saved: Record<string, unknown>, current: PlayerFilter
     status: (saved.status as PlayerFilterState["status"]) ?? "",
     open_to_offers: (saved.open_to_offers as boolean) ?? false,
     buyable: (saved.buyable as boolean) ?? DEFAULT_PLAYER_FILTERS.buyable,
+    divisions: (saved.divisions as string) ?? "",
     min_age: (saved.min_age as string) ?? "",
     max_age: (saved.max_age as string) ?? "",
     nationality: (saved.nationality as string) ?? "",
@@ -143,7 +145,7 @@ export default function PlayerMarketPage() {
 
   // ── Search views ─────────────────────────────────────────────────────────
 
-  const { data: views = [] } = useQuery<PlayerSearchView[]>({
+  const { data: views = [], isFetched: viewsFetched } = useQuery<PlayerSearchView[]>({
     queryKey: ["search-views"],
     queryFn: () => api.get<PlayerSearchView[]>("/clubs/me/search-views").then((r) => r.data),
     enabled: isAuthenticated,
@@ -300,6 +302,17 @@ export default function PlayerMarketPage() {
     enabled: isClub,
     staleTime: 60_000,
   });
+
+  // A club opens on its own division and the ones either side, unless its
+  // default saved view says otherwise; "Browse all" is one click away.
+  const divisionDefaulted = useRef(false);
+  useEffect(() => {
+    if (divisionDefaulted.current || !myClub || !viewsFetched) return;
+    divisionDefaulted.current = true;
+    if (views.some((v) => v.is_default)) return;
+    const nearby = nearbyDivisions(myClub.division);
+    if (nearby) setFilters((f) => (f.divisions ? f : { ...f, divisions: nearby }));
+  }, [myClub, views, viewsFetched]);
 
   // ── "Show n more": focus the first new row once it lands ─────────────────
 

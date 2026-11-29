@@ -36,7 +36,10 @@ const LEDGER: PlayerLedger = {
   ],
   injuries: {
     periods: [{ start: "2025-01-10", end: "2025-01-30", type: "Knee Injury", season: "2024", games_missed: 3, severe: true }],
-    by_season: { "2024": { injuries: 1, games_missed: 3, longest: 3, availability: 90 }, "2023": { injuries: 0, games_missed: 0, longest: 0, availability: null } },
+    by_season: {
+      "2024": { injuries: 1, games_missed: 3, longest: 3, availability: 90, recorded: true },
+      "2023": { injuries: 0, games_missed: 0, longest: 0, availability: null, recorded: true },
+    },
   },
   form: { score: 72, trend: 4, recent: [{ date: "2025-05-01", opponent: "Sevilla", opponent_logo: null, home: true, minutes: 90, rating: 7.6, competition: "La Liga" }] },
 };
@@ -69,6 +72,27 @@ describe("Season ledger", () => {
     expect(screen.getByText("Knee Injury")).toBeInTheDocument(); // the hurt season starts open
     expect(screen.getAllByText("90%").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Since 2023/24")).toHaveLength(2); // the tile and the career footer
+  });
+
+  it("shows n/a, not zero, where matches missed aren't recorded", () => {
+    renderWithProviders(<InjuriesLedger ledger={{
+      ...LEDGER,
+      injuries: {
+        periods: [{ start: "2025-01-10", end: "2025-01-30", type: "Knee Injury", season: "2024", games_missed: null, severe: true }],
+        by_season: {
+          "2024": { injuries: 1, games_missed: null, longest: null, availability: null, recorded: false },
+          "2023": { injuries: 0, games_missed: 0, longest: 0, availability: null, recorded: true },
+        },
+      },
+    }} />);
+    expect(screen.queryByText("100%")).not.toBeInTheDocument();
+    expect(screen.getAllByText("n/a").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText(/doesn’t record matches missed in League One or League Two/)).toBeInTheDocument();
+  });
+
+  it("leaves out the n/a note when every season is recorded", () => {
+    renderWithProviders(<InjuriesLedger ledger={LEDGER} />);
+    expect(screen.queryByText(/League One or League Two/)).not.toBeInTheDocument();
   });
 
   it("asks a signed-out visitor to sign in for injuries", () => {

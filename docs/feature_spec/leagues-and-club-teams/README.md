@@ -207,10 +207,20 @@ Measured on 28 November 2026, on a local database.
   - Burnley, West Ham and Wolves moved to the Championship and were frozen.
   - Coventry, Hull City and Ipswich were onboarded.
 
+**Division filter** (§5.3, `app/world/divisions.py`)
+- **Where it is:** the market filter has Premier League, Championship, League One, League Two and Other. `GET /players/market?divisions=…` takes the division keys, separated by commas.
+- **How a player's division is decided:** his club's league on TransferX, else the league of the real-world team he plays for. Welsh EFL clubs count.
+- **Default:** a club opens on its own division and the ones either side (`ClubResponse.division`), unless it has a default saved view. "Browse all" and the chip's × both clear it.
+- **Buyable:** "Buyable on TransferX" now leaves out players at clubs that aren't playable this season. They can still be found for scouting.
+
+**Injuries in League One and League Two**
+- **What API-Football has:** it records injury periods for these players, but not the matches they missed.
+- **How the injuries tab shows it:** for a season played only in those leagues, games missed, longest and availability show "n/a", with a note explaining why. Before this, those seasons showed 100% availability.
+- **In code:** the ledger's `by_season` carries a `recorded` flag.
+
 **Still to do in Phase A**
-- League coefficients and a lower value floor for League One and League Two (§5.2).
-- The division filter and the "bring them in" request (§5.3).
-- Showing "injury data not available" for League One and League Two players.
+- League coefficients and a lower value floor for League One and League Two (§5.2). The valuation's games-missed input reads League One and League Two seasons as "never missed a game", so it needs the same coverage rule.
+- The "bring them in" request (§5.3).
 - Turning the leagues on in production.
 
 ### 5.4 Not in Phase A

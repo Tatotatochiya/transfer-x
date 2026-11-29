@@ -25,6 +25,16 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Division filter on the market:** Premier League, Championship, League One, League Two and Other.
+  - A club opens on its own division and the ones either side, unless it has a default saved view. "Browse all" is one click away.
+  - A player's division comes from his club on TransferX, else his real-world team.
+  - `GET /players/market?divisions=…`; `ClubResponse.division`.
+- **`scripts/reset_club_wages.py`:** rescales a club's contract wages to a set average a week, keeping each player's share of the bill. The wage budget is set 30% above the new bill, and each change is an audit event (`CLUB_WAGES_RESET`).
+  - **Why:** until the valuation weights by league, promoted squads are overvalued, and so are the wages onboarding gives them.
+  - **Run on production, 2026-11-29:** Coventry, Hull City and Ipswich at £35k a week on average.
+    - Coventry: £1.06m to £700k a week.
+    - Hull City: £1.24m to £911k a week.
+    - Ipswich: £1.24m to £700k a week.
 - **Clubs that aren't playable this season** (`Club.playable`, migration `0119`). A club relegated out of the Premier League keeps its account, squad and history.
   - **It can't trade:** it can't make offers or answer them, list players, enquire or run deals.
   - **No one can approach it:** no club can make it an offer or enquiry.
@@ -406,6 +416,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **League One and League Two injury seasons no longer show 100% availability.** API-Football records their injury periods but not the matches missed. Those seasons now show "n/a" for games missed, longest and availability, with a note explaining why. (`backend/app/players/ledger.py`, `frontend/src/components/players/ledger/LedgerTabs.tsx`)
+- **"Buyable on TransferX" leaves out clubs that aren't playable this season.** Before this, it listed relegated clubs' players, who can't be signed. (`backend/app/players/service.py`)
 - **History backfill no longer stops after one failed fetch.**
   - **Before:** the rollback unloaded every loaded player, so the next step crashed (`MissingGreenlet`).
   - **Now:** each fetch runs in a savepoint, and a per-minute rate-limit error waits and retries.
