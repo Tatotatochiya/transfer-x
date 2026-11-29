@@ -1,7 +1,7 @@
 import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +25,7 @@ from app.players.schemas import (
     PlayerUpdateRequest,
 )
 from app.sales.schemas import DealStubResponse
+from app.world.schemas import BringInStatus
 
 router = APIRouter(tags=["players"])
 
@@ -443,6 +444,62 @@ async def deactivate_contract(
 
     await players_service.deactivate_contract(db, contract, player)
     await db.commit()
+
+
+# ── Asking TransferX to bring his club in (world/bring_in.py) ────────────────
+
+
+@router.get("/{player_id}/bring-in", response_model=BringInStatus | None)
+async def get_bring_in(
+    player_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> BringInStatus | None:
+    """Whether the viewer's club has asked for his outside club; null if not."""
+    from app.clubs import service as clubs_service
+    from app.world import bring_in
+
+    player = await players_service.get_player_by_id(db, player_id)
+    if player is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    if club is None:
+        return None
+    try:
+        team = await bring_in.outside_team(db, player)
+    except ValueError:
+        return None
+    row = await bring_in.latest_for_club(db, club.id, team.id)
+    return BringInStatus(team_name=team.name, requested_at=row.created_at) if row else None
+
+
+@router.post("/{player_id}/bring-in", response_model=BringInStatus)
+async def request_bring_in(
+    player_id: uuid.UUID,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_market_write),
+) -> BringInStatus:
+    """Ask TransferX to bring his outside club in. 201 when new, 200 when the
+    club had already asked about him."""
+    from app.clubs import service as clubs_service
+    from app.world import bring_in
+
+    player = await players_service.get_player_by_id(db, player_id)
+    if player is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No club profile found")
+    try:
+        row, created = await bring_in.request(db, player=player, club=club, user_id=current_user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    team_name = (await bring_in.outside_team(db, player)).name
+    await db.commit()
+    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
+    return BringInStatus(team_name=team_name, requested_at=row.created_at)
 
 
 # ── Career history ────────────────────────────────────────────────────────────

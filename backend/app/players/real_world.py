@@ -40,6 +40,7 @@ import re
 import uuid
 from collections import Counter, defaultdict
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -419,6 +420,12 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
     for contract in (await db.execute(select(Contract).where(
             Contract.player_id == player.id, Contract.is_active.is_(True)))).scalars():
         contract.is_active = False
+        # His wage leaves the club's running wage bill (wage_reserved_weekly),
+        # as a completed sale's does (deals/service._complete_deal).
+        if contract.wage_weekly and contract.club_id:
+            from app.clubs import service as clubs_service
+
+            await clubs_service.release_budget(db, contract.club_id, Decimal("0"), contract.wage_weekly)
         if contract.end_date is None or contract.end_date > effective:
             contract.end_date = effective
         contract.notes = ((contract.notes + " ") if contract.notes else "") + f"Ended by TransferX staff: moved to {real}."

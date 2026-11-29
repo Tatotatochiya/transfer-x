@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, type ReactNode } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { ActiveDealStub, Club, FairValueSignal, Offer, OrderBook, PlayerDetail, PlayerLedger, PlayerRepresentation } from "../../types/api";
+import type { ActiveDealStub, BringInStatus, Club, FairValueSignal, Offer, OrderBook, PlayerDetail, PlayerLedger, PlayerRepresentation } from "../../types/api";
 import { useAuthStore } from "../../store/auth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useOpenListings } from "../../hooks/useListing";
@@ -448,6 +448,33 @@ export default function PlayerMarketDetailPage() {
     retry: false,
   });
 
+  // Asking TransferX to bring his outside club in (world/bring_in.py): whether
+  // our club already has, and the request. Only for an outside club we know.
+  const outsideTeam = isOffPlatform ? player?.world_team ?? null : null;
+  const { data: bringIn = null } = useQuery<BringInStatus | null>({
+    queryKey: ["players", id, "bring-in"],
+    queryFn: () => api.get<BringInStatus | null>(`/players/${id}/bring-in`).then((r) => r.data),
+    enabled: !!id && !!myClub && !!outsideTeam,
+  });
+  const bringInMutation = useMutation({
+    mutationFn: () => api.post<BringInStatus>(`/players/${id}/bring-in`).then((r) => r.data),
+    onSuccess: (status) => {
+      queryClient.setQueryData(["players", id, "bring-in"], status);
+      addToast(`Request sent. TransferX staff will see that you want ${status.team_name} on TransferX.`, "success");
+    },
+    onError: (err) => addToast(getApiError(err), "error"),
+  });
+
+  async function handleBringIn() {
+    const team = outsideTeam?.name ?? "his club";
+    const ok = await confirm({
+      title: `Ask TransferX to bring in ${team}?`,
+      message: `We'll record that ${myClub?.name ?? "your club"} wants to deal with ${team}, so we can invite them. ${team} won't be told which club asked.`,
+      confirmLabel: "Send request",
+    });
+    if (ok) bringInMutation.mutate();
+  }
+
   const signFreeAgentMutation = useMutation({
     mutationFn: () => api.post<{ id: string }>(`/players/${id}/sign-free-agent`).then((r) => r.data),
     onSuccess: (deal) => {
@@ -567,6 +594,8 @@ export default function PlayerMarketDetailPage() {
     parentClubName: player.active_loan?.parent_club?.name ?? null,
     onLoanToUs: isMyPlayer && !!player.active_loan,
     hasReleaseClause: player.active_contract?.release_clause != null,
+    canBringIn: !!myClub && !!outsideTeam,
+    bringInRequestedAt: bringIn?.requested_at ?? null,
     myOffer: myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
       id: myOffer.id,
       amount: offerHeadline(myOffer, formatCompact),
@@ -575,10 +604,12 @@ export default function PlayerMarketDetailPage() {
     } : null,
   });
   const handlers: ActionHandlers = {
-    pending: signFreeAgentMutation.isPending ? "sign-free-agent" : preContractMutation.isPending ? "pre-contract" : null,
+    pending: signFreeAgentMutation.isPending ? "sign-free-agent" : preContractMutation.isPending ? "pre-contract"
+      : bringInMutation.isPending ? "bring-in" : null,
     onAction: (key) => {
       if (key === "list") setListOpen(true);
       else if (key === "ask-club") setAskOpen(true);
+      else if (key === "bring-in") void handleBringIn();
       else if (key === "sign-free-agent") void handleSignFreeAgent();
       else if (key === "pre-contract") void handlePreContract();
     },

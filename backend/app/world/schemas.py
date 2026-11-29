@@ -35,3 +35,27 @@ class LeagueResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class BringInStatus(BaseModel):
+    """The viewer's club has asked TransferX to bring this outside club in."""
+
+    team_name: str
+    requested_at: datetime
+
+
+class BringInDemand(BaseModel):
+    """One outside club clubs have asked for (staff only)."""
+
+    world_team_id: uuid.UUID
+    name: str
+    crest_url: str | None = None
+    league: str | None = None
+    country: str | None = None
+    # A club of the same name is on TransferX now.
+    on_transferx: bool
+    clubs: list[str]
+    players: list[str]
+    requests: int
+    first_requested_at: datetime
+    last_requested_at: datetime

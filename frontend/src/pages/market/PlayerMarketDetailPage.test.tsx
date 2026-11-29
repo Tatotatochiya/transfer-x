@@ -47,10 +47,13 @@ function playerFixture(over: Record<string, unknown> = {}) {
 let player = playerFixture();
 let myOffer: Record<string, unknown> | null = null;
 
+let bringIn: { team_name: string; requested_at: string } | null = null;
+
 function serve(url: string) {
   if (url === "/players/market/p1") return Promise.resolve({ data: player });
   if (url === "/clubs/me") return Promise.resolve({ data: ME });
   if (url === "/offers/active-for-player/p1") return Promise.resolve({ data: myOffer });
+  if (url === "/players/p1/bring-in") return Promise.resolve({ data: bringIn });
   if (url.startsWith("/offers/competition")) return Promise.resolve({ data: { entries: [], active_count: 0 } });
   return Promise.reject(new Error("not needed"));
 }
@@ -99,6 +102,7 @@ describe("PlayerMarketDetailPage actions", () => {
   beforeEach(() => {
     player = playerFixture();
     myOffer = null;
+    bringIn = null;
     caps.marketWrite = true;
     listings.map = new Map();
     listings.known = true;
@@ -212,12 +216,26 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(await screen.findByRole("link", { name: "View listing" })).toHaveAttribute("href", "/sales/s9");
   });
 
-  it("at a club off TransferX: no primary, today's sentence, Shortlist still there", async () => {
+  it("at a club off TransferX: Ask TransferX to bring them in, with a confirm; Shortlist still there", async () => {
     player = playerFixture({ status: "EXTERNAL", current_club: null, world_team: { id: "w1", name: "Hamburger SV", crest_url: null } });
+    api.post.mockResolvedValue({ data: { team_name: "Hamburger SV", requested_at: "2026-11-29T10:00:00Z" } });
+    renderPage();
+    expect(await screen.findByText(/Hamburger SV is not on TransferX, so an offer could not be answered. Ask us to bring them in/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Shortlist/ }).length).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Ask TransferX to bring them in" })[0]);
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: "Ask TransferX to bring in Hamburger SV?" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/players/p1/bring-in"));
+    expect(await screen.findByText(/^You asked TransferX to bring Hamburger SV in on /)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask TransferX to bring them in" })).toBeNull();
+  });
+
+  it("at a club off TransferX, a role that can't trade: today's sentence, no button", async () => {
+    player = playerFixture({ status: "EXTERNAL", current_club: null, world_team: { id: "w1", name: "Hamburger SV", crest_url: null } });
+    caps.marketWrite = false;
     renderPage();
     expect(await screen.findByText("Hamburger SV is not on TransferX, so an offer could not be answered. Shortlist him to follow his form and contract.")).toBeInTheDocument();
     expect(primaries()).toHaveLength(0);
-    expect(screen.getAllByRole("button", { name: /Shortlist/ }).length).toBeGreaterThan(0);
   });
 
   it.each(["AGENT", "PLAYER"] as const)("a %s account: no bar and no transfer action", async (type) => {

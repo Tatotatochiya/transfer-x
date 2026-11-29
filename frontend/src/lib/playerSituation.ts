@@ -13,7 +13,7 @@ import { isOpenDeal } from "./openDeal";
  * allowed. The first matching row wins.
  */
 
-export type ActionKey = "sign-in" | "list" | "view-listing" | "view-deal" | "view-offer" | "sign-free-agent" | "make-offer" | "pre-contract" | "ask-club";
+export type ActionKey = "sign-in" | "list" | "view-listing" | "view-deal" | "view-offer" | "sign-free-agent" | "make-offer" | "pre-contract" | "ask-club" | "bring-in";
 export type MoreKey = "ask-club" | "compare" | "ask-transferx" | "view-club" | "release-clause";
 
 export interface SituationAction {
@@ -61,6 +61,10 @@ export interface SituationInput {
   hasReleaseClause: boolean;
   /** The viewer's club's open offer for him, when it has one (one per club). */
   myOffer?: MyOpenOffer | null;
+  /** At an outside club we know: the viewer's club may ask TransferX to bring it in. */
+  canBringIn?: boolean;
+  /** When the viewer's club asked TransferX to bring his outside club in. */
+  bringInRequestedAt?: string | null;
 }
 
 export interface MyOpenOffer {
@@ -138,12 +142,27 @@ export function playerSituation(i: SituationInput): PlayerSituation {
     return out(5, { note, more: base(false) });
   }
 
-  // 8. At a club outside TransferX: an offer could never be answered.
+  // 8. At a club outside TransferX: an offer could never be answered. A
+  // club can ask TransferX to bring it in (world/bring_in.py), once.
   if (i.isOffPlatform) {
+    const club = i.clubName ?? "His club";
+    if (i.bringInRequestedAt) {
+      return out(8, {
+        note: {
+          tone: "info",
+          text: `You asked TransferX to bring ${club} in on ${formatDate(i.bringInRequestedAt)}. Shortlist him to follow his form and contract.`,
+        },
+        more: base(true),
+      });
+    }
+    const canAsk = i.isAuthenticated && !!i.canBringIn && i.canMarketWrite;
     return out(8, {
+      primary: canAsk ? { key: "bring-in", label: "Ask TransferX to bring them in" } : undefined,
       note: {
         tone: "neutral",
-        text: `${i.clubName ?? "His club"} is not on TransferX, so an offer could not be answered. Shortlist him to follow his form and contract.`,
+        text: canAsk
+          ? `${club} is not on TransferX, so an offer could not be answered. Ask us to bring them in, or shortlist him to follow his form and contract.`
+          : `${club} is not on TransferX, so an offer could not be answered. Shortlist him to follow his form and contract.`,
       },
       more: base(true),
     });

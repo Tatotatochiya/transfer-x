@@ -2034,6 +2034,28 @@ export interface PlayerLedger {
   last_transfer?: LastTransfer | null;
 }
 
+/** The viewer's club asked TransferX to bring his outside club in (backend world/bring_in.py). */
+export interface BringInStatus {
+  team_name: string;
+  requested_at: string;
+}
+
+/** One outside club clubs have asked TransferX to bring in (staff only). */
+export interface BringInDemand {
+  world_team_id: string;
+  name: string;
+  crest_url: string | null;
+  league: string | null;
+  country: string | null;
+  /** A club of the same name is on TransferX now. */
+  on_transferx: boolean;
+  clubs: string[];
+  players: string[];
+  requests: number;
+  first_requested_at: string;
+  last_requested_at: string;
+}
+
 /** A real-world move TransferX doesn't have yet (backend players/real_world.py). */
 export interface RealWorldMove {
   kind: "transfer" | "loan" | "loan_return" | "playing";

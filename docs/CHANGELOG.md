@@ -25,6 +25,18 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **"Ask TransferX to bring them in"** on the page of a player at a club that isn't on TransferX.
+  - Records the buying club's interest, confidentially. Staff see the demand per outside club on Admin → *Bring them in*.
+  - Migration `0120` (`bring_in_requests`); audit event `BRING_IN_REQUESTED`.
+  - `POST`/`GET /players/{id}/bring-in`, `GET /admin/bring-in-requests`. (`backend/app/world/bring_in.py`, `frontend/src/lib/playerSituation.ts`, `frontend/src/pages/admin/AdminBringInPage.tsx`)
+- **`scripts/reconcile_wage_bills.py`:**
+  - **Report:** lists every club whose reserved wages don't match its active contracts plus open offers.
+  - **`--fix`:** sets them for the clubs named. `--budget` also sets the wage budget to 30% above the bill. Audit event `CLUB_WAGE_BILL_RECONCILED`.
+  - **Run on production, 2026-11-29**, for Liverpool, Chelsea and Arsenal. Their contracts' £1.18–1.42m a week was missing from their wage bills, which read £0–275k, and their wage budgets read £45–51m a week.
+    - Arsenal: budget £1.54m a week.
+    - Chelsea: budget £1.78m a week.
+    - Liverpool: budget £1.84m a week.
+    - Every other club already matched.
 - **Valuation: "free transfer likely".** Shown under the model value when it's under £250k with under a year left on his contract (`free_transfer_likely` on the valuation response).
 - **Backtest: a table by selling league,** with the coefficient each league's fees imply (`scripts/valuation_backtest.py`).
 - **Division filter on the market:** Premier League, Championship, League One, League Two and Other.
@@ -426,6 +438,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **Applying a real-world move takes the player's wage off his old club's wage bill.** Before this, the contract ended but its wage stayed on the bill. (`backend/app/players/real_world.py`)
 - **Valuation availability no longer reads League One and League Two seasons as fully fit.** API-Football records no matches missed there, and cup games alone gave 100%. Those seasons are now left out, in the valuation and the injuries tab. (`backend/app/valuation/features_v2.py`, `backend/app/players/ledger.py`)
 - **League One and League Two injury seasons no longer show 100% availability.** API-Football records their injury periods but not the matches missed. Those seasons now show "n/a" for games missed, longest and availability, with a note explaining why. (`backend/app/players/ledger.py`, `frontend/src/components/players/ledger/LedgerTabs.tsx`)
 - **"Buyable on TransferX" leaves out clubs that aren't playable this season.** Before this, it listed relegated clubs' players, who can't be signed. (`backend/app/players/service.py`)
