@@ -74,7 +74,9 @@ export default function FactsStrip({
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] overflow-hidden rounded-[10px] bg-surface ring-1 ring-border">
       <Cell label="Model value" value={fairValue ? money(fairValue.fair_value) : "—"}
-        sub={fairValue ? `Range ${money(fairValue.fair_value_low)}–${money(fairValue.fair_value_high)}` : "Not enough recent data"} />
+        sub={!fairValue ? "Not enough recent data"
+          : fairValue.free_transfer_likely ? "Free transfer likely"
+          : `Range ${money(fairValue.fair_value_low)}–${money(fairValue.fair_value_high)}`} />
       <Cell label="Last transfer" value={lastTransfer ? money(lastTransfer.fee_gbp) : "—"}
         sub={lastTransfer
           ? [monthYear(lastTransfer.date), lastTransfer.from && lastTransfer.to ? `${lastTransfer.from} → ${lastTransfer.to}` : null,

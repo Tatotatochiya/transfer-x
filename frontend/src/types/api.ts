@@ -590,6 +590,8 @@ export interface FairValueSignal {
   last_transfer?: LastTransfer | null;
   /** market-v3: the last-fee anchor step, applied or explained. Null on earlier rows. */
   fee_anchor?: FeeAnchorInfo | null;
+  /** A low value with under a year on his contract: more likely to move on a free than for a fee. */
+  free_transfer_likely?: boolean;
   /** market-v3 (and market-v2); empty on boxscore-v1 valuations. */
   drivers?: ValuationDriver[];
   comparables_used?: number | null;

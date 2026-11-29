@@ -66,7 +66,14 @@ from app.valuation.constants_v2 import (
     FORM_MIN_MINUTES_PER_GAME,
     FORM_RECENCY_DECAY,
     FORM_SENSITIVITY,
+    FREE_TRANSFER_LIKELY_BELOW_GBP,
+    FREE_TRANSFER_LIKELY_YEARS,
+    LEAGUE_BLEND_RECENCY_WEIGHTS,
     LEAGUE_COEFFICIENTS,
+    LOW_VALUE_FLOOR_GBP,
+    LOW_VALUE_LEAGUE_IDS,
+    LOW_VALUE_ROUNDING_BELOW_GBP,
+    LOW_VALUE_ROUNDING_GBP,
     MARKET_FACTOR_BOUNDS,
     PEAK_WINDOWS,
     POTENTIAL_FULL_AGE,
@@ -91,6 +98,10 @@ from app.valuation.constants_v2 import (
 from app.valuation.inputs_v2 import CompRecord, FeatureSetV2, LastFee, RecentGame, SeasonFeatures
 
 clamp = v1.clamp
+
+
+def _season_label(season: int) -> str:
+    return f"{season}/{(season + 1) % 100:02d}"
 
 
 # ── Result types ──────────────────────────────────────────────────────────────
@@ -153,6 +164,7 @@ class ValuationOutcomeV2:
     drivers: list[Driver]
     band: float
     fee_anchor: FeeAnchor
+    free_transfer_likely: bool = False
 
 
 # ── Stage A: performance evidence ─────────────────────────────────────────────
@@ -189,6 +201,60 @@ def performance_evidence(seasons: list[SeasonFeatures]) -> PerformanceEvidence:
 
 def league_coefficient(league_id: str | None) -> float:
     return LEAGUE_COEFFICIENTS.get(league_id or "", DEFAULT_LEAGUE_COEFFICIENT)
+
+
+@dataclass
+class LeagueEvidence:
+    coefficient: float
+    # (league name, season, weight share) for each league in the blend, largest first.
+    parts: list[tuple[str, int, float]]
+
+
+def league_evidence(seasons: list[SeasonFeatures]) -> LeagueEvidence:
+    """The league coefficient for the seasons the performance score is built
+    from, weighted by minutes and (more steeply than the score) by recency.
+
+    A score earned in the Championship isn't a Premier League score: a
+    promoted player valued on his latest league alone would carry the Premier
+    League's coefficient on Championship form. A weighted geometric mean, as
+    the model is multiplicative; it reaches the new league's coefficient as
+    his minutes there build up. Past seasons count for less here than in the
+    score (LEAGUE_BLEND_RECENCY_WEIGHTS): buyers pay for the league a player
+    is in now, and the score's own weights overcorrected in the backtest."""
+    weighted: list[tuple[SeasonFeatures, float]] = []
+    for idx, season in enumerate(seasons[: len(SEASON_RECENCY_WEIGHTS)]):
+        if season.minutes < SEASON_MIN_MINUTES and idx > 0:
+            continue
+        weighted.append((season, season.minutes * LEAGUE_BLEND_RECENCY_WEIGHTS[idx]))
+    total = sum(w for _, w in weighted)
+    latest = seasons[0]
+    if total <= 0 or len({s.league_id for s, _ in weighted}) <= 1:
+        name = latest.league_name or (f"League {latest.league_id}" if latest.league_id else "Unknown league")
+        return LeagueEvidence(league_coefficient(latest.league_id), [(name, latest.season, 1.0)])
+    log_coef = sum(w * math.log(league_coefficient(s.league_id)) for s, w in weighted) / total
+    parts = [
+        (s.league_name or f"League {s.league_id}", s.season, w / total)
+        for s, w in sorted(weighted, key=lambda x: -x[1])
+    ]
+    return LeagueEvidence(math.exp(log_coef), parts)
+
+
+def round_value(raw: float, league_id: str | None) -> float:
+    """v1's rounding and £100k floor, except where many players move for less
+    (LOW_VALUE_LEAGUE_IDS): a £25k floor, rounded to £25k under £1m."""
+    if (league_id or "") not in LOW_VALUE_LEAGUE_IDS or raw >= LOW_VALUE_ROUNDING_BELOW_GBP:
+        return v1._round_value(raw)
+    return max(round(raw / LOW_VALUE_ROUNDING_GBP) * LOW_VALUE_ROUNDING_GBP, LOW_VALUE_FLOOR_GBP)
+
+
+def free_transfer_likely(fair_value: float, contract_years: float | None) -> bool:
+    """A low value with under a year left: the club is more likely to let him
+    go for nothing, or lose him on a free, than to be paid."""
+    return (
+        contract_years is not None
+        and contract_years < FREE_TRANSFER_LIKELY_YEARS
+        and fair_value < FREE_TRANSFER_LIKELY_BELOW_GBP
+    )
 
 
 def value_curve(score: float) -> float:
@@ -591,11 +657,15 @@ def compute_valuation_v2(
         )
     )
 
-    coef = league_coefficient(latest.league_id)
-    league_label = latest.league_name or (
-        f"League {latest.league_id}" if latest.league_id else "Unknown league"
-    )
-    value = step("league", "League", f"{league_label} — market coefficient", coef, value)
+    leagues = league_evidence(fs.seasons)
+    coef = leagues.coefficient
+    if len(leagues.parts) == 1:
+        league_detail = f"{leagues.parts[0][0]} — market coefficient"
+    else:
+        league_detail = "Blend by minutes: " + ", ".join(
+            f"{name} {_season_label(season)} {share * 100:.0f}%" for name, season, share in leagues.parts
+        )
+    value = step("league", "League", league_detail, coef, value)
 
     perf = performance_evidence(fs.seasons)
     curve = value_curve(perf.score)
@@ -742,10 +812,11 @@ def compute_valuation_v2(
         high = min(high, clause)
         low = min(low, clause)
 
+    fair_value = round_value(value, latest.league_id)
     return ValuationOutcomeV2(
-        fair_value=v1._round_value(value),
-        fair_value_low=v1._round_value(low),
-        fair_value_high=v1._round_value(high),
+        fair_value=fair_value,
+        fair_value_low=round_value(low, latest.league_id),
+        fair_value_high=round_value(high, latest.league_id),
         confidence=confidence,
         performance=perf,
         league_coefficient=coef,
@@ -757,6 +828,7 @@ def compute_valuation_v2(
         drivers=drivers,
         band=band,
         fee_anchor=anchor,
+        free_transfer_likely=free_transfer_likely(fair_value, fs.contract_years_remaining),
     )
 
 

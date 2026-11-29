@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "../../../test/utils";
 import FactsStrip from "./FactsStrip";
-import type { PlayerDetail } from "../../../types/api";
+import type { FairValueSignal, PlayerDetail } from "../../../types/api";
 
 const player = { id: "p", name: "D. Rice", market_value: null, wage_weekly: null, active_contract: null } as unknown as PlayerDetail;
 
@@ -30,5 +30,15 @@ describe("FactsStrip last transfer", () => {
     renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
       valuationPending={false} onSaveValuation={vi.fn()} lastTransfer={null} />);
     expect(screen.getByText("No fee on record")).toBeInTheDocument();
+  });
+
+  it("says a free transfer is likely in place of the range when the model does", () => {
+    const fairValue = { fair_value: 50_000, fair_value_low: 25_000, fair_value_high: 75_000, free_transfer_likely: true } as unknown as FairValueSignal;
+    renderWithProviders(<FactsStrip player={player} fairValue={fairValue} form={{ score: null, trend: null }} isMyPlayer={false}
+      valuationPending={false} onSaveValuation={vi.fn()} lastTransfer={null} />);
+    const cell = screen.getByText("Model value").parentElement!;
+    expect(cell).toHaveTextContent("£50K");
+    expect(cell).toHaveTextContent("Free transfer likely");
+    expect(cell).not.toHaveTextContent("Range");
   });
 });

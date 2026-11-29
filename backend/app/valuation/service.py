@@ -144,6 +144,7 @@ async def compute_and_store_valuation(
             # replays the row exactly without the whole comparables index.
             "market": asdict(outcome.market),
             "fee_anchor": asdict(outcome.fee_anchor) if anchor_on else None,
+            "free_transfer_likely": outcome.free_transfer_likely,
             "factors": {
                 "league_coefficient": outcome.league_coefficient,
                 "age_factor": round(outcome.age_factor, 6),
@@ -322,4 +323,5 @@ def build_valuation_response(
         comparables_used=market.get("comps_used"),
         divergence=divergence,
         fee_anchor=FeeAnchorInfo(**anchor) if anchor else None,
+        free_transfer_likely=bool((row.inputs_json or {}).get("free_transfer_likely")),
     )

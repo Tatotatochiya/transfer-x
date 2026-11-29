@@ -191,6 +191,43 @@ def test_premier_league_premium_over_other_top_five():
     assert engine_v2.league_coefficient("999999") == engine_v2.league_coefficient(None)
 
 
+def test_the_english_pyramid_steps_down():
+    pl, ch, l1, l2 = (engine_v2.league_coefficient(i) for i in ("39", "40", "41", "42"))
+    assert pl > ch > l1 > l2
+    assert l2 < engine_v2.league_coefficient(None)  # no longer the worldwide default
+
+
+def test_a_promoted_player_is_weighted_by_where_his_form_came_from():
+    """A few Premier League games on top of a Championship season don't buy
+    the Premier League coefficient; a full season there does."""
+    champ = _season(league="40", season=2025, minutes=3600)
+    early = engine_v2.league_evidence([_season(league="39", season=2026, minutes=450), champ])
+    full = engine_v2.league_evidence([_season(league="39", season=2026, minutes=3400), champ])
+    ch, pl = engine_v2.league_coefficient("40"), engine_v2.league_coefficient("39")
+    assert ch < early.coefficient < full.coefficient < pl
+    assert early.coefficient < (ch * pl) ** 0.5  # still nearer the Championship
+    assert [p[0] for p in full.parts] == ["League 39", "League 40"]  # largest share first
+
+
+def test_one_league_keeps_its_coefficient():
+    ev = engine_v2.league_evidence([_season(league="140"), _season(league="140", season=2024)])
+    assert ev.coefficient == engine_v2.league_coefficient("140") and len(ev.parts) == 1
+
+
+def test_league_one_and_two_values_can_go_below_100k():
+    assert engine_v2.round_value(60_000, "41") == 50_000
+    assert engine_v2.round_value(5_000, "42") == 25_000  # their own floor
+    assert engine_v2.round_value(60_000, "40") == 100_000  # the Championship keeps v1's
+    assert engine_v2.round_value(1_260_000, "41") == 1_300_000  # £100k steps from £1m
+
+
+def test_free_transfer_likely_needs_a_low_value_and_under_a_year():
+    assert engine_v2.free_transfer_likely(150_000, 0.5)
+    assert not engine_v2.free_transfer_likely(150_000, 1.5)
+    assert not engine_v2.free_transfer_likely(400_000, 0.5)
+    assert not engine_v2.free_transfer_likely(150_000, None)
+
+
 # ── Engine: age, potential, trajectory ────────────────────────────────────────
 
 
@@ -768,6 +805,20 @@ async def test_availability_counts_injuries_not_suspensions(db):
     feats = row.inputs_json["features"]
     assert (feats["games_missed_injured"], feats["games_available_total"]) == (10, 38)
     assert any(d["key"] == "availability" for d in row.inputs_json["drivers"])
+
+
+async def test_availability_unknown_where_matches_missed_arent_recorded(db):
+    """League One: team fixture counts exist, injuries per match don't. No
+    matches missed there is no data, not a fit player."""
+    p = await _player(db)
+    await _stats(db, p, league_id="41", league_name="League One")
+    await _stats(db, p, league_id="45", league_name="FA Cup", minutes=270, appearances=3)  # covered, alone it'd say 100%
+    db.add(TeamSeasonFixtures(team_vendor_id="50", league_id="41", season="2025", played=46))
+    db.add(TeamSeasonFixtures(team_vendor_id="50", league_id="45", season="2025", played=3))
+    await db.commit()
+    row = await service.compute_and_store_valuation(db, p, comps=[])
+    assert row.inputs_json["features"]["games_available_total"] is None
+    assert not any(d["key"] == "availability" for d in row.inputs_json["drivers"])
 
 
 async def test_availability_unknown_without_team_fixture_counts(db):

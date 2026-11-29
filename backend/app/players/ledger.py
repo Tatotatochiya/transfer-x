@@ -173,8 +173,9 @@ async def build_ledger(db: AsyncSession, player, *, include_injuries: bool) -> d
                                    and not (competition(r) or "").lower().startswith("friendlies")]
 
         def recorded(season: str) -> bool:
-            spells = spells_by_season.get(season) or []
-            return not spells or any(has_injury_coverage(lg) for _, lg in spells)
+            # Any League One or League Two football that season and it isn't:
+            # his cup games alone would read as fully available.
+            return all(has_injury_coverage(lg) for _, lg in spells_by_season.get(season) or [])
 
         today = date.today()
         items = []
@@ -196,7 +197,7 @@ async def build_ledger(db: AsyncSession, player, *, include_injuries: bool) -> d
         played = {(c.team_vendor_id, c.league_id, c.season): c.played for c in counts}
         by_season = {}
         for s, all_spells in spells_by_season.items():
-            spells = [(t, lg) for t, lg in all_spells if has_injury_coverage(lg)]
+            spells = all_spells if recorded(s) else []
             total = sum(played.get((t, lg, s)) or 0 for t, lg in spells)
             known = all(played.get((t, lg, s)) is not None for t, lg in spells) and total > 0
             lost = sum(1 for m in missed if m.season == s and (m.team_vendor_id, m.league_id) in set(spells))

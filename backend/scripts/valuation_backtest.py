@@ -103,6 +103,8 @@ def backtest_rows(
         rows.append(
             {
                 "player": comp.player_name,
+                "league": comp.reference.league_name or f"League {comp.reference.league_id}",
+                "league_id": comp.reference.league_id,
                 "position": comp.position,
                 "age": comp.age_at_transfer,
                 "date": comp.transfer_date,
@@ -209,6 +211,21 @@ async def run(csv_path: str | None, grid: bool = False) -> None:
         by[f"source {r['source']}"].append(r)
     for key in sorted(by):
         line(key, by[key])
+
+    # ── By the league he was sold from: is its coefficient right? ─────────────
+    # The implied coefficient scales the league's coefficient by the median of
+    # fee ÷ intrinsic value: what it would take for intrinsic to hit the fee.
+    leagues: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        leagues[r["league_id"] or "?"].append(r)
+    print("\nBy selling league (v2_intrinsic; implied = coefficient × median fee/intrinsic)")
+    print(f"{'league':26} {'n':>4} {'med|err|':>9} {'bias':>8} {'coef':>6} {'implied':>8}")
+    for league_id, subset in sorted(leagues.items(), key=lambda kv: -len(kv[1])):
+        s = _metrics([(r["v2_intrinsic"], r["actual"]) for r in subset])
+        ratio = statistics.median(r["actual"] / r["v2_intrinsic"] for r in subset if r["v2_intrinsic"] > 0)
+        coef = engine_v2.league_coefficient(None if league_id == "?" else league_id)
+        print(f"{subset[0]['league'][:26]:26} {s['n']:>4} {s['median_abs_err_pct']:>8}% "
+              f"{s['median_bias_pct']:>+7}% {coef:>6.2f} {coef * ratio:>8.3f}")
 
     # ── market-v3: the last-fee anchor on repeat transfers ────────────────────
     repeats = [r for r in rows if r["prev_fee_gbp"] is not None]

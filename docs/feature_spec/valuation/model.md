@@ -44,13 +44,13 @@ All tunables are in `backend/app/valuation/constants_v2.py`. The engine (`engine
 | Stage | Input (all already in the DB) | Rule |
 |---|---|---|
 | A. Performance | `PlayerStats`, up to 3 seasons | v1's per-position feature tables score each season. Rows within a season are aggregated (counts summed, rates minutes-weighted), so a mid-season move or a European run counts in full. Seasons blend by minutes × recency (1.0 / 0.55 / 0.30), then shrink toward a prior of 40 with 600 minutes' weight |
-| B. Intrinsic | League id | Per-league coefficient (PL 1.00, La Liga 0.80, Serie A/Bundesliga 0.75, Ligue 1 0.62, …, unknown 0.13). Score → value multiple is log-linear between knots (50 → ×1.0, 60 → ×2.3, 70 → ×4.8, 80 → ×7.8, 90 → ×10.5) |
+| B. Intrinsic | League id of each season used | Per-league coefficient (PL 1.00, La Liga 0.80, Serie A/Bundesliga 0.75, Ligue 1 0.62, Championship 0.21, League One 0.08, League Two 0.04, …, unknown 0.13). A player whose seasons were in different leagues gets a weighted geometric mean of their coefficients: weighted by minutes × recency squared (1.0 / 0.30 / 0.09), so a promoted player isn't priced as Premier League on Championship form. Score → value multiple is log-linear between knots (50 → ×1.0, 60 → ×2.3, 70 → ×4.8, 80 → ×7.8, 90 → ×10.5). In League One and League Two a value may go below £100k: a £25k floor, rounded to £25k under £1m. Under £250k with under a year on his contract, the value is flagged "free transfer likely" |
 | C. Age | `Player.birth_date` / `age` | No discount before peak end (GK 31, DEF 29, MID/FWD 28); then `exp(−0.08y − 0.015y²)`, floored at 0.18 |
 | C. Potential | Age, score, minutes | `1 + 1.2 × youth × quality × evidence`: youth fades from 1 at ≤19 to 0 at peak start; quality needs a score above 35; evidence needs ~2,000 weighted minutes. An unproven teenager earns little of it |
 | C. Trajectory | Latest vs previous season score | ±10% for a ±20-point swing (half for players over 23); needs 900+ minutes in both seasons |
 | D. Form | `PlayerFixtureRating` (last 5 games, 20+ min) | Recency-weighted rating vs season average, ×0.08 per rating point, capped at ±8%. Deliberately small |
 | E. Contract | Active TransferX `Contract.end_date`, else vendor `Player.contract_expiry` ([ADR 0001](../../architecture/decisions/0001-vendor-data-never-overrides-transferx-contract.md) precedence) | Knots: 0y → 0.30, 0.5y → 0.50, 1y → 0.70, 2y → 0.88, 3y+ → 1.00. Unknown → neutral |
-| F. Availability | `PlayerInjuryFixture` vs `TeamSeasonFixtures`, last 2 seasons | No discount at ≥90% available, up to −20% at ≤50%. Suspensions excluded using the [risk profile](../injury-availability-risk-profile.md)'s D4 terms. Any team-season count unknown → neutral (no guessing) |
+| F. Availability | `PlayerInjuryFixture` vs `TeamSeasonFixtures`, last 2 seasons | No discount at ≥90% available, up to −20% at ≤50%. Suspensions excluded using the [risk profile](../injury-availability-risk-profile.md)'s D4 terms. Any team-season count unknown → neutral (no guessing). A season with any League One or League Two football is left out, because API-Football records no matches missed there (`vendor/history.NO_INJURY_COVERAGE`) |
 | G. Market rate | Completed TransferX deals (agreed fee) + vendor-reported fees ("€ 42M"), last 3 years | Each comparable is restated as *fee in today's £ ÷ the model's intrinsic value at the time*, using the stats the buyer had (pre-transfer seasons). Similarity-weighted median of that ratio, shrunk toward 1 by the effective number of comps, bounded to ×0.65–1.60. Needs ≥3 similar comps. A player's own transfers never price him. TransferX deals outweigh reported fees (×1.5) and win when both describe the same move |
 | G2. Last-fee anchor (**`market-v3`**) | His own last permanent fee (`PlayerTransfer`, including staff-entered `vendor = 'manual'` rows), its date and basis, and the pre-move season's stats | The fee is inflated to today, adjusted by age, performance, league, contract and availability, and blended into the value in proportion to how informative it still is. Bounded to ×0.70–1.60; skipped below weight 0.25 and when he has outgrown the fee. See below |
 | H. Confidence | — | Levels use v1's rules on the latest season (shared code). Band widens +10 pts at ≤21 (potential is uncertain) and narrows 3 pts when the market rate applied |
@@ -155,6 +155,40 @@ A robust fit of the gap against the score gave ×2.16 at 50, falling 5.9% a poin
 - On a dev recompute, the market-rate ceiling (×1.60) now binds for 33% of players, down from 53%, and the median factor is ×1.14 instead of the ceiling.
 - **Trade-off, chosen by the product owner:** fitting real fees makes mid-table players dearer than the archetype ranges. An average PL full-back, 30, goes from £9m to £22m (archetype range £6–14m), a solid PL centre-back to £47m (£30–45m), an injury-prone midfielder to £46m (£20–35m). The elite archetypes are unchanged and in range. Partial corrections were tried: three-quarters of the fit gave within ±25% of 24% and a −26% bias, so the full fit was kept.
 - **Still to do:** fees under £5m are now over-predicted (+118%, 7 transfers), and £25m+ still under (−37%, 33). `LEAGUE_COEFFICIENTS` for smaller leagues look low (Belgium, Portugal, Scandinavia: fees 5–15× the model), but each has 2–4 transfers. Revisit both when there are more fees (TransferX deals, or a Transfermarkt licence). Re-run `python -m scripts.valuation_backtest` against production after each window.
+
+**The English Football League (2026-11-29, dev database).**
+- **The data:** after the EFL history backfill, the dev database has 152 fee-bearing transfers. 42 are from the Championship, 6 from League One and 2 from League Two.
+- **New: a by-league table in the backtest.** `scripts/valuation_backtest.py` prints the median error and bias for each selling league, and the coefficient its fees imply (the coefficient × the median of fee ÷ intrinsic value).
+- **What it showed:** at 0.36, players sold from the Championship were overvalued by 66% (v2 + market). Their fees implied 0.21.
+- **Changes:**
+  - **Championship:** 0.21.
+  - **League One:** 0.08. Its six fees can't settle it: at 0.10 they were 62% over, at 0.06 42% under.
+  - **League Two:** 0.04, half of League One. A judgement, with only two fees.
+  - **The coefficient blends the seasons' leagues**, so a promoted player isn't valued on his latest league alone.
+- **Blend weights:** three were tried. The score's own weights did worst outside England, and the latest league alone left the promoted-player problem. Recency squared did best overall.
+
+| v2 + market against real fees | n | median error | bias | within ±50% |
+|---|---|---|---|---|
+| All, before | 149 | 89.2% | +1.0% | 30.2% |
+| **All, after** | 152 | **88.9%** | **+0.5%** | **32.2%** |
+| Sold from the Championship, before → after | 42 | 115.5% → **100.6%** | +65.9% → **+11.3%** | 19.0% → **33.3%** |
+| Sold from the Premier League, before → after | 30 | 71.3% → **64.5%** | −7.5% → −21.2% | 33.3% → **40.0%** |
+| Sold from other leagues, before → after | 72 | 76.1% → 85.9% | −10.6% → +1.0% | 34.7% → 31.9% |
+
+- **What it costs:**
+  - **Other leagues:** their median error rises. They're not valued differently, but their comparable sales were being pulled down by the overvalued Championship ones.
+  - **Repeat transfers** (52; the anchor is off in production): v2 + market goes from 72.9% to 83.2%.
+- **Still open:**
+  - Players sold from the Premier League now come out 21% under.
+  - Fees under £5m are still over-predicted.
+  - League One and League Two need more fees: recheck after each window.
+- **On a dev recompute:**
+
+| Division | Median value |
+|---|---|
+| Championship | £5.1m (about £11m before) |
+| League One | £1.7m |
+| League Two | £0.8m |
 
 **Backtest, `market-v3` (pending).** The comparison is implemented in `scripts/valuation_backtest.py`: for players with an earlier fee-bearing permanent move it prints `v2_market` and `v3_anchor` side by side (n, median |error|, ±25%, ±50%, median bias), split by whether the anchor applied, plus a count of skip reasons. The deciding sample is the rows where the anchor **applied**; under 15, the default constants stand. `--grid` sweeps REPORTED credibility {0.50, 0.65, 0.80, 0.90} × recency years {2, 3, 4, 5} (16 settings) in memory, with `v2_market` recomputed on each setting's applied rows. `scripts/valuation_outcome_report.py` prints named players' before/after values with the reason, the 10 largest rises and falls among anchor-applied players, and the min/max factor against the bounds.
 
