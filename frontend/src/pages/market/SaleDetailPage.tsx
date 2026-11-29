@@ -249,18 +249,18 @@ export default function SaleDetailPage() {
         </div>
       )}
 
-      {/* FIXED_PRICE */}
+      {/* FIXED_PRICE: the price, and Make Offer for a buying club while it's
+          open, as on an open-to-offers listing. Never the seller's own button;
+          signed out, the sign-in line below asks once. */}
       {sale.sale_type === "FIXED_PRICE" && (
         <div className="border-t border-rule pt-3">
           {sale.asking_price != null && (
             <p className="text-headline sm:text-title font-bold text-text mb-3"><Money value={sale.asking_price} stacked /></p>
           )}
-          {isAuthenticated && canMarketWrite ? (
+          {isOpen && isBuyer && canMarketWrite && (
             <Button variant="primary" onClick={() => navigate(`/offers/new?player_id=${sale.player_id}&sale_id=${sale.id}`)}>
-              Make Offer
+              {sale.availability === "LOAN" ? "Make a loan offer" : "Make Offer"}
             </Button>
-          ) : isAuthenticated ? null : (
-            <Button variant="secondary" onClick={() => navigate("/login")}>Sign in to make offer</Button>
           )}
         </div>
       )}

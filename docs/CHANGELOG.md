@@ -442,6 +442,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **A fixed-price listing no longer shows "Make Offer" to the club that listed him.**
+  - It also showed it after the listing had closed, and signed-out visitors were asked to sign in twice.
+  - Make Offer now shows only to a buying club while the listing is open, as on open-to-offers listings. (The server already refused the seller's offer.)
+  - (`frontend/src/pages/market/SaleDetailPage.tsx`)
 - **A listing's model valuation no longer disappears when the sign-in token is over an hour old.**
   - **Cause:** endpoints open to signed-out visitors (listings, the market, clubs, world teams) treated an expired token as a signed-out viewer. So they left out what only signed-in clubs see, such as the valuation and the seller's exclusions. With no 401, the web app never refreshed the token. It came back only after another request did.
   - **Now:** a token that is sent but no longer valid gets a 401, as on signed-in endpoints, and the app refreshes it and retries. If the refresh fails, the app signs out and asks once more without the token, so a public page still loads.
