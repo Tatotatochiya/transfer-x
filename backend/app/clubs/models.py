@@ -89,6 +89,13 @@ class Club(Base):
             return None
         return name
 
+    @property
+    def division(self) -> str:
+        """Premier League to League Two, else "other" (app/world/divisions.py)."""
+        from app.world.divisions import division_of
+
+        return division_of(self.league_name, self.country)
+
 
 class PlayerInvitation(Base):
     """An invitation for a player to create his TransferX account (migration

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { PlayerPosition, PlayerStatus } from "../../types/enums";
+import { DIVISIONS, parseDivisions, toggleDivision } from "../../lib/divisions";
 
 export type ViewMode = "grid" | "list";
 
@@ -11,6 +12,8 @@ export interface PlayerFilterState {
   /** Only players a club could actually sign here — on a TransferX club, or
    *  free agents. Most of the catalogue plays for clubs outside the platform. */
   buyable: boolean;
+  /** lib/divisions.ts keys, comma-joined; "" for every division. */
+  divisions: string;
   min_age: string;
   max_age: string;
   nationality: string;
@@ -38,6 +41,7 @@ export const DEFAULT_PLAYER_FILTERS: PlayerFilterState = {
   status: "",
   open_to_offers: false,
   buyable: true,
+  divisions: "",
   min_age: "",
   max_age: "",
   nationality: "",
@@ -148,6 +152,36 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
           <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${filters.buyable ? "translate-x-4" : ""}`} />
         </button>
       </label>
+
+      {/* Division: none picked is every division. */}
+      <div>
+        <div className="mb-1.5 flex items-center justify-between">
+          <p className="text-caption font-semibold text-text-secondary">Division</p>
+          {filters.divisions && (
+            <button type="button" onClick={() => set("divisions", "")} className={`font-semibold text-accent hover:text-accent-hover ${sheet ? "min-h-11 text-body" : "text-caption"}`}>
+              Browse all
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {DIVISIONS.map((d) => {
+            const active = parseDivisions(filters.divisions).includes(d.key);
+            return (
+              <button
+                key={d.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => set("divisions", toggleDivision(filters.divisions, d.key))}
+                className={`rounded-lg px-2.5 font-semibold ring-1 transition-colors ${sheet ? "min-h-11 text-body" : "py-1.5 text-caption"} ${
+                  active ? "bg-accent-bg text-accent-active ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
+                }`}
+              >
+                {d.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Position */}
       <div>
@@ -263,7 +297,7 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
       )}
 
       {/* The sheet has its own "Clear all" in the header. */}
-      {!sheet && (moreCount > 0 || filters.position || filters.club_search || filters.min_age || filters.max_age || filters.min_price || filters.max_price || filters.min_value || filters.max_value || filters.contract_expiry_months || filters.min_form_score) && (
+      {!sheet && (moreCount > 0 || filters.divisions || filters.position || filters.club_search || filters.min_age || filters.max_age || filters.min_price || filters.max_price || filters.min_value || filters.max_value || filters.contract_expiry_months || filters.min_form_score) && (
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_PLAYER_FILTERS, search: filters.search, sort_by: filters.sort_by, sort_dir: filters.sort_dir })}

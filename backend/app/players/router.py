@@ -54,6 +54,7 @@ async def player_market(
     status: PlayerStatus | None = Query(None),
     open_to_offers: bool | None = Query(None),
     buyable: bool | None = Query(None),
+    divisions: str | None = Query(None, description="Comma-separated: premier_league, championship, league_one, league_two, other"),
     search: str | None = Query(None),
     min_age: int | None = Query(None, ge=14, le=50),
     max_age: int | None = Query(None, ge=14, le=50),
@@ -76,6 +77,12 @@ async def player_market(
     current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> Paginated[PlayerResponse]:
+    from app.world import divisions as division_keys
+
+    try:
+        division_list = division_keys.parse(divisions)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))  # `status` here is the query parameter
     players, total = await players_service.list_market_players(
         db,
         is_authenticated=current_user is not None,
@@ -83,6 +90,7 @@ async def player_market(
         status=status.value if status else None,
         open_to_offers=open_to_offers,
         buyable=buyable,
+        divisions=division_list,
         search=search,
         min_age=min_age,
         max_age=max_age,

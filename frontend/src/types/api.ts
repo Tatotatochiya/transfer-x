@@ -268,6 +268,8 @@ export interface Club {
   brand_secondary?: string | null;
   /** False when the club isn't taking part in transfers this season. */
   playable?: boolean;
+  /** Its division (lib/divisions.ts): premier_league … league_two, else "other". */
+  division?: string;
   role: ClubRole;
   verified: boolean;
   created_at: string;
@@ -1988,16 +1990,21 @@ export interface LedgerInjury {
   end: string | null;
   type: string | null;
   season: string;
-  games_missed: number;
+  /** Null in a season where matches missed aren't recorded. */
+  games_missed: number | null;
   severe: boolean;
 }
 
 export interface LedgerInjurySeason {
   injuries: number;
-  games_missed: number;
-  longest: number;
+  /** Null when `recorded` is false. */
+  games_missed: number | null;
+  longest: number | null;
   /** Percent; null when the club's match count isn't known. */
   availability: number | null;
+  /** False when he only played where API-Football records no matches
+   *  missed (League One, League Two): no games missed, no availability. */
+  recorded: boolean;
 }
 
 export interface LedgerRecentGame {

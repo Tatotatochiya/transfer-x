@@ -100,6 +100,38 @@ async def test_ledger_builds_seasons_injuries_and_recent_games(client: AsyncClie
 
 
 @pytest.mark.asyncio
+async def test_a_league_one_season_shows_injuries_but_no_games_missed_or_availability(client: AsyncClient, db):
+    """API-Football records no matches missed in League One or League Two:
+    zero there means not recorded, so it mustn't read as 100% available."""
+    from app.players.models import Player, PlayerInjury
+    from app.stats.models import PlayerStats, TeamSeasonFixtures
+
+    player = Player(name="Third Tier", position="DEF", nationality="England", vendor_id="999002")
+    db.add(player)
+    await db.flush()
+    db.add_all([
+        PlayerStats(player_id=player.id, vendor=VENDOR, season="2024", team_name="Wigan", team_vendor_id="61",
+                    league_name="League One", league_id="41", appearances=30, minutes=2700),
+        PlayerStats(player_id=player.id, vendor=VENDOR, season="2023", team_name="Hull City", team_vendor_id="64",
+                    league_name="Championship", league_id="40", appearances=10, minutes=900),
+        TeamSeasonFixtures(team_vendor_id="61", league_id="41", season="2024", played=46),
+        TeamSeasonFixtures(team_vendor_id="64", league_id="40", season="2023", played=46),
+        PlayerInjury(player_id=player.id, vendor=VENDOR, fixture_date=date(2024, 10, 1), end_date=date(2024, 11, 1),
+                     injury_type="Hamstring Injury"),
+    ])
+    await db.commit()
+    viewer = await _register(client, "ledger_l1@clubs-example.com", club_name="Viewers FC")
+    ledger = (await client.get(f"/players/market/{player.id}/ledger", headers=_auth_headers(viewer))).json()
+
+    [injury] = ledger["injuries"]["periods"]
+    assert injury["type"] == "Hamstring Injury" and injury["games_missed"] is None
+    league_one = ledger["injuries"]["by_season"]["2024"]
+    assert league_one == {"injuries": 1, "games_missed": None, "longest": None, "availability": None, "recorded": False}
+    championship = ledger["injuries"]["by_season"]["2023"]
+    assert championship["recorded"] is True and championship["availability"] == 100
+
+
+@pytest.mark.asyncio
 async def test_signed_out_visitors_get_no_injuries(client: AsyncClient, db):
     pid = await _seed(db)
     resp = await client.get(f"/players/market/{pid}/ledger")

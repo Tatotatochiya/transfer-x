@@ -438,6 +438,8 @@ async def list_market_players(
     max_age: int | None,
     nationality: str | None,
     club_search: str | None,
+    # app/world/divisions.py keys; empty for every division.
+    divisions: list[str] | None = None,
     # Stats-based filters
     min_goals: int | None = None,
     min_assists: int | None = None,
@@ -476,9 +478,31 @@ async def list_market_players(
     # "Could I actually sign him here?" — under contract to a club on
     # TransferX (which can answer an offer), or a free agent (signable
     # directly). Everyone else is contracted to a club outside the platform:
-    # worth scouting, but an offer to them could never be answered.
+    # worth scouting, but an offer to them could never be answered. Nor can
+    # one to a club not taking part this season (Club.playable).
     if buyable:
-        q = q.where(Player.status.in_([PlayerStatus.CONTRACTED, PlayerStatus.FREE_AGENT]))
+        playable = select(Club.id).where(Club.playable.is_(True))
+        q = q.where(or_(
+            Player.status == PlayerStatus.FREE_AGENT,
+            and_(Player.status == PlayerStatus.CONTRACTED, Player.current_club_id.in_(playable)),
+        ))
+    if divisions:
+        from sqlalchemy.orm import aliased
+        from app.world import divisions as division_keys
+        from app.world.models import WorldTeam
+
+        # Aliased: the club search below joins the same tables.
+        div_club, div_team = aliased(Club), aliased(WorldTeam)
+        q = (
+            q
+            .outerjoin(div_club, Player.current_club_id == div_club.id)
+            .outerjoin(div_team, Player.world_team_id == div_team.id)
+            .where(division_keys.clause(
+                divisions,
+                func.coalesce(div_club.league_name, div_team.league_name),
+                func.coalesce(div_club.country, div_team.country),
+            ))
+        )
     if search:
         q = q.where(Player.name.ilike(f"%{search}%"))
     if min_age is not None:
