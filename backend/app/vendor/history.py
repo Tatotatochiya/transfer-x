@@ -152,11 +152,23 @@ async def refresh_sidelined(db: AsyncSession, player, client: ApiFootballClient)
 # ── League-wide: matches missed, club match counts ────────────────────────────
 
 
+# Leagues API-Football has no injury coverage for (its /leagues coverage
+# flags, checked 2026-11-28): League One, League Two. Asking costs a call and
+# returns nothing, and "no injuries" there means "no data", not "fit".
+NO_INJURY_COVERAGE = frozenset({"41", "42"})
+
+
+def has_injury_coverage(league_id) -> bool:
+    return str(league_id) not in NO_INJURY_COVERAGE
+
+
 async def sync_league_injuries(db: AsyncSession, league_id: str, season: int, client: ApiFootballClient,
                                players_by_vendor: dict[str, uuid.UUID]) -> int:
     """Every match missed in one competition-season, from /injuries, kept for
     the players we know (`players_by_vendor`: vendor id → player id).
     Returns the rows stored."""
+    if not has_injury_coverage(league_id):
+        return 0
     from app.stats.models import PlayerInjuryFixture
 
     resp = await client._get("/injuries", {"league": int(league_id), "season": season})

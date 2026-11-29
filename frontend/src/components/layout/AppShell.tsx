@@ -9,6 +9,7 @@ import MarketActions from "./MarketActions";
 import Avatar from "../ui/Avatar";
 import PushSoftAsk from "../notifications/PushSoftAsk";
 import ViewAsBanner from "./ViewAsBanner";
+import NotPlayableBanner from "./NotPlayableBanner";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import { useAuthStore } from "../../store/auth";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
@@ -114,6 +115,7 @@ export default function AppShell({ children }: AppShellProps) {
             <GlobalSearch />
           </div>
         </header>
+        <NotPlayableBanner />
         <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-6 lg:px-8">
           {children}
         </div>

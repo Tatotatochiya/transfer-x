@@ -570,6 +570,10 @@ async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
         if player.status == PlayerStatus.FREE_AGENT:
             raise ValueError("He is a free agent, so there is no club to make an offer to. Sign him from his page.")
         raise ValueError("He plays for a club that is not on TransferX, so no one could answer an offer.")
+    from app.clubs.service import check_playable
+
+    await check_playable(db, owner, theirs=True)
+    await check_playable(db, club.id)
 
     prices = await _prices(db, [player], owned={player.id})
     price, basis, sale = prices.get(player.id, (None, None, None))

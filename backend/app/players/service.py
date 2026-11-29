@@ -158,6 +158,10 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
     owning_club_id = await get_owning_club_id(db, player)
     if owning_club_id is None:
         raise ValueError("This player has no owning club to buy from")
+    from app.clubs.service import check_playable
+
+    await check_playable(db, owning_club_id, theirs=True)
+    await check_playable(db, buyer_club_id)
     if owning_club_id == buyer_club_id:
         raise ValueError("Cannot trigger a release clause against your own player")
 

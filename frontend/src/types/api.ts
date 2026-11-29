@@ -266,6 +266,8 @@ export interface Club {
   /** The club's own colours, '#RRGGBB' (its own view only): the Dashboard band and the sidebar crest ring. */
   brand_primary?: string | null;
   brand_secondary?: string | null;
+  /** False when the club isn't taking part in transfers this season. */
+  playable?: boolean;
   role: ClubRole;
   verified: boolean;
   created_at: string;

@@ -25,6 +25,12 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Clubs that aren't playable this season** (`Club.playable`, migration `0119`). A club relegated out of the Premier League keeps its account, squad and history.
+  - **It can't trade:** it can't make offers or answer them, list players, enquire or run deals.
+  - **No one can approach it:** no club can make it an offer or enquiry.
+  - **Banner:** it sees a banner saying it isn't taking part this season.
+- **`scripts/apply_season_change.py`** handles promotion and relegation. It brings world teams up to the season, freezes relegated clubs and onboards promoted ones ([leagues spec §5.5](./feature_spec/leagues-and-club-teams/README.md#55-phase-a-progress)).
+- **History backfill `--leagues`** loads player history for leagues whose clubs aren't on TransferX, such as the EFL.
 - **Offers and deals show when they run out, with a live countdown.** The offer and deal pages show the exact time and count down every second. Board rows show the time left and keep counting.
 - **A listing can exclude clubs or leagues** (migration `0117`). Listing a player has an optional "Not available to" section, where the seller names clubs and picks domestic leagues.
   - **Offers:** while he's listed, those clubs can't make any offer for him. The refusal is neutral.
@@ -400,6 +406,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **History backfill no longer stops after one failed fetch.**
+  - **Before:** the rollback unloaded every loaded player, so the next step crashed (`MissingGreenlet`).
+  - **Now:** each fetch runs in a savepoint, and a per-minute rate-limit error waits and retries.
+- **The refresh and the backfill skip injury calls for League One and League Two.** API-Football has no injury data for them.
 - **Test transfers on the demo environment no longer count as real fees.** Deals completed on Railway are testers' play, but a player's last transfer, the comparable sales and the last-fee anchor read them as the most reliable fees there are. On production four did: Saka £30m and Rice £45m to Liverpool among them. The anchor, had it been on, would have cut Saka's value from £47.1m to £32.9m. A new setting, `TRANSFERX_DEAL_FEES_ENABLED` (default `false`), leaves TransferX deals out of fee evidence. Turn it on where real clubs transact. Recent Transfers still lists them. (`backend/app/demo/service.fee_evidence_deals`, `players/last_fee.py`, `valuation/features_v2.py`)
 - **Club crests on the offer page.** The "Manchester United → Tottenham" line and the message senders showed a grey dot instead of each club's crest, because the offer's club summary left out `crest_url` (the deal page had it). It now carries it. An anonymous buyer's summary is still removed whole for the seller, so their crest never reaches them.
 - **Only TransferX staff can write player data** ([code review](./reviews/2026-11-17-code-review-fix-spec.md), item 1). Any signed-in account, including a self-registered agent, could:

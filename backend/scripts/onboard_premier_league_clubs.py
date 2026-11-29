@@ -84,6 +84,42 @@ def username_for(club_name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", club_name.lower())
 
 
+async def onboard_club(db, name: str, budget_m: int, team: WorldTeam, password: str, today: date) -> Club:
+    """One club on TransferX: its owner account, the club in the Premier
+    League with a finance row, and a contract for every player at its world
+    team. Also used by apply_season_change.py for promoted clubs."""
+    email = f"{username_for(name)}@transferx.com"
+    user = await auth_service.create_user(db, email=email, password=password, user_type=UserType.CLUB)
+    club = await clubs_service.create_club(db, user_id=user.id, name=name)
+    club.country = team.country
+    club.crest_url = team.crest_url
+    club.league_name = PREMIER_LEAGUE
+    finance = await clubs_service.create_club_finance(db, club.id)
+
+    squad = (await db.execute(
+        select(Player).where(Player.world_team_id == team.id, Player.current_club_id.is_(None))
+    )).scalars().all()
+    valuations = await valuation_service.get_latest_valuations(db, [p.id for p in squad])
+    wage_bill = Decimal("0")
+    for player in squad:
+        valuation = valuations.get(player.id)
+        _, _, wage = _generate_terms(valuation.fair_value if valuation else None)
+        end = mock_end_date(player.id, today)
+        start = date(end.year - random.choice([2, 3, 3, 4, 5]), 7, 1)
+        await players_service.create_contract(
+            db, player, club_id=club.id, start_date=start, end_date=end, wage_weekly=wage,
+        )
+        player.contract_expiry = end
+        wage_bill += wage
+
+    finance.transfer_budget_total = Decimal(budget_m) * 1_000_000
+    finance.wage_reserved_weekly = wage_bill
+    finance.wage_budget_total_weekly = (wage_bill * Decimal("1.3")).quantize(Decimal("1000"))
+    print(f"  {name}: {email} — {len(squad)} players, £{budget_m}m transfer, "
+          f"£{wage_bill:,.0f}/wk wage bill")
+    return club
+
+
 async def main(dry_run: bool, password: str) -> None:
     random.seed(SEED)
     engine = create_async_engine(settings.database_url, echo=False)
@@ -106,36 +142,8 @@ async def main(dry_run: bool, password: str) -> None:
                 print(f"  {name}: no world team found — skipped")
                 continue
 
-            email = f"{username_for(name)}@transferx.com"
-            user = await auth_service.create_user(db, email=email, password=password, user_type=UserType.CLUB)
-            club = await clubs_service.create_club(db, user_id=user.id, name=name)
-            club.country = team.country
-            club.crest_url = team.crest_url
-            club.league_name = PREMIER_LEAGUE
-            finance = await clubs_service.create_club_finance(db, club.id)
-
-            squad = (await db.execute(
-                select(Player).where(Player.world_team_id == team.id, Player.current_club_id.is_(None))
-            )).scalars().all()
-            valuations = await valuation_service.get_latest_valuations(db, [p.id for p in squad])
-            wage_bill = Decimal("0")
-            for player in squad:
-                valuation = valuations.get(player.id)
-                _, _, wage = _generate_terms(valuation.fair_value if valuation else None)
-                end = mock_end_date(player.id, today)
-                start = date(end.year - random.choice([2, 3, 3, 4, 5]), 7, 1)
-                await players_service.create_contract(
-                    db, player, club_id=club.id, start_date=start, end_date=end, wage_weekly=wage,
-                )
-                player.contract_expiry = end
-                wage_bill += wage
-
-            finance.transfer_budget_total = Decimal(budget_m) * 1_000_000
-            finance.wage_reserved_weekly = wage_bill
-            finance.wage_budget_total_weekly = (wage_bill * Decimal("1.3")).quantize(Decimal("1000"))
+            await onboard_club(db, name, budget_m, team, password, today)
             created += 1
-            print(f"  {name}: {email} — {len(squad)} players, £{budget_m}m transfer, "
-                  f"£{wage_bill:,.0f}/wk wage bill")
 
         relabelled = 0
         for club in (await db.execute(select(Club).where(Club.name.in_(ORIGINAL_CLUBS)))).scalars():

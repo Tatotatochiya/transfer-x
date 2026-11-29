@@ -115,6 +115,24 @@ async def get_staff_by_user_id(db: AsyncSession, user_id: uuid.UUID) -> ClubStaf
     return result.scalar_one_or_none()
 
 
+def not_playable(name: str) -> str:
+    return f"{name} isn't taking part in transfers on TransferX this season."
+
+
+async def check_playable(db: AsyncSession, club_id: uuid.UUID | None, *, theirs: bool = False) -> None:
+    """ValueError if the club isn't taking part this season (Club.playable).
+    `theirs`: the club is the other side, so the message is about his club."""
+    if club_id is None:
+        return
+    club = (await db.execute(select(Club).where(Club.id == club_id))).scalar_one_or_none()
+    if club is None or club.playable:
+        return
+    if theirs:
+        raise ValueError(f"He plays for {club.name}, which isn't taking part in transfers on TransferX "
+                         "this season. Shortlist him to follow his form and contract.")
+    raise ValueError(not_playable(club.name))
+
+
 async def get_club_for_user(db: AsyncSession, user_id: uuid.UUID) -> Club | None:
     """Return the club for either an owner or a staff member."""
     club = await get_club_by_user_id(db, user_id)

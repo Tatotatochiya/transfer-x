@@ -108,6 +108,10 @@ async def create_enquiry(
         raise ValueError("He plays for a club that is not on TransferX, so no one could answer an enquiry")
     if owner == from_club_id:
         raise ValueError("He is your own player")
+    from app.clubs import service as clubs_service
+
+    await clubs_service.check_playable(db, owner, theirs=True)
+    await clubs_service.check_playable(db, from_club_id)
     existing = (await db.execute(
         select(Enquiry).where(
             Enquiry.player_id == player_id,
