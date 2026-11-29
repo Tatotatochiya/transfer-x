@@ -442,6 +442,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **A listing's model valuation no longer disappears when the sign-in token is over an hour old.**
+  - **Cause:** endpoints open to signed-out visitors (listings, the market, clubs, world teams) treated an expired token as a signed-out viewer. So they left out what only signed-in clubs see, such as the valuation and the seller's exclusions. With no 401, the web app never refreshed the token. It came back only after another request did.
+  - **Now:** a token that is sent but no longer valid gets a 401, as on signed-in endpoints, and the app refreshes it and retries. If the refresh fails, the app signs out and asks once more without the token, so a public page still loads.
+  - (`backend/app/deps.py`, `frontend/src/lib/api.ts`)
 - **Applying a real-world move takes the player's wage off his old club's wage bill.** Before this, the contract ended but its wage stayed on the bill. (`backend/app/players/real_world.py`)
 - **Valuation availability no longer reads League One and League Two seasons as fully fit.** API-Football records no matches missed there, and cup games alone gave 100%. Those seasons are now left out, in the valuation and the injuries tab. (`backend/app/valuation/features_v2.py`, `backend/app/players/ledger.py`)
 - **League One and League Two injury seasons no longer show 100% availability.** API-Football records their injury periods but not the matches missed. Those seasons now show "n/a" for games missed, longest and availability, with a note explaining why. (`backend/app/players/ledger.py`, `frontend/src/components/players/ledger/LedgerTabs.tsx`)
