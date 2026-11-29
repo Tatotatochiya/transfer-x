@@ -55,6 +55,7 @@ from app.clubs.schemas import (
 )
 from app.database import get_db
 from app.deps import get_current_superuser
+from app.world.schemas import BringInDemand
 from app.offers.schemas import OfferResponse
 from app.players.schemas import ContractResponse, PlayerResponse
 from app.sales.schemas import SaleResponse
@@ -181,6 +182,20 @@ async def admin_mark_deal_test(deal_id: uuid.UUID, body: DealTestRequest,
     )
     await db.commit()
     return {"id": str(deal.id), "is_test": deal.is_test}
+
+
+# ── Outside clubs that clubs have asked TransferX to bring in ────────────────
+
+
+@router.get("/bring-in-requests", response_model=list[BringInDemand])
+async def bring_in_requests(
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> list[BringInDemand]:
+    """The demand for each outside club, most-wanted first (world/bring_in.py)."""
+    from app.world import bring_in
+
+    return [BringInDemand(**row) for row in await bring_in.demand(db)]
 
 
 # ── Real-world moves TransferX does not have yet ─────────────────────────────

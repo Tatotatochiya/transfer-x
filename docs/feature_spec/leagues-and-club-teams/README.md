@@ -227,9 +227,16 @@ Measured on 28 November 2026, on a local database.
 - **Availability:** a season with League One or League Two football no longer counts as "never missed a game", in the valuation or the injuries tab.
 - **Promoted clubs' wages:** set at onboarding from the old values, so they were reset with `scripts/reset_club_wages.py` (CHANGELOG).
 
-**Still to do in Phase A**
-- The "bring them in" request (§5.3).
-- Turning the leagues on in production.
+**"Ask TransferX to bring them in"** (§5.3, `app/world/bring_in.py`, migration `0120`)
+- **On a player's page:** a player at a known outside club shows the button to a club that can trade. It asks for confirmation, then records the request. After that, the page says when the club asked, and the button doesn't show again.
+- **Requests:**
+  - Stored one per club, outside club and player. Asking again changes nothing.
+  - Each is an audit event (`BRING_IN_REQUESTED`).
+  - A club not taking part this season can't ask.
+- **For staff:** Admin → *Bring them in* lists each outside club, most-wanted first. It shows the clubs asking, the players they asked about, and when. It also flags an outside club that's now on TransferX by name. Staff invite a club from *Clubs*.
+- **Confidential:** only the asking club and staff see a request. The outside club is never told who asked, and no other club sees it.
+
+**Phase A is done.** The leagues are live in production: the refresh, the history backfill and the season change were run on 2026-11-29.
 
 ### 5.4 Not in Phase A
 

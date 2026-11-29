@@ -240,6 +240,28 @@ async def test_apply_to_a_club_outside_transferx_makes_him_external(client: Asyn
 
 
 @pytest.mark.asyncio
+async def test_apply_takes_his_wage_off_the_old_clubs_wage_bill(client: AsyncClient, db, clubs):
+    from decimal import Decimal
+    from sqlalchemy import select
+    from app.clubs.models import ClubFinance
+    from app.players.models import Contract
+
+    admin = await _admin(client, db)
+    gone = await _contracted(db, clubs["Bournemouth"], "Paid Leaver", started=date(2020, 7, 1))
+    contract = (await db.execute(select(Contract).where(Contract.player_id == gone.id))).scalar_one()
+    contract.wage_weekly = Decimal("40000")
+    finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == clubs["Bournemouth"]["id"]))).scalar_one()
+    finance.wage_reserved_weekly = Decimal("100000")  # his 40k and the rest of the squad's
+    db.add(_transfer(gone, date.today(), "2932", "Al-Hilal Saudi FC"))
+    await db.commit()
+
+    await _apply(client, admin, gone)
+    db.expire_all()
+    finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == clubs["Bournemouth"]["id"]))).scalar_one()
+    assert finance.wage_reserved_weekly == Decimal("60000")
+
+
+@pytest.mark.asyncio
 async def test_loans_and_players_in_a_deal_are_skipped_with_the_reason(client: AsyncClient, db, clubs):
     from tests.test_deals import _give_budget
 
