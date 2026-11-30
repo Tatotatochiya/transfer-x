@@ -59,13 +59,13 @@ async def set_speed(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """How house clubs play in your demo: how fast they answer (instant, or
-    realistic: a few minutes) and whether rivals bid against you (never,
-    sometimes, always)."""
+    """How house clubs play in your demo: how fast they answer (instant;
+    realistic: a few minutes; manual: only when you say) and whether rivals
+    bid against you (never, sometimes, always)."""
     from app.demo.house import RIVALS, SPEEDS
 
     if body.speed is not None and body.speed not in SPEEDS:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Speed is instant or realistic.")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Speed is instant, realistic or manual.")
     if body.rivals is not None and body.rivals not in RIVALS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Rivals is never, sometimes or always.")
     run = await _own_run(db, current_user)
@@ -196,7 +196,10 @@ async def demo_deal(
 
     in_demo = await house.deal_in_demo(db, current_user, deal_id)
     can_adopt, why = (False, None) if in_demo else await service.adoption(db, current_user, deal_id)
-    return {"in_demo": in_demo, "can_adopt": can_adopt, "adopt_reason": why}
+    out = {"in_demo": in_demo, "can_adopt": can_adopt, "adopt_reason": why}
+    if in_demo:  # the house's next move, if it has one: who, what its rules say, the choices
+        out["move"] = await house.deal_move(db, current_user, deal_id)
+    return out
 
 
 @router.post("/demo/deals/{deal_id}/adopt")
@@ -217,23 +220,139 @@ async def adopt_deal(
     return {"in_demo": True}
 
 
+class DealMoveRequest(BaseModel):
+    # One of the move's `choices` (GET /demo/deals/{id}); omitted: what its rules say.
+    choice: str | None = None
+    # Figures in place of the house's: commission_pct, wage_weekly, length_years.
+    values: dict[str, float] | None = None
+
+
 @router.post("/demo/deals/{deal_id}/make")
 async def make_deal_move(
     deal_id: uuid.UUID,
+    body: DealMoveRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Make the other side's next move on a deal in your demo now: the house
-    club's, the agent's or the player's. Reset undoes it."""
+    club's, the agent's or the player's; what its rules say, or your choice.
+    Reset undoes it."""
     from app.demo import house
 
+    body = body or DealMoveRequest()
     try:
-        done = await house.make_deal_move(db, current_user, deal_id)
+        done = await house.make_deal_move(db, current_user, deal_id, body.choice, body.values)
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    return {"done": done}
+
+
+class HouseOfferRequest(BaseModel):
+    club_id: uuid.UUID | None = None
+    # Omitted: what the club's rules would bid.
+    fee_amount: float | None = Field(default=None, gt=0)
+
+
+def _offer_errors(exc: Exception) -> HTTPException:
+    from app.offers.actions import OfferActionError
+
+    if isinstance(exc, LookupError):
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    if isinstance(exc, OfferActionError):
+        return HTTPException(status_code=exc.status_code, detail=exc.detail)
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+
+
+@router.get("/demo/sales/{sale_id}")
+async def demo_listing(
+    sale_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """For an open listing in your demo: the house clubs that could make an
+    offer for him, each with what its rules would bid."""
+    from app.demo import house
+
+    controls = await house.listing_controls(db, current_user, sale_id)
+    return {"in_demo": controls is not None, **(controls or {})}
+
+
+@router.post("/demo/sales/{sale_id}/house-offer", status_code=status.HTTP_201_CREATED)
+async def house_offer_on_listing(
+    sale_id: uuid.UUID,
+    body: HouseOfferRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """A house club makes an offer for the player you listed, now."""
+    from decimal import Decimal
+
+    from app.demo import house
+    from app.offers.actions import OfferActionError
+
+    if body.club_id is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Choose a house club.")
+    try:
+        await house.offer_from_house(db, current_user, sale_id, body.club_id,
+                                     Decimal(str(body.fee_amount)) if body.fee_amount else None)
+    except (LookupError, ValueError, OfferActionError) as exc:
+        await db.rollback()
+        raise _offer_errors(exc)
+    return {"done": "offer"}
+
+
+@router.post("/demo/offers/{offer_id}/rival", status_code=status.HTTP_201_CREATED)
+async def rival_offer(
+    offer_id: uuid.UUID,
+    body: HouseOfferRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Another house club bids against your offer for a house club's player, now."""
+    from decimal import Decimal
+
+    from app.demo import house
+    from app.offers.actions import OfferActionError
+
+    try:
+        await house.add_rival(db, current_user, offer_id, body.club_id,
+                              Decimal(str(body.fee_amount)) if body.fee_amount else None)
+    except (LookupError, ValueError, OfferActionError) as exc:
+        await db.rollback()
+        raise _offer_errors(exc)
+    return {"done": "rival"}
+
+
+@router.get("/demo/waiting")
+async def waiting_on_house(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    """Everything in your demo where the house owes a move."""
+    from app.demo import house
+
+    return await house.waiting(db, current_user)
+
+
+@router.post("/demo/waiting/{kind}/{row_id}/move")
+async def let_them_move(
+    kind: str,
+    row_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """From the waiting list: the house makes the move its rules say, now."""
+    from app.demo import house
+    from app.offers.actions import OfferActionError
+
+    try:
+        done = await house.let_them_move(db, current_user, kind, row_id)
+    except (LookupError, ValueError, OfferActionError) as exc:
+        await db.rollback()
+        raise _offer_errors(exc)
     return {"done": done}
 
 

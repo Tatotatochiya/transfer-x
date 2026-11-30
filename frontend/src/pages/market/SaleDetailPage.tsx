@@ -28,6 +28,7 @@ import type { DealStage, PlayerPosition } from "../../types/enums";
 import Money from "../../components/ui/Money";
 import PlayerLink from "../../components/ui/PlayerLink";
 import FallbackImage from "../../components/ui/FallbackImage";
+import DemoListingControls from "../../components/demo/DemoListingControls";
 
 function FigureCard({ label, value, valueColour }: { label: string; value: ReactNode; valueColour?: string }) {
   return (
@@ -212,6 +213,8 @@ export default function SaleDetailPage() {
           <p className="mt-0.5 text-text-muted">They can't make an offer for him while he's listed. Only your club sees this.</p>
         </div>
       )}
+
+      {isSeller && isOpen && <DemoListingControls saleId={sale.id} />}
 
       {/* Seller actions */}
       {isSeller && isOpen && canMarketWrite && (

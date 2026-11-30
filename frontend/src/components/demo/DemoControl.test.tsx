@@ -83,4 +83,24 @@ describe("DemoControl", () => {
     expect(screen.getByRole("status")).toHaveTextContent("in Luke’s demo");
     expect(screen.queryByRole("button", { name: /demo/i })).not.toBeInTheDocument();
   });
+
+  it("has a When I say speed, and lists what's waiting on the house with a link and a move", async () => {
+    api.get.mockImplementation((url: string) => Promise.resolve({ data:
+      url === "/demo/run" ? { can_demo: true, run: { ...run, speed: "manual" } }
+      : url === "/demo/waiting" ? [{ type: "offer", id: "o1", link: "/offers/o1", player: "E. Fernández", what: "Chelsea to answer: its rules say counter at £80m" }]
+      : [] }));
+    api.post.mockResolvedValue({ data: { done: "counter" } });
+    const patch = vi.fn().mockResolvedValue({ data: run });
+    (api as unknown as { patch: typeof patch }).patch = patch;
+    renderWithProviders(<DemoControl />);
+    await userEvent.click(await screen.findByRole("button", { name: /Demo · 12 changes/ }));
+    expect(screen.getByRole("radio", { name: "When I say" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Nothing moves until you say/)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "E. Fernández" })).toHaveAttribute("href", "/offers/o1");
+    expect(screen.getByText("Chelsea to answer: its rules say counter at £80m")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Let them move" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/waiting/offer/o1/move"));
+    await userEvent.click(screen.getByRole("radio", { name: "Straight away" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("/demo/run", { speed: "instant" }));
+  });
 });

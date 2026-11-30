@@ -32,4 +32,31 @@ describe("DemoOfferControls", () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("region", { name: "Demo controls" })).not.toBeInTheDocument();
   });
+
+  it("shows what its rules say, and sells to a rival on the tester's word", async () => {
+    api.get.mockResolvedValue({ data: {
+      in_demo: true, house_club: "Man City", side: "seller", house_move: true,
+      actions: ["accept", "counter", "reject", "sell_to_rival"], rules: "counter at £10m",
+      rivals: [{ club: "House Wanderers", fee_amount: "11000000.00" }], rival_clubs: [],
+    } });
+    renderWithProviders(<DemoOfferControls offerId="o3" />);
+    expect(await screen.findByText(/Its rules say: counter at £10m/)).toBeInTheDocument();
+    expect(screen.getByText(/Also on the table: House Wanderers £11m/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sell to the rival" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/offers/o3/make", { action: "sell_to_rival" }));
+  });
+
+  it("adds a rival offer even when it's the tester's move", async () => {
+    api.get.mockResolvedValue({ data: {
+      in_demo: true, house_club: "Man City", side: "seller", house_move: false, actions: [],
+      rival_clubs: [{ id: "c9", name: "House Wanderers" }],
+    } });
+    renderWithProviders(<DemoOfferControls offerId="o4" />);
+    expect(await screen.findByText("Demo: another club bids for him")).toBeInTheDocument();
+    expect(screen.queryByText(/make Man City answer now/)).toBeNull();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Rival club" }), "c9");
+    await userEvent.type(screen.getByRole("spinbutton", { name: /Rival fee/ }), "11");
+    await userEvent.click(screen.getByRole("button", { name: "Add a rival offer" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/offers/o4/rival", { club_id: "c9", fee_amount: 11_000_000 }));
+  });
 });

@@ -47,4 +47,31 @@ describe("DemoDealControls", () => {
     expect(await screen.findByText("He's in another tester's demo right now.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to my demo" })).toBeNull();
   });
+
+  it("shows the house's next move and makes it with the tester's figures", async () => {
+    api.get.mockResolvedValue({ data: { in_demo: true, move: {
+      kind: "agent_terms", who: "Andy Agent", rules: "Propose a 5% commission, paid by the buying club",
+      choices: ["propose"], default: "propose", values: { commission_pct: "0.05" },
+    } } });
+    renderWithProviders(<DemoDealControls dealId="d5" waiting={false} waitingOn="Your move" />);
+    expect(await screen.findByText("Demo: Andy Agent to move")).toBeInTheDocument();
+    expect(screen.getByText(/Its rules say: Propose a 5% commission/)).toBeInTheDocument();
+    const pct = screen.getByRole("spinbutton", { name: "Commission %" });
+    expect(pct).toHaveValue(5);
+    await userEvent.clear(pct);
+    await userEvent.type(pct, "8");
+    await userEvent.click(screen.getByRole("button", { name: "Propose with these figures" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/deals/d5/make", { choice: "propose", values: { commission_pct: 0.08 } }));
+  });
+
+  it("lets the tester fail the medical, or follow the rules", async () => {
+    api.get.mockResolvedValue({ data: { in_demo: true, move: {
+      kind: "medical", who: "House Rovers", rules: "Record a passed medical", choices: ["pass", "fail"], default: "pass", values: {},
+    } } });
+    renderWithProviders(<DemoDealControls dealId="d6" waiting={false} waitingOn="Your move" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Fail the medical" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/deals/d6/make", { choice: "fail", values: {} }));
+    await userEvent.click(screen.getByRole("button", { name: "Make them move now" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/demo/deals/d6/make"));
+  });
 });

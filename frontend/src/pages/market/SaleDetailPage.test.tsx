@@ -13,6 +13,7 @@ vi.mock("../../context/ConfirmContext", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("../../hooks/useClubCapabilities", () => ({ useClubCapabilities: () => ({ can: () => true }) }));
 vi.mock("../../components/sales/SellerOrderBook", () => ({ default: () => null }));
 vi.mock("../../components/sales/BuyerOrderBook", () => ({ default: () => null }));
+vi.mock("../../components/demo/DemoListingControls", () => ({ default: () => null }));
 
 const SELLER = { id: "chelsea", name: "Chelsea" };
 const BUYER = { id: "arsenal", name: "Arsenal" };
