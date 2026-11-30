@@ -71,8 +71,8 @@ export interface DemoRun {
   started_at: string;
   resets_on: string | null;
   changes: number;
-  /** How fast house clubs answer: on the next tick, or after a few minutes. */
-  speed?: "instant" | "realistic";
+  /** How fast house clubs answer: on the next tick, after a few minutes, or only when the tester says. */
+  speed?: "instant" | "realistic" | "manual";
   /** Whether another house club bids against you: never, sometimes (about one offer in three) or always. */
   rivals?: "never" | "sometimes" | "always";
   report: { undone?: number; kept?: number; skipped?: { table: string; pk: Record<string, unknown>; why: string }[] } | null;

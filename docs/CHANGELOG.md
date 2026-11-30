@@ -25,6 +25,13 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Demo mode: the tester in charge** ([spec](./feature_spec/demo-mode.md)).
+  - **"When I say":** a third speed, opt-in. House clubs, agents and players never move on their own; only the tester's controls or a reminder move them.
+  - **Deal moves:** the deal panel says who moves next and what their rules say, and lets the tester choose the move and its figures: commission, wage, years, or pass or fail the medical.
+  - **Offers:** the offer panel shows what the house club's rules say and can sell to a rival. A new control adds a rival offer.
+  - **Listings:** a new panel has a chosen house club bid for the tester's listed player.
+  - **Waiting list:** the Demo pill lists everything waiting on the house, with a link and a one-click move.
+  - (`backend/app/demo/house.py`, `backend/app/demo/router.py`, `frontend/src/components/demo/`)
 - **"Ask TransferX to bring them in"** on the page of a player at a club that isn't on TransferX.
   - Records the buying club's interest, confidentially. Staff see the demand per outside club on Admin → *Bring them in*.
   - Migration `0120` (`bring_in_requests`); audit event `BRING_IN_REQUESTED`.

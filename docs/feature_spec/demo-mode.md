@@ -1,7 +1,7 @@
 ---
 title: "Demo Mode"
-last_updated: 2026-11-14
-status: Built (runs, journal, reset, play-as; demo and test deals kept out of shared figures; house clubs sell, buy and bid as rivals; "make them…" controls on offers and deals; house clubs answer enquiries and reminders)
+last_updated: 2026-11-30
+status: Built (runs, journal, reset, play-as; demo and test deals kept out of shared figures; house clubs sell, buy and bid as rivals; "make them…" controls on offers and deals; house clubs answer enquiries and reminders; "When I say": the tester chooses every move)
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -55,13 +55,48 @@ A counter is always above the offer and rounded to £0.5m. After two counters th
 
 **Rival bidders** (added 2026-11-03). When the tester bids for a house club's player, another house club bids too, at 95–115% of his price: **sometimes** (about one offer in three, the default), **always** or **never**, set in the Demo pill (`PATCH /demo/run {"rivals": …}`, migration `0107`). The seller weighs the best offer. If the rival's is higher it says only "We have a better offer on the table. Can you improve?" (never naming the club or the figure) and counters just above it; after two counters it takes the rival's and tells the tester "We've accepted another club's offer." If the tester's offer wins, the rival's is turned down.
 
-**Make them answer now** (added 2026-11-04). On an offer in your own demo where it's the house club's move, a "Demo: make {club} answer now" panel on the offer page (full app and Lite) makes it **accept**, **counter** (at the fee you type, or its own price) or **reject** (**walk away**, if it's buying) straight away, instead of waiting for its rules. The message says "Automated (demo, the tester's choice): …". `GET /demo/offers/{id}`, `POST /demo/offers/{id}/make`.
+**Make them answer now** (added 2026-11-04; rules and rivals added 2026-11-30). On an offer in your own demo where it's the house club's move, a "Demo: make {club} answer now" panel on the offer page (full app and Lite) shows what its rules would do ("Its rules say: counter at £10m").
+- **Its answer:** you make it **accept**, **counter** (at the fee you type, or its own price) or **reject** (**walk away**, if it's buying) straight away.
+- **With a rival's offer on the table:** the panel lists the rival offers, and **Sell to the rival** has it take the best one and turn yours down.
+- **The message:** "Automated (demo, the tester's choice): …".
+- `GET /demo/offers/{id}` (`rules`, `rivals`, `rival_clubs`), `POST /demo/offers/{id}/make` (`sell_to_rival` too).
 
 **One player, one demo.** A tester can't bid for a player who is in another tester's open demo: "He's in another tester's demo right now."
 
-**Speed.** In the Demo pill, house clubs answer **Straight away** (the next tick) or **After a few minutes** (3 minutes after the tester's last move, as a real club would take its time). On a deal, "the tester's last move" is their latest audit event on it, so the house's own steps in a row follow each other at once instead of waiting 3 minutes each. `PATCH /demo/run {"speed": "instant" | "realistic"}`, migration `0106`.
+**Speed.** In the Demo pill, house clubs answer:
+- **Straight away** (the default): the next tick.
+- **After a few minutes:** 3 minutes after the tester's last move, as a real club would take its time. On a deal, "the tester's last move" is their latest audit event on it, so the house's own steps in a row follow each other at once instead of waiting 3 minutes each.
+- **When I say** (added 2026-11-30, opt-in):
+  - **Nothing moves on its own:** house clubs, agents and players stay put. That covers answering an offer or enquiry, bidding for a listed player, rival bids, and every deal step.
+  - **What moves them:** the tester's own controls (below, and the waiting list), or a reminder.
+  - **Why:** for presenting a demo one step at a time.
+- `PATCH /demo/run {"speed": "instant" | "realistic" | "manual"}`, migration `0106`. `speed` is a free string column, so no migration for `manual`.
 
-**Make them move now on a deal** (added 2026-11-13). On a deal in your own demo that's waiting on the other side, a "Demo: waiting on …" panel under the status card makes the next move that isn't yours (the house club's, the agent's or the player's) at once, even for an agent or player someone is signed in as. The deal's note says "Automated (demo, the tester's choice): …". `GET /demo/deals/{id}`, `POST /demo/deals/{id}/make` (409 when it's your move).
+**Make them move now on a deal** (added 2026-11-13; choosing the move added 2026-11-30). On a deal in your own demo where the house has the next move (the house club's, the agent's or the player's), a panel under the status card says who and what its rules would do. It acts at once, even for an agent or player someone is signed in as.
+- **Make them move now:** follows its rules.
+- **Or choose the move and its figures:**
+
+| The house's move | Choices | Figures you can set |
+|---|---|---|
+| The agent proposes his commission | propose | commission % |
+| The agent answers the club's counter | accept, counter | commission % |
+| The agent (or a buying house club) proposes personal terms | propose | wage a week, years (1–5) |
+| The player's side answers the club's terms | accept, counter | wage a week |
+| A buying house club answers the player's terms | accept, counter | wage a week |
+| A buying house club's medical | pass, fail | — |
+| Moving on, signing, registering, completing | go | — |
+
+- **The deal's note:** "Automated (demo, the tester's choice): …".
+- **How it's built:** `house._plan_deal_move` works out the move without changing anything, and `_deal_step` makes it, with the house's rules or the tester's choice.
+- `GET /demo/deals/{id}` (`move`: `kind`, `who`, `rules`, `choices`, `default`, `values`), `POST /demo/deals/{id}/make` (`{"choice", "values"}`, both optional; 409 when it's your move or the choice or a figure isn't allowed).
+
+**Get an offer for a listed player** (added 2026-11-30). On a listing in your own demo, a "Demo: get an offer for him" panel has the house club you pick make an offer now. It's at the fee you type, or its rules' opening bid (the asking price on a fixed-price listing). Each house club bids once. `GET /demo/sales/{id}`, `POST /demo/sales/{id}/house-offer`.
+
+**Add a rival offer** (added 2026-11-30). On your offer for a house club's player, "Demo: another club bids for him" has another house club bid now, at the fee you type or 95–115% of his price. The selling club then weighs it, by its rules or your choice ("Sell to the rival"). `POST /demo/offers/{id}/rival`.
+
+**Waiting on the house** (added 2026-11-30). The Demo pill lists everything in your demo where the house owes a move: offers it hasn't answered (with what its rules say), deal steps, enquiries it hasn't replied to, and listings no house club has bid on yet.
+- **Each item:** a link to the page, and **Let them move** (**Get its offers** on a listing), which makes the move its rules say now.
+- `GET /demo/waiting`, `POST /demo/waiting/{offer|deal|enquiry|listing}/{id}/move`.
 
 **Adopt a deal into your demo** (added 2026-11-14). A deal your club is part of that no demo made (one of the seeded scenario deals, or one from before your demo) can be added to your open demo from its page: "Demo: play the other side of this deal" → **Add to my demo**. From then on it behaves like a deal your demo made: TransferX plays its agent and its player (and a house club, if one is party; never a club people use), "Make them move now" and reminders work, nobody outside the demo can act on it, and **Reset puts it back as it was when you adopted it**. The journal records the adoption as an `adopt` entry (`journal.RUN_ROW_OPS`), so every check that asks "is this a demo's row?" counts it. It can't be adopted when another tester's demo has the player, or when it's no longer in progress. `GET /demo/deals/{id}` (`can_adopt`, `adopt_reason`), `POST /demo/deals/{id}/adopt`; audited as `DEMO_ADOPTED`.
 
@@ -88,7 +123,10 @@ Added 2026-10-29. While a run is open, the deals it made don't count in what eve
 | `GET /demo/run` | Your active run (changes, auto-reset date) and whether you may start one |
 | `POST /demo/run`, `/demo/run/reset`, `/demo/run/keep` | Start, reset, keep |
 | `GET /demo/offers/{id}`, `POST /demo/offers/{id}/make` | Make the house club accept, counter or reject an offer now |
-| `GET /demo/deals/{id}`, `POST /demo/deals/{id}/make` | Make the other side's next move on a deal now; whether it can be adopted |
+| `GET /demo/deals/{id}`, `POST /demo/deals/{id}/make` | The house's next move on a deal (who, its rules, the choices), and make it now, its way or yours; whether the deal can be adopted |
+| `GET /demo/sales/{id}`, `POST /demo/sales/{id}/house-offer` | House clubs that could bid for your listed player; have one bid now |
+| `POST /demo/offers/{id}/rival` | Another house club bids against your offer now |
+| `GET /demo/waiting`, `POST /demo/waiting/{kind}/{id}/move` | What the house owes in your demo; let it make that move now |
 | `POST /demo/deals/{id}/adopt` | Add a deal your club is part of to your demo |
 | `GET /demo/house-clubs`, `POST /demo/house-clubs/{id}/play-as` | House clubs; a two-hour token to play one inside your run |
 | `GET /admin/demo` | Runs with their reports, testers, every club and whether it's in use |

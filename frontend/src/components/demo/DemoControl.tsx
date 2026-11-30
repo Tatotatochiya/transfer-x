@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import api from "../../lib/api";
@@ -8,6 +9,17 @@ import { useConfirm } from "../../context/ConfirmContext";
 import { useToast } from "../../context/ToastContext";
 import { formatDate, getApiError } from "../../lib/utils";
 import type { DemoRun } from "../../types/api";
+
+/** Something in the demo where the house owes a move (backend demo/house.py `waiting`). */
+interface Waiting {
+  type: "offer" | "deal" | "enquiry" | "listing";
+  id: string;
+  link: string;
+  player: string;
+  what: string;
+}
+
+const SPEED_LABEL = { instant: "Straight away", realistic: "After a few minutes", manual: "When I say" } as const;
 
 interface HouseClub {
   id: string;
@@ -42,6 +54,20 @@ function DemoPill() {
     refetchInterval: 15_000,
   });
   const run = data?.run ?? null;
+  const waiting = useQuery<Waiting[]>({
+    queryKey: ["demo", "waiting"],
+    queryFn: () => api.get("/demo/waiting").then((r) => r.data),
+    enabled: open && !!run,
+    refetchInterval: open ? 10_000 : false,
+  });
+  const letMove = useMutation({
+    mutationFn: (w: Waiting) => api.post(`/demo/waiting/${w.type}/${w.id}/move`),
+    onSuccess: () => {
+      queryClient.invalidateQueries();
+      addToast("Done. They've made their move.", "success");
+    },
+    onError: (err) => addToast(getApiError(err, "Couldn't make that move."), "error"),
+  });
   const houses = useQuery<HouseClub[]>({
     queryKey: ["demo", "house-clubs"],
     queryFn: () => api.get("/demo/house-clubs").then((r) => r.data),
@@ -73,7 +99,7 @@ function DemoPill() {
     onError: (err) => addToast(getApiError(err, "Couldn't end the demo."), "error"),
   });
   const speed = useMutation({
-    mutationFn: (value: { speed?: "instant" | "realistic"; rivals?: "never" | "sometimes" | "always" }) =>
+    mutationFn: (value: { speed?: "instant" | "realistic" | "manual"; rivals?: "never" | "sometimes" | "always" }) =>
       api.patch("/demo/run", value),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["demo", "run"] }),
     onError: (err) => addToast(getApiError(err, "Couldn't change the speed."), "error"),
@@ -122,7 +148,7 @@ function DemoPill() {
           </p>
           <p className="mt-3 text-caption font-semibold text-text-secondary">House clubs answer</p>
           <div role="radiogroup" aria-label="How fast house clubs answer" className="mt-1 flex gap-1 rounded-lg bg-surface-inset p-1">
-            {(["instant", "realistic"] as const).map((v) => (
+            {(["instant", "realistic", "manual"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -134,7 +160,7 @@ function DemoPill() {
                   (run.speed ?? "instant") === v ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
                 }`}
               >
-                {v === "instant" ? "Straight away" : "After a few minutes"}
+                {SPEED_LABEL[v]}
               </button>
             ))}
           </div>
@@ -157,8 +183,33 @@ function DemoPill() {
             ))}
           </div>
           <p className="mt-1 text-small text-text-muted">
-            They answer your offers by their valuation, bid for players you list, and do their side of each deal. Sometimes another club bids against you. Each move says &ldquo;Automated (demo)&rdquo;.
+            {run.speed === "manual"
+              ? "Nothing moves until you say. Each offer, deal and listing shows what the other side's rules would do, and lets you choose."
+              : "They answer your offers by their valuation, bid for players you list, and do their side of each deal. Sometimes another club bids against you. Each move says \u201cAutomated (demo)\u201d."}
           </p>
+          <p className="mt-3 text-caption font-semibold text-text-secondary">Waiting on the house</p>
+          {waiting.isLoading ? (
+            <p className="mt-1 text-text-muted">Loading…</p>
+          ) : !waiting.data?.length ? (
+            <p className="mt-1 text-text-muted">Nothing: it&rsquo;s your move everywhere.</p>
+          ) : (
+            <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto">
+              {waiting.data.map((w) => (
+                <li key={`${w.type}:${w.id}`} className="rounded-lg bg-surface-inset px-2 py-1.5">
+                  <Link to={w.link} onClick={() => setOpen(false)} className="font-semibold text-text hover:text-accent">{w.player}</Link>
+                  <p className="text-text-secondary">{w.what}</p>
+                  <button
+                    type="button"
+                    disabled={letMove.isPending}
+                    onClick={() => letMove.mutate(w)}
+                    className="mt-1 rounded-md px-2 py-0.5 text-caption font-semibold text-text ring-1 ring-border hover:ring-accent disabled:opacity-60"
+                  >
+                    {w.type === "listing" ? "Get its offers" : "Let them move"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-3 text-caption font-semibold text-text-secondary">Or play the other side yourself</p>
           {houses.isLoading ? (
             <p className="mt-1 text-text-muted">Loading…</p>
