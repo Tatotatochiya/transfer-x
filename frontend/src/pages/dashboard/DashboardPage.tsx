@@ -12,13 +12,11 @@ import Sheet from "../../components/ui/Sheet";
 import Button from "../../components/ui/Button";
 import TransferWindowBanner from "../../components/transfers/TransferWindowBanner";
 import DeadlineBanner from "../../components/deadline/DeadlineBanner";
-import { ClubChecklist, useOnboardingSteps } from "../../components/OnboardingChecklist";
-import { useNamePrompt } from "../../components/account/NamePrompt";
+import { ClubChecklist } from "../../components/OnboardingChecklist";
 import ClubBand from "../../components/dashboard/ClubBand";
-import NeedsYouCard from "../../components/dashboard/NeedsYouCard";
+import YourTransfersCard from "../../components/dashboard/YourTransfersCard";
 import MoneyCard from "../../components/dashboard/MoneyCard";
 import TeamCards from "../../components/dashboard/TeamCards";
-import TransfersInProgress from "../../components/dashboard/TransfersInProgress";
 import MarketForYou from "../../components/dashboard/MarketForYou";
 import RecentlyCompleted from "../../components/dashboard/RecentlyCompleted";
 import { squadSummary } from "../../components/dashboard/squadSummary";
@@ -28,7 +26,6 @@ import ListPlayerModal from "../../components/sales/ListPlayerModal";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
-import { useOpenListings } from "../../hooks/useListing";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { windowLine } from "../../components/dashboard/windowLine";
 
@@ -95,9 +92,6 @@ export default function DashboardPage() {
   });
   // Shares its cache entry with the sidebar's badges: same key, one request.
   const { data: dashboard } = useClubDashboard(!!myClub);
-  const { byPlayer: listedIds } = useOpenListings(myClub?.id);
-  const onboarding = useOnboardingSteps();
-  const namePrompt = useNamePrompt();
 
   const [listTarget, setListTarget] = useState<{ id: string; name: string } | null>(null);
   const closeList = useCallback(() => setListTarget(null), []);
@@ -116,9 +110,6 @@ export default function DashboardPage() {
 
   const waiting = dashboard?.waiting_on_you ?? [];
   const myPending = isApprover ? 0 : (pendingApprovals ?? []).filter((a) => a.requested_by_user_id === user?.id).length;
-  const expiringSoon = (expiringContracts ?? [])
-    .filter((c) => c.days_remaining <= 60 && !listedIds.has(c.player_id))
-    .map((c) => ({ player_id: c.player_id, player_name: c.player_name, days_remaining: c.days_remaining }));
   const committedNames = (board?.columns ?? [])
     .filter((col) => HOLDING.has(col.key))
     .flatMap((col) => col.cards)
@@ -141,24 +132,13 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-5">
         <div className="order-1 md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-1 xl:row-start-1">
-          <NeedsYouCard
-            items={waiting}
-            myPendingApprovals={myPending}
-            expiring={expiringSoon}
-            onList={can("MARKET_WRITE") ? (c) => setListTarget({ id: c.player_id, name: c.player_name }) : undefined}
-            setup={onboarding ? { done: onboarding.done, total: onboarding.steps.length } : null}
-            onOpenSetup={() => setSetupOpen(true)}
-            namePrompt={namePrompt}
-          />
+          <YourTransfersCard waiting={waiting} board={board} myPendingApprovals={myPending} />
         </div>
         <div className="order-2 md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-start-1">
           <MoneyCard finance={myClub.finance} committedNames={committedNames} />
         </div>
         <div className="order-3 md:col-span-2 xl:order-none xl:row-start-2">
           <TeamCards teams={teams} />
-        </div>
-        <div className="order-4 self-start md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-1 xl:row-start-3">
-          <TransfersInProgress board={board} />
         </div>
         {/* The right column from 1280px. Below that it isn't a box at all
             (display: contents), so its cards take their places in the one
