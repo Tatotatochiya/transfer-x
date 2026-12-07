@@ -1,11 +1,13 @@
 ---
 title: "Club Dashboard: the club's front door"
-last_updated: 2026-11-22
-status: Implemented 2026-11-22
+last_updated: 2026-12-07
+status: Superseded in part (2026-12-07)
 owner: "TODO — assign a Product Owner"
 ---
 
 # Club Dashboard: the club's front door
+
+> **Superseded in part.** Its layout (§4, and §5's `TeamCards`) is replaced by [the simplified Dashboard](./simplified.md), built 7 December 2026. Its club colours (§3) and the sidebar club card (§6) still apply.
 
 Written against `Tatotatochiya/transfer-x` `main` at `b76d879` (22 Nov 2026).
 

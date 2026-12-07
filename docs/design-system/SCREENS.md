@@ -53,23 +53,26 @@ Route: `/board` ([product ADR 0008](../product/decisions/0008-transfers-board-on
 
 ## Dashboard
 
-Route: `/dashboard`. The club's front door, rebuilt on 22 November 2026 ([spec](../feature_spec/club-dashboard/README.md)). In order on every device:
+Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to answer three questions: what needs me, where do my transfers stand, how is the club ([spec](../feature_spec/club-dashboard/simplified.md)). In order on every device:
 
-1. **The club's band** (`ClubBand`). It holds:
-   - the crest on a white disc, and the club's name as the page `h1` (`text-title-sm sm:text-title`);
-   - league and season, and the city from 1280px;
-   - from 640px, the "N waiting on you" pill;
-   - from 1280px, the window pill.
+1. **Header** (`ClubBand`):
+   - the crest, and the club's name as the page `h1`;
+   - league and season, with the city from 1280px;
+   - the window line ("Winter window closes in 12 days"), only when windows are enforced.
 
-   It's in the club's own colours (see [TOKENS.md, Club colours](./TOKENS.md#club-colours)), or a plain white card when none are set, with "Add club colours" for a club admin.
+   In the club's colours it's the band (see [TOKENS.md, Club colours](./TOKENS.md#club-colours)). With none set, there's no box: the crest and text sit on the page. There's no greeting, no waiting pill and no "Add club colours" (that's a setup step).
 2. **Banners:** the transfer window and deadline-day banners, when they show.
-3. **Needs you** (`NeedsYouCard`):
-   - counted rows are exactly the server's `waiting_on_you`, which also drives the sidebar's Transfers and Approvals badges;
-   - under "Also", never counted: your own requests awaiting approval, contracts ending within 60 days (with List), Finish setting up (the checklist in a sheet) and Add your name.
-4. **Money** (`MoneyCard`): transfer budget free, wage room a week, and what's held in open offers and deals. Bars are neutral, turning to warning under 10% left.
-5. **Your squad** (`TeamCards`): one card per team; one, "First team", until clubs have teams ([ADR 0013](../product/decisions/0013-a-club-is-an-organisation-with-teams.md)).
-6. **Transfers in progress:** the Transfers board's rows, each transfer once, your move first.
-7. **The right column:** Today's briefing, For you in the market, the scout report, and Recently completed.
+3. **Your transfers** (`YourTransfersCard`), with "All transfers →":
+   - **Waiting on you:** exactly the server's `waiting_on_you`, the list the sidebar badge counts. Each row has one action button (Review, Respond, Open or Reply). Five show, then "Show all".
+   - **A member's own requests** waiting on an approver: a muted line, not counted.
+   - **In progress:** the board's other open transfers, furthest stage first, in compact rows. Four show (three on a phone), then "+N more on Transfers →". A transfer under Waiting on you isn't repeated.
+4. **At a glance** (`AtAGlance`): four figures, each a link: transfer budget free, wage room a week, squad, contracts ending. A problem shows inside its figure (under 10% left, a position short, an unlisted contract within 60 days).
+5. **For you** (`ForYouCard`), with "Shortlists →":
+   - shortlisted players now listed;
+   - "✦ Ask TransferX", opening today's briefing or the scout report in a sheet.
+
+   Hidden with no hits and no AI.
+6. **Setup line** (`SetupLine`), while setup is unfinished. It opens the checklist in a sheet.
 
 Layout by width is in [RESPONSIVE.md](./RESPONSIVE.md#club-dashboard).
 
