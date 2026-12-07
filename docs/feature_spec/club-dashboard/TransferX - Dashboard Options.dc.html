@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Options</title><script src="./support.js"></script></head><body><x-dc>
+<helmet><meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e9ebef;font-family:Inter,system-ui,sans-serif;color:#14171f;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box} a{text-decoration:none;color:inherit}
+.tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:7px;background:#14171f;color:#fff}
+.tag.new{background:#215fbc}
+.h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-0.01em}
+.cap{font-size:14px;font-weight:700;color:#475467}
+.lead{margin:0;font-size:16px;line-height:1.55;color:#475467;max-width:980px}
+.note{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#344054}
+.frame{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #d0d5dd;background:#f7f8fa}
+.fold{position:absolute;left:0;right:0;border-top:2px dashed #c53637;z-index:5;pointer-events:none}
+.fold span{position:absolute;right:8px;top:-22px;font-size:13px;font-weight:700;color:#c53637;background:#fff;padding:0 6px;border-radius:4px}
+.app{font-size:15px;line-height:24px;color:#14171f}
+/* chrome */
+.side{width:232px;flex-shrink:0;background:#fff;border-right:1px solid #e4e7ec;display:flex;flex-direction:column;padding-bottom:10px}
+.slogo{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #e4e7ec;font-weight:700}
+.lg{width:24px;height:24px;border-radius:6px;background:#215fbc;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.bell{position:relative;width:32px;height:32px;border-radius:8px;box-shadow:inset 0 0 0 1px #e4e7ec;display:flex;align-items:center;justify-content:center;font-size:14px}
+.bell b{position:absolute;top:-7px;right:-7px;background:#c53637;color:#fff;font-size:13px;border-radius:999px;padding:0 5px;line-height:18px}
+.sgh{font-size:13px;font-weight:600;color:#475467;padding:14px 18px 4px}
+.sit{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;margin:0 8px;border-radius:8px;font-size:15px;color:#344054}
+.sit.on{background:#eaf2ff;color:#215fbc;font-weight:600}
+.sbadge{margin-left:auto;background:#c53637;color:#fff;font-size:13px;font-weight:700;border-radius:999px;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+.sclub{margin:10px;padding:10px;border-radius:12px;background:#f7f8fa;box-shadow:0 0 0 1px #e4e7ec;display:flex;align-items:center;gap:10px}
+.ltop{height:56px;border-bottom:1px solid #e4e7ec;background:#fff;display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:0 32px;font-size:15px;font-weight:600;color:#344054}
+.srch{width:220px;height:38px;border-radius:10px;box-shadow:inset 0 0 0 1px #d0d5dd;display:flex;align-items:center;padding:0 12px;font-weight:400;color:#667085}
+.ttop,.ptop{height:56px;background:#fff;border-bottom:1px solid #e4e7ec;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:14px;font-weight:600;color:#344054}
+.ptop{padding:0 12px}
+.tb{height:38px;padding:0 10px;border-radius:10px;box-shadow:inset 0 0 0 1px #d0d5dd;display:inline-flex;align-items:center;background:#fff}
+.pill1{font-size:13px;font-weight:700;color:#ac1922;background:#ffeeeb;border-radius:999px;padding:0 7px}
+/* band */
+.band{position:relative;border-radius:16px;overflow:hidden;color:#fff;display:flex;align-items:center;gap:14px}
+.band .stripe{position:absolute;left:0;right:0;bottom:0;height:5px;background:#fff;opacity:.9}
+.crest{flex-shrink:0;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bandpill{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);font-size:14px;font-weight:600;white-space:nowrap;position:relative}
+/* cards */
+.card{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e4e7ec;overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 16px 6px}
+.ch h3,.sh h3{margin:0;font-size:17px;line-height:24px;font-weight:700}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}
+.link{font-size:14px;font-weight:600;color:#215fbc;white-space:nowrap}
+.gh{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-size:13px;font-weight:700;color:#475467}
+.gh .n{font-weight:600;color:#667085}.gh .hint{font-weight:400;color:#667085;margin-left:4px}
+.dot{width:8px;height:8px;border-radius:999px;background:#c53637;display:inline-block;flex-shrink:0}
+.grp{margin:0 10px 6px;border-radius:12px;box-shadow:0 0 0 1px #eef0f3;overflow:hidden}
+.grp.urgent{box-shadow:0 0 0 1px #f7ccc7;background:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #f0f1f3}
+.grp .row:first-child{border-top:0}
+.av{width:36px;height:36px;border-radius:999px;background:#eef0f3;color:#475467;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.main{flex:1;min-width:0}
+.l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{font-size:14px;color:#667085;font-weight:400;margin-left:5px}
+.sub{font-size:14px;line-height:20px;color:#475467}
+.you{font-weight:600;color:#ac1922}
+.fee{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chev{color:#98a2b3;font-size:20px;line-height:20px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap}
+.btn.primary{background:#215fbc;color:#fff}
+.btn.ai{background:#fff;color:#5b2d9e;box-shadow:inset 0 0 0 1px #ddcdf5;height:36px}
+.aiq{background:#f5f0fd;border-top:1px solid #ddcdf5}
+.stg{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;line-height:18px;color:#475467}
+.st{font-weight:600;color:#14171f}
+.steps{display:inline-flex;gap:3px;flex-shrink:0}
+.steps i{width:14px;height:4px;border-radius:2px;background:#e4e7ec;display:block}
+.steps i.f{background:#667085}.steps i.c{background:#14171f}
+/* glance */
+.grow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid #f0f1f3}
+.gl{font-size:13px;line-height:18px;font-weight:600;color:#475467}
+.gs{font-size:14px;line-height:20px;color:#667085}
+.gv{font-size:20px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile{background:#fff;border-radius:14px;box-shadow:0 0 0 1px #e4e7ec;padding:12px 14px;display:block}
+.tv{font-size:20px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums}
+/* B */
+.strip{display:grid;background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e4e7ec;overflow:hidden}
+.sc{padding:12px 16px;border-left:1px solid #f0f1f3}
+.sc:first-child{border-left:0}
+.strip[style*="repeat(2"] .sc:nth-child(3){border-left:0}
+.strip[style*="repeat(2"] .sc:nth-child(n+3){border-top:1px solid #f0f1f3}
+.sv{font-size:20px;line-height:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-it{display:flex;gap:12px;align-items:center;padding:10px 8px;border-radius:10px;font-size:15px}
+.sc-ic{width:36px;height:36px;border-radius:10px;background:#eaf2ff;color:#215fbc;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.sc-ic.aiic{background:#f5f0fd;color:#5b2d9e}
+.chips{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.chipbtn{flex-shrink:0;height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #d0d5dd;font-size:14px;font-weight:600;color:#344054}
+.chipbtn.aich{background:#f5f0fd;color:#5b2d9e;box-shadow:inset 0 0 0 1px #ddcdf5}
+/* C */
+.herocall{display:flex;align-items:center;gap:12px;background:#fff;color:#14171f;border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ctile{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #e4e7ec;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:100%}
+.ct-h{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700}
+.mini{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#475467;margin-top:4px}
+.bar{display:block;height:6px;border-radius:3px;background:#eef0f3;margin-top:8px;overflow:hidden}
+.bar b{display:block;height:100%;background:#14171f}
+/* setup */
+.setup{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-radius:14px;box-shadow:0 0 0 1px #e4e7ec;font-size:15px;font-weight:600}
+.ring{width:40px;height:40px;border-radius:999px;box-shadow:inset 0 0 0 3px #d0d5dd;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#475467;flex-shrink:0}
+.cmp{border-collapse:collapse;font-size:15px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #e4e7ec}
+.cmp th,.cmp td{padding:12px 16px;text-align:left;border-top:1px solid #f0f1f3;vertical-align:top}
+.cmp th{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#475467;border-top:0;background:#f7f8fa}
+</style></helmet>
+<div style="padding:56px 64px 120px;display:flex;flex-direction:column;gap:88px;">
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:980px;">
+  <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#667085;">TransferX · Dashboard options · 30 Nov 2026</div>
+  <h1 style="margin:0;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;">Three simpler Dashboards</h1>
+  <p class="lead">Today's Dashboard has eight boxes and eight "→" links, and shows Caicedo three times. Each option below cuts that to two or three blocks with one link each, and puts what needs you first. Same data in all three: Arsenal demo club on main at 27ae8e0.</p>
+  <p class="lead" style="font-size:14px;color:#667085;">The shield is a stand-in for the club's crest. Options A and C show the header with club colours set (sample red); B shows it without, which is Arsenal today. "January window opens in 32 days" in A is a sample line: the demo has no window set.</p>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:18px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag">Now</span><h2 class="h2">The Dashboard today</h2></div>
+  <div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap;">
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Laptop</div><div class="frame" style="width:760px;"><img src="dashboard-2026-11-30/dashboard-laptop-now.png" alt="Today's Dashboard on a laptop" style="width:760px;display:block;"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Tablet</div><div class="frame" style="width:300px;"><img src="dashboard-2026-11-30/dashboard-tablet-now.png" alt="Today's Dashboard on a tablet" style="width:300px;display:block;"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Phone (1,860px long)</div><div class="frame" style="width:240px;"><img src="dashboard-2026-11-30/dashboard-phone-now.png" alt="Today's Dashboard on a phone" style="width:240px;display:block;"></div></div>
+  </div>
+  <ul class="note" style="max-width:980px;">
+    <li>Eight boxes, each with its own heading and link. "Your squad" has two links to the same page.</li>
+    <li>Caicedo appears in the band's pill, in Needs you, and again in Transfers in progress with an extra "Escalated" badge.</li>
+    <li>On a laptop the transfer rows don't fit their half-width column: names cut to "B..", stage bars run into "DEF", an empty "—" column.</li>
+    <li>Setup and "add your name" sit inside Needs you and take about 170px on a phone. The squad card's position chips lose their labels on a phone ("3 9 6 7").</li>
+  </ul>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:18px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag new">Option A</span><h2 class="h2">Three questions</h2></div>
+  <p class="lead">What needs me, where do my transfers stand, how is the club. One transfers card, four figures, one For you card.</p>
+  <div class="cap">Laptop · 1280 × 800</div><div class="frame app" style="width:1280px;display:flex;"><div class="fold" style="top:800px;"><span>First screen, 800px</span></div>
+      <div class="side"><div class="slogo"><span class="lg">⚡</span>TransferX<span style="flex:1"></span><span class="bell">🔔<b>16</b></span></div>
+      <div class="sgh">Home</div><div class="sit on">▦ Dashboard</div><div class="sit">▥ Transfers<span class="sbadge">1</span></div><div class="sit">⚡ Ask TransferX</div><div class="sgh">Find players</div><div class="sit">Browse Players</div><div class="sit">Listings</div><div class="sit">Shortlists</div><div class="sit">Recent Transfers</div><div class="sgh">Club</div><div class="sit">My Club</div><div class="sit">Finance</div><div class="sit">Team</div><div class="sit">Approvals</div><div style="flex:1"></div>
+      <div class="sclub"><span class="crest" style="width:32px;height:32px;background:#fff;box-shadow:0 0 0 3px #DB0007;"><svg width="18" height="19" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="line-height:18px;"><div style="font-size:14px;font-weight:600;">Arsenal</div><div style="font-size:13px;color:#667085;">Club · Owner</div></div></div></div><div style="flex:1;min-width:0;"><div class="ltop"><span>Find players</span><span>Sell a player</span><span class="srch">⌕ Search…</span></div><div style="padding:24px 32px 32px;display:flex;flex-direction:column;gap:20px;"><header class="band" style="background:#DB0007;padding:18px 24px 22px;"><span class="crest" style="width:52px;height:52px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="30" height="33" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="flex:1;min-width:0;">
+      <h1 style="margin:0;font-size:24px;line-height:1.25;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27 · London</div></div><span class="bandpill">January window opens in 32 days</span>
+      <div class="stripe"></div></header>
+  <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start;">
+    <div class="card"><div class="ch"><h3>Your transfers</h3><span class="link">All transfers →</span></div>
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row"><div class="av">MC</div><div class="main"><div class="nm">M. Caicedo<span class="pos">MID</span></div>
+      <div class="sub"><span class="you">Agent commission to answer</span> · buying from Chelsea</div></div>
+      <span class="fee">£13.2M</span><span class="btn primary">Respond</span></div></div>
+      <div class="gh">In progress <span class="n">3</span><span class="hint">nothing for you yet</span></div><div class="grp"><div class="row"><div class="av">MØ</div><div class="main"><div class="nm">M. Ødegaard<span class="pos">MID</span></div><div class="sub">Selling to Chelsea</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£33.5M</span><span class="chev">›</span></div><div class="row"><div class="av">RG</div><div class="main"><div class="nm">R. Gravenberch<span class="pos">MID</span></div><div class="sub">Buying from Liverpool</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£13.8M</span><span class="chev">›</span></div><div class="row"><div class="av">RC</div><div class="main"><div class="nm">R. Calafiori<span class="pos">DEF</span></div><div class="sub">Selling · listed</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£16.8M</span><span class="chev">›</span></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <div class="card"><div class="ch"><h3>At a glance</h3></div><div class="grow"><div style="flex:1;min-width:0;"><div class="gl">Transfer budget free</div><div class="gs">of £260M</div></div><div class="gv">£232.5M</div><span class="chev">›</span></div><div class="grow"><div style="flex:1;min-width:0;"><div class="gl">Wage room a week</div><div class="gs">of £50M</div></div><div class="gv">£49.9M</div><span class="chev">›</span></div><div class="grow"><div style="flex:1;min-width:0;"><div class="gl">Squad</div><div class="gs">average age 24.9</div></div><div class="gv">25</div><span class="chev">›</span></div><div class="grow"><div style="flex:1;min-width:0;"><div class="gl">Contracts ending</div><div class="gs">in the next 6 months</div></div><div class="gv">None</div><span class="chev">›</span></div></div>
+      <div class="card"><div class="ch"><h3>For you</h3><span class="link">Shortlists →</span></div>
+      <div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">On your Wingers shortlist · now listed</div></div><span class="fee">£31M</span></div>
+      <div class="row aiq"><span style="flex:1;"><b>✦ Scout report</b><span class="sub" style="display:block;color:#5b2d9e;">Gaps, risks and needs in your squad</span></span><span class="btn ai">Generate</span></div></div>
+    </div></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+  <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;margin-top:12px;">
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Tablet · 768 × 1024</div><div class="frame app" style="width:768px;"><div class="fold" style="top:1024px;"><span>First screen, 1024px</span></div>
+      <div class="ttop">☰ <b>TransferX</b><span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb" style="width:130px;color:#667085;font-weight:400;">⌕ Search…</span><span class="tb">🔔</span></div><div style="padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px;"><header class="band" style="background:#DB0007;padding:16px 20px 20px;"><span class="crest" style="width:48px;height:48px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="27" height="29" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="flex:1;min-width:0;">
+      <h1 style="margin:0;font-size:22px;line-height:1.25;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27</div></div><span class="bandpill">January window opens in 32 days</span>
+      <div class="stripe"></div></header><div class="card"><div class="ch"><h3>Your transfers</h3><span class="link">All transfers →</span></div>
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row"><div class="av">MC</div><div class="main"><div class="nm">M. Caicedo<span class="pos">MID</span></div>
+      <div class="sub"><span class="you">Agent commission to answer</span> · buying from Chelsea</div></div>
+      <span class="fee">£13.2M</span><span class="btn primary">Respond</span></div></div>
+      <div class="gh">In progress <span class="n">3</span><span class="hint">nothing for you yet</span></div><div class="grp"><div class="row"><div class="av">MØ</div><div class="main"><div class="nm">M. Ødegaard<span class="pos">MID</span></div><div class="sub">Selling to Chelsea</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£33.5M</span><span class="chev">›</span></div><div class="row"><div class="av">RG</div><div class="main"><div class="nm">R. Gravenberch<span class="pos">MID</span></div><div class="sub">Buying from Liverpool</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£13.8M</span><span class="chev">›</span></div><div class="row"><div class="av">RC</div><div class="main"><div class="nm">R. Calafiori<span class="pos">DEF</span></div><div class="sub">Selling · listed</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£16.8M</span><span class="chev">›</span></div></div></div><div><div class="sh"><h3>At a glance</h3></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;"><a class="tile"><div class="gl">Budget free</div><div class="tv">£232.5M</div><div class="gs">of £260M</div></a><a class="tile"><div class="gl">Wage room a week</div><div class="tv">£49.9M</div><div class="gs">of £50M</div></a><a class="tile"><div class="gl">Squad</div><div class="tv">25</div><div class="gs">avg age 24.9</div></a><a class="tile"><div class="gl">Contracts ending</div><div class="tv">None</div><div class="gs">in 6 months</div></a></div></div><div class="card"><div class="ch"><h3>For you</h3><span class="link">Shortlists →</span></div>
+      <div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">On your Wingers shortlist · now listed</div></div><span class="fee">£31M</span></div>
+      <div class="row aiq"><span style="flex:1;"><b>✦ Scout report</b><span class="sub" style="display:block;color:#5b2d9e;">Gaps, risks and needs in your squad</span></span><span class="btn ai">Generate</span></div></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Phone · 390 × 844</div><div class="frame app" style="width:390px;"><div class="fold" style="top:844px;"><span>First screen, 844px</span></div>
+      <div class="ptop">☰ <span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb">⌕</span><span class="tb">🔔</span></div><div style="padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;"><header class="band" style="background:#DB0007;padding:14px 16px 18px;"><span class="crest" style="width:44px;height:44px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="25" height="27" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="flex:1;min-width:0;">
+      <h1 style="margin:0;font-size:20px;line-height:1.25;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27</div></div>
+      <div class="stripe"></div></header><div class="card"><div class="ch"><h3>Your transfers</h3><span class="link">All transfers →</span></div>
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row" style="align-items:flex-start;"><div class="av">MC</div><div class="main">
+          <div class="l1"><span class="nm">M. Caicedo<span class="pos">MID</span></span><span class="fee">£13.2M</span></div>
+          <div class="you" style="font-size:14px;line-height:20px;">Agent commission to answer</div>
+          <div class="sub">Buying from Chelsea · Personal terms</div>
+          <span class="btn primary" style="margin-top:10px;width:100%;">Respond</span></div></div></div>
+      <div class="gh">In progress <span class="n">3</span><span class="hint">nothing for you yet</span></div><div class="grp"><div class="row" style="align-items:flex-start;"><div class="av">MØ</div><div class="main">
+          <div class="l1"><span class="nm">M. Ødegaard<span class="pos">MID</span></span><span class="fee">£33.5M</span></div>
+          <div class="sub">Selling to Chelsea</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div></div><span class="chev">›</span></div><div class="row" style="align-items:flex-start;"><div class="av">RG</div><div class="main">
+          <div class="l1"><span class="nm">R. Gravenberch<span class="pos">MID</span></span><span class="fee">£13.8M</span></div>
+          <div class="sub">Buying from Liverpool</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div></div><span class="chev">›</span></div><div class="row" style="align-items:flex-start;"><div class="av">RC</div><div class="main">
+          <div class="l1"><span class="nm">R. Calafiori<span class="pos">DEF</span></span><span class="fee">£16.8M</span></div>
+          <div class="sub">Selling · listed</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span> <span class="sub" style="font-size:13px;">· no offers yet</span></div></div><span class="chev">›</span></div></div></div><div><div class="sh"><h3>At a glance</h3></div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;"><a class="tile"><div class="gl">Budget free</div><div class="tv">£232.5M</div><div class="gs">of £260M</div></a><a class="tile"><div class="gl">Wage room a week</div><div class="tv">£49.9M</div><div class="gs">of £50M</div></a><a class="tile"><div class="gl">Squad</div><div class="tv">25</div><div class="gs">avg age 24.9</div></a><a class="tile"><div class="gl">Contracts ending</div><div class="tv">None</div><div class="gs">in 6 months</div></a></div></div><div class="card"><div class="ch"><h3>For you</h3><span class="link">Shortlists →</span></div>
+      <div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">On your Wingers shortlist · now listed</div></div><span class="fee">£31M</span></div>
+      <div class="row aiq"><span style="flex:1;"><b>✦ Scout report</b><span class="sub" style="display:block;color:#5b2d9e;">Gaps, risks and needs in your squad</span></span><span class="btn ai">Generate</span></div></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <ul class="note" style="max-width:380px;padding-top:28px;"><li><strong>Answers three questions in order:</strong> what needs me, where do my transfers stand, how is the club.</li>
+<li><strong>One transfers card</strong> grouped like the Transfers board: the waiting row has the action, in-progress rows show the stage. Each transfer appears once.</li>
+<li><strong>At a glance:</strong> four figures, each a link (two to Finance, two to My Club). A list on laptops, tiles on tablet and phone.</li>
+<li><strong>For you:</strong> listed shortlist players and the scout report as one line.</li>
+<li><strong>Setup</strong> is one line at the bottom until it's done.</li>
+<li><strong>Header</strong> shown with club colours set (sample #DB0007). Without colours it's the same row on white.</li></ul>
+  </div></section>
+<section style="display:flex;flex-direction:column;gap:18px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag new">Option B</span><h2 class="h2">Figures and one feed</h2></div>
+  <p class="lead">The four figures in a strip at the top, then one feed of everything happening, with shortcuts beside it.</p>
+  <div class="cap">Laptop · 1280 × 800</div><div class="frame app" style="width:1280px;display:flex;"><div class="fold" style="top:800px;"><span>First screen, 800px</span></div>
+      <div class="side"><div class="slogo"><span class="lg">⚡</span>TransferX<span style="flex:1"></span><span class="bell">🔔<b>16</b></span></div>
+      <div class="sgh">Home</div><div class="sit on">▦ Dashboard</div><div class="sit">▥ Transfers<span class="sbadge">1</span></div><div class="sit">⚡ Ask TransferX</div><div class="sgh">Find players</div><div class="sit">Browse Players</div><div class="sit">Listings</div><div class="sit">Shortlists</div><div class="sit">Recent Transfers</div><div class="sgh">Club</div><div class="sit">My Club</div><div class="sit">Finance</div><div class="sit">Team</div><div class="sit">Approvals</div><div style="flex:1"></div>
+      <div class="sclub"><span class="crest" style="width:32px;height:32px;background:#fff;box-shadow:0 0 0 3px #DB0007;"><svg width="18" height="19" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="line-height:18px;"><div style="font-size:14px;font-weight:600;">Arsenal</div><div style="font-size:13px;color:#667085;">Club · Owner</div></div></div></div><div style="flex:1;min-width:0;"><div class="ltop"><span>Find players</span><span>Sell a player</span><span class="srch">⌕ Search…</span></div><div style="padding:24px 32px 32px;display:flex;flex-direction:column;gap:20px;"><header style="display:flex;align-items:center;gap:12px;"><span class="crest" style="width:44px;height:44px;background:#eef0f3;box-shadow:0 0 0 3px #e4e7ec;"><svg width="25" height="27" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#98a2b3"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span>
+      <div style="flex:1;min-width:0;"><h1 style="margin:0;font-size:24px;line-height:1.25;font-weight:700;">Arsenal</h1><div class="sub">Premier League · 2026/27</div></div></header><div class="strip" style="grid-template-columns:repeat(4,1fr);"><div class="sc"><div class="gl">Budget free</div><div class="sv">£232.5M</div><div class="gs">of £260M</div></div><div class="sc"><div class="gl">Wage room / wk</div><div class="sv">£49.9M</div><div class="gs">of £50M</div></div><div class="sc"><div class="gl">In open deals</div><div class="sv">£27.5M</div><div class="gs">2 buys</div></div><div class="sc"><div class="gl">Squad</div><div class="sv">25</div><div class="gs">avg 24.9</div></div></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start;"><div class="card">
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row"><div class="av">MC</div><div class="main"><div class="nm">M. Caicedo<span class="pos">MID</span></div>
+      <div class="sub"><span class="you">Agent commission to answer</span> · buying from Chelsea</div></div>
+      <span class="fee">£13.2M</span><span class="btn primary">Respond</span></div></div>
+      <div class="gh">In progress <span class="n">3</span></div><div class="grp"><div class="row"><div class="av">MØ</div><div class="main"><div class="nm">M. Ødegaard<span class="pos">MID</span></div><div class="sub">Selling to Chelsea</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£33.5M</span><span class="chev">›</span></div><div class="row"><div class="av">RG</div><div class="main"><div class="nm">R. Gravenberch<span class="pos">MID</span></div><div class="sub">Buying from Liverpool</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£13.8M</span><span class="chev">›</span></div><div class="row"><div class="av">RC</div><div class="main"><div class="nm">R. Calafiori<span class="pos">DEF</span></div><div class="sub">Selling · listed</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£16.8M</span><span class="chev">›</span></div></div>
+      <div class="gh">New in the market <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">Now listed · on your Wingers shortlist</div></div><span class="fee">£31M</span><span class="chev">›</span></div></div>
+      <div class="gh">Recently completed <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">BS</div><div class="main"><div class="nm">B. Saka<span class="pos">FWD</span></div><div class="sub">Sold to Liverpool · 4 Jul</div></div><span class="fee">£60M</span><span class="chev">›</span></div></div></div>
+  <div style="display:flex;flex-direction:column;gap:16px;"><div class="card" style="padding:8px;"><div class="ch" style="padding:8px 8px 6px;"><h3>Shortcuts</h3></div><a class="sc-it"><span class="sc-ic">⌕</span><span><b>Browse players</b><span class="gs" style="display:block;">Search the market</span></span></a><a class="sc-it"><span class="sc-ic">＋</span><span><b>List a player</b><span class="gs" style="display:block;">Sell or loan</span></span></a><a class="sc-it"><span class="sc-ic">☆</span><span><b>Shortlists</b><span class="gs" style="display:block;">3 lists · 1 player listed</span></span></a><a class="sc-it"><span class="sc-ic aiic">✦</span><span><b>Ask TransferX</b><span class="gs" style="display:block;">Scout report, questions</span></span></a></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div></div></div>
+  <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;margin-top:12px;">
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Tablet · 768 × 1024</div><div class="frame app" style="width:768px;"><div class="fold" style="top:1024px;"><span>First screen, 1024px</span></div>
+      <div class="ttop">☰ <b>TransferX</b><span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb" style="width:130px;color:#667085;font-weight:400;">⌕ Search…</span><span class="tb">🔔</span></div><div style="padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px;"><header style="display:flex;align-items:center;gap:12px;"><span class="crest" style="width:40px;height:40px;background:#eef0f3;box-shadow:0 0 0 3px #e4e7ec;"><svg width="23" height="25" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#98a2b3"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span>
+      <div style="flex:1;min-width:0;"><h1 style="margin:0;font-size:22px;line-height:1.25;font-weight:700;">Arsenal</h1><div class="sub">Premier League · 2026/27</div></div></header><div class="strip" style="grid-template-columns:repeat(4,1fr);"><div class="sc"><div class="gl">Budget free</div><div class="sv">£232.5M</div><div class="gs">of £260M</div></div><div class="sc"><div class="gl">Wage room / wk</div><div class="sv">£49.9M</div><div class="gs">of £50M</div></div><div class="sc"><div class="gl">In open deals</div><div class="sv">£27.5M</div><div class="gs">2 buys</div></div><div class="sc"><div class="gl">Squad</div><div class="sv">25</div><div class="gs">avg 24.9</div></div></div><div class="chips"><a class="chipbtn">⌕ Browse players</a><a class="chipbtn">＋ List a player</a><a class="chipbtn">☆ Shortlists</a><a class="chipbtn aich">✦ Ask TransferX</a></div><div class="card">
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row"><div class="av">MC</div><div class="main"><div class="nm">M. Caicedo<span class="pos">MID</span></div>
+      <div class="sub"><span class="you">Agent commission to answer</span> · buying from Chelsea</div></div>
+      <span class="fee">£13.2M</span><span class="btn primary">Respond</span></div></div>
+      <div class="gh">In progress <span class="n">3</span></div><div class="grp"><div class="row"><div class="av">MØ</div><div class="main"><div class="nm">M. Ødegaard<span class="pos">MID</span></div><div class="sub">Selling to Chelsea</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£33.5M</span><span class="chev">›</span></div><div class="row"><div class="av">RG</div><div class="main"><div class="nm">R. Gravenberch<span class="pos">MID</span></div><div class="sub">Buying from Liverpool</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£13.8M</span><span class="chev">›</span></div><div class="row"><div class="av">RC</div><div class="main"><div class="nm">R. Calafiori<span class="pos">DEF</span></div><div class="sub">Selling · listed</div></div>
+      <div class="stg" style="width:210px;margin:0;"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span></div>
+      <span class="fee" style="width:72px;text-align:right;">£16.8M</span><span class="chev">›</span></div></div>
+      <div class="gh">New in the market <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">Now listed · on your Wingers shortlist</div></div><span class="fee">£31M</span><span class="chev">›</span></div></div>
+      <div class="gh">Recently completed <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">BS</div><div class="main"><div class="nm">B. Saka<span class="pos">FWD</span></div><div class="sub">Sold to Liverpool · 4 Jul</div></div><span class="fee">£60M</span><span class="chev">›</span></div></div></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Phone · 390 × 844</div><div class="frame app" style="width:390px;"><div class="fold" style="top:844px;"><span>First screen, 844px</span></div>
+      <div class="ptop">☰ <span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb">⌕</span><span class="tb">🔔</span></div><div style="padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;"><header style="display:flex;align-items:center;gap:12px;"><span class="crest" style="width:36px;height:36px;background:#eef0f3;box-shadow:0 0 0 3px #e4e7ec;"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#98a2b3"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span>
+      <div style="flex:1;min-width:0;"><h1 style="margin:0;font-size:20px;line-height:1.25;font-weight:700;">Arsenal</h1><div class="sub">Premier League · 2026/27</div></div></header><div class="strip" style="grid-template-columns:repeat(2,1fr);"><div class="sc"><div class="gl">Budget free</div><div class="sv">£232.5M</div><div class="gs">of £260M</div></div><div class="sc"><div class="gl">Wage room / wk</div><div class="sv">£49.9M</div><div class="gs">of £50M</div></div><div class="sc"><div class="gl">In open deals</div><div class="sv">£27.5M</div><div class="gs">2 buys</div></div><div class="sc"><div class="gl">Squad</div><div class="sv">25</div><div class="gs">avg 24.9</div></div></div><div class="chips"><a class="chipbtn">⌕ Browse players</a><a class="chipbtn">＋ List a player</a><a class="chipbtn">☆ Shortlists</a><a class="chipbtn aich">✦ Ask TransferX</a></div><div class="card">
+      <div class="gh"><span class="dot"></span>Waiting on you <span class="n">1</span></div><div class="grp urgent"><div class="row" style="align-items:flex-start;"><div class="av">MC</div><div class="main">
+          <div class="l1"><span class="nm">M. Caicedo<span class="pos">MID</span></span><span class="fee">£13.2M</span></div>
+          <div class="you" style="font-size:14px;line-height:20px;">Agent commission to answer</div>
+          <div class="sub">Buying from Chelsea · Personal terms</div>
+          <span class="btn primary" style="margin-top:10px;width:100%;">Respond</span></div></div></div>
+      <div class="gh">In progress <span class="n">3</span></div><div class="grp"><div class="row" style="align-items:flex-start;"><div class="av">MØ</div><div class="main">
+          <div class="l1"><span class="nm">M. Ødegaard<span class="pos">MID</span></span><span class="fee">£33.5M</span></div>
+          <div class="sub">Selling to Chelsea</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span><span class="st">Personal terms</span></div></div><span class="chev">›</span></div><div class="row" style="align-items:flex-start;"><div class="av">RG</div><div class="main">
+          <div class="l1"><span class="nm">R. Gravenberch<span class="pos">MID</span></span><span class="fee">£13.8M</span></div>
+          <div class="sub">Buying from Liverpool</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i><i class=""></i></span><span class="st">Fee agreed</span></div></div><span class="chev">›</span></div><div class="row" style="align-items:flex-start;"><div class="av">RC</div><div class="main">
+          <div class="l1"><span class="nm">R. Calafiori<span class="pos">DEF</span></span><span class="fee">£16.8M</span></div>
+          <div class="sub">Selling · listed</div>
+          <div class="stg"><span class="steps" aria-hidden="true"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="st">Listed</span> <span class="sub" style="font-size:13px;">· no offers yet</span></div></div><span class="chev">›</span></div></div>
+      <div class="gh">New in the market <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">AG</div><div class="main"><div class="nm">A. Garnacho<span class="pos">FWD</span></div><div class="sub">Now listed · on your Wingers shortlist</div></div><span class="fee">£31M</span><span class="chev">›</span></div></div>
+      <div class="gh">Recently completed <span class="n">1</span></div><div class="grp"><div class="row"><div class="av">BS</div><div class="main"><div class="nm">B. Saka<span class="pos">FWD</span></div><div class="sub">Sold to Liverpool · 4 Jul</div></div><span class="fee">£60M</span><span class="chev">›</span></div></div></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <ul class="note" style="max-width:380px;padding-top:28px;"><li><strong>Figures first</strong> in one strip, like a trading blotter header. Then one feed: waiting on you, in progress, new in the market, recently completed.</li>
+<li><strong>Shortcuts</strong> to the four things people start from the Dashboard: browse, list, shortlists, Ask. A rail on laptops, chips on phones.</li>
+<li><strong>Header without colours</strong> (Arsenal hasn't set any): crest and name on the page, no box.</li>
+<li>Densest of the three. Best if users come to the Dashboard to scan, not to act.</li></ul>
+  </div></section>
+<section style="display:flex;flex-direction:column;gap:18px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag new">Option C</span><h2 class="h2">Club home</h2></div>
+  <p class="lead">A full-colour top with the crest and what's waiting on you, then four tiles that are the way into the rest of the app.</p>
+  <div class="cap">Laptop · 1280 × 800</div><div class="frame app" style="width:1280px;display:flex;"><div class="fold" style="top:800px;"><span>First screen, 800px</span></div>
+      <div class="side"><div class="slogo"><span class="lg">⚡</span>TransferX<span style="flex:1"></span><span class="bell">🔔<b>16</b></span></div>
+      <div class="sgh">Home</div><div class="sit on">▦ Dashboard</div><div class="sit">▥ Transfers<span class="sbadge">1</span></div><div class="sit">⚡ Ask TransferX</div><div class="sgh">Find players</div><div class="sit">Browse Players</div><div class="sit">Listings</div><div class="sit">Shortlists</div><div class="sit">Recent Transfers</div><div class="sgh">Club</div><div class="sit">My Club</div><div class="sit">Finance</div><div class="sit">Team</div><div class="sit">Approvals</div><div style="flex:1"></div>
+      <div class="sclub"><span class="crest" style="width:32px;height:32px;background:#fff;box-shadow:0 0 0 3px #DB0007;"><svg width="18" height="19" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div style="line-height:18px;"><div style="font-size:14px;font-weight:600;">Arsenal</div><div style="font-size:13px;color:#667085;">Club · Owner</div></div></div></div><div style="flex:1;min-width:0;"><div class="ltop"><span>Find players</span><span>Sell a player</span><span class="srch">⌕ Search…</span></div><div style="padding:24px 32px 32px;display:flex;flex-direction:column;gap:20px;"><header class="band" style="background:#DB0007;padding:26px 28px 28px;flex-direction:column;align-items:stretch;gap:18px;">
+      <svg style="position:absolute;right:-50px;top:-70px;opacity:.10" width="320" height="320" viewBox="0 0 20 22"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#fff"/></svg>
+      <div style="display:flex;align-items:center;gap:16px;position:relative;"><span class="crest" style="width:72px;height:72px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="41" height="45" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div><div style="font-size:15px;font-weight:600;opacity:.9;">Good evening</div><h1 style="margin:0;font-size:32px;line-height:1.2;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27</div></div></div>
+      <div style="position:relative;"><div style="font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9;margin-bottom:8px;">Waiting on you · 1</div><a class="herocall"><span class="dot"></span><span style="flex:1;min-width:0;"><b>M. Caicedo</b> · agent commission to answer<span style="display:block;font-size:14px;color:#475467;">Buying from Chelsea · £13.2M</span></span><span class="btn primary">Respond</span></a></div>
+      <div class="stripe"></div></header><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;"><a class="ctile"><div class="ct-h"><span>Transfers</span><span class="chev">›</span></div>
+          <div><span class="tv">4</span> <span class="gs">in progress</span></div><div class="you" style="font-size:14px;">1 waiting on you</div><span class="mini"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span> Caicedo · Ødegaard</span></a><a class="ctile"><div class="ct-h"><span>Money</span><span class="chev">›</span></div>
+          <div><span class="tv">£232.5M</span> <span class="gs">transfer budget free</span></div><div class="gs" style="font-size:14px;">Wage room £49.9M a week</div><span class="bar"><b style="width:89%"></b></span></a><a class="ctile"><div class="ct-h"><span>Squad</span><span class="chev">›</span></div>
+          <div><span class="tv">25</span> <span class="gs">players · avg age 24.9</span></div><div class="gs" style="font-size:14px;">No contracts ending in 6 months</div><span class="mini">GK 3 · DEF 9 · MID 6 · FWD 7</span></a><a class="ctile"><div class="ct-h"><span>Market</span><span class="chev">›</span></div>
+          <div><span class="tv">1</span> <span class="gs">shortlist player listed</span></div><div class="gs" style="font-size:14px;">A. Garnacho · £31M</div><span class="mini">Browse players →</span></a></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;"><div class="row aiq card" style="border-radius:14px;"><span style="flex:1;"><b>✦ Ask TransferX</b><span class="sub" style="display:block;color:#5b2d9e;">“Where is my squad weakest?” · scout report</span></span><span class="btn ai">Ask</span></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div></div>
+  <div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;margin-top:12px;">
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Tablet · 768 × 1024</div><div class="frame app" style="width:768px;"><div class="fold" style="top:1024px;"><span>First screen, 1024px</span></div>
+      <div class="ttop">☰ <b>TransferX</b><span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb" style="width:130px;color:#667085;font-weight:400;">⌕ Search…</span><span class="tb">🔔</span></div><div style="padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px;"><header class="band" style="background:#DB0007;padding:22px 22px 24px;flex-direction:column;align-items:stretch;gap:18px;">
+      <svg style="position:absolute;right:-50px;top:-70px;opacity:.10" width="320" height="320" viewBox="0 0 20 22"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#fff"/></svg>
+      <div style="display:flex;align-items:center;gap:16px;position:relative;"><span class="crest" style="width:60px;height:60px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="34" height="37" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div><div style="font-size:15px;font-weight:600;opacity:.9;">Good evening</div><h1 style="margin:0;font-size:28px;line-height:1.2;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27</div></div></div>
+      <div style="position:relative;"><div style="font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9;margin-bottom:8px;">Waiting on you · 1</div><a class="herocall"><span class="dot"></span><span style="flex:1;min-width:0;"><b>M. Caicedo</b> · agent commission to answer<span style="display:block;font-size:14px;color:#475467;">Buying from Chelsea · £13.2M</span></span><span class="btn primary">Respond</span></a></div>
+      <div class="stripe"></div></header><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"><a class="ctile"><div class="ct-h"><span>Transfers</span><span class="chev">›</span></div>
+          <div><span class="tv">4</span> <span class="gs">in progress</span></div><div class="you" style="font-size:14px;">1 waiting on you</div><span class="mini"><span class="steps" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="c"></i><i class=""></i></span> Caicedo · Ødegaard</span></a><a class="ctile"><div class="ct-h"><span>Money</span><span class="chev">›</span></div>
+          <div><span class="tv">£232.5M</span> <span class="gs">transfer budget free</span></div><div class="gs" style="font-size:14px;">Wage room £49.9M a week</div><span class="bar"><b style="width:89%"></b></span></a><a class="ctile"><div class="ct-h"><span>Squad</span><span class="chev">›</span></div>
+          <div><span class="tv">25</span> <span class="gs">players · avg age 24.9</span></div><div class="gs" style="font-size:14px;">No contracts ending in 6 months</div><span class="mini">GK 3 · DEF 9 · MID 6 · FWD 7</span></a><a class="ctile"><div class="ct-h"><span>Market</span><span class="chev">›</span></div>
+          <div><span class="tv">1</span> <span class="gs">shortlist player listed</span></div><div class="gs" style="font-size:14px;">A. Garnacho · £31M</div><span class="mini">Browse players →</span></a></div><div class="row aiq card" style="border-radius:14px;"><span style="flex:1;"><b>✦ Ask TransferX</b><span class="sub" style="display:block;color:#5b2d9e;">“Where is my squad weakest?” · scout report</span></span><span class="btn ai">Ask</span></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;"><div class="cap">Phone · 390 × 844</div><div class="frame app" style="width:390px;"><div class="fold" style="top:844px;"><span>First screen, 844px</span></div>
+      <div class="ptop">☰ <span class="pill1">1</span><span style="flex:1"></span><span class="tb">Players</span><span class="tb">Sell</span><span class="tb">⌕</span><span class="tb">🔔</span></div><div style="padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;"><header class="band" style="background:#DB0007;padding:18px 16px 18px;flex-direction:column;align-items:stretch;gap:18px;">
+      <svg style="position:absolute;right:-50px;top:-70px;opacity:.10" width="320" height="320" viewBox="0 0 20 22"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#fff"/></svg>
+      <div style="display:flex;align-items:center;gap:16px;position:relative;"><span class="crest" style="width:48px;height:48px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35);"><svg width="27" height="29" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 1 L18 4 V11 C18 16 14 19.5 10 21 C6 19.5 2 16 2 11 V4 Z" fill="#DB0007"/><text x="10" y="14.5" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter">A</text></svg></span><div><h1 style="margin:0;font-size:24px;line-height:1.2;font-weight:700;">Arsenal</h1><div style="font-size:14px;opacity:.92;">Premier League · 2026/27</div></div></div>
+      <div style="position:relative;"><div style="font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.9;margin-bottom:8px;">Waiting on you · 1</div><a class="herocall" style="flex-direction:column;align-items:stretch;gap:10px;"><span style="display:flex;gap:10px;align-items:flex-start;"><span class="dot" style="margin-top:8px;"></span><span><b>M. Caicedo</b> · agent commission to answer<span style="display:block;font-size:14px;color:#475467;">Buying from Chelsea · £13.2M</span></span></span><span class="btn primary">Respond</span></a></div>
+      <div class="stripe"></div></header><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"><a class="ctile"><div class="ct-h"><span>Transfers</span><span class="chev">›</span></div>
+          <div><span class="tv">4</span> <span class="gs">in progress</span></div><div class="you" style="font-size:14px;">1 waiting on you</div></a><a class="ctile"><div class="ct-h"><span>Money</span><span class="chev">›</span></div>
+          <div><span class="tv">£232.5M</span> <span class="gs">transfer budget free</span></div><div class="gs" style="font-size:14px;">Wage room £49.9M a week</div></a><a class="ctile"><div class="ct-h"><span>Squad</span><span class="chev">›</span></div>
+          <div><span class="tv">25</span> <span class="gs">players · avg age 24.9</span></div><div class="gs" style="font-size:14px;">No contracts ending in 6 months</div></a><a class="ctile"><div class="ct-h"><span>Market</span><span class="chev">›</span></div>
+          <div><span class="tv">1</span> <span class="gs">shortlist player listed</span></div><div class="gs" style="font-size:14px;">A. Garnacho · £31M</div></a></div><div class="row aiq card" style="border-radius:14px;"><span style="flex:1;"><b>✦ Ask TransferX</b><span class="sub" style="display:block;color:#5b2d9e;">“Where is my squad weakest?” · scout report</span></span><span class="btn ai">Ask</span></div><a class="setup"><span class="ring">3/6</span><span style="flex:1;">Finish setting up your club<span class="sub" style="display:block;">Crest and colours, your squad, your team, your name</span></span><span class="link">Continue →</span></a></div></div></div>
+    <ul class="note" style="max-width:380px;padding-top:28px;"><li><strong>The club's front door:</strong> a full-colour top with the crest, and the thing waiting on you inside it.</li>
+<li><strong>Four tiles are the navigation:</strong> Transfers, Money, Squad, Market. Each shows one number and one line, and opens its page.</li>
+<li><strong>No lists on the Dashboard.</strong> In-progress transfers live one tap away on Transfers.</li>
+<li>Shortest page and the most branded. The trade-off: you see counts, not names, for everything except what's waiting on you.</li></ul>
+  </div></section>
+
+<section style="display:flex;flex-direction:column;gap:16px;max-width:1100px;">
+  <h2 class="h2">Side by side</h2>
+  <table class="cmp">
+    <tr><th></th><th>A · Three questions</th><th>B · Figures and feed</th><th>C · Club home</th></tr>
+    <tr><td><b>Blocks under the header</b></td><td>3 (transfers, at a glance, for you)</td><td>2 (figures, feed) + shortcuts</td><td>1 row of 4 tiles</td></tr>
+    <tr><td><b>Phone page length</b></td><td>About 1,380px</td><td>About 1,320px</td><td>About 980px</td></tr>
+    <tr><td><b>See without tapping</b></td><td>What's waiting, every transfer and its stage, money, squad, shortlist hits</td><td>Everything in A, plus recently completed</td><td>What's waiting; counts for the rest</td></tr>
+    <tr><td><b>Branding</b></td><td>Slim colour band</td><td>Crest only</td><td>Full colour top</td></tr>
+    <tr><td><b>Best for</b></td><td>Acting and checking in, every day</td><td>Scanning lots of activity</td><td>Owners and occasional visitors</td></tr>
+  </table>
+  <p class="lead"><strong style="color:#14171f;">My pick: A.</strong> It keeps the names and stages people need to act, cuts the page to three blocks, and works the same way on every device. If you want more club identity, A's header can take C's full-colour top on the Dashboard only.</p>
+</section>
+
+</div></x-dc></body></html>
