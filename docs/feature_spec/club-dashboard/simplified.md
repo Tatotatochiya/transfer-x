@@ -492,4 +492,14 @@ Built on branch `dashboard-simple`, one commit per step of §10.
 
 **Not done:**
 - **Lint:** the frontend has a `lint` script, but eslint isn't a dependency, so it can't run. That was already the case before this build.
-- **The manual checks in §9** haven't been done yet: measuring the first screens at 390, 768, 1024 and 1280, in light and dark, with and without colours.
+- **Most of the manual checks in §9.** Arsenal and Liverpool were checked on the local data, through the dev server and a read-only view-as session, at 390 × 844, 768 × 1024 and 1280 × 800, in light mode:
+  - **Phone:** the first Waiting on you row starts about 225px down, and the page is about 1,080px long (targets 260 and 1,450).
+  - **Laptop:** all three blocks fit in 800px.
+  - **Single appearance:** Liverpool's Bogle deal shows once, under Waiting on you with "Open".
+  - **Header:** a club with colours (Arsenal) gets the band; one without (Liverpool) has no box.
+  - **At a glance:** the contract line shows ("V. Gyökeres in 55 days · +1 more").
+- **Still to check by hand:**
+  - dark mode, and 1024px;
+  - a full In progress list at 1280 on the demo data (locally there was only one open deal, and it was waiting);
+  - 200% zoom;
+  - `measure-type.mjs`.
