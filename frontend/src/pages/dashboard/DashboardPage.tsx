@@ -15,8 +15,8 @@ import DeadlineBanner from "../../components/deadline/DeadlineBanner";
 import { ClubChecklist } from "../../components/OnboardingChecklist";
 import ClubBand from "../../components/dashboard/ClubBand";
 import YourTransfersCard from "../../components/dashboard/YourTransfersCard";
-import MoneyCard from "../../components/dashboard/MoneyCard";
-import TeamCards from "../../components/dashboard/TeamCards";
+import AtAGlance from "../../components/dashboard/AtAGlance";
+import { glanceFigures } from "../../components/dashboard/glance";
 import MarketForYou from "../../components/dashboard/MarketForYou";
 import RecentlyCompleted from "../../components/dashboard/RecentlyCompleted";
 import { squadSummary } from "../../components/dashboard/squadSummary";
@@ -27,10 +27,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useOpenListings } from "../../hooks/useListing";
 import { windowLine } from "../../components/dashboard/windowLine";
-
-/** Money held for these: the buying side's open offers and deals. */
-const HOLDING = new Set(["offers", "fee_agreed", "terms", "paperwork"]);
 
 /**
  * The club's front door (feature_spec/club-dashboard): its band, then what
@@ -92,6 +90,7 @@ export default function DashboardPage() {
   });
   // Shares its cache entry with the sidebar's badges: same key, one request.
   const { data: dashboard } = useClubDashboard(!!myClub);
+  const { byPlayer: listedIds } = useOpenListings(myClub?.id);
 
   const [listTarget, setListTarget] = useState<{ id: string; name: string } | null>(null);
   const closeList = useCallback(() => setListTarget(null), []);
@@ -110,16 +109,6 @@ export default function DashboardPage() {
 
   const waiting = dashboard?.waiting_on_you ?? [];
   const myPending = isApprover ? 0 : (pendingApprovals ?? []).filter((a) => a.requested_by_user_id === user?.id).length;
-  const committedNames = (board?.columns ?? [])
-    .filter((col) => HOLDING.has(col.key))
-    .flatMap((col) => col.cards)
-    .filter((c) => c.side === "BUYING")
-    .map((c) => c.player_name);
-  const teams = [{
-    key: "first",
-    name: "First team",
-    summary: squadSummary(squadData?.items ?? [], expiringContracts ?? []),
-  }];
 
   return (
     <div className="space-y-4 xl:space-y-5">
@@ -135,10 +124,8 @@ export default function DashboardPage() {
           <YourTransfersCard waiting={waiting} board={board} myPendingApprovals={myPending} />
         </div>
         <div className="order-2 md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-start-1">
-          <MoneyCard finance={myClub.finance} committedNames={committedNames} />
-        </div>
-        <div className="order-3 md:col-span-2 xl:order-none xl:row-start-2">
-          <TeamCards teams={teams} />
+          <AtAGlance figures={glanceFigures(myClub.finance, squadSummary(squadData?.items ?? [], expiringContracts ?? []),
+            expiringContracts ?? [], listedIds)} />
         </div>
         {/* The right column from 1280px. Below that it isn't a box at all
             (display: contents), so its cards take their places in the one

@@ -165,30 +165,26 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("heading", { name: /Waiting on you/ })).toBeNull();
   });
 
-  it("summarises the squad", async () => {
+  it("At a glance: four figures, each a link, with problems inside them", async () => {
     renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Your squad" })).closest("section")!;
-    expect(within(section).getByText("First team")).toBeInTheDocument();
-    expect(within(section).getByText("12")).toBeInTheDocument();
-    expect(within(section).getByText("25.3")).toBeInTheDocument();
-    expect(within(section).getByText("Need")).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "1 FWD" })).toHaveAttribute("href", "/players/market?position=FWD");
+    const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
+    const links = within(glance).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/club/finance", "/club/finance", "/club", "/club"]);
+    expect(links[0]).toHaveTextContent("Budget free£232.5Mof £260M"); // phone: the short label
+    // Two forwards against a minimum of three.
+    expect(within(links[2]).getByText("Need 1 FWD")).toHaveClass("text-danger-text");
+    // Jorginho's contract ends in 45 days and he isn't listed.
+    expect(within(links[3]).getByText("J. Jorginho in 45 days")).toBeInTheDocument();
+    expect(within(links[3]).getByText("1")).toHaveClass("text-warning-text");
   });
 
-  it("shows money free, and turns a bar to warning under 10% left", async () => {
-    renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Money" })).closest("section")!;
-    expect(within(section).getByText("Transfer budget free")).toBeInTheDocument();
-    expect(within(section).getByTestId("Transfer budget-remaining").className).toContain("bg-text");
-    // £900k of about £962k a week left: over 90%, neutral.
-    expect(within(section).getByTestId("Wage room-remaining").className).not.toContain("bg-warning-fill");
-  });
-
-  it("warns on a nearly spent budget", async () => {
+  it("warns on a nearly spent budget inside its figure", async () => {
     serve(club({ finance: { ...finance, transfer_remaining: 20_000_000 } }));
     renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Money" })).closest("section")!;
-    expect(within(section).getByTestId("Transfer budget-remaining").className).toContain("bg-warning-fill");
+    const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
+    const budget = within(glance).getAllByRole("link")[0];
+    expect(within(budget).getByText("Only 8% left")).toBeInTheDocument();
+    expect(within(budget).getByText("£20M")).toHaveClass("text-warning-text");
   });
 
   it("keeps the club's colour inside the band", async () => {
