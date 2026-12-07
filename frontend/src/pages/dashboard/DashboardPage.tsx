@@ -8,11 +8,9 @@ import type {
 import type { Board } from "../../components/board/types";
 import Card from "../../components/ui/Card";
 import Spinner from "../../components/ui/Spinner";
-import Sheet from "../../components/ui/Sheet";
-import Button from "../../components/ui/Button";
 import TransferWindowBanner from "../../components/transfers/TransferWindowBanner";
 import DeadlineBanner from "../../components/deadline/DeadlineBanner";
-import { ClubChecklist } from "../../components/OnboardingChecklist";
+import SetupLine from "../../components/dashboard/SetupLine";
 import ClubBand from "../../components/dashboard/ClubBand";
 import YourTransfersCard from "../../components/dashboard/YourTransfersCard";
 import AtAGlance from "../../components/dashboard/AtAGlance";
@@ -84,7 +82,6 @@ export default function DashboardPage() {
 
   const [listTarget, setListTarget] = useState<{ id: string; name: string } | null>(null);
   const closeList = useCallback(() => setListTarget(null), []);
-  const [setupOpen, setSetupOpen] = useState(false);
 
   if (clubLoading) {
     return <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>;
@@ -125,11 +122,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <SetupLine />
       <ListPlayerModal open={!!listTarget} onClose={closeList} player={listTarget ?? undefined} />
-      <Sheet open={setupOpen} onClose={() => setSetupOpen(false)} title="Finish setting up" closeLabel="Close"
-        footer={<Button variant="secondary" onClick={() => setSetupOpen(false)}>Close</Button>}>
-        <ClubChecklist onDismiss={() => setSetupOpen(false)} />
-      </Sheet>
     </div>
   );
 }

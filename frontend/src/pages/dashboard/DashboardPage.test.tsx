@@ -23,10 +23,16 @@ vi.mock("../../components/sales/ListPlayerModal", () => ({
   default: ({ open, player }: { open: boolean; player?: { name: string } }) => (open ? <p>Listing {player?.name}</p> : null),
 }));
 vi.mock("../../components/OnboardingChecklist", () => ({
-  useOnboardingSteps: () => ({ userId: "u1", title: "Get your club set up", steps: [{}, {}, {}, {}, {}, {}], done: 3, dismiss: vi.fn() }),
+  useOnboardingSteps: () => ({ userId: "u1", title: "Get your club set up", done: 3, dismiss: vi.fn(), steps: [
+    { id: "p", label: "Profile", short: "Crest and colours", done: false, to: "/club" },
+    { id: "s", label: "Squad", short: "Your squad", done: true, to: "/club" },
+    { id: "b", label: "Budgets", short: "Budgets", done: true, to: "/club/finance" },
+    { id: "t", label: "Team", short: "Your team", done: true, to: "/club/team" },
+    { id: "v", label: "Verify", short: "Verification", done: false, to: "/club" },
+    { id: "n", label: "Name", short: "Your name", done: false, to: "/account#name" },
+  ] }),
   ClubChecklist: () => <p>The full checklist</p>,
 }));
-vi.mock("../../components/account/NamePrompt", () => ({ useNamePrompt: () => ({ show: true, dismiss: vi.fn() }) }));
 
 const finance = {
   transfer_budget_total: 260_000_000, wage_budget_total_weekly: 50_000_000 / 52, transfer_reserved: 10_000_000,
