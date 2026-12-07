@@ -19,9 +19,6 @@ vi.mock("../../components/ai/Assistant", () => ({ BriefingCard: () => null }));
 vi.mock("../../components/ai/ScoutReportPanel", () => ({ ScoutReportPanel: () => null }));
 vi.mock("../../components/transfers/TransferWindowBanner", () => ({ default: () => null }));
 vi.mock("../../components/deadline/DeadlineBanner", () => ({ default: () => null }));
-vi.mock("../../components/sales/ListPlayerModal", () => ({
-  default: ({ open, player }: { open: boolean; player?: { name: string } }) => (open ? <p>Listing {player?.name}</p> : null),
-}));
 vi.mock("../../components/OnboardingChecklist", () => ({
   useOnboardingSteps: () => ({ userId: "u1", title: "Get your club set up", done: 3, dismiss: vi.fn(), steps: [
     { id: "p", label: "Profile", short: "Crest and colours", done: false, to: "/club" },
@@ -193,6 +190,42 @@ describe("DashboardPage", () => {
     const budget = within(glance).getAllByRole("link")[0];
     expect(within(budget).getByText("Only 8% left")).toBeInTheDocument();
     expect(within(budget).getByText("£20M")).toHaveClass("text-warning-text");
+  });
+
+  it("In progress shows +N more on Transfers past its limit", async () => {
+    const more = { ...board, columns: board.columns.map((c) => c.key === "offers"
+      ? { ...c, cards: ["B", "C", "D"].map((n) => card(`${n}. Extra`, "offers")) } : c) };
+    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: waiting }
+      : url === "/clubs/me" ? club() : url === "/board" ? more : null }));
+    renderWithProviders(<DashboardPage />);
+    const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
+    expect(within(progress).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(progress).getByRole("link", { name: "+2 more on Transfers →" })).toHaveAttribute("href", "/board");
+  });
+
+  it("hides For you with no shortlist hits and no AI", async () => {
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole("heading", { name: "At a glance" });
+    expect(screen.queryByRole("heading", { name: "For you" })).toBeNull();
+  });
+
+  it("ends with the setup line, which opens the checklist", async () => {
+    renderWithProviders(<DashboardPage />);
+    const line = await screen.findByRole("button", { name: /Finish setting up your club/ });
+    expect(line).toHaveTextContent("3/6");
+    expect(line).toHaveTextContent("Crest and colours, verification, your name");
+    await userEvent.setup().click(line);
+    expect(screen.getByText("The full checklist")).toBeInTheDocument();
+  });
+
+  it("has only the three blocks: none of the old cards", async () => {
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole("heading", { name: "At a glance" });
+    for (const gone of ["Recently completed", "Money", "Your squad", "Needs you", "Transfers in progress", "For you in the market"]) {
+      expect(screen.queryByRole("heading", { name: gone })).toBeNull();
+    }
+    expect(screen.queryByText("Also")).toBeNull();
+    expect(screen.queryByText(/Add your name so your team/)).toBeNull();
   });
 
   it("keeps the club's colour inside the band", async () => {

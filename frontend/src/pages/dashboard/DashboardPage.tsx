@@ -1,4 +1,3 @@
-import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import api from "../../lib/api";
@@ -17,7 +16,6 @@ import AtAGlance from "../../components/dashboard/AtAGlance";
 import { glanceFigures } from "../../components/dashboard/glance";
 import ForYouCard from "../../components/dashboard/ForYouCard";
 import { squadSummary } from "../../components/dashboard/squadSummary";
-import ListPlayerModal from "../../components/sales/ListPlayerModal";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
@@ -25,14 +23,14 @@ import { useOpenListings } from "../../hooks/useListing";
 import { windowLine } from "../../components/dashboard/windowLine";
 
 /**
- * The club's front door (feature_spec/club-dashboard): its band, then what
- * needs you, money, the squad, transfers in progress, the market and recent
- * activity. Queries and layout only; each block is its own component.
+ * The club's front door, answering three questions in order
+ * (feature_spec/club-dashboard/simplified.md): what needs me, where do my
+ * transfers stand (Your transfers), how is the club (At a glance), and one
+ * optional extra (For you); then setup while it's unfinished. Queries and
+ * layout only; each block is its own component.
  *
- * One grid, each block rendered once. Below 1280px it's one column (the
- * market and recent cards side by side from 768px), ordered by `order`:
- * phones end market, scout report, briefing, recent; from 640px market,
- * recent, briefing, scout report. From 1280px blocks are placed in two columns.
+ * One column below 1280px; from 1280px Your transfers on the left, At a
+ * glance and For you stacked on the right. Source order is visual order.
  */
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -80,9 +78,6 @@ export default function DashboardPage() {
   const { data: dashboard } = useClubDashboard(!!myClub);
   const { byPlayer: listedIds } = useOpenListings(myClub?.id);
 
-  const [listTarget, setListTarget] = useState<{ id: string; name: string } | null>(null);
-  const closeList = useCallback(() => setListTarget(null), []);
-
   if (clubLoading) {
     return <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>;
   }
@@ -97,33 +92,25 @@ export default function DashboardPage() {
   const waiting = dashboard?.waiting_on_you ?? [];
   const myPending = isApprover ? 0 : (pendingApprovals ?? []).filter((a) => a.requested_by_user_id === user?.id).length;
 
+  const figures = glanceFigures(myClub.finance, squadSummary(squadData?.items ?? [], expiringContracts ?? []),
+    expiringContracts ?? [], listedIds);
+
   return (
     <div className="space-y-4 xl:space-y-5">
       <ClubBand club={myClub} windowLine={windowLine(windowStatus)} />
-      {/* Banners sit between the band and Needs you, unchanged; empty ones take no space. */}
+      {/* Unchanged, under the header; empty ones take no space. */}
       <div className="empty:hidden [&>*]:mb-0">
         <TransferWindowBanner />
         <DeadlineBanner />
       </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-5">
-        <div className="order-1 md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-1 xl:row-start-1">
-          <YourTransfersCard waiting={waiting} board={board} myPendingApprovals={myPending} />
-        </div>
-        <div className="order-2 md:col-span-2 xl:order-none xl:col-span-1 xl:col-start-2 xl:row-start-1">
-          <AtAGlance figures={glanceFigures(myClub.finance, squadSummary(squadData?.items ?? [], expiringContracts ?? []),
-            expiringContracts ?? [], listedIds)} />
-        </div>
-        {/* The right column from 1280px. Below that it isn't a box at all
-            (display: contents), so its cards take their places in the one
-            column by `order`. */}
-        <div className="order-3 empty:hidden md:col-span-2 xl:order-none xl:col-start-2 xl:row-start-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:items-start xl:gap-5">
+        <YourTransfersCard waiting={waiting} board={board} myPendingApprovals={myPending} />
+        <div className="flex flex-col gap-4 xl:gap-5">
+          <AtAGlance figures={figures} />
           <ForYouCard hits={shortlistHits ?? []} />
         </div>
       </div>
-
       <SetupLine />
-      <ListPlayerModal open={!!listTarget} onClose={closeList} player={listTarget ?? undefined} />
     </div>
   );
 }
