@@ -120,7 +120,7 @@ describe("DashboardPage", () => {
     renderWithProviders(<DashboardPage />);
     const card = (await screen.findByRole("heading", { name: "Your transfers" })).closest("section")!;
     expect(within(card).getByRole("link", { name: "All transfers →" })).toHaveAttribute("href", "/board");
-    const waitingGroup = within(card).getByRole("heading", { name: /Waiting on you/ }).closest("section")!;
+    const waitingGroup = (await within(card).findByRole("heading", { name: /Waiting on you/ })).closest("section")!;
     expect(waitingGroup).toHaveTextContent(`Waiting on you ${waiting.length}`);
     const [row] = within(waitingGroup).getAllByRole("listitem");
     // One target, the button, with today's verb for a deal.
@@ -130,7 +130,7 @@ describe("DashboardPage", () => {
     expect(links[0]).toHaveAttribute("href", "/deals/M. Caicedo");
     expect(within(row).getByText(/buying from Chelsea/i)).toBeInTheDocument();
     // Caicedo isn't repeated under In progress; completed deals don't show.
-    const progress = within(card).getByRole("heading", { name: /In progress/ }).closest("section")!;
+    const progress = (await within(card).findByRole("heading", { name: /In progress/ })).closest("section")!;
     expect(within(progress).queryByText("M. Caicedo")).toBeNull();
     expect(within(progress).queryByText("B. Saka")).toBeNull();
     expect(within(progress).queryByText(/nothing for you yet/)).toBeNull();
@@ -168,6 +168,8 @@ describe("DashboardPage", () => {
   it("At a glance: four figures, each a link, with problems inside them", async () => {
     renderWithProviders(<DashboardPage />);
     const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
+    await within(glance).findByText("Need 1 FWD"); // once the squad and contracts have loaded
+    await within(glance).findByText("J. Jorginho in 45 days");
     const links = within(glance).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/club/finance", "/club/finance", "/club", "/club"]);
     expect(links[0]).toHaveTextContent("Budget free£232.5Mof £260M"); // phone: the short label

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import api from "../../lib/api";
 import type {
-  Club, Deal, ExpiringContractItem, Paginated, PendingApproval, Player, ShortlistHit, TransferWindowStatus,
+  Club, ExpiringContractItem, Paginated, PendingApproval, Player, ShortlistHit, TransferWindowStatus,
 } from "../../types/api";
 import type { Board } from "../../components/board/types";
 import Card from "../../components/ui/Card";
@@ -17,16 +17,12 @@ import ClubBand from "../../components/dashboard/ClubBand";
 import YourTransfersCard from "../../components/dashboard/YourTransfersCard";
 import AtAGlance from "../../components/dashboard/AtAGlance";
 import { glanceFigures } from "../../components/dashboard/glance";
-import MarketForYou from "../../components/dashboard/MarketForYou";
-import RecentlyCompleted from "../../components/dashboard/RecentlyCompleted";
+import ForYouCard from "../../components/dashboard/ForYouCard";
 import { squadSummary } from "../../components/dashboard/squadSummary";
-import { ScoutReportPanel } from "../../components/ai/ScoutReportPanel";
-import { BriefingCard } from "../../components/ai/Assistant";
 import ListPlayerModal from "../../components/sales/ListPlayerModal";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOpenListings } from "../../hooks/useListing";
 import { windowLine } from "../../components/dashboard/windowLine";
 
@@ -43,7 +39,6 @@ import { windowLine } from "../../components/dashboard/windowLine";
 export default function DashboardPage() {
   const { user } = useAuth();
   const { can } = useClubCapabilities();
-  const sm = useMediaQuery("(min-width: 640px)");
 
   const { data: myClub, isLoading: clubLoading } = useQuery<Club>({
     queryKey: ["clubs", "me"],
@@ -60,11 +55,6 @@ export default function DashboardPage() {
     queryKey: ["board", "BOTH"],
     queryFn: () => api.get<Board>("/board", { params: { side: "BOTH" } }).then((r) => r.data),
     enabled: !!myClub,
-  });
-  const { data: completedDeals } = useQuery<Paginated<Deal>>({
-    queryKey: ["dashboard", "completed-deals"],
-    queryFn: () => api.get<Paginated<Deal>>("/deals", { params: { deal_status: "COMPLETED", page_size: 3 } }).then((r) => r.data),
-    staleTime: 120_000,
   });
   const { data: squadData } = useQuery<Paginated<Player>>({
     queryKey: ["clubs", myClub?.id, "squad"],
@@ -130,19 +120,8 @@ export default function DashboardPage() {
         {/* The right column from 1280px. Below that it isn't a box at all
             (display: contents), so its cards take their places in the one
             column by `order`. */}
-        <div className="contents xl:col-start-2 xl:row-start-3 xl:flex xl:flex-col xl:gap-5 xl:self-start">
-          <div className="order-7 empty:hidden md:col-span-2 xl:order-none">
-            <BriefingCard />
-          </div>
-          <div className="order-5 empty:hidden xl:order-none">
-            <MarketForYou hits={shortlistHits ?? []} />
-          </div>
-          <div className="order-6 empty:hidden sm:order-8 md:col-span-2 xl:order-none">
-            <ScoutReportPanel />
-          </div>
-          <div className="order-8 empty:hidden sm:order-6 xl:order-none">
-            <RecentlyCompleted deals={completedDeals?.items ?? []} myClubId={myClub.id} limit={sm ? 2 : 1} />
-          </div>
+        <div className="order-3 empty:hidden md:col-span-2 xl:order-none xl:col-start-2 xl:row-start-2">
+          <ForYouCard hits={shortlistHits ?? []} />
         </div>
       </div>
 
