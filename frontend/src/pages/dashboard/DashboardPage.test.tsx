@@ -96,7 +96,9 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
     const band = screen.getByTestId("club-band");
     expect(band).toHaveStyle({ backgroundColor: "#DB0007", color: "#FFFFFF" });
-    expect(within(band).getByText("1 waiting on you")).toBeInTheDocument();
+    // A slim header: no waiting pill, no greeting (simplified.md §4.1).
+    expect(within(band).queryByText(/waiting on you/)).toBeNull();
+    expect(within(band).queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
   }, 10_000); // its wait is 5s: the test's own limit must be longer, or a loaded run times it out first
 
   it("uses ink on a light primary", async () => {
@@ -105,16 +107,13 @@ describe("DashboardPage", () => {
     expect(await screen.findByTestId("club-band")).toHaveStyle({ color: "#14171F" });
   });
 
-  it("is a plain card with no colours, offering an admin to add them", async () => {
+  it("with no colours there's no box, and no Add club colours (that's a setup step now)", async () => {
     serve(club({ brand_primary: null, brand_secondary: null }));
-    const { unmount } = renderWithProviders(<DashboardPage />);
+    renderWithProviders(<DashboardPage />);
     const band = await screen.findByTestId("club-band");
     expect(band.getAttribute("style")).toBeNull();
-    expect(within(band).getByRole("link", { name: "Add club colours" })).toHaveAttribute("href", "/club#club-colours");
-    unmount();
-    caps.list = ["MARKET_WRITE"];
-    renderWithProviders(<DashboardPage />);
-    expect(within(await screen.findByTestId("club-band")).queryByText("Add club colours")).toBeNull();
+    expect(band.className).not.toMatch(/rounded-2xl|ring-1|bg-surface/);
+    expect(within(band).queryByText("Add club colours")).toBeNull();
   });
 
   it("counts only waiting_on_you in Needs you; housekeeping sits under Also", async () => {

@@ -30,18 +30,7 @@ import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
 import { useOpenListings } from "../../hooks/useListing";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { timeLeft } from "../../lib/timeLeft";
-
-/** The band's window pill (feature_spec/club-dashboard §4.1). */
-export function windowText(status: TransferWindowStatus | undefined): string | null {
-  if (!status) return null;
-  if (!status.enforced) return "Window: no deadline set";
-  if (status.is_open && status.current_window) {
-    const left = timeLeft(status.current_window.closes_at);
-    return left ? `${status.current_window.name} · ${left.text}` : status.current_window.name;
-  }
-  return "Window closed";
-}
+import { windowLine } from "../../components/dashboard/windowLine";
 
 /** Money held for these: the buying side's open offers and deals. */
 const HOLDING = new Set(["offers", "fee_agreed", "terms", "paperwork"]);
@@ -143,13 +132,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4 xl:space-y-5">
-      <ClubBand
-        club={myClub}
-        firstName={user?.first_name ?? null}
-        waitingCount={waiting.length}
-        windowText={windowText(windowStatus)}
-        canAddColours={can("CLUB_ADMIN")}
-      />
+      <ClubBand club={myClub} windowLine={windowLine(windowStatus)} />
       {/* Banners sit between the band and Needs you, unchanged; empty ones take no space. */}
       <div className="empty:hidden [&>*]:mb-0">
         <TransferWindowBanner />
