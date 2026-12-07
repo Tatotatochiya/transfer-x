@@ -138,7 +138,7 @@ async def test_whose_move_follows_whose_terms_are_on_the_table(client: AsyncClie
     assert await moves() == ("their", "neither")  # waiting on the agent's proposal
     await _propose(client, ctx)
     assert await moves() == ("your", "neither")
-    assert await on_dashboard() == "Agent — commission to answer"
+    assert await on_dashboard() == "Agent commission to answer"
     await client.post(f"/deals/{deal}/agent-negotiation/club-counter", headers=buyer,
                       json={"commission_pct": 0.04, "commission_payer": "BUYER"})
     assert await moves() == ("their", "neither")  # the agent answers the counter
@@ -150,7 +150,7 @@ async def test_whose_move_follows_whose_terms_are_on_the_table(client: AsyncClie
     assert await moves() == ("their", "neither")  # the agent opens with the terms
     await client.put(f"/deals/{deal}/personal-terms", headers=agent, json={"wage_weekly": 90000, "length_years": 5})
     assert await moves() == ("your", "neither")
-    assert await on_dashboard() == "Personal terms — answer the player's side"
+    assert await on_dashboard() == "Answer the player's personal terms"
     await client.put(f"/deals/{deal}/personal-terms", headers=buyer, json={"wage_weekly": 70000, "length_years": 4})
     assert await moves() == ("their", "neither")  # the agent answers for him
     await client.post(f"/deals/{deal}/personal-terms/player-consent", headers=agent, json={"agreement": "AGREED"})

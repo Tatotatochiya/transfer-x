@@ -127,6 +127,14 @@ async def test_dashboard_shows_pending_approval_to_owner(client: AsyncClient, db
     items = dash.json()["waiting_on_you"]
     assert [i for i in items if i["kind"] == "approval" and i["id"] == approval_id]
 
+    # The manager who asked can't approve it: it waits on the owner, not on
+    # them, so it isn't on their list (or their badge, Lite and digest).
+    mine = (await client.get("/clubs/me/dashboard", headers=_auth_headers(manager))).json()["waiting_on_you"]
+    assert not [i for i in mine if i["kind"] == "approval"]
+    # They still see it on the approvals page.
+    own = await client.get("/clubs/me/approvals", headers=_auth_headers(manager))
+    assert own.status_code == 200 and [a for a in own.json() if a["id"] == approval_id]
+
 
 @pytest.mark.asyncio
 async def test_dashboard_items_carry_their_deadline(client: AsyncClient, buyer: dict, seller: dict, db):
