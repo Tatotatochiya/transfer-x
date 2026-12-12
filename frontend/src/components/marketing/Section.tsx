@@ -21,7 +21,7 @@ export default function Section({ id, band = "surface", kicker, kickerClassName 
       title={title} lead={lead} className={`mb-10 lg:mb-12 ${center ? "mx-auto max-w-[760px] text-center" : "max-w-[760px]"}`} />
   ) : null;
   return (
-    <section id={id} aria-labelledby={title && id ? `${id}-title` : undefined}
+    <section id={id} aria-labelledby={id ? `${id}-title` : undefined}
       className={`py-16 sm:py-20 lg:py-24 ${band === "page" ? "border-y border-border bg-page" : "bg-surface"}`}>
       <Container>
         {head}

@@ -8,6 +8,10 @@ import Values from "../../components/marketing/Values";
 import Exchange from "../../components/marketing/Exchange";
 import Features from "../../components/marketing/Features";
 import HowItWorks from "../../components/marketing/HowItWorks";
+import Spotlights from "../../components/marketing/Spotlights";
+import WhoItsFor from "../../components/marketing/WhoItsFor";
+import Vision from "../../components/marketing/Vision";
+import Faq from "../../components/marketing/Faq";
 
 const TITLE = "TransferEx · The digital transfer exchange for football";
 
@@ -54,6 +58,10 @@ export default function LandingPage() {
         <Exchange />
         <Features />
         <HowItWorks />
+        <Spotlights />
+        <WhoItsFor />
+        <Vision />
+        <Faq />
       </main>
       <MarketingFooter />
     </div>
