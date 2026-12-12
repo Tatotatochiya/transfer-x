@@ -40,6 +40,7 @@ JOB_LABELS = {
     "enrichment_sync": "Player data refresh",
     "refresh_watch": "Check the data refresh ran on time",
     "monitoring_retention": "Delete old run logs, errors and request figures",
+    "purge_contact_requests": "Purge old contact requests",
     "client_alerts": "Agents' client alerts",
     "approval_expiry": "Expire old approval requests",
     "expire_mandates": "Expire representation mandates",

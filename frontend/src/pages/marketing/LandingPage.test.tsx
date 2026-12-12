@@ -54,6 +54,14 @@ describe("LandingPage routing", () => {
     expect(await screen.findByRole("link", { name: "TransferEx home" }, { timeout: 5000 })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/welcome");
   }, 10_000);
+  it("has a privacy notice at /privacy whose section links go back to the page", async () => {
+    at("/privacy");
+    expect(await screen.findByRole("heading", { level: 1, name: "Privacy" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/Twelve months from when you sent it/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "TransferEx home" })).toHaveAttribute("href", "/welcome");
+    const sections = screen.getByRole("navigation", { name: "Sections" });
+    expect(within(sections).getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "/welcome#faq");
+  }, 10_000);
 });
 
 describe("LandingPage header and footer", () => {

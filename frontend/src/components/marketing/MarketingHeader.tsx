@@ -13,7 +13,8 @@ import { openDemo } from "./Section";
  * Log in at every width, Book a demo (in the menu on phones), and below
  * 1024px a menu panel that closes on a link, Escape or a click outside.
  */
-export default function MarketingHeader() {
+/** `home` prefixes the section links: "" on the landing page, "/welcome" elsewhere. */
+export default function MarketingHeader({ home = "" }: { home?: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -48,14 +49,14 @@ export default function MarketingHeader() {
     <header data-scrolled={scrolled || undefined}
       className="sticky top-0 z-30 border-b border-transparent bg-surface/95 backdrop-blur data-[scrolled]:border-border">
       <Container className="flex h-16 items-center gap-4 lg:h-[72px]">
-        <a href="#top" aria-label="TransferEx home" className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+        <a href={home || "#top"} aria-label="TransferEx home" className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
           <span className="sm:hidden"><TransferExLogo size={24} /></span>
           <span className="hidden sm:inline lg:hidden"><TransferExLogo size={26} /></span>
           <span className="hidden lg:inline"><TransferExLogo size={30} /></span>
         </a>
         <nav aria-label="Sections" className="ml-auto hidden items-center gap-7 lg:flex">
           {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="text-body font-medium text-text-secondary hover:text-text">{l.label}</a>
+            <a key={l.href} href={`${home}${l.href}`} className="text-body font-medium text-text-secondary hover:text-text">{l.label}</a>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-6">
@@ -68,10 +69,10 @@ export default function MarketingHeader() {
             <Link to="/login" className={`${buttonClasses("secondary", "md")} whitespace-nowrap`}>Log in</Link>
           </span>
           <span className="hidden sm:contents lg:hidden">
-            <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "sm")} whitespace-nowrap`}>Book a demo</a>
+            <a href={`${home}#demo`} onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "sm")} whitespace-nowrap`}>Book a demo</a>
           </span>
           <span className="hidden lg:contents">
-            <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "md")} whitespace-nowrap`}>Book a demo</a>
+            <a href={`${home}#demo`} onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "md")} whitespace-nowrap`}>Book a demo</a>
           </span>
           <button ref={menuButton} type="button" onClick={() => setOpen((o) => !o)}
             aria-expanded={open} aria-controls="marketing-menu" aria-label={open ? "Close menu" : "Open menu"}
@@ -84,11 +85,11 @@ export default function MarketingHeader() {
         <div ref={panel} id="marketing-menu" className="border-t border-border bg-surface lg:hidden">
           <Container className="flex flex-col py-2">
             {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} onClick={closeMenu}
+              <a key={l.href} href={`${home}${l.href}`} onClick={closeMenu}
                 className="flex min-h-12 items-center text-body font-medium text-text hover:text-accent">{l.label}</a>
             ))}
             <span className="contents sm:hidden">
-              <a href="#demo" onClick={() => { openDemo("demo"); closeMenu(); }}
+              <a href={`${home}#demo`} onClick={() => { openDemo("demo"); closeMenu(); }}
                 className={`${buttonClasses("primary", "lg")} mt-2 mb-2 w-full`}>Book a demo</a>
             </span>
           </Container>

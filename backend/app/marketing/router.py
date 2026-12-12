@@ -1,15 +1,18 @@
 """The public contact form's endpoint (marketing-page §9.2). No sign-in."""
 import asyncio
 import logging
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.client_ip import client_ip
 from app.config import settings
 from app.database import get_db
 from app.marketing import rate_limit, service
-from app.marketing.schemas import ContactRequestCreate
+from app.auth.models import User
+from app.deps import get_current_superuser
+from app.marketing.schemas import ContactRequestCreate, ContactRequestPage, ContactRequestResponse
 
 logger = logging.getLogger(__name__)
 
@@ -47,3 +50,33 @@ async def create_contact_request(
         subject, html_body = service.staff_email(row)
         asyncio.create_task(_email_team(subject, html_body))
     return {"ok": True}
+
+
+# ── Admin (§9.3): superusers only ─────────────────────────────────────────────
+
+
+@router.get("/admin/contact-requests", response_model=ContactRequestPage)
+async def list_contact_requests(
+    handled: bool | None = Query(None),
+    page: int = Query(1, ge=1),
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> ContactRequestPage:
+    """Demo requests and messages from the website, newest first, 50 a page."""
+    rows, total = await service.list_requests(db, handled, page)
+    return ContactRequestPage(items=[ContactRequestResponse.model_validate(r) for r in rows],
+                              total=total, page=page, page_size=service.PAGE_SIZE)
+
+
+@router.post("/admin/contact-requests/{request_id}/handled", response_model=ContactRequestResponse)
+async def mark_contact_request_handled(
+    request_id: uuid.UUID,
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> ContactRequestResponse:
+    row = await service.mark_handled(db, request_id, current_user.id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Contact request not found")
+    await db.commit()
+    await db.refresh(row)
+    return ContactRequestResponse.model_validate(row)

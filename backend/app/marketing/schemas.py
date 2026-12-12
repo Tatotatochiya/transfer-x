@@ -71,3 +71,10 @@ class ContactRequestResponse(BaseModel):
     message: str | None
     created_at: datetime
     handled_at: datetime | None
+
+
+class ContactRequestPage(BaseModel):
+    items: list[ContactRequestResponse]
+    total: int
+    page: int
+    page_size: int

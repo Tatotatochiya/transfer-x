@@ -89,3 +89,62 @@ async def test_five_an_hour_per_visitor_counted_by_real_ip(client: AsyncClient, 
     other = await client.post("/public/contact-requests", json=_demo(email="b@x.example"), headers={"X-Forwarded-For": "198.51.100.9"})
     assert other.status_code == 201
     assert len(await _rows(db)) == 6
+
+
+# ── Admin list (§9.3) and retention (§9.4a) ──────────────────────────────────
+
+
+async def _superuser(client: AsyncClient, db) -> dict:
+    from app.auth.models import User
+    from tests.conftest import _register
+
+    tokens = await _register(client, "cr_admin@test.com", club_name="CR Admin FC")
+    user = (await db.execute(select(User).where(User.email == "cr_admin@test.com"))).scalar_one()
+    user.is_superuser = True
+    await db.commit()
+    return tokens
+
+
+@pytest.mark.asyncio
+async def test_only_superusers_see_the_requests_and_mark_them_handled(client: AsyncClient, db):
+    from tests.conftest import _auth_headers, _register
+
+    assert (await client.post("/public/contact-requests", json=_demo())).status_code == 201
+    club = _auth_headers(await _register(client, "cr_club@test.com", club_name="CR Club FC"))
+    assert (await client.get("/admin/contact-requests", headers=club)).status_code == 403
+
+    admin = _auth_headers(await _superuser(client, db))
+    page = (await client.get("/admin/contact-requests?handled=false", headers=admin)).json()
+    assert page["total"] == 1 and page["page"] == 1
+    item = page["items"][0]
+    assert item["organisation"] == "Meridian FC" and item["handled_at"] is None
+    assert "ip_hash" not in item
+
+    rid = item["id"]
+    assert (await client.post(f"/admin/contact-requests/{rid}/handled", headers=club)).status_code == 403
+    done = await client.post(f"/admin/contact-requests/{rid}/handled", headers=admin)
+    assert done.status_code == 200 and done.json()["handled_at"] is not None
+    row = (await _rows(db))[0]
+    assert row.handled_by_user_id is not None
+
+    assert (await client.get("/admin/contact-requests?handled=false", headers=admin)).json()["total"] == 0
+    assert (await client.get("/admin/contact-requests?handled=true", headers=admin)).json()["total"] == 1
+    missing = await client.post("/admin/contact-requests/00000000-0000-0000-0000-000000000000/handled", headers=admin)
+    assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_requests_older_than_a_year_are_purged(client: AsyncClient, db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.marketing.service import purge_old
+
+    for email in ("old@x.example", "recent@x.example"):
+        assert (await client.post("/public/contact-requests", json=_demo(email=email))).status_code == 201
+    now = datetime.now(timezone.utc)
+    for row in await _rows(db):
+        row.created_at = now - timedelta(days=366 if row.email.startswith("old") else 364)
+    await db.commit()
+    assert await purge_old(db, now) == 1
+    await db.commit()
+    assert [r.email for r in await _rows(db)] == ["recent@x.example"]

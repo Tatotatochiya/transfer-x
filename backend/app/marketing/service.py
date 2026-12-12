@@ -4,7 +4,9 @@ import html
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete
+import uuid
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -48,3 +50,30 @@ async def purge_old(db: AsyncSession, now: datetime | None = None) -> int:
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=RETENTION_DAYS)
     result = await db.execute(delete(ContactRequest).where(ContactRequest.created_at < cutoff))
     return result.rowcount or 0
+
+
+PAGE_SIZE = 50
+
+
+async def list_requests(db: AsyncSession, handled: bool | None, page: int) -> tuple[list[ContactRequest], int]:
+    """The admin list (§9.3): newest first, 50 a page, optionally handled or not."""
+    q = select(ContactRequest)
+    if handled is not None:
+        q = q.where(ContactRequest.handled_at.is_not(None) if handled else ContactRequest.handled_at.is_(None))
+    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
+    rows = (await db.execute(
+        q.order_by(ContactRequest.created_at.desc()).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
+    )).scalars().all()
+    return list(rows), total
+
+
+async def mark_handled(db: AsyncSession, request_id: uuid.UUID, user_id: uuid.UUID) -> ContactRequest | None:
+    """Mark a request handled by this admin. Marking it again keeps the first time and person."""
+    row = await db.get(ContactRequest, request_id)
+    if row is None:
+        return None
+    if row.handled_at is None:
+        row.handled_at = datetime.now(timezone.utc)
+        row.handled_by_user_id = user_id
+        await db.flush()
+    return row

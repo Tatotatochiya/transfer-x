@@ -173,6 +173,18 @@ async def _monitoring_retention_job() -> None:
         logger.info("Monitoring retention: %s", counts)
 
 
+async def _purge_contact_requests_job() -> None:
+    """Delete website contact requests older than a year (marketing-page D8)."""
+    from app.database import AsyncSessionLocal
+    from app.marketing.service import purge_old
+
+    async with AsyncSessionLocal() as db:
+        n = await purge_old(db)
+        await db.commit()
+    if n:
+        logger.info("Purged %d contact requests older than a year", n)
+
+
 async def _demo_auto_reset_job() -> None:
     """Demo mode (app/demo): reset demo runs left open for two weeks."""
     from app.config import settings
@@ -415,6 +427,10 @@ async def lifespan(app: FastAPI):
     _scheduler.add_job(
         _monitoring_retention_job, "interval", hours=24, id="monitoring_retention",
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
+    )
+    _scheduler.add_job(
+        _purge_contact_requests_job, "interval", hours=24, id="purge_contact_requests",
+        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=3),
     )
     _scheduler.add_job(
         _demo_house_clubs_job, "interval", seconds=5, id="demo_house_clubs", max_instances=1,

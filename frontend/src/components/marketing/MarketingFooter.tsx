@@ -6,7 +6,8 @@ import Container from "./Container";
 import { FOOTER } from "./content";
 
 /** The footer (marketing-page §6.12): brand, three link columns, and the © line. */
-export default function MarketingFooter() {
+/** `home` prefixes the section links: "" on the landing page, "/welcome" elsewhere. */
+export default function MarketingFooter({ home = "" }: { home?: string }) {
   const [platform, company, legal] = FOOTER.columns;
   const column = (c: (typeof FOOTER.columns)[number], className = "") => (
     <nav key={c.title} aria-labelledby={`footer-${c.title}`} className={className}>
@@ -16,7 +17,7 @@ export default function MarketingFooter() {
           <li key={l.label}>
             {l.href.startsWith("/")
               ? <Link to={l.href} className="flex min-h-11 items-center text-body text-text-secondary hover:text-text sm:min-h-0">{l.label}</Link>
-              : <a href={l.href} className="flex min-h-11 items-center text-body text-text-secondary hover:text-text sm:min-h-0">{l.label}</a>}
+              : <a href={`${home}${l.href}`} className="flex min-h-11 items-center text-body text-text-secondary hover:text-text sm:min-h-0">{l.label}</a>}
           </li>
         ))}
       </ul>

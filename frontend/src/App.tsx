@@ -32,6 +32,7 @@ import MyClubPage from "./pages/club/MyClubPage";
 
 // ── Lazy (non-hot-path) ───────────────────────────────────────────────────────
 const LandingPage               = lazy(() => import("./pages/marketing/LandingPage"));
+const PrivacyPage               = lazy(() => import("./pages/marketing/PrivacyPage"));
 const AccountSettingsPage       = lazy(() => import("./pages/account/AccountSettingsPage"));
 const WorldTeamDetailPage       = lazy(() => import("./pages/world/WorldTeamDetailPage"));
 const TransferActivityPage      = lazy(() => import("./pages/transfers/TransferActivityPage"));
@@ -65,6 +66,7 @@ const AdminJobsPage             = lazy(() => import("./pages/admin/AdminJobsPage
 const AdminRealWorldMovesPage   = lazy(() => import("./pages/admin/AdminRealWorldMovesPage"));
 const AdminBringInPage          = lazy(() => import("./pages/admin/AdminBringInPage"));
 const AdminDemoPage             = lazy(() => import("./pages/admin/AdminDemoPage"));
+const AdminContactRequestsPage  = lazy(() => import("./pages/admin/AdminContactRequestsPage"));
 const DeadlinePage              = lazy(() => import("./pages/deadline/DeadlinePage"));
 const AdminErrorsPage           = lazy(() => import("./pages/admin/AdminErrorsPage"));
 const AdminAIPage               = lazy(() => import("./pages/admin/AdminAIPage"));
@@ -234,6 +236,7 @@ export default function App() {
           {/* ── Auth (no shell) ── */}
           <Route path="/login"    element={<LoginPage />} />
           <Route path="/welcome"  element={<LandingPage />} />
+          <Route path="/privacy"  element={<PrivacyPage />} />
           <Route path="/register" element={<RegisterPage />} />
           {/* Staff invitation acceptance — public tokenised link, not open signup (D6) */}
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
@@ -340,6 +343,7 @@ export default function App() {
             <Route path="real-world-moves" element={<AdminRealWorldMovesPage />} />
             <Route path="bring-in"       element={<AdminBringInPage />} />
             <Route path="demo"           element={<AdminDemoPage />} />
+            <Route path="contact-requests" element={<AdminContactRequestsPage />} />
             <Route path="errors"         element={<AdminErrorsPage />} />
             <Route path="ai"             element={<AdminAIPage />} />
             <Route path="audit"          element={<AdminAuditLogPage />} />
