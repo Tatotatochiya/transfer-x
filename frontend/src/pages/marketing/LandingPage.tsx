@@ -1,0 +1,47 @@
+import { useEffect } from "react";
+
+import MarketingHeader from "../../components/marketing/MarketingHeader";
+import MarketingFooter from "../../components/marketing/MarketingFooter";
+
+const TITLE = "TransferEx · The digital transfer exchange for football";
+
+/**
+ * TransferEx's public page (feature_spec/marketing-page): what a signed-out
+ * visitor sees at `/`, and anyone at `/welcome`. Static: no data fetching.
+ * Sets the title, gives anchors room under the sticky header, and opens on
+ * the form for `#demo`.
+ */
+export default function LandingPage() {
+  useEffect(() => {
+    const before = document.title;
+    document.title = TITLE;
+    const root = document.documentElement;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    root.style.scrollPaddingTop = "72px";
+    if (!reduced) root.style.scrollBehavior = "smooth";
+    if (window.location.hash === "#demo") {
+      // After the first paint, so the form is there to scroll to.
+      requestAnimationFrame(() => document.getElementById("demo")?.scrollIntoView());
+    }
+    return () => {
+      document.title = before;
+      root.style.scrollPaddingTop = "";
+      root.style.scrollBehavior = "";
+    };
+  }, []);
+
+  return (
+    <div id="top" className="min-h-screen bg-surface text-text">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:ring-2 focus:ring-accent">
+        Skip to content
+      </a>
+      <MarketingHeader />
+      <main id="main">
+        {/* Sections, in order (marketing-page §1): hero and values, exchange,
+            platform, how it works, the two spotlights, who it's for,
+            vision, FAQ, book a demo. */}
+      </main>
+      <MarketingFooter />
+    </div>
+  );
+}

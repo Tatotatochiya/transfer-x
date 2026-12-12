@@ -31,6 +31,7 @@ import ClubDetailPage from "./pages/market/ClubDetailPage";
 import MyClubPage from "./pages/club/MyClubPage";
 
 // ── Lazy (non-hot-path) ───────────────────────────────────────────────────────
+const LandingPage               = lazy(() => import("./pages/marketing/LandingPage"));
 const AccountSettingsPage       = lazy(() => import("./pages/account/AccountSettingsPage"));
 const WorldTeamDetailPage       = lazy(() => import("./pages/world/WorldTeamDetailPage"));
 const TransferActivityPage      = lazy(() => import("./pages/transfers/TransferActivityPage"));
@@ -190,7 +191,8 @@ function PlayerRoute({ children }: { children: React.ReactNode }) {
 function SmartRedirect() {
   const { user, accessToken, refreshToken, isBootstrapping } = useAuthStore();
   if (isBootstrapping) return <LoadingScreen />;
-  if (!accessToken && !refreshToken) return <Navigate to="/login" replace />;
+  // Signed out: TransferEx's public page (feature_spec/marketing-page §3).
+  if (!accessToken && !refreshToken) return <LandingPage />;
   // TransferX staff start on the admin panel, whatever their account type.
   if (user?.is_superuser) return <Navigate to="/admin" replace />;
   if (user?.user_type === "AGENT") return <Navigate to="/agent/pipeline" replace />;
@@ -231,6 +233,7 @@ export default function App() {
         <Routes>
           {/* ── Auth (no shell) ── */}
           <Route path="/login"    element={<LoginPage />} />
+          <Route path="/welcome"  element={<LandingPage />} />
           <Route path="/register" element={<RegisterPage />} />
           {/* Staff invitation acceptance — public tokenised link, not open signup (D6) */}
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
