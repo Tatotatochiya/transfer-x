@@ -136,6 +136,9 @@ class Settings(BaseSettings):
     smtp_from_email: str = "noreply@transferx.local"
     smtp_from_name: str = "TransferX"
     smtp_use_tls: bool = True
+    # Where the marketing page's demo requests and messages are emailed
+    # (marketing-page §9.2). Unset: they're only listed in Admin.
+    contact_requests_to: str | None = None
     frontend_base_url: str = "http://localhost:5173"
 
     # Web Push (docs/feature_spec/mobile-notifications §5). Leave unset to
