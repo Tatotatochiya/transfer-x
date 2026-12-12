@@ -1,6 +1,6 @@
 ---
 title: "Screen Specifications"
-last_updated: 2026-11-11
+last_updated: 2026-12-12
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -375,6 +375,19 @@ Route: `/players/market/:id`. Spec: [`player-actions`](../feature_spec/player-ac
 **Blocked actions are a sentence**, never a disabled button: no role to trade, a club off TransferX, a deal in progress, on loan to you, a free agent's terms, a contract ending within six months.
 
 **From 1024px** the actions sit right of the name: Shortlist · secondary · primary · More. **Below 1024px** the secondary and primary are pinned in a bottom bar (48px buttons, safe-area padding); the back row holds a Shortlist icon button and More.
+
+---
+
+## Marketing page
+
+`/` for signed-out visitors and `/welcome` for anyone ([spec](../feature_spec/marketing-page/README.md)). TransferEx's name and logo, the portal's theme. Static: no data fetching.
+
+- **Sections, in order:** sticky header · hero with the product previews, then the five values · Built like an exchange · Platform (12 features) · How it works (5 steps) · the deal room and Ask TransferEx spotlights · Who it's for · Vision · FAQ · Book a demo (the form) · footer. Bands alternate white and `page` grey.
+- **Laptop (≥ 1024):** two columns for the hero, exchange, spotlights and demo; features four across; nav links in the header.
+- **Tablet (640–1023):** one column with art under text; features two across; a menu button in place of the nav.
+- **Phone (< 640):** one column, full-width buttons, features as rows with the icon beside the text, values two across.
+- **The form** (Book a demo / Get in touch) is a `SegmentedControl` over `Input`, `Select` and `Textarea`; errors under each field; a focused thanks panel on success.
+- **`/privacy`** reuses the header and footer with section links pointing back to `/welcome`.
 
 ---
 

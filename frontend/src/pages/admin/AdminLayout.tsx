@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { to: "/admin/real-world-moves", label: "Real-world moves", icon: "⇄" },
   { to: "/admin/bring-in", label: "Bring them in", icon: "➕" },
   { to: "/admin/demo", label: "Demo", icon: "◐" },
+  { to: "/admin/contact-requests", label: "Contact requests", icon: "✉" },
   { to: "/admin/sales",      label: "Sales",       icon: "🏷" },
   { to: "/admin/deals",      label: "Deals",       icon: "🤝" },
   { to: "/admin/offers",     label: "Offers",      icon: "💬" },

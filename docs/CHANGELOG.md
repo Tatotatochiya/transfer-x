@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-11-12
+last_updated: 2026-12-12
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -25,6 +25,12 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **TransferEx marketing page** ([spec](./feature_spec/marketing-page/README.md)), for internal demos.
+  - Signed-out visitors at `/` see it instead of the login page; anyone can open `/welcome`. Hero with product previews, values, exchange, platform features, how it works, the deal room and Ask TransferEx, who it's for, vision, FAQ.
+  - **Book a demo / Get in touch:** a form that stores the request (`contact_requests`, migration `0121`) and emails the team when `CONTACT_REQUESTS_TO` and SMTP are set. Rate limited, with a honeypot. Staff see and mark them handled in Admin → Contact requests. Kept a year, then purged daily.
+  - `/privacy`: a placeholder privacy notice, pending legal review.
+  - The TransferEx logo, the `brand-mark` colour (three places only), marketing type roles, Inter loaded from `@fontsource-variable/inter`, and `Textarea`. Field errors are now tied to their fields for screen readers.
+  - Lines ahead of the product are listed in the spec's §16.
 - **Demo mode: the tester in charge** ([spec](./feature_spec/demo-mode.md)).
   - **"When I say":** a third speed, opt-in. House clubs, agents and players never move on their own; only the tester's controls or a reminder move them.
   - **Deal moves:** the deal panel says who moves next and what their rules say, and lets the tester choose the move and its figures: commission, wage, years, or pass or fail the medical.

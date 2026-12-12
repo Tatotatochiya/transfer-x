@@ -1,6 +1,6 @@
 ---
 title: "API Reference"
-last_updated: 2026-11-13
+last_updated: 2026-12-12
 status: Active
 owner: "TODO — assign a Technical Owner"
 ---
@@ -58,6 +58,7 @@ Verified against the router mounts in `backend/app/main.py` on 2026-11-10.
 | `/search` | Global search (⌘K, shortlists); signed-in only |
 | `/analytics` | Usage events |
 | `/admin` | Staff administration, including `/admin/jobs`, `/admin/errors`, `/admin/health` and `/admin/real-world-moves` (list, bulk apply, dismiss, collapse a deal and apply), `/admin/deals/{id}/…` (staff tools for a stuck deal; `/test` marks a test transfer), and `/admin/players/{id}/transfer-fees` (list, add and remove staff-entered fees; superuser only) |
+| `/public/contact-requests` | The marketing page's form (`POST`, no sign-in): a demo request (`kind: DEMO`, role required) or a message (`CONTACT`, message required). 201 `{"ok": true}`; 422 per field; 429 after 5 an hour per visitor or 20 a day per email; a filled `website` honeypot gets 201 and nothing is kept. Staff list them at `GET /admin/contact-requests?handled=&page=` and mark one with `POST /admin/contact-requests/{id}/handled` (superuser only). Deleted after a year ([spec](../feature_spec/marketing-page/README.md)) |
 | `/monitoring/client-errors` | Browser error reports |
 | `/health` | Liveness check |
 | `/ws` | WebSocket |

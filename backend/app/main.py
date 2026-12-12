@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.common import jobs as _jobs  # noqa: F401 — registers SchedulerJobRun
 from app.world import models as _world_models  # noqa: F401 — registers WorldTeam before deals/service.py configures the mappers
 from app.admin import router as admin_router
+from app.marketing import router as marketing_router
 from app.fx import router as fx_router
 from app.ai import router as ai_router
 from app.analytics import router as analytics_router
@@ -170,6 +171,18 @@ async def _monitoring_retention_job() -> None:
     counts = await retention.purge()
     if any(counts.values()):
         logger.info("Monitoring retention: %s", counts)
+
+
+async def _purge_contact_requests_job() -> None:
+    """Delete website contact requests older than a year (marketing-page D8)."""
+    from app.database import AsyncSessionLocal
+    from app.marketing.service import purge_old
+
+    async with AsyncSessionLocal() as db:
+        n = await purge_old(db)
+        await db.commit()
+    if n:
+        logger.info("Purged %d contact requests older than a year", n)
 
 
 async def _demo_auto_reset_job() -> None:
@@ -416,6 +429,10 @@ async def lifespan(app: FastAPI):
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
     _scheduler.add_job(
+        _purge_contact_requests_job, "interval", hours=24, id="purge_contact_requests",
+        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=3),
+    )
+    _scheduler.add_job(
         _demo_house_clubs_job, "interval", seconds=5, id="demo_house_clubs", max_instances=1,
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=15),
     )
@@ -539,6 +556,7 @@ app.include_router(fx_router.router)
 app.include_router(search_router.router)
 app.include_router(deadline_router.router)
 app.include_router(auth_router.router, prefix="/auth")
+app.include_router(marketing_router.router)
 app.include_router(clubs_router.router, prefix="/clubs")
 app.include_router(players_router.router, prefix="/players")
 app.include_router(sales_router.router, prefix="")
