@@ -121,8 +121,28 @@ const PAIRS: [string, string][] = [
   ["warning-text", "warning-bg"],
   ["success-text", "success-bg"], ["success-text", "surface"],
   ["ai-text", "ai-bg"], ["ai-text", "surface"],
+  ["brand-mark", "surface"],
   ...(["gk", "def", "mid", "fwd"].map((p) => [`pos-${p}-text`, `pos-${p}-bg`]) as [string, string][]),
 ];
+
+// The TransferEx teal belongs to the brand (marketing-page §4.2, D9): the
+// logo, the hero pill's dot and the vision globe. Nowhere else, ever: it isn't
+// part of the ratchet.
+const BRAND_MARK_FILES = new Set([
+  "src/components/brand/TransferExLogo.tsx",
+  "src/components/marketing/Hero.tsx",
+  "src/components/marketing/Vision.tsx",
+]);
+
+describe("design system: brand-mark", () => {
+  it("is used only by the logo, the hero dot and the vision globe", () => {
+    const outside = Object.entries(sources)
+      .map(([key, src]) => [key.replace(/^\.\.\//, "src/"), stripComments(src)] as const)
+      .filter(([path, code]) => !BRAND_MARK_FILES.has(path) && /\b(bg|text|ring|border|fill|stroke)-brand-mark\b|--color-brand-mark/.test(code))
+      .map(([path]) => path);
+    expect(outside).toEqual([]);
+  });
+});
 
 describe("design system: contrast", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("every pair reaches 4.5:1 (%s)", (_theme, pal) => {

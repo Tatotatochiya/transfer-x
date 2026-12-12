@@ -19,6 +19,16 @@
   --text-display-sm: 28px; --text-display-sm--line-height: 34px;
   --text-display: 32px;   --text-display--line-height: 38px;
 
+  /* Marketing pages only (feature_spec/marketing-page §4.1): the hero and
+     section titles, and the lead under them. Never in the app. */
+  --text-lead: 17px;        --text-lead--line-height: 28px;
+  --text-section-sm: 30px;  --text-section-sm--line-height: 36px;
+  --text-section-md: 32px;  --text-section-md--line-height: 38px;
+  --text-section-lg: 36px;  --text-section-lg--line-height: 42px;
+  --text-hero-sm: 34px;     --text-hero-sm--line-height: 40px;
+  --text-hero-md: 40px;     --text-hero-md--line-height: 46px;
+  --text-hero: 48px;        --text-hero--line-height: 52px;
+
   /* Lite, one step up */
   --text-lite-caption: 16px;  --text-lite-caption--line-height: 24px;
   --text-lite-body: 18px;     --text-lite-body--line-height: 28px;
@@ -120,6 +130,11 @@
   --color-pos-fwd-bg: var(--pos-fwd-bg);
 
   --color-ink: var(--ink);
+
+  /* The TransferEx logo's teal (marketing-page §4.2, D9): the logo, the
+     hero's pill dot and the vision globe only; the design-system test
+     guards it. */
+  --color-brand-mark: var(--brand-mark);
 }
 
 :root {
@@ -161,6 +176,9 @@
   --role-club-bg: #eef0f3;
   --role-agent-text: #344054;
   --role-agent-bg: #eef0f3;
+
+  /* The TransferEx logo's teal: 5.25:1 on white. */
+  --brand-mark: #0b7a69;
 
   /* AI — everything TransferX's AI writes or suggests */
   --ai-text: #5b2d9e;
@@ -251,6 +269,8 @@
   --role-agent-text: #cbd5e1;
   --role-agent-bg: #1e293b;
 
+  --brand-mark: #2de2c0;
+
   --ai-text: #c4a5f5;
   --ai-bg: #241a3d;
   --ai-ring: #45316e;
@@ -297,7 +317,7 @@ body {
   /* Text with no size class reads as Body, not the browser's 16px. */
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 :focus-visible {
