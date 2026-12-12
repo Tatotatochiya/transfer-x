@@ -71,7 +71,8 @@ describe("LandingPage header and footer", () => {
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href")))
       .toEqual(["#platform", "#how", "#who", "#values", "#faq"]);
-    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+    // In the form's fine print and the footer.
+    screen.getAllByRole("link", { name: "Privacy" }).forEach((l) => expect(l).toHaveAttribute("href", "/privacy"));
     expect(screen.queryByRole("link", { name: /Terms|Cookies|Security|Careers/ })).toBeNull();
   }, 10_000);
 

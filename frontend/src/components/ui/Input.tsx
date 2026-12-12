@@ -5,6 +5,8 @@ interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "
   error?: string;
   /** Class applied to the wrapping div, not the <input> itself. */
   wrapperClassName?: string;
+  /** React 19 passes refs as props: this one reaches the <input>. */
+  ref?: React.Ref<HTMLInputElement>;
 }
 
 /**
@@ -26,6 +28,8 @@ export default function Input({ label, error, wrapperClassName = "", id, ...prop
       )}
       <input
         id={inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${inputId}-error` : props["aria-describedby"]}
         {...props}
         className={`w-full rounded-lg border bg-surface px-3 py-2.5 text-input text-text lg:text-body placeholder:text-text-muted transition-colors focus:outline-none focus:ring-2 ${
           error
@@ -33,7 +37,7 @@ export default function Input({ label, error, wrapperClassName = "", id, ...prop
             : "border-input-border focus:border-accent focus:ring-accent/20"
         }`}
       />
-      {error && <p className="mt-1 text-caption text-danger-text-alt">{error}</p>}
+      {error && <p id={`${inputId}-error`} className="mt-1 text-caption text-danger-text-alt">{error}</p>}
     </div>
   );
 }

@@ -22,6 +22,8 @@ export default function Select({ label, error, children, wrapperClassName = "", 
       )}
       <select
         id={selectId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${selectId}-error` : props["aria-describedby"]}
         {...props}
         className={`w-full rounded-lg border bg-surface px-3 py-2.5 text-input text-text lg:text-body transition-colors focus:outline-none focus:ring-2 ${
           error
@@ -31,7 +33,7 @@ export default function Select({ label, error, children, wrapperClassName = "", 
       >
         {children}
       </select>
-      {error && <p className="mt-1 text-caption text-danger-text-alt">{error}</p>}
+      {error && <p id={`${selectId}-error`} className="mt-1 text-caption text-danger-text-alt">{error}</p>}
     </div>
   );
 }

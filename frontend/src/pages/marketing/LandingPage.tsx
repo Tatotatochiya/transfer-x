@@ -12,6 +12,7 @@ import Spotlights from "../../components/marketing/Spotlights";
 import WhoItsFor from "../../components/marketing/WhoItsFor";
 import Vision from "../../components/marketing/Vision";
 import Faq from "../../components/marketing/Faq";
+import DemoSection from "../../components/marketing/DemoSection";
 
 const TITLE = "TransferEx · The digital transfer exchange for football";
 
@@ -62,6 +63,7 @@ export default function LandingPage() {
         <WhoItsFor />
         <Vision />
         <Faq />
+        <DemoSection />
       </main>
       <MarketingFooter />
     </div>
