@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TransferEx Marketing Light</title><script src="./support.js"></script></head><body><x-dc>
+<helmet><meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e9ebef;font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+.doc{font-family:Inter,system-ui,sans-serif;color:#14171f}
+.doc .tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:7px;background:#215fbc;color:#fff}
+.doc .h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-0.01em}
+.doc .cap{font-size:14px;font-weight:700;color:#475467}
+.doc .lead{margin:0;font-size:16px;line-height:1.55;color:#475467;max-width:980px}
+.doc .note{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#344054}
+.frame{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #d0d5dd;background:#fff}
+.fold{position:absolute;left:0;right:0;border-top:2px dashed #ff6b6b;z-index:50;pointer-events:none}
+.fold span{position:absolute;right:8px;top:-22px;font-size:13px;font-weight:700;color:#b42318;background:#fff;padding:0 6px;border-radius:4px;font-family:Inter,sans-serif}
+
+/* ===== TransferEx site, light (portal theme) ===== */
+.tx{--bg:#f6f7f9;--surface:#fff;--ink:#14171f;--sec:#475467;--muted:#667085;--border:#e4e7ec;--rule:#f0f1f3;--inset:#eef0f3;
+  --accent:#215fbc;--accent-h:#1050ac;--accent-bg:#eaf2ff;--brand:#0b7a69;--line:#e4e7ec;
+  font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.55;background:var(--surface)}
+.tx a{color:inherit;text-decoration:none}
+.tx h1,.tx h2,.tx h3{font-family:Inter,system-ui,sans-serif;margin:0;text-wrap:pretty;color:var(--ink)}
+.tx-wrap{max-width:1200px;margin:0 auto;padding:0 48px;position:relative}
+.tx-logo{display:inline-flex;align-items:center;gap:11px}
+.tx-sep{width:2px;align-self:stretch;background:#d0d5dd;border-radius:1px}
+.tx-wm{display:flex;flex-direction:column;line-height:1}
+.tx-wmt{font-weight:800;font-size:23px;letter-spacing:-0.02em;color:var(--ink)}
+.tx-wmt b{color:var(--brand);font-weight:800}
+.tx-fb{font-weight:700;font-size:11px;letter-spacing:.6em;color:var(--brand);margin-top:6px}
+.tx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap;border:0;cursor:pointer;font-family:inherit}
+.tx-sm{height:40px;padding:0 14px;font-size:14px}
+.tx-lg{height:52px;padding:0 24px;font-size:16px}
+.tx-full{width:100%}
+.tx-teal,.tx-dark{background:var(--accent);color:#fff!important}
+.tx-teal:hover,.tx-dark:hover{background:var(--accent-h)}
+.tx-ghost,.tx-outline{background:#fff;color:#344054!important;box-shadow:inset 0 0 0 1px #d0d5dd}
+.tx-iconbtn{width:44px;height:44px;border-radius:10px;border:0;background:#fff;box-shadow:inset 0 0 0 1px #d0d5dd;color:#344054;display:inline-flex;align-items:center;justify-content:center}
+/* header + hero */
+.tx-hero{position:relative;background:var(--surface);overflow:hidden;padding-bottom:72px;border-bottom:1px solid var(--border)}
+.tx-pitchart{position:absolute;right:-60px;top:70px;width:760px;height:560px;color:#e4e7ec;pointer-events:none}
+.tx-hero>*{position:relative;z-index:1}
+.tx-hero>.tx-pitchart{position:absolute;z-index:0}
+.tx-nav{display:flex;align-items:center;gap:28px;padding:18px 48px;max-width:1296px;margin:0 auto;border-bottom:1px solid var(--rule)}
+.tx-links{display:flex;gap:28px;margin-left:20px;flex:1}
+.tx-links a{color:var(--sec)!important;font-size:15px;font-weight:500}
+.tx-navr{display:flex;gap:10px}
+.tx-herogrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center;padding-top:72px;padding-bottom:72px}
+.tx-eyebrow{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--inset);padding:6px 14px;font-size:14px;font-weight:600;color:#344054}
+.tx-glow{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.tx-hero h1{font-size:48px;line-height:1.08;font-weight:700;letter-spacing:-0.025em;margin-top:20px}
+.tx-lead{font-size:18px;line-height:1.6;color:var(--sec);margin:20px 0 0;max-width:580px;text-wrap:pretty}
+.tx-ctas{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
+.tx-member{margin:18px 0 0;font-size:15px;color:var(--muted)}
+.tx-member a{color:var(--accent)!important;font-weight:600}
+.tx-heroart{position:relative;min-height:450px}
+.tx-heroart .ap-ob{position:absolute;left:0;top:0;width:440px;box-shadow:0 0 0 1px #e4e7ec,0 24px 48px rgba(16,24,40,.10)}
+.tx-heroart .ap-ym{position:absolute;left:64px;top:318px;width:400px;box-shadow:0 0 0 1px #f7ccc7,0 20px 40px rgba(16,24,40,.12)}
+.tx-values{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding-top:8px}
+.tx-val{padding:22px 20px;text-align:left;background:var(--bg);border-radius:16px}
+.tx-vic{width:48px;height:48px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--border);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.tx-vic svg{width:26px;height:26px}
+.tx-val h3{font-size:17px;font-weight:700;margin-top:14px}
+.tx-val p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--sec)}
+/* sections */
+.tx-sec{padding:96px 0}
+.tx-light{background:var(--bg);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tx-white{background:var(--surface)}
+.tx-kicker{display:inline-block;font-size:15px;font-weight:600;color:var(--accent)}
+.tx-kai{color:#5b2d9e}
+.tx-kdark{color:var(--accent)}
+.tx-sec h2{font-size:36px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;margin-top:10px;max-width:720px}
+.tx-sub{font-size:17px;line-height:1.65;color:var(--sec);margin:14px 0 0;max-width:640px;text-wrap:pretty}
+.tx-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
+.tx-pt{display:flex;gap:16px;margin-top:26px}
+.tx-ptic{width:44px;height:44px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--border);color:var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tx-pt h3{font-size:17px;font-weight:700}
+.tx-pt p{margin:4px 0 0;color:var(--sec);font-size:15px}
+.tx-artwell{background:var(--bg);border-radius:24px;padding:40px;display:flex;justify-content:center;box-shadow:inset 0 0 0 1px var(--border)}
+.tx-light .tx-artwell{background:#fff}
+.tx-artwell .ap-card{width:100%;max-width:440px;box-shadow:0 0 0 1px #e4e7ec,0 16px 32px rgba(16,24,40,.08)}
+.tx-feats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+.tx-feat{border-radius:16px;box-shadow:inset 0 0 0 1px var(--border);padding:22px;background:#fff}
+.tx-fic{width:44px;height:44px;border-radius:12px;background:var(--inset);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.tx-fic-ai{background:#f5f0fd;color:#5b2d9e}
+.tx-feat h3{font-size:17px;font-weight:700;margin-top:16px}
+.tx-feat p{margin:6px 0 0;font-size:15px;color:var(--sec)}
+.tx-steps{list-style:none;padding:0;margin:48px 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.tx-step{background:#fff;border-radius:16px;box-shadow:inset 0 0 0 1px var(--border);padding:20px}
+.tx-bars{display:flex;gap:3px}
+.tx-bars i{width:18px;height:5px;border-radius:3px;background:var(--border)}
+.tx-bars i.on{background:#667085}
+.tx-bars i.on:last-of-type{background:var(--ink)}
+.tx-stn{display:block;margin-top:14px;font-size:13px;font-weight:600;color:var(--muted)}
+.tx-step h3{font-size:17px;font-weight:700;margin-top:4px}
+.tx-step p{margin:6px 0 0;font-size:15px;color:var(--sec)}
+.tx-spot{margin-bottom:88px}
+.tx-spot:last-child{margin-bottom:0}
+.tx-ticks{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-direction:column;gap:12px}
+.tx-ticks li{position:relative;padding-left:30px;font-size:16px}
+.tx-ticks li::before{content:"";position:absolute;left:0;top:3px;width:19px;height:19px;border-radius:50%;background:#e7f4ec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23006925' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/13px no-repeat}
+.tx-tai li::before{background-color:#f5f0fd;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b2d9e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E")}
+.tx-who{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:44px}
+.tx-whoc{background:#fff;border-radius:20px;box-shadow:inset 0 0 0 1px var(--border);padding:30px;display:flex;flex-direction:column;align-items:flex-start}
+.tx-whoc h3{font-size:22px;font-weight:700;margin-top:16px}
+.tx-whoc>p{margin:6px 0 0;color:var(--sec)}
+.tx-whoc .tx-ticks{margin-bottom:26px;flex:1}
+/* vision */
+.tx-visionsec{background:var(--surface);padding:88px 0 64px}
+.tx-vision{display:flex;align-items:center;gap:28px;border-radius:24px;padding:32px 40px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--border)}
+.tx-vg{width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--border);color:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tx-vg svg{width:40px;height:40px}
+.tx-vbar{width:1px;height:56px;background:#d0d5dd;flex-shrink:0}
+.tx-vision h2{font-size:28px;font-weight:700;white-space:nowrap}
+.tx-vision p{margin:0;font-size:19px;line-height:1.5;color:#344054}
+.tx-motto{text-align:center;margin:36px 0 0;font-weight:600;font-size:15px;color:var(--sec)}
+.tx-motto span{color:#d0d5dd;margin:0 12px}
+/* faq */
+.tx-faqw{max-width:900px}
+.tx-q{border-bottom:1px solid var(--border)}
+.tx-q:first-of-type{margin-top:32px;border-top:1px solid var(--border)}
+.tx-q summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;font-size:18px;font-weight:600}
+.tx-q summary::-webkit-details-marker{display:none}
+.tx-qi{width:28px;height:28px;border-radius:50%;background:var(--inset);flex-shrink:0;position:relative}
+.tx-qi::before,.tx-qi::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:var(--ink);transform:translate(-50%,-50%)}
+.tx-qi::after{transform:translate(-50%,-50%) rotate(90deg)}
+.tx-q[open] .tx-qi::after{display:none}
+.tx-q p{margin:0 0 22px;color:var(--sec);font-size:16px;max-width:760px}
+/* contact */
+.tx-contact{background:var(--bg);padding:96px 0;border-top:1px solid var(--border)}
+.tx-cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:start}
+.tx-ctext h2{font-size:36px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;margin-top:10px}
+.tx-contact .tx-lead{font-size:17px}
+.tx-cpts{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:14px;color:var(--sec)}
+.tx-cpts li{display:flex;gap:12px;align-items:flex-start}
+.tx-cpts svg{color:var(--ink);flex-shrink:0;margin-top:2px}
+.tx-cpts b{color:var(--ink)}
+.tx-form{background:#fff;border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 0 1px var(--border),0 16px 32px rgba(16,24,40,.06)}
+.tx-tabs{display:flex;background:#f0f1f3;border-radius:10px;padding:3px;box-shadow:inset 0 0 0 1px var(--border)}
+.tx-tabs button{flex:1;height:40px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:15px;font-weight:500;color:var(--sec);cursor:pointer}
+.tx-tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.12)}
+.tx-f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tx-form label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--sec)}
+.tx-form input,.tx-form select,.tx-form textarea{font:inherit;font-size:16px;font-weight:400;color:var(--ink);border:0;border-radius:10px;box-shadow:inset 0 0 0 1px #d0d5dd;padding:11px 12px;background:#fff;min-height:46px}
+.tx-form textarea{resize:vertical}
+.tx-fine{margin:0;font-size:13px;color:var(--muted);text-align:center}
+/* footer */
+.tx-foot{background:var(--surface);color:var(--sec);padding:56px 0 28px;border-top:1px solid var(--border)}
+.tx-fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px}
+.tx-fbrand p{margin:14px 0 18px;max-width:300px}
+.tx-fcol h3{font-size:14px;font-weight:700;margin-bottom:12px}
+.tx-fcol a{display:block;color:var(--sec)!important;font-size:15px;margin-top:9px}
+.tx-fbot{display:flex;justify-content:space-between;gap:20px;margin-top:44px;padding-top:22px;border-top:1px solid var(--border);font-size:14px;color:var(--muted)}
+
+/* ===== portal-style previews (the app's own look) ===== */
+.ap-card{font-family:Inter,system-ui,sans-serif;background:#fff;color:#14171f;border-radius:16px;box-shadow:0 0 0 1px #e4e7ec;font-size:15px;line-height:22px;text-align:left}
+.ap-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 10px}
+.ap-ttl{display:block;font-weight:700;font-size:17px}
+.ap-pos{display:block;font-size:13px;color:#667085}
+.ap-pill{font-size:13px;font-weight:600;color:#344054;background:#eef0f3;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ap-pill-g{background:#e7f4ec;color:#006925}
+.ap-ladder{position:relative;margin:6px 18px 12px;height:64px}
+.ap-track{position:absolute;left:0;right:0;top:28px;height:6px;border-radius:3px;background:linear-gradient(90deg,#eef0f3,#d0d5dd)}
+.ap-mk{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:12.5px;line-height:16px;white-space:nowrap}
+.ap-mk b{font-weight:600;color:#344054;order:-1;margin-bottom:8px}
+.ap-up b{order:2;margin:6px 0 0}
+.ap-mk.ap-up{top:24px}
+.ap-dot{width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #98a2b3;display:block;margin-top:0}
+.ap-d1{background:#98a2b3}.ap-d2{background:#14171f}.ap-d3{background:#fff;box-shadow:0 0 0 2px #475467}
+.ap-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid #f0f1f3}
+.ap-av{width:34px;height:34px;border-radius:50%;background:#eef0f3;color:#475467;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ap-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.ap-nm{font-weight:600;display:flex;align-items:center;gap:8px}
+.ap-best{font-size:12px;font-weight:700;color:#006925;background:#e7f4ec;border-radius:6px;padding:0 6px;line-height:20px}
+.ap-sub{font-size:13.5px;color:#475467;line-height:19px}
+.ap-you{color:#ac1922;font-weight:600}
+.ap-fee{font-weight:700;font-variant-numeric:tabular-nums}
+.ap-ym{display:flex;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap;box-shadow:0 0 0 1px #f7ccc7}
+.ap-ymh{width:100%;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#475467}
+.ap-rd{width:8px;height:8px;border-radius:50%;background:#c53637}
+.ap-ymb{flex:1;display:flex;flex-direction:column;font-size:14px;color:#475467;line-height:20px}
+.ap-ymb b{color:#14171f;font-size:15px}
+.ap-btn{background:#215fbc;color:#fff;font-weight:600;font-size:14px;border-radius:10px;padding:0 14px;height:38px;display:inline-flex;align-items:center}
+.ap-bud{padding:14px 16px;display:flex;flex-direction:column}
+.ap-lbl{font-size:13px;font-weight:600;color:#475467}
+.ap-big{font-size:24px;line-height:30px;font-weight:700}
+.ap-bar{display:flex;height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;margin-top:10px}
+.ap-bar b{display:block}
+.dl-row{display:flex;gap:12px;align-items:flex-start;padding:10px 18px;border-top:1px solid #f0f1f3}
+.dl-cur{background:#fff8f7}
+.dl-m{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #d0d5dd;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:1px}
+.dl-done{background:#007b2a;box-shadow:none;color:#fff}
+.dl-now{box-shadow:inset 0 0 0 2px #c53637}
+.dl-now::after{content:"";width:8px;height:8px;border-radius:50%;background:#c53637}
+.dl-t{display:flex;flex-direction:column}
+.dl-t span{font-size:13.5px;color:#475467;line-height:19px}
+.dl-cur .dl-t span{color:#ac1922;font-weight:600}
+.ap-ai{overflow:hidden}
+.ai-q{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #ddcdf5;background:#f5f0fd;color:#5b2d9e;font-weight:600}
+.ai-a{padding:14px 16px;font-size:14.5px;color:#344054;line-height:21px}
+.ai-row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid #f0f1f3}
+.ai-pos{width:34px;height:34px;border-radius:9px;background:#eef0f3;color:#344054;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ===== phone (scoped) ===== */
+.tx-m .tx-wrap{padding:0 20px}
+.tx-m .tx-nav{padding:14px 16px;gap:10px}
+.tx-m .tx-wmt{font-size:20px}
+.tx-m .tx-herogrid{grid-template-columns:1fr;gap:36px;padding-top:28px;padding-bottom:40px}
+.tx-m .tx-eyebrow{font-size:13px;padding:6px 12px}
+.tx-m .tx-hero h1{font-size:34px;margin-top:18px}
+.tx-m .tx-lead{font-size:17px;margin-top:16px}
+.tx-m .tx-ctas{flex-direction:column;margin-top:24px}
+.tx-m .tx-ctas .tx-btn{width:100%}
+.tx-m .tx-heroart{min-height:0;display:flex;flex-direction:column;gap:12px}
+.tx-m .tx-heroart .ap-card{position:static;width:100%}
+.tx-m .tx-heroart .ap-bud{display:none}
+.tx-m .tx-hero{padding-bottom:40px}
+.tx-m .tx-values{grid-template-columns:1fr 1fr;row-gap:28px;padding-top:28px}
+.tx-m .tx-val{border-left:0;padding:0 6px}
+.tx-m .tx-val:last-child{grid-column:1 / -1}
+.tx-m .tx-val h3{font-size:19px}
+.tx-m .tx-val p{font-size:14px}
+.tx-m .tx-sec{padding:64px 0}
+.tx-m .tx-sec h2{font-size:30px}
+.tx-m .tx-sub{font-size:16px}
+.tx-m .tx-split{grid-template-columns:1fr;gap:32px}
+.tx-m .tx-rev>div:first-child{order:0}
+.tx-m .tx-artwell{padding:16px;border-radius:18px}
+.tx-m .tx-feats{grid-template-columns:1fr;gap:12px;margin-top:32px}
+.tx-m .tx-feat{display:grid;grid-template-columns:44px 1fr;column-gap:14px;padding:18px}
+.tx-m .tx-feat h3{margin-top:0;font-size:17px}
+.tx-m .tx-feat p{grid-column:2;margin-top:2px;font-size:14.5px}
+.tx-m .tx-fic{grid-row:span 2}
+.tx-m .tx-steps{grid-template-columns:1fr;gap:20px;margin-top:32px}
+.tx-m .tx-spot{margin-bottom:64px}
+.tx-m .tx-who{grid-template-columns:1fr;margin-top:32px}
+.tx-m .tx-whoc{padding:24px}
+.tx-m .tx-whoc .tx-btn{width:100%}
+.tx-m .tx-visionsec{padding:56px 0 40px}
+.tx-m .tx-vision{flex-direction:column;align-items:flex-start;gap:12px;padding:24px}
+.tx-m .tx-vbar{display:none}
+.tx-m .tx-vision h2{font-size:28px}
+.tx-m .tx-vision p{font-size:17px}
+.tx-m .tx-motto{font-size:14px;letter-spacing:.1em;line-height:2}
+.tx-m .tx-motto span{margin:0 6px}
+.tx-m .tx-q summary{font-size:17px}
+.tx-m .tx-contact{padding:64px 0}
+.tx-m .tx-cgrid{grid-template-columns:1fr;gap:36px}
+.tx-m .tx-ctext h2{font-size:32px}
+.tx-m .tx-form{padding:20px}
+.tx-m .tx-f2{grid-template-columns:1fr}
+.tx-m .tx-fgrid{grid-template-columns:1fr 1fr;gap:32px}
+.tx-m .tx-fbrand{grid-column:1 / -1}
+.tx-m .tx-fbot{flex-direction:column}
+.tx-m .tx-pitchart{display:none}
+.tx-m .tx-nav{border-bottom:1px solid #f0f1f3}
+.tx-m .tx-val{padding:16px}
+.tx-m .tx-vision h2{white-space:normal}
+.tx-m .tx-steps .tx-step{padding:18px}
+.tx-m .tx-fl{width:320px;height:320px;top:-90px}
+</style></helmet>
+<div class="doc" style="padding:56px 64px 120px;display:flex;flex-direction:column;gap:64px;">
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:1000px;">
+  <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#667085;">TransferEx · Marketing page, light · 12 Dec 2026</div>
+  <h1 style="margin:0;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;">TransferEx marketing page, light</h1>
+  <p class="lead">The same page in the portal's own theme: Inter, white and light grey, blue buttons and links, grey icons, and red only for "your move". Teal appears only in the TransferEx logo, so the brand is there without competing with what colours mean inside the app. Same sections, wording and calls to action as the dark version.</p>
+  <p class="lead" style="font-size:14px;color:#667085;">The logo mark is redrawn from the banner: swap in the final logo file when you have it. Clubs, players and the email address are samples. There are no testimonials or usage figures, because none are real yet.</p>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:12px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag">Desktop</span><h2 class="h2">1440 wide, full page</h2></div>
+  <div class="frame" style="width:1440px;"><div class="fold" style="top:900px;"><span>First screen, 900px</span></div><div class="tx tx-d"><section class="tx-hero" id="top"><svg class="tx-pitchart" viewBox="0 0 760 560" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="20" y="20" width="720" height="520" rx="6"/><path d="M380 20v520"/><circle cx="380" cy="280" r="80"/><circle cx="380" cy="280" r="4" fill="currentColor"/><rect x="20" y="150" width="120" height="260"/><rect x="20" y="215" width="44" height="130"/><path d="M140 230a60 60 0 010 100"/><rect x="620" y="150" width="120" height="260"/><rect x="696" y="215" width="44" height="130"/><path d="M620 230a60 60 0 000 100"/></svg>
+      <header class="tx-nav"><a class="tx-home" href="#top" aria-label="TransferEx home"><span class="tx-logo"><svg width="37" height="30" viewBox="0 0 50 40" aria-hidden="true"><path d="M3 8.5h25.5V2.5L46 13 28.5 23.5v-6H3z" fill="#14171f"/><path d="M47 31.5H21.5v6L4 27l17.5-10.5v6H47z" fill="#0b7a69"/></svg><span class="tx-sep" aria-hidden="true"></span><span class="tx-wm"><span class="tx-wmt">Transfer<b>Ex</b></span></span></span></a>
+      <nav class="tx-links" aria-label="Main"><a href="#platform">Platform</a><a href="#how">How it works</a><a href="#who">Clubs and agents</a><a href="#values">Our values</a><a href="#faq">FAQ</a></nav>
+      <div class="tx-navr"><a class="tx-btn tx-ghost" href="#portal">Log in</a><a class="tx-btn tx-teal" href="#demo">Book a demo</a></div></header>
+      <div class="tx-wrap tx-herogrid">
+        <div class="tx-herotext">
+          <span class="tx-eyebrow"><span class="tx-glow"></span>For clubs, agents and intermediaries</span>
+          <h1>Bringing financial-market trading technology into the professional football transfer market.</h1>
+          <p class="tx-lead">TransferEx is one exchange where clubs and agents list players, run offers and close deals, with live pricing, a full audit trail and every budget and deadline in view.</p>
+          <div class="tx-ctas"><a class="tx-btn tx-teal tx-lg" href="#demo">Book a demo <svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="tx-btn tx-ghost tx-lg" href="#platform">See the platform</a></div>
+          <p class="tx-member">Already on TransferEx? <a href="#portal">Log in to the portal →</a></p>
+        </div>
+        <div class="tx-heroart"><div class="ap-card ap-ob">
+      <div class="ap-h"><span><span class="ap-ttl">Marcus Webb</span><span class="ap-pos">MID · Meridian FC</span></span><span class="ap-pill">Order book · 3</span></div>
+      <div class="ap-ladder" role="img" aria-label="Price ladder: best offer 4.2 million, model value 4.0 million, asking 4.5 million">
+        <div class="ap-track"></div>
+        <span class="ap-mk ap-up" style="left:50%"><i class="ap-dot ap-d1"></i><b>Model £4.0M</b></span>
+        <span class="ap-mk" style="left:66%"><i class="ap-dot ap-d2"></i><b>Best bid £4.2M</b></span>
+        <span class="ap-mk ap-up" style="left:88%"><i class="ap-dot ap-d3"></i><b>Asking £4.5M</b></span>
+      </div>
+      <div class="ap-row"><span class="ap-av">AU</span><span class="ap-main"><span class="ap-nm">Ashfield United<span class="ap-best">Best</span></span><span class="ap-sub ap-you">Countered · your move</span></span><span class="ap-fee">£4.2M</span></div><div class="ap-row"><span class="ap-av">CB</span><span class="ap-main"><span class="ap-nm">Castlebrook</span><span class="ap-sub ">New offer</span></span><span class="ap-fee">£3.9M</span></div><div class="ap-row"><span class="ap-av">?</span><span class="ap-main"><span class="ap-nm">A Championship club</span><span class="ap-sub ">Anonymous · new offer</span></span><span class="ap-fee">£3.6M</span></div></div><div class="ap-card ap-ym">
+      <div class="ap-ymh"><span class="ap-rd"></span>Waiting on you</div>
+      <div class="ap-ymb"><b>Ashfield United countered</b><span>£4.2M for Marcus Webb · reply in 2 days</span></div>
+      <span class="ap-btn">Respond</span></div></div>
+      </div>
+      <div class="tx-wrap"><div class="tx-values" id="values"><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Integrity</h3><p>Building trust, fairness and accountability across the global football transfer market.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3>Transparency</h3><p>Clear pricing, real-time market information and greater visibility of every transaction.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><h3>Efficiency</h3><p>Direct club-to-club negotiation that simplifies transactions and cuts unnecessary cost.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z"/></svg></span><h3>Innovation</h3><p>Financial-market trading technology and data analytics applied to professional football transfers.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 14.8c.5-.2 1-.3 1.5-.3 2.5 0 4.5 1.8 4.5 4.5"/></svg></span><h3>Community</h3><p>Connecting clubs, agents, players and stakeholders in a trusted, fair and collaborative ecosystem.</p></div></div></div>
+    </section><section class="tx-sec tx-light" id="exchange"><div class="tx-wrap tx-split">
+      <div><span class="tx-kicker">Built like an exchange</span><h2>The discipline of a trading desk, for transfers</h2>
+      <p class="tx-sub">Trading floors solved price discovery, fair access and audit decades ago. TransferEx brings the same ideas to the transfer market, in a product made for sporting directors, finance and agents.</p><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><div><h3>Live order book</h3><p>Every bid on a player ranked best first, with the model value and asking price beside it. Price discovery, not guesswork.</p></div></div><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 118 0v3"/></svg></span><div><h3>Fair and private</h3><p>Offers are seen only by the two clubs and the people you choose. Buyers can bid anonymously until the deal is accepted.</p></div></div><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><div><h3>A record you can trust</h3><p>Every offer, counter, approval and signature is timestamped and stays with the deal, ready for the board or the league.</p></div></div></div>
+      <div class="tx-artwell"><div class="ap-card ap-ob">
+      <div class="ap-h"><span><span class="ap-ttl">Marcus Webb</span><span class="ap-pos">MID · Meridian FC</span></span><span class="ap-pill">Order book · 3</span></div>
+      <div class="ap-ladder" role="img" aria-label="Price ladder: best offer 4.2 million, model value 4.0 million, asking 4.5 million">
+        <div class="ap-track"></div>
+        <span class="ap-mk ap-up" style="left:50%"><i class="ap-dot ap-d1"></i><b>Model £4.0M</b></span>
+        <span class="ap-mk" style="left:66%"><i class="ap-dot ap-d2"></i><b>Best bid £4.2M</b></span>
+        <span class="ap-mk ap-up" style="left:88%"><i class="ap-dot ap-d3"></i><b>Asking £4.5M</b></span>
+      </div>
+      <div class="ap-row"><span class="ap-av">AU</span><span class="ap-main"><span class="ap-nm">Ashfield United<span class="ap-best">Best</span></span><span class="ap-sub ap-you">Countered · your move</span></span><span class="ap-fee">£4.2M</span></div><div class="ap-row"><span class="ap-av">CB</span><span class="ap-main"><span class="ap-nm">Castlebrook</span><span class="ap-sub ">New offer</span></span><span class="ap-fee">£3.9M</span></div><div class="ap-row"><span class="ap-av">?</span><span class="ap-main"><span class="ap-nm">A Championship club</span><span class="ap-sub ">Anonymous · new offer</span></span><span class="ap-fee">£3.6M</span></div></div></div></div></section><section class="tx-sec tx-white" id="platform"><div class="tx-wrap">
+      <span class="tx-kicker">The platform</span><h2>Everything a transfer needs, in one place</h2>
+      <p class="tx-sub">From the first search to the registration form, every step happens in TransferEx, with the same numbers in front of everyone who signs off.</p>
+      <div class="tx-feats"><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><h3>Live player market</h3><p>Browse players with model values, form and contracts. List your own at a fixed price or open to offers, with a reserve.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg></span><h3>Order book</h3><p>Every bid on a player ranked best first. Buyers can stay anonymous until you accept.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h8"/></svg></span><h3>Offer room</h3><p>Offers, counters and messages in one thread, with deadlines and whose move it is always clear.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3l1-2z"/><path d="M9 13l2 2 4-4"/></svg></span><h3>Deal room</h3><p>From fee agreed to agent commission, personal terms, medical and registration, step by step.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg></span><h3>Transfers board</h3><p>Every transfer by stage, buying and selling, with what's waiting on you at the top.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 15h2"/></svg></span><h3>Budgets and wages</h3><p>Transfer budget and wage room update as you bid, so the board always sees what's left.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><path d="M18 4.5l1.5 1.5 2.5-3"/></svg></span><h3>Team roles and approvals</h3><p>Owners, directors, scouts and finance each see what they need. Big offers go through approval first.</p></article><article class="tx-feat"><span class="tx-fic tx-fic-ai"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></span><h3>Ask TransferEx</h3><p>AI scout reports, a daily briefing and search in plain words: “left-back under £3M, contract ending 2027”.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>TransferEx Lite</h3><p>A phone-first view for directors: approve, answer and sign off from anywhere.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2z"/><path d="M10 21h4"/></svg></span><h3>Alerts and digest</h3><p>Notifications when it's your move, and a daily email of what changed overnight.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Windows and deadline day</h3><p>Transfer windows by country, with countdowns that keep deadline day calm.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><h3>Full audit trail</h3><p>Every offer, counter, approval and signature timestamped and kept with the deal.</p></article></div></div></section><section class="tx-sec tx-light" id="how"><div class="tx-wrap">
+      <span class="tx-kicker">How it works</span><h2>From a squad gap to a registered player</h2>
+      <ol class="tx-steps"><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 1</span><h3>List or search</h3><p>Put a player on the market, or find the profile you're missing in the live market.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 2</span><h3>Offer and counter</h3><p>Bids and counters in one room. The order book shows where you stand.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 3</span><h3>Agree the fee</h3><p>Accept the best offer. The deal room opens with the agreed terms.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="tx-stn">Step 4</span><h3>Agent and player terms</h3><p>Agree the agent's commission and the player's personal terms.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="tx-stn">Step 5</span><h3>Paperwork and complete</h3><p>Sign the agreement, record the medical, submit the registration.</p></li></ol></div></section><section class="tx-sec tx-white"><div class="tx-wrap">
+      <div class="tx-split tx-spot"><div class="tx-artwell"><div class="ap-card ap-deal"><div class="ap-h"><span><span class="ap-ttl">Deal · Yannick Sorel</span><span class="ap-pos">Castlebrook → Meridian FC</span></span><span class="ap-pill ap-pill-g">Fee agreed</span></div><div class="dl-row "><span class="dl-m dl-done">✓</span><span class="dl-t"><b>Fee agreed</b><span>£4.2M + £0.6M add-ons</span></span></div><div class="dl-row "><span class="dl-m dl-done">✓</span><span class="dl-t"><b>Agent commission</b><span>Agreed with K. Adeyemi</span></span></div><div class="dl-row dl-cur"><span class="dl-m dl-now"></span><span class="dl-t"><b>Personal terms</b><span>Player's side received · your move</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Transfer agreement</b><span>Both clubs sign</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Medical</b><span>Record the result</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Registration</b><span>Submit to the league</span></span></div></div></div>
+        <div><span class="tx-kicker">Deal room</span><h2>Agreed is not done. TransferEx takes it to the finish.</h2>
+        <p class="tx-sub">Once the fee is agreed, the deal room walks both clubs, the agent and the player through commission, personal terms, the transfer agreement, the medical and registration, so nothing stalls on deadline day.</p>
+        <ul class="tx-ticks"><li>Each step shows whose move it is</li><li>Agents and players take part in their own steps</li><li>Deadlines and reminders keep the deal moving</li></ul></div></div>
+      <div class="tx-split tx-spot tx-rev"><div><span class="tx-kicker tx-kai">Ask TransferEx</span><h2>An analyst that knows your squad and the market</h2>
+        <p class="tx-sub">Ask in plain words and get players you can bid on. Generate a scout report on your squad's gaps, or start the day with a briefing on what moved overnight.</p>
+        <ul class="tx-ticks tx-tai"><li>Search in plain words, not filter menus</li><li>Scout reports on gaps, risks and needs</li><li>A daily briefing on your transfers</li></ul></div>
+        <div class="tx-artwell"><div class="ap-card ap-ai"><div class="ai-q"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg><span>left-back under £3M, contract ending 2027</span></div>
+      <div class="ai-a">3 players fit. Rasmus Ege is the closest match: two seasons as a starter, and his club has him valued below your limit.</div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Rasmus Ege</span><span class="ap-sub">Northgate Rovers · contract to Jun 2027</span></span><span class="ap-fee">£2.1M</span></div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Nils Bergström</span><span class="ap-sub">Ashfield United · listed</span></span><span class="ap-fee">£2.8M</span></div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Owen Castillo</span><span class="ap-sub">Meridian FC · contract to Jun 2027</span></span><span class="ap-fee">£1.4M</span></div></div></div></div>
+    </div></section><section class="tx-sec tx-light" id="who"><div class="tx-wrap">
+      <span class="tx-kicker">Who it's for</span><h2>Made for everyone at the table</h2>
+      <div class="tx-who">
+        <article class="tx-whoc"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Clubs</h3><p>Sporting directors, heads of recruitment, finance and owners.</p><ul class="tx-ticks"><li>List players and run every offer in one place</li><li>Budgets, wages and approvals built in</li><li>Sporting director, finance and scouts on the same numbers</li><li>Lite on the phone for directors</li></ul><a class="tx-btn tx-dark" href="#demo">Book a club demo</a></article>
+        <article class="tx-whoc"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 14.8c.5-.2 1-.3 1.5-.3 2.5 0 4.5 1.8 4.5 4.5"/></svg></span><h3>Agents and intermediaries</h3><p>Registered agents representing players across leagues.</p><ul class="tx-ticks"><li>Represent your players on the same market the clubs use</li><li>Agree commission and personal terms in the deal room</li><li>Follow every deal your players are in</li><li>No chasing numbers by phone and email</li></ul><a class="tx-btn tx-outline" href="#contact">Get in touch</a></article>
+      </div></div></section><section class="tx-visionsec"><div class="tx-wrap">
+      <div class="tx-vision"><span class="tx-vg"><svg class="" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z"/></svg></span><span class="tx-vbar" aria-hidden="true"></span>
+      <h2>Our vision</h2><span class="tx-vbar" aria-hidden="true"></span>
+      <p>To establish TransferEx as the leading global digital sports transfer exchange, starting with professional football and expanding into other professional sports.</p></div>
+      <p class="tx-motto">INTEGRITY <span>|</span> TRANSPARENCY <span>|</span> EFFICIENCY <span>|</span> INNOVATION <span>|</span> COMMUNITY</p>
+    </div></section><section class="tx-sec tx-white" id="faq"><div class="tx-wrap tx-faqw"><span class="tx-kicker">FAQ</span><h2>Questions clubs ask</h2><details class="tx-q" open><summary>Who can see our offers and listings?<span class="tx-qi" aria-hidden="true"></span></summary><p>Listings are visible to verified clubs and registered agents. Offers, counters and messages are visible only to the two clubs involved and the people you give access to in your own club. A buyer can bid anonymously until the offer is accepted.</p></details><details class="tx-q"><summary>Can agents and intermediaries use TransferEx?<span class="tx-qi" aria-hidden="true"></span></summary><p>Yes. Agents get their own account to represent players, take part in commission and personal-terms negotiations, and follow the deals their players are in.</p></details><details class="tx-q"><summary>Does it work on a phone?<span class="tx-qi" aria-hidden="true"></span></summary><p>Every page works on phones and tablets, and TransferEx Lite gives directors a simpler phone view for approving and answering on the go.</p></details><details class="tx-q"><summary>How do we get started?<span class="tx-qi" aria-hidden="true"></span></summary><p>Book a demo. We set up your club, budgets and team roles with you, and your staff can start working in the portal straight away.</p></details></div></section><section class="tx-contact" id="demo"><div class="tx-wrap tx-cgrid">
+      <div class="tx-ctext"><span class="tx-kicker tx-kdark">Book a demo</span><h2>See TransferEx with your own squad and budget</h2>
+        <p class="tx-lead">A 30-minute session with your sporting director and finance lead. We set up your club and walk through a live window with you.</p>
+        <ul class="tx-cpts"><li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span><b>30 minutes</b>, online or at your training ground</span></li>
+        <li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><path d="M18 4.5l1.5 1.5 2.5-3"/></svg><span><b>Your people</b>: directors, finance, recruitment, agents</span></li>
+        <li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span id="contact"><b>Prefer to write?</b> hello@transferex.com</span></li></ul>
+        <p class="tx-member">Already a member? <a href="#portal">Log in to the portal →</a></p></div>
+      <form class="tx-form" aria-label="Book a demo or get in touch">
+        <div class="tx-tabs" role="group" aria-label="What would you like?"><button type="button" class="on" aria-pressed="true">Book a demo</button><button type="button" aria-pressed="false">Get in touch</button></div>
+        <div class="tx-f2"><label>Full name<input type="text" autocomplete="name" placeholder="Alex Morgan"></label>
+        <label>Work email<input type="email" autocomplete="email" placeholder="alex@yourclub.com"></label></div>
+        <div class="tx-f2"><label>Club or agency<input type="text" autocomplete="organization" placeholder="Meridian FC"></label>
+        <label>Your role<select><option>Sporting director</option><option>Head of recruitment</option><option>Finance</option><option>Owner or board</option><option>Agent or intermediary</option><option>Other</option></select></label></div>
+        <label>What would you like to see?<textarea rows="3" placeholder="Our summer window, budgets and approvals…"></textarea></label>
+        <button type="button" class="tx-btn tx-teal tx-lg tx-full">Book my demo</button>
+        <p class="tx-fine">We'll reply within one working day. We use your details only to arrange the demo.</p>
+      </form></div></section><footer class="tx-foot"><div class="tx-wrap"><div class="tx-fgrid"><div class="tx-fbrand"><span class="tx-logo"><svg width="35" height="28" viewBox="0 0 50 40" aria-hidden="true"><path d="M3 8.5h25.5V2.5L46 13 28.5 23.5v-6H3z" fill="#14171f"/><path d="M47 31.5H21.5v6L4 27l17.5-10.5v6H47z" fill="#0b7a69"/></svg><span class="tx-sep" aria-hidden="true"></span><span class="tx-wm"><span class="tx-wmt">Transfer<b>Ex</b></span><span class="tx-fb">FOOTBALL</span></span></span>
+      <p>The digital transfer exchange for professional football.</p><a class="tx-btn tx-ghost tx-sm" href="#portal">Log in to the portal</a></div><div class="tx-fcol"><h3>Platform</h3><a href="#">Live market</a><a href="#">Offer and deal rooms</a><a href="#">Transfers board</a><a href="#">Ask TransferEx</a><a href="#">TransferEx Lite</a></div><div class="tx-fcol"><h3>Company</h3><a href="#">About</a><a href="#">Our values</a><a href="#">Careers</a><a href="#">Contact</a></div><div class="tx-fcol"><h3>Legal</h3><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Security</a><a href="#">Cookies</a></div></div>
+      <div class="tx-fbot"><span>© 2026 TransferEx</span><span>Integrity. Transparency. Efficiency. Innovation. Community.</span></div></div></footer></div></div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px;">
+  <div style="display:flex;align-items:center;gap:12px;"><span class="tag">Phone</span><h2 class="h2">390 wide, full page</h2></div>
+  <div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap;">
+    <div class="frame" style="width:390px;"><div class="fold" style="top:844px;"><span>First screen, 844px</span></div><div class="tx tx-m"><section class="tx-hero" id="top"><svg class="tx-pitchart" viewBox="0 0 760 560" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="20" y="20" width="720" height="520" rx="6"/><path d="M380 20v520"/><circle cx="380" cy="280" r="80"/><circle cx="380" cy="280" r="4" fill="currentColor"/><rect x="20" y="150" width="120" height="260"/><rect x="20" y="215" width="44" height="130"/><path d="M140 230a60 60 0 010 100"/><rect x="620" y="150" width="120" height="260"/><rect x="696" y="215" width="44" height="130"/><path d="M620 230a60 60 0 000 100"/></svg>
+      <header class="tx-nav"><a class="tx-home" href="#top" aria-label="TransferEx home"><span class="tx-logo"><svg width="30" height="24" viewBox="0 0 50 40" aria-hidden="true"><path d="M3 8.5h25.5V2.5L46 13 28.5 23.5v-6H3z" fill="#14171f"/><path d="M47 31.5H21.5v6L4 27l17.5-10.5v6H47z" fill="#0b7a69"/></svg><span class="tx-sep" aria-hidden="true"></span><span class="tx-wm"><span class="tx-wmt">Transfer<b>Ex</b></span></span></span></a>
+          <span style="flex:1"></span><a class="tx-btn tx-ghost tx-sm" href="#portal">Log in</a>
+          <button class="tx-iconbtn" type="button" aria-label="Open menu"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+      <div class="tx-wrap tx-herogrid">
+        <div class="tx-herotext">
+          <span class="tx-eyebrow"><span class="tx-glow"></span>For clubs, agents and intermediaries</span>
+          <h1>Bringing financial-market trading technology into the professional football transfer market.</h1>
+          <p class="tx-lead">TransferEx is one exchange where clubs and agents list players, run offers and close deals, with live pricing, a full audit trail and every budget and deadline in view.</p>
+          <div class="tx-ctas"><a class="tx-btn tx-teal tx-lg" href="#demo">Book a demo <svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="tx-btn tx-ghost tx-lg" href="#platform">See the platform</a></div>
+          <p class="tx-member">Already on TransferEx? <a href="#portal">Log in to the portal →</a></p>
+        </div>
+        <div class="tx-heroart"><div class="ap-card ap-ob">
+      <div class="ap-h"><span><span class="ap-ttl">Marcus Webb</span><span class="ap-pos">MID · Meridian FC</span></span><span class="ap-pill">Order book · 3</span></div>
+      <div class="ap-ladder" role="img" aria-label="Price ladder: best offer 4.2 million, model value 4.0 million, asking 4.5 million">
+        <div class="ap-track"></div>
+        <span class="ap-mk ap-up" style="left:50%"><i class="ap-dot ap-d1"></i><b>Model £4.0M</b></span>
+        <span class="ap-mk" style="left:66%"><i class="ap-dot ap-d2"></i><b>Best bid £4.2M</b></span>
+        <span class="ap-mk ap-up" style="left:88%"><i class="ap-dot ap-d3"></i><b>Asking £4.5M</b></span>
+      </div>
+      <div class="ap-row"><span class="ap-av">AU</span><span class="ap-main"><span class="ap-nm">Ashfield United<span class="ap-best">Best</span></span><span class="ap-sub ap-you">Countered · your move</span></span><span class="ap-fee">£4.2M</span></div><div class="ap-row"><span class="ap-av">CB</span><span class="ap-main"><span class="ap-nm">Castlebrook</span><span class="ap-sub ">New offer</span></span><span class="ap-fee">£3.9M</span></div><div class="ap-row"><span class="ap-av">?</span><span class="ap-main"><span class="ap-nm">A Championship club</span><span class="ap-sub ">Anonymous · new offer</span></span><span class="ap-fee">£3.6M</span></div></div><div class="ap-card ap-ym">
+      <div class="ap-ymh"><span class="ap-rd"></span>Waiting on you</div>
+      <div class="ap-ymb"><b>Ashfield United countered</b><span>£4.2M for Marcus Webb · reply in 2 days</span></div>
+      <span class="ap-btn">Respond</span></div></div>
+      </div>
+      <div class="tx-wrap"><div class="tx-values" id="values"><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Integrity</h3><p>Building trust, fairness and accountability across the global football transfer market.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3>Transparency</h3><p>Clear pricing, real-time market information and greater visibility of every transaction.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><h3>Efficiency</h3><p>Direct club-to-club negotiation that simplifies transactions and cuts unnecessary cost.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z"/></svg></span><h3>Innovation</h3><p>Financial-market trading technology and data analytics applied to professional football transfers.</p></div><div class="tx-val"><span class="tx-vic"><svg class="" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 14.8c.5-.2 1-.3 1.5-.3 2.5 0 4.5 1.8 4.5 4.5"/></svg></span><h3>Community</h3><p>Connecting clubs, agents, players and stakeholders in a trusted, fair and collaborative ecosystem.</p></div></div></div>
+    </section><section class="tx-sec tx-light" id="exchange"><div class="tx-wrap tx-split">
+      <div><span class="tx-kicker">Built like an exchange</span><h2>The discipline of a trading desk, for transfers</h2>
+      <p class="tx-sub">Trading floors solved price discovery, fair access and audit decades ago. TransferEx brings the same ideas to the transfer market, in a product made for sporting directors, finance and agents.</p><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><div><h3>Live order book</h3><p>Every bid on a player ranked best first, with the model value and asking price beside it. Price discovery, not guesswork.</p></div></div><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 118 0v3"/></svg></span><div><h3>Fair and private</h3><p>Offers are seen only by the two clubs and the people you choose. Buyers can bid anonymously until the deal is accepted.</p></div></div><div class="tx-pt"><span class="tx-ptic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><div><h3>A record you can trust</h3><p>Every offer, counter, approval and signature is timestamped and stays with the deal, ready for the board or the league.</p></div></div></div>
+      <div class="tx-artwell"><div class="ap-card ap-ob">
+      <div class="ap-h"><span><span class="ap-ttl">Marcus Webb</span><span class="ap-pos">MID · Meridian FC</span></span><span class="ap-pill">Order book · 3</span></div>
+      <div class="ap-ladder" role="img" aria-label="Price ladder: best offer 4.2 million, model value 4.0 million, asking 4.5 million">
+        <div class="ap-track"></div>
+        <span class="ap-mk ap-up" style="left:50%"><i class="ap-dot ap-d1"></i><b>Model £4.0M</b></span>
+        <span class="ap-mk" style="left:66%"><i class="ap-dot ap-d2"></i><b>Best bid £4.2M</b></span>
+        <span class="ap-mk ap-up" style="left:88%"><i class="ap-dot ap-d3"></i><b>Asking £4.5M</b></span>
+      </div>
+      <div class="ap-row"><span class="ap-av">AU</span><span class="ap-main"><span class="ap-nm">Ashfield United<span class="ap-best">Best</span></span><span class="ap-sub ap-you">Countered · your move</span></span><span class="ap-fee">£4.2M</span></div><div class="ap-row"><span class="ap-av">CB</span><span class="ap-main"><span class="ap-nm">Castlebrook</span><span class="ap-sub ">New offer</span></span><span class="ap-fee">£3.9M</span></div><div class="ap-row"><span class="ap-av">?</span><span class="ap-main"><span class="ap-nm">A Championship club</span><span class="ap-sub ">Anonymous · new offer</span></span><span class="ap-fee">£3.6M</span></div></div></div></div></section><section class="tx-sec tx-white" id="platform"><div class="tx-wrap">
+      <span class="tx-kicker">The platform</span><h2>Everything a transfer needs, in one place</h2>
+      <p class="tx-sub">From the first search to the registration form, every step happens in TransferEx, with the same numbers in front of everyone who signs off.</p>
+      <div class="tx-feats"><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><h3>Live player market</h3><p>Browse players with model values, form and contracts. List your own at a fixed price or open to offers, with a reserve.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg></span><h3>Order book</h3><p>Every bid on a player ranked best first. Buyers can stay anonymous until you accept.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 10h8"/></svg></span><h3>Offer room</h3><p>Offers, counters and messages in one thread, with deadlines and whose move it is always clear.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3l1-2z"/><path d="M9 13l2 2 4-4"/></svg></span><h3>Deal room</h3><p>From fee agreed to agent commission, personal terms, medical and registration, step by step.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg></span><h3>Transfers board</h3><p>Every transfer by stage, buying and selling, with what's waiting on you at the top.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 15h2"/></svg></span><h3>Budgets and wages</h3><p>Transfer budget and wage room update as you bid, so the board always sees what's left.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><path d="M18 4.5l1.5 1.5 2.5-3"/></svg></span><h3>Team roles and approvals</h3><p>Owners, directors, scouts and finance each see what they need. Big offers go through approval first.</p></article><article class="tx-feat"><span class="tx-fic tx-fic-ai"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg></span><h3>Ask TransferEx</h3><p>AI scout reports, a daily briefing and search in plain words: “left-back under £3M, contract ending 2027”.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>TransferEx Lite</h3><p>A phone-first view for directors: approve, answer and sign off from anywhere.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4l2-2z"/><path d="M10 21h4"/></svg></span><h3>Alerts and digest</h3><p>Notifications when it's your move, and a daily email of what changed overnight.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Windows and deadline day</h3><p>Transfer windows by country, with countdowns that keep deadline day calm.</p></article><article class="tx-feat"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><h3>Full audit trail</h3><p>Every offer, counter, approval and signature timestamped and kept with the deal.</p></article></div></div></section><section class="tx-sec tx-light" id="how"><div class="tx-wrap">
+      <span class="tx-kicker">How it works</span><h2>From a squad gap to a registered player</h2>
+      <ol class="tx-steps"><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 1</span><h3>List or search</h3><p>Put a player on the market, or find the profile you're missing in the live market.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 2</span><h3>Offer and counter</h3><p>Bids and counters in one room. The order book shows where you stand.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="tx-stn">Step 3</span><h3>Agree the fee</h3><p>Accept the best offer. The deal room opens with the agreed terms.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="tx-stn">Step 4</span><h3>Agent and player terms</h3><p>Agree the agent's commission and the player's personal terms.</p></li><li class="tx-step"><span class="tx-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="tx-stn">Step 5</span><h3>Paperwork and complete</h3><p>Sign the agreement, record the medical, submit the registration.</p></li></ol></div></section><section class="tx-sec tx-white"><div class="tx-wrap">
+      <div class="tx-split tx-spot"><div class="tx-artwell"><div class="ap-card ap-deal"><div class="ap-h"><span><span class="ap-ttl">Deal · Yannick Sorel</span><span class="ap-pos">Castlebrook → Meridian FC</span></span><span class="ap-pill ap-pill-g">Fee agreed</span></div><div class="dl-row "><span class="dl-m dl-done">✓</span><span class="dl-t"><b>Fee agreed</b><span>£4.2M + £0.6M add-ons</span></span></div><div class="dl-row "><span class="dl-m dl-done">✓</span><span class="dl-t"><b>Agent commission</b><span>Agreed with K. Adeyemi</span></span></div><div class="dl-row dl-cur"><span class="dl-m dl-now"></span><span class="dl-t"><b>Personal terms</b><span>Player's side received · your move</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Transfer agreement</b><span>Both clubs sign</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Medical</b><span>Record the result</span></span></div><div class="dl-row "><span class="dl-m"></span><span class="dl-t"><b>Registration</b><span>Submit to the league</span></span></div></div></div>
+        <div><span class="tx-kicker">Deal room</span><h2>Agreed is not done. TransferEx takes it to the finish.</h2>
+        <p class="tx-sub">Once the fee is agreed, the deal room walks both clubs, the agent and the player through commission, personal terms, the transfer agreement, the medical and registration, so nothing stalls on deadline day.</p>
+        <ul class="tx-ticks"><li>Each step shows whose move it is</li><li>Agents and players take part in their own steps</li><li>Deadlines and reminders keep the deal moving</li></ul></div></div>
+      <div class="tx-split tx-spot tx-rev"><div><span class="tx-kicker tx-kai">Ask TransferEx</span><h2>An analyst that knows your squad and the market</h2>
+        <p class="tx-sub">Ask in plain words and get players you can bid on. Generate a scout report on your squad's gaps, or start the day with a briefing on what moved overnight.</p>
+        <ul class="tx-ticks tx-tai"><li>Search in plain words, not filter menus</li><li>Scout reports on gaps, risks and needs</li><li>A daily briefing on your transfers</li></ul></div>
+        <div class="tx-artwell"><div class="ap-card ap-ai"><div class="ai-q"><svg class="" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg><span>left-back under £3M, contract ending 2027</span></div>
+      <div class="ai-a">3 players fit. Rasmus Ege is the closest match: two seasons as a starter, and his club has him valued below your limit.</div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Rasmus Ege</span><span class="ap-sub">Northgate Rovers · contract to Jun 2027</span></span><span class="ap-fee">£2.1M</span></div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Nils Bergström</span><span class="ap-sub">Ashfield United · listed</span></span><span class="ap-fee">£2.8M</span></div><div class="ai-row"><span class="ai-pos">LB</span><span class="ap-main"><span class="ap-nm">Owen Castillo</span><span class="ap-sub">Meridian FC · contract to Jun 2027</span></span><span class="ap-fee">£1.4M</span></div></div></div></div>
+    </div></section><section class="tx-sec tx-light" id="who"><div class="tx-wrap">
+      <span class="tx-kicker">Who it's for</span><h2>Made for everyone at the table</h2>
+      <div class="tx-who">
+        <article class="tx-whoc"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Clubs</h3><p>Sporting directors, heads of recruitment, finance and owners.</p><ul class="tx-ticks"><li>List players and run every offer in one place</li><li>Budgets, wages and approvals built in</li><li>Sporting director, finance and scouts on the same numbers</li><li>Lite on the phone for directors</li></ul><a class="tx-btn tx-dark" href="#demo">Book a club demo</a></article>
+        <article class="tx-whoc"><span class="tx-fic"><svg class="" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15.5 14.8c.5-.2 1-.3 1.5-.3 2.5 0 4.5 1.8 4.5 4.5"/></svg></span><h3>Agents and intermediaries</h3><p>Registered agents representing players across leagues.</p><ul class="tx-ticks"><li>Represent your players on the same market the clubs use</li><li>Agree commission and personal terms in the deal room</li><li>Follow every deal your players are in</li><li>No chasing numbers by phone and email</li></ul><a class="tx-btn tx-outline" href="#contact">Get in touch</a></article>
+      </div></div></section><section class="tx-visionsec"><div class="tx-wrap">
+      <div class="tx-vision"><span class="tx-vg"><svg class="" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z"/></svg></span><span class="tx-vbar" aria-hidden="true"></span>
+      <h2>Our vision</h2><span class="tx-vbar" aria-hidden="true"></span>
+      <p>To establish TransferEx as the leading global digital sports transfer exchange, starting with professional football and expanding into other professional sports.</p></div>
+      <p class="tx-motto">INTEGRITY <span>|</span> TRANSPARENCY <span>|</span> EFFICIENCY <span>|</span> INNOVATION <span>|</span> COMMUNITY</p>
+    </div></section><section class="tx-sec tx-white" id="faq"><div class="tx-wrap tx-faqw"><span class="tx-kicker">FAQ</span><h2>Questions clubs ask</h2><details class="tx-q" open><summary>Who can see our offers and listings?<span class="tx-qi" aria-hidden="true"></span></summary><p>Listings are visible to verified clubs and registered agents. Offers, counters and messages are visible only to the two clubs involved and the people you give access to in your own club. A buyer can bid anonymously until the offer is accepted.</p></details><details class="tx-q"><summary>Can agents and intermediaries use TransferEx?<span class="tx-qi" aria-hidden="true"></span></summary><p>Yes. Agents get their own account to represent players, take part in commission and personal-terms negotiations, and follow the deals their players are in.</p></details><details class="tx-q"><summary>Does it work on a phone?<span class="tx-qi" aria-hidden="true"></span></summary><p>Every page works on phones and tablets, and TransferEx Lite gives directors a simpler phone view for approving and answering on the go.</p></details><details class="tx-q"><summary>How do we get started?<span class="tx-qi" aria-hidden="true"></span></summary><p>Book a demo. We set up your club, budgets and team roles with you, and your staff can start working in the portal straight away.</p></details></div></section><section class="tx-contact" id="demo"><div class="tx-wrap tx-cgrid">
+      <div class="tx-ctext"><span class="tx-kicker tx-kdark">Book a demo</span><h2>See TransferEx with your own squad and budget</h2>
+        <p class="tx-lead">A 30-minute session with your sporting director and finance lead. We set up your club and walk through a live window with you.</p>
+        <ul class="tx-cpts"><li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span><b>30 minutes</b>, online or at your training ground</span></li>
+        <li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><path d="M18 4.5l1.5 1.5 2.5-3"/></svg><span><b>Your people</b>: directors, finance, recruitment, agents</span></li>
+        <li><svg class="" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span id="contact"><b>Prefer to write?</b> hello@transferex.com</span></li></ul>
+        <p class="tx-member">Already a member? <a href="#portal">Log in to the portal →</a></p></div>
+      <form class="tx-form" aria-label="Book a demo or get in touch">
+        <div class="tx-tabs" role="group" aria-label="What would you like?"><button type="button" class="on" aria-pressed="true">Book a demo</button><button type="button" aria-pressed="false">Get in touch</button></div>
+        <div class="tx-f2"><label>Full name<input type="text" autocomplete="name" placeholder="Alex Morgan"></label>
+        <label>Work email<input type="email" autocomplete="email" placeholder="alex@yourclub.com"></label></div>
+        <div class="tx-f2"><label>Club or agency<input type="text" autocomplete="organization" placeholder="Meridian FC"></label>
+        <label>Your role<select><option>Sporting director</option><option>Head of recruitment</option><option>Finance</option><option>Owner or board</option><option>Agent or intermediary</option><option>Other</option></select></label></div>
+        <label>What would you like to see?<textarea rows="3" placeholder="Our summer window, budgets and approvals…"></textarea></label>
+        <button type="button" class="tx-btn tx-teal tx-lg tx-full">Book my demo</button>
+        <p class="tx-fine">We'll reply within one working day. We use your details only to arrange the demo.</p>
+      </form></div></section><footer class="tx-foot"><div class="tx-wrap"><div class="tx-fgrid"><div class="tx-fbrand"><span class="tx-logo"><svg width="35" height="28" viewBox="0 0 50 40" aria-hidden="true"><path d="M3 8.5h25.5V2.5L46 13 28.5 23.5v-6H3z" fill="#14171f"/><path d="M47 31.5H21.5v6L4 27l17.5-10.5v6H47z" fill="#0b7a69"/></svg><span class="tx-sep" aria-hidden="true"></span><span class="tx-wm"><span class="tx-wmt">Transfer<b>Ex</b></span><span class="tx-fb">FOOTBALL</span></span></span>
+      <p>The digital transfer exchange for professional football.</p><a class="tx-btn tx-ghost tx-sm" href="#portal">Log in to the portal</a></div><div class="tx-fcol"><h3>Platform</h3><a href="#">Live market</a><a href="#">Offer and deal rooms</a><a href="#">Transfers board</a><a href="#">Ask TransferEx</a><a href="#">TransferEx Lite</a></div><div class="tx-fcol"><h3>Company</h3><a href="#">About</a><a href="#">Our values</a><a href="#">Careers</a><a href="#">Contact</a></div><div class="tx-fcol"><h3>Legal</h3><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Security</a><a href="#">Cookies</a></div></div>
+      <div class="tx-fbot"><span>© 2026 TransferEx</span><span>Integrity. Transparency. Efficiency. Innovation. Community.</span></div></div></footer></div></div>
+    <div style="display:flex;flex-direction:column;gap:18px;max-width:560px;padding-top:8px;">
+      <div class="cap">What changed from the dark version</div>
+      <ul class="note">
+        <li><strong>Theme:</strong> the portal's colours and type throughout: white and light grey bands, dark text, Inter, and blue (#215fbc) for every button and link. Logging in feels like the same product.</li>
+        <li><strong>Brand:</strong> the ⇄ mark and the "Ex" in the wordmark keep the TransferEx teal, darkened so it reads on white. Nothing else is teal.</li>
+        <li><strong>Hero:</strong> the floodlit stadium becomes faint pitch markings behind the product preview, so it still says football without the dark look.</li>
+        <li><strong>Values and vision:</strong> the same words and icons, as light cards with grey icons instead of glowing teal.</li>
+        <li><strong>No dark sections at all</strong>, including the demo form and the footer.</li>
+      </ul>
+      <div class="cap">Calls to action</div>
+      <ul class="note">
+        <li><strong>Log in</strong>, to the portal: in the header, under the hero buttons, in the demo section and in the footer.</li>
+        <li><strong>Book a demo</strong>: the main button in the header and hero, and on the clubs card. It leads to the form at the bottom.</li>
+        <li><strong>Get in touch</strong>: on the agents card, as a tab on the form, and by email.</li>
+      </ul>
+      <div class="cap">To decide</div>
+      <ul class="note">
+        <li>Four values or five: the two banners differ on Community. This uses five.</li>
+        <li>The portal's address for "Log in", and the contact email (hello@transferex.com is a sample).</li>
+        <li>Renaming the portal from TransferX to TransferEx, so the logo and name match after "Log in".</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</div></x-dc></body></html>
