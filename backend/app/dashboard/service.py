@@ -32,17 +32,16 @@ _CANDIDATE_PAGE_SIZE = 200
 async def _approval_items(
     db: AsyncSession, club_id: uuid.UUID, current_user: User
 ) -> list[tuple[datetime, DashboardItem]]:
+    # Only an approver has approvals waiting on them. A member without
+    # APPROVE_ACTIONS sees their own pending requests on the approvals page
+    # (and a line on the Dashboard), but those wait on someone else: counting
+    # them here put them on the badge, Lite and the digest as the member's move.
     try:
         await ensure_club_capability(db, current_user, Capability.APPROVE_ACTIONS)
-        requester_filter = None
     except HTTPException:
-        # Mirrors GET /clubs/me/approvals exactly: without APPROVE_ACTIONS, a
-        # member only ever sees their own pending requests, not the full queue.
-        requester_filter = current_user.id
+        return []
 
-    approvals = await approvals_service.list_approvals(
-        db, club_id, status=ApprovalStatus.PENDING, requested_by_user_id=requester_filter
-    )
+    approvals = await approvals_service.list_approvals(db, club_id, status=ApprovalStatus.PENDING)
     return [
         (
             a.created_at,
@@ -60,7 +59,7 @@ async def _approval_items(
 
 
 def _offer_reason(offer: Offer) -> str:
-    return "Countered — your response needed" if offer.status == OfferStatus.COUNTERED else "Offer received — awaiting your response"
+    return "Countered: your reply needed" if offer.status == OfferStatus.COUNTERED else "New offer to answer"
 
 
 async def _offer_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[datetime, DashboardItem]]:
@@ -97,10 +96,10 @@ async def _offer_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[datet
 
 
 _PAPERWORK_REASON = {
-    "agreement_buyer": "Paperwork — sign the transfer agreement",
-    "agreement_seller": "Paperwork — sign the transfer agreement",
-    "medical": "Paperwork — record the medical",
-    "registration": "Paperwork — submit the registration",
+    "agreement_buyer": "Sign the transfer agreement",
+    "agreement_seller": "Sign the transfer agreement",
+    "medical": "Record the medical",
+    "registration": "Submit the registration",
 }
 
 
@@ -116,17 +115,17 @@ def _deal_reason(deal: Deal, club_id: uuid.UUID | None = None) -> str:
     if deal.stage == DealStage.AGENT_NEGOTIATION:
         neg = deal.agent_negotiation
         if neg is not None and getattr(neg.club_agreement, "value", neg.club_agreement) == "AGREED":
-            return "Commission agreed — move on to personal terms"
-        return "Agent — commission to answer"
+            return "Commission agreed: move on to personal terms"
+        return "Agent commission to answer"
     if deal.stage == DealStage.PERSONAL_TERMS:
         pt = deal.personal_terms
         if pt is None:
-            return "Personal terms — propose them"
+            return "Propose personal terms"
         if getattr(pt.player_consent, "value", pt.player_consent) == "AGREED":
-            return "Terms agreed — move on to paperwork"
+            return "Terms agreed: move on to paperwork"
         if pt.proposed_by == "PLAYER":
-            return "Personal terms — answer the player's side"
-        return "Personal terms — record the player's answer"
+            return "Answer the player's personal terms"
+        return "Record the player's answer on personal terms"
     return "Your move"
 
 
@@ -173,7 +172,7 @@ async def _enquiry_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dat
                 player_name=resp.player_name,
                 player_id=e.player_id, player_photo_url=e.player.photo_url if e.player else None,
                 club_name=other.name,
-                reason="Enquiry — awaiting your reply" if resp.role == "owning" else "Enquiry — they replied",
+                reason="Enquiry to answer" if resp.role == "owning" else "They replied to your enquiry",
                 link=f"/enquiries/{e.id}",
             ),
         ))

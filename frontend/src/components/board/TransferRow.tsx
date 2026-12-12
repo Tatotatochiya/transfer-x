@@ -35,16 +35,20 @@ function Badges({ card }: { card: BoardCard }) {
 }
 
 /**
- * One transfer below 1280px (README_TRANSFERS §4.4): a link to its page.
- * The player's name is plain text so links don't nest. `layout` "phone"
- * stacks it; "tablet" lays it in the list's columns.
+ * One transfer below 1280px (transfers-board-mobile §4.4): a link to its
+ * page. The player's name is plain text so links don't nest. `layout`
+ * "phone" stacks it; "tablet" lays it in the list's columns; "compact" fits
+ * a card narrower than the page (the Dashboard's, club-dashboard/simplified.md
+ * §5): no due column, the time left after the party instead. `badges` off
+ * hides chased, stalled and "+N more", which stay on the Transfers board.
  */
-export default function TransferRow({ card, side, stageLabel, layout }: {
+export default function TransferRow({ card, side, stageLabel, layout, badges = true }: {
   card: BoardCard;
   side: Side;
   /** The column's label from the API. */
   stageLabel: string;
-  layout: "phone" | "tablet";
+  layout: "phone" | "tablet" | "compact";
+  badges?: boolean;
 }) {
   const now = useNow();
   const yours = card.whose_move === "your";
@@ -73,7 +77,41 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
       </span>
     </span>
   );
+  const shownBadges = badges ? <Badges card={card} /> : null;
   const LINK = "block px-4 py-3 text-left no-underline hover:bg-surface-inset focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+
+  if (layout === "compact") {
+    return (
+      <Link to={card.link} aria-label={label}
+        className={`${LINK} grid min-h-[60px] grid-cols-[36px_minmax(0,1fr)_200px_80px_16px] items-center gap-x-3`}>
+        <FallbackImage src={card.player_photo_url} name={card.player_name} kind="player" sizeClass="h-9 w-9 text-small"
+          colorClass="bg-surface-inset text-text-muted" />
+        <span className="min-w-0">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate text-body font-semibold text-text">{card.player_name}</span>
+            {card.player_position && <span className="shrink-0 text-small text-text-muted">{card.player_position}</span>}
+          </span>
+          {(party || left) && (
+            <span className="block truncate text-small text-text-secondary">
+              {party}
+              {left && <>{party ? " · " : ""}<span className={left.urgent || yours ? "font-semibold text-danger-text" : ""}>{left.text}</span></>}
+            </span>
+          )}
+          {shownBadges}
+        </span>
+        <span className="min-w-0">
+          {stageLine}
+          {detail && (
+            <span className={`mt-0.5 block truncate text-caption ${yours ? "font-semibold text-danger-text" : "text-text-secondary"}`}>{detail}</span>
+          )}
+        </span>
+        <span className="text-right text-body font-bold tabular-nums text-text">
+          {fee}{fee && <Estimate value={card.amount} />}
+        </span>
+        <span aria-hidden className="text-text-muted">›</span>
+      </Link>
+    );
+  }
 
   if (layout === "tablet") {
     return (
@@ -86,7 +124,7 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
             {card.player_position && <span className="shrink-0 text-small text-text-muted">{card.player_position}</span>}
           </span>
           {party && <span className="block truncate text-small text-text-secondary">{party}</span>}
-          <Badges card={card} />
+          {shownBadges}
         </span>
         <span className="min-w-0">
           {stageLine}
@@ -123,7 +161,7 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
           </span>
         )}
         <span className="mt-1.5 block">{stageLine}</span>
-        <Badges card={card} />
+        {shownBadges}
       </span>
       <span aria-hidden className="self-center text-text-muted">›</span>
     </Link>

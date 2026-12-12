@@ -332,6 +332,12 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **List from the War Room.** Each expiring-contract row gets a **List** button, or shows "listed" if he already is.
 
 ### Changed
+- **The Dashboard answers three questions** ([spec](./feature_spec/club-dashboard/simplified.md)).
+  - **The blocks:** a slim header, then Your transfers (what's waiting on you, with an action each, then what's in progress, each transfer once), At a glance (four figures, each a link, with problems inside them) and For you (shortlist hits and the AI). Setup is one line at the bottom.
+  - **Gone from the Dashboard:** Needs you, Money, Your squad, Transfers in progress, Recently completed (on Transfers → History), the waiting pill and the greeting.
+  - **"Add your name" and club colours** are setup steps now.
+  - **Board rows:** `TransferRow` gains a `compact` layout for narrow cards.
+- **The waiting-on-you reasons read as plain sentences** ("Agent commission to answer", "New offer to answer"), everywhere they show: the Dashboard, sidebar, Lite, the digest and the AI briefing.
 - **Removed `backend/railway.json` and `frontend/railway.json`.** Railway deprecated them, and they stop being read after 2026-12-01.
   - **Their only effect:** capping the backend's and frontend's restarts at 3. Both now use Railway's own setting of 10.
   - **Builds are unchanged:** each service already built from its Dockerfile, whatever the files' "NIXPACKS" said.
@@ -449,6 +455,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **A member's own approval requests are no longer "waiting on you".** Without the right to approve, those requests wait on someone else. They were on the member's badge, Lite and digest, and shown as Review rows they couldn't act on. (`backend/app/dashboard/service.py`)
 - **A fixed-price listing no longer shows "Make Offer" to the club that listed him.**
   - It also showed it after the listing had closed, and signed-out visitors were asked to sign in twice.
   - Make Offer now shows only to a buying club while the listing is open, as on open-to-offers listings. (The server already refused the seller's offer.)

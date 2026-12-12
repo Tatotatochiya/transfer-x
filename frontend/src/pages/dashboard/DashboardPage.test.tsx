@@ -19,14 +19,17 @@ vi.mock("../../components/ai/Assistant", () => ({ BriefingCard: () => null }));
 vi.mock("../../components/ai/ScoutReportPanel", () => ({ ScoutReportPanel: () => null }));
 vi.mock("../../components/transfers/TransferWindowBanner", () => ({ default: () => null }));
 vi.mock("../../components/deadline/DeadlineBanner", () => ({ default: () => null }));
-vi.mock("../../components/sales/ListPlayerModal", () => ({
-  default: ({ open, player }: { open: boolean; player?: { name: string } }) => (open ? <p>Listing {player?.name}</p> : null),
-}));
 vi.mock("../../components/OnboardingChecklist", () => ({
-  useOnboardingSteps: () => ({ userId: "u1", title: "Get your club set up", steps: [{}, {}, {}, {}, {}, {}], done: 3, dismiss: vi.fn() }),
+  useOnboardingSteps: () => ({ userId: "u1", title: "Get your club set up", done: 3, dismiss: vi.fn(), steps: [
+    { id: "p", label: "Profile", short: "Crest and colours", done: false, to: "/club" },
+    { id: "s", label: "Squad", short: "Your squad", done: true, to: "/club" },
+    { id: "b", label: "Budgets", short: "Budgets", done: true, to: "/club/finance" },
+    { id: "t", label: "Team", short: "Your team", done: true, to: "/club/team" },
+    { id: "v", label: "Verify", short: "Verification", done: false, to: "/club" },
+    { id: "n", label: "Name", short: "Your name", done: false, to: "/account#name" },
+  ] }),
   ClubChecklist: () => <p>The full checklist</p>,
 }));
-vi.mock("../../components/account/NamePrompt", () => ({ useNamePrompt: () => ({ show: true, dismiss: vi.fn() }) }));
 
 const finance = {
   transfer_budget_total: 260_000_000, wage_budget_total_weekly: 50_000_000 / 52, transfer_reserved: 10_000_000,
@@ -62,7 +65,7 @@ const board = {
 };
 const waiting = [
   { kind: "deal", id: "d1", player_name: "M. Caicedo", club_name: "Chelsea", amount: 13_200_000,
-    reason: "Agent commission to answer", link: "/deals/caicedo", deadline: null },
+    reason: "Agent commission to answer", link: "/deals/M. Caicedo", deadline: null },
 ];
 
 function serve(clubData = club()) {
@@ -96,7 +99,9 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
     const band = screen.getByTestId("club-band");
     expect(band).toHaveStyle({ backgroundColor: "#DB0007", color: "#FFFFFF" });
-    expect(within(band).getByText("1 waiting on you")).toBeInTheDocument();
+    // A slim header: no waiting pill, no greeting (simplified.md §4.1).
+    expect(within(band).queryByText(/waiting on you/)).toBeNull();
+    expect(within(band).queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
   }, 10_000); // its wait is 5s: the test's own limit must be longer, or a loaded run times it out first
 
   it("uses ink on a light primary", async () => {
@@ -105,81 +110,122 @@ describe("DashboardPage", () => {
     expect(await screen.findByTestId("club-band")).toHaveStyle({ color: "#14171F" });
   });
 
-  it("is a plain card with no colours, offering an admin to add them", async () => {
+  it("with no colours there's no box, and no Add club colours (that's a setup step now)", async () => {
     serve(club({ brand_primary: null, brand_secondary: null }));
-    const { unmount } = renderWithProviders(<DashboardPage />);
+    renderWithProviders(<DashboardPage />);
     const band = await screen.findByTestId("club-band");
     expect(band.getAttribute("style")).toBeNull();
-    expect(within(band).getByRole("link", { name: "Add club colours" })).toHaveAttribute("href", "/club#club-colours");
-    unmount();
-    caps.list = ["MARKET_WRITE"];
-    renderWithProviders(<DashboardPage />);
-    expect(within(await screen.findByTestId("club-band")).queryByText("Add club colours")).toBeNull();
+    expect(band.className).not.toMatch(/rounded-2xl|ring-1|bg-surface/);
+    expect(within(band).queryByText("Add club colours")).toBeNull();
   });
 
-  it("counts only waiting_on_you in Needs you; housekeeping sits under Also", async () => {
+  it("Your transfers: waiting on you is the server's list, one button each, and each transfer once", async () => {
     renderWithProviders(<DashboardPage />);
-    const card = (await screen.findByRole("heading", { name: "Needs you" })).closest("section")!;
-    expect(within(card).getByTestId("needs-you-count")).toHaveTextContent(String(waiting.length));
-    expect(within(card).getByRole("link", { name: /M\. Caicedo/ })).toHaveAttribute("href", "/deals/caicedo");
-    expect(within(card).getByText("Also")).toBeInTheDocument();
-    expect(within(card).getByText(/Finish setting up your club · 3 of 6/)).toBeInTheDocument();
-    expect(within(card).getByText(/Add your name/)).toBeInTheDocument();
-    expect(within(card).getByText(/J\. Jorginho.s contract ends in 45 days/)).toBeInTheDocument();
+    const card = (await screen.findByRole("heading", { name: "Your transfers" })).closest("section")!;
+    expect(within(card).getByRole("link", { name: "All transfers →" })).toHaveAttribute("href", "/board");
+    const waitingGroup = (await within(card).findByRole("heading", { name: /Waiting on you/ })).closest("section")!;
+    expect(waitingGroup).toHaveTextContent(`Waiting on you ${waiting.length}`);
+    const [row] = within(waitingGroup).getAllByRole("listitem");
+    // One target, the button, with today's verb for a deal.
+    const links = within(row).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("Open: M. Caicedo, Agent commission to answer");
+    expect(links[0]).toHaveAttribute("href", "/deals/M. Caicedo");
+    expect(within(row).getByText(/buying from Chelsea/i)).toBeInTheDocument();
+    // Caicedo isn't repeated under In progress; completed deals don't show.
+    const progress = (await within(card).findByRole("heading", { name: /In progress/ })).closest("section")!;
+    expect(within(progress).queryByText("M. Caicedo")).toBeNull();
+    expect(within(progress).queryByText("B. Saka")).toBeNull();
+    expect(within(progress).queryByText(/nothing for you yet/)).toBeNull();
   });
 
-  it("opens the checklist in a sheet from the setup row", async () => {
+  it("In progress: furthest stage first, at most three on a phone", async () => {
     renderWithProviders(<DashboardPage />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Continue" }));
+    const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
+    const rows = within(progress).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    ["R. Gravenberch", "A. Offer", "R. Calafiori"].forEach((name, i) => expect(within(rows[i]).getByText(name)).toBeInTheDocument());
+    expect(within(progress).queryByRole("link", { name: /more on Transfers/ })).toBeNull();
+  });
+
+  it("collapses more than five waiting rows behind Show all", async () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ ...waiting[0], id: `d${i}`, link: `/deals/x${i}` }));
+    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: many }
+      : url === "/clubs/me" ? club() : url === "/board" ? board : null }));
+    renderWithProviders(<DashboardPage />);
+    const group = (await screen.findByRole("heading", { name: /Waiting on you/ })).closest("section")!;
+    expect(within(group).getAllByRole("listitem")).toHaveLength(5);
+    await userEvent.setup().click(within(group).getByRole("button", { name: "Show all 7" }));
+    expect(within(group).getAllByRole("listitem")).toHaveLength(7);
+  });
+
+  it("says nothing needs you, with the hint on In progress, when nothing waits", async () => {
+    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: [] }
+      : url === "/clubs/me" ? club() : url === "/board" ? board : null }));
+    renderWithProviders(<DashboardPage />);
+    expect(await screen.findByText("Nothing needs you right now.")).toBeInTheDocument();
+    expect(screen.getByText(/nothing for you yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Waiting on you/ })).toBeNull();
+  });
+
+  it("At a glance: four figures, each a link, with problems inside them", async () => {
+    renderWithProviders(<DashboardPage />);
+    const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
+    await within(glance).findByText("Need 1 FWD"); // once the squad and contracts have loaded
+    await within(glance).findByText("J. Jorginho in 45 days");
+    const links = within(glance).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/club/finance", "/club/finance", "/club", "/club"]);
+    expect(links[0]).toHaveTextContent("Budget free£232.5Mof £260M"); // phone: the short label
+    // Two forwards against a minimum of three.
+    expect(within(links[2]).getByText("Need 1 FWD")).toHaveClass("text-danger-text");
+    // Jorginho's contract ends in 45 days and he isn't listed.
+    expect(within(links[3]).getByText("J. Jorginho in 45 days")).toBeInTheDocument();
+    expect(within(links[3]).getByText("1")).toHaveClass("text-warning-text");
+  });
+
+  it("warns on a nearly spent budget inside its figure", async () => {
+    serve(club({ finance: { ...finance, transfer_remaining: 20_000_000 } }));
+    renderWithProviders(<DashboardPage />);
+    const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
+    const budget = within(glance).getAllByRole("link")[0];
+    expect(within(budget).getByText("Only 8% left")).toBeInTheDocument();
+    expect(within(budget).getByText("£20M")).toHaveClass("text-warning-text");
+  });
+
+  it("In progress shows +N more on Transfers past its limit", async () => {
+    const more = { ...board, columns: board.columns.map((c) => c.key === "offers"
+      ? { ...c, cards: ["B", "C", "D"].map((n) => card(`${n}. Extra`, "offers")) } : c) };
+    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: waiting }
+      : url === "/clubs/me" ? club() : url === "/board" ? more : null }));
+    renderWithProviders(<DashboardPage />);
+    const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
+    expect(within(progress).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(progress).getByRole("link", { name: "+2 more on Transfers →" })).toHaveAttribute("href", "/board");
+  });
+
+  it("hides For you with no shortlist hits and no AI", async () => {
+    renderWithProviders(<DashboardPage />);
+    await screen.findByRole("heading", { name: "At a glance" });
+    expect(screen.queryByRole("heading", { name: "For you" })).toBeNull();
+  });
+
+  it("ends with the setup line, which opens the checklist", async () => {
+    renderWithProviders(<DashboardPage />);
+    const line = await screen.findByRole("button", { name: /Finish setting up your club/ });
+    expect(line).toHaveTextContent("3/6");
+    expect(line).toHaveTextContent("Crest and colours, verification, your name");
+    await userEvent.setup().click(line);
     expect(screen.getByText("The full checklist")).toBeInTheDocument();
   });
 
-  it("offers List on an expiring contract only with MARKET_WRITE", async () => {
-    const { unmount } = renderWithProviders(<DashboardPage />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "List" }));
-    expect(screen.getByText("Listing J. Jorginho")).toBeInTheDocument();
-    unmount();
-    caps.list = ["SCOUTING_WRITE"];
+  it("has only the three blocks: none of the old cards", async () => {
     renderWithProviders(<DashboardPage />);
-    await screen.findByText(/J\. Jorginho.s contract ends/);
-    expect(screen.queryByRole("button", { name: "List" })).toBeNull();
-  });
-
-  it("lists each open transfer once, your move first, not the completed ones", async () => {
-    renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Transfers in progress" })).closest("section")!;
-    const rows = within(section).getAllByRole("listitem");
-    expect(rows).toHaveLength(3); // phone: three, then "+N more"
-    expect(rows[0]).toHaveTextContent("M. Caicedo");
-    expect(within(section).queryByText("B. Saka")).toBeNull();
-    expect(within(section).getByRole("link", { name: "+1 more →" })).toHaveAttribute("href", "/board");
-    expect(within(rows[0]).getByRole("link")).toHaveAttribute("href", "/deals/M. Caicedo");
-  });
-
-  it("summarises the squad", async () => {
-    renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Your squad" })).closest("section")!;
-    expect(within(section).getByText("First team")).toBeInTheDocument();
-    expect(within(section).getByText("12")).toBeInTheDocument();
-    expect(within(section).getByText("25.3")).toBeInTheDocument();
-    expect(within(section).getByText("Need")).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "1 FWD" })).toHaveAttribute("href", "/players/market?position=FWD");
-  });
-
-  it("shows money free, and turns a bar to warning under 10% left", async () => {
-    renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Money" })).closest("section")!;
-    expect(within(section).getByText("Transfer budget free")).toBeInTheDocument();
-    expect(within(section).getByTestId("Transfer budget-remaining").className).toContain("bg-text");
-    // £900k of about £962k a week left: over 90%, neutral.
-    expect(within(section).getByTestId("Wage room-remaining").className).not.toContain("bg-warning-fill");
-  });
-
-  it("warns on a nearly spent budget", async () => {
-    serve(club({ finance: { ...finance, transfer_remaining: 20_000_000 } }));
-    renderWithProviders(<DashboardPage />);
-    const section = (await screen.findByRole("heading", { name: "Money" })).closest("section")!;
-    expect(within(section).getByTestId("Transfer budget-remaining").className).toContain("bg-warning-fill");
+    await screen.findByRole("heading", { name: "At a glance" });
+    for (const gone of ["Recently completed", "Money", "Your squad", "Needs you", "Transfers in progress", "For you in the market"]) {
+      expect(screen.queryByRole("heading", { name: gone })).toBeNull();
+    }
+    expect(screen.queryByText("Also")).toBeNull();
+    expect(screen.queryByText(/Add your name so your team/)).toBeNull();
   });
 
   it("keeps the club's colour inside the band", async () => {

@@ -26,6 +26,8 @@ import type {
 export interface Step {
   id: string;
   label: string;
+  /** For the Dashboard's setup line: "Crest and colours", "Your name". */
+  short?: string;
   done: boolean;
   to: string;
   /** Steps whose completion is "you went and looked" — marked done on click. */
@@ -224,24 +226,36 @@ export function useOnboardingSteps(): Onboarding | null {
 
   if (!onClub || !club || !role) return null;
 
+  // Every checklist ends with your name, so your team sees who did what. It
+  // replaces the Dashboard's name prompt (club-dashboard/simplified.md §4.5).
+  const nameStep: Step = {
+    id: "your-name", label: "Add your name, so your team sees who did what", short: "Your name",
+    done: !!user?.full_name, to: "/account#name",
+  };
+
   if (isOwner) {
     if (!team || !verifications) return null;
     return built("Get your club set up", [
       {
+        // Colours are optional, so they don't count towards done; once the
+        // crest and country are in, the step goes straight to them.
         id: "club-profile",
-        label: "Complete your club profile (crest and country)",
+        label: "Complete your club profile: crest, country and colours",
+        short: "Crest and colours",
         done: !!club.crest_url && !!club.country,
-        to: "/club",
+        to: club.crest_url && club.country && !club.brand_primary ? "/club#club-colours" : "/club",
       },
       {
         id: "club-squad",
         label: "Check your squad: each player's contract, wage and valuation",
+        short: "Your squad",
         done: !!squadCheck && squadCheck.total > 0 && squadCheck.confirmed === squadCheck.total,
         to: "/club/squad-check",
       },
       {
         id: "club-budgets",
         label: "Review your budgets",
+        short: "Budgets",
         done:
           Number(club.finance?.transfer_budget_total ?? 0) > 0 ||
           Number(club.finance?.wage_budget_total_weekly ?? 0) > 0,
@@ -249,22 +263,26 @@ export function useOnboardingSteps(): Onboarding | null {
       },
       {
         id: "club-team",
-        label: "Invite your team — scouts, managers, your sporting director",
+        label: "Invite your team: scouts, managers, your sporting director",
+        short: "Your team",
         done: (team.staff.length + team.invitations.length) > 0,
         to: "/club/team",
       },
       {
         id: "club-verify",
         label: "Request verification",
+        short: "Verification",
         done: club.verified || verifications.length > 0,
         to: "/club",
       },
       {
         id: "club-market",
-        label: "Make your first market move — a listing, bid, or offer",
+        label: "Make your first market move: a listing, bid, or offer",
+        short: "First market move",
         done: (mySales?.total ?? 0) > 0 || (sentOffers?.total ?? 0) > 0,
         to: "/players/market",
       },
+      nameStep,
     ]);
   }
 
@@ -275,16 +293,19 @@ export function useOnboardingSteps(): Onboarding | null {
       {
         id: "scout-shortlist",
         label: "Create your first shortlist",
+        short: "A shortlist",
         done: shortlists.length > 0,
         to: "/scouting/shortlists",
       },
       {
         id: "scout-market",
         label: "Browse the player market",
+        short: "The market",
         done: readFlag(userId, "scout-market"),
         to: "/players/market",
         visitFlag: true,
       },
+      nameStep,
     ]);
   }
   if (role === "MANAGER" || role === "SPORTING_DIRECTOR") {
@@ -292,6 +313,7 @@ export function useOnboardingSteps(): Onboarding | null {
       {
         id: "staff-market",
         label: "Tour the player market",
+        short: "The market",
         done: readFlag(userId, "staff-market"),
         to: "/players/market",
         visitFlag: true,
@@ -299,10 +321,12 @@ export function useOnboardingSteps(): Onboarding | null {
       {
         id: "staff-deals",
         label: "See where your club's deals stand",
+        short: "Your deals",
         done: readFlag(userId, "staff-deals"),
         to: "/board",
         visitFlag: true,
       },
+      nameStep,
     ]);
   }
   return null;

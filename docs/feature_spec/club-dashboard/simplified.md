@@ -1,7 +1,7 @@
 ---
 title: "Club Dashboard, simplified: three questions"
 last_updated: 2026-12-07
-status: Ready to build (reviewed 2026-12-07, §14)
+status: Implemented 2026-12-07 (branch `dashboard-simple`; deviations §15)
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -477,3 +477,29 @@ Checked against `main` at `9aa3a3c` before building. What changed from the versi
   - Every component, helper, route, anchor, token and script the spec names exists.
   - The 13 reason strings in §7.1 match the server, and nothing parses them.
   - The dashboard and the board build identical links for offers, deals and enquiries, so §4.2's de-duplication works as written.
+
+---
+
+## 15. As built (7 Dec 2026)
+
+Built on branch `dashboard-simple`, one commit per step of §10.
+
+**Deviations:**
+- **The waiting row's deadline** uses the existing ticking countdown (`useDeadlineCountdown`, as Needs you did), not the static `timeLeft` in §4.2. It counts down without a reload, like every other deadline in the app.
+- **Waiting rows get their position, side and stage from the matching board card.** A waiting item carries only the club's name. Where no board card matches (an approval), the row shows the club's name and no position.
+- **Shortlist hits have no photo** (`ShortlistHit` carries none), so For you rows show initials.
+- **The checklist's labels drop their em dashes** ("Invite your team: scouts, …"), as the reasons do (§7.1).
+
+**Not done:**
+- **Lint:** the frontend has a `lint` script, but eslint isn't a dependency, so it can't run. That was already the case before this build.
+- **Most of the manual checks in §9.** Arsenal and Liverpool were checked on the local data, through the dev server and a read-only view-as session, at 390 × 844, 768 × 1024 and 1280 × 800, in light mode:
+  - **Phone:** the first Waiting on you row starts about 225px down, and the page is about 1,080px long (targets 260 and 1,450).
+  - **Laptop:** all three blocks fit in 800px.
+  - **Single appearance:** Liverpool's Bogle deal shows once, under Waiting on you with "Open".
+  - **Header:** a club with colours (Arsenal) gets the band; one without (Liverpool) has no box.
+  - **At a glance:** the contract line shows ("V. Gyökeres in 55 days · +1 more").
+- **Still to check by hand:**
+  - dark mode, and 1024px;
+  - a full In progress list at 1280 on the demo data (locally there was only one open deal, and it was waiting);
+  - 200% zoom;
+  - `measure-type.mjs`.
