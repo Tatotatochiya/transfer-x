@@ -1,6 +1,6 @@
 ---
 title: "Responsive Behaviour"
-last_updated: 2026-11-11
+last_updated: 2026-12-12
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -25,6 +25,8 @@ Tailwind's defaults, used as follows:
 Design at 1280px. The design files are drawn at desktop width.
 
 **The Transfers board's breakpoint is 1280px**, not 1024: with the sidebar, 1024 leaves about 728px, too little for six stage columns. Below 1280 it's a list grouped by whose move it is ([spec](../feature_spec/transfers-board-mobile/README.md)).
+
+**The marketing page's laptop layout starts at 1024px**, not 1280: it has no sidebar, so 1024 is enough for two columns. Deliberate ([spec §5](../feature_spec/marketing-page/README.md)). Its content is capped at 1200px, with gutters of 20 / 32 / 48px and section padding of 64 / 80 / 96px (phone / tablet / laptop).
 
 ## Navigation
 

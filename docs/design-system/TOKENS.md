@@ -1,6 +1,6 @@
 ---
 title: "Design Tokens"
-last_updated: 2026-11-11
+last_updated: 2026-12-12
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -145,6 +145,10 @@ A club's own colours (`brand_primary`, `brand_secondary`, set by a club admin in
 - **Dark mode** starts from the primary 25% darker.
 - **Guard:** the Dashboard test checks that no element outside the band carries the primary.
 
+### Brand mark (TransferEx logo)
+
+`brand-mark` (`#0b7a69` light, 5.25:1 on white; `#2de2c0` dark) is the TransferEx teal. It appears in **three places only**: `TransferExLogo` (the lower arrow and "FOOTBALL"), the marketing hero's pill dot and the vision globe ([marketing-page D9](../feature_spec/marketing-page/README.md)). Never on buttons, links, badges or text. The design-system guard's `brand-mark` rule fails in any other file.
+
 ## Neutral dark
 
 `#14171f` doubles as the ink colour and as the fill for the one dark element that survives — the
@@ -186,6 +190,8 @@ figure).
 **Lite** has its own scale one step up: `text-lite-caption` 16, `text-lite-body` 18,
 `text-lite-section` 20, `text-lite-headline` 24, `text-lite-title` 32, `text-lite-title-lg` 40
 (titles from 640px), `text-lite-display` 36 (figures). Nothing in Lite is under 16px.
+
+**Marketing pages only** (`/welcome`, `/privacy`; [spec §4.1](../feature_spec/marketing-page/README.md)): the hero `h1` is `text-hero-sm sm:text-hero-md lg:text-hero` (34 → 40 → 48), each section `h2` is `text-section-sm sm:text-section-md lg:text-section-lg` (30 → 32 → 36), and lead paragraphs are `text-lead` (17 / 28). Never inside the app. The logo's wordmark is the one 800 weight outside Lite, set inline in `TransferExLogo`.
 
 Paragraphs over one line get `text-wrap: pretty`; wide reading paragraphs `max-w-[68ch]`.
 

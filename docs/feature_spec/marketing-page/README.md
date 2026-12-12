@@ -1,7 +1,7 @@
 ---
 title: "TransferEx marketing page (light, portal theme)"
 last_updated: 2026-12-12
-status: Ready to build, for internal demos (reviewed 2026-12-12, §15)
+status: Implemented 2026-12-12, for internal demos (deviations in §17)
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -721,6 +721,20 @@ The page is for internal demos until every item here is built, or its copy remov
 | 4 | Feature 10 "a daily email of **what changed overnight**" | No. The digest lists what's waiting on you, and only when something is. "What changed overnight" is the AI briefing | Add overnight changes to the digest, or say "a morning email of what's waiting on you" |
 | 5 | FAQ 3 "**Every page** works on phones and tablets" | Not for the admin panel | Say "everything clubs and agents use works on phones and tablets", or make the admin panel responsive |
 | 6 | Footer: Terms, Security, Cookies | No pages | Write them, then link them (§6.12) |
-| 7 | The Open Graph image `/og-transferex.png` | Not made | Someone makes it from the hero (1200 × 630) before step 9 |
+| 7 | The Open Graph image `/og-transferex.png` | Not made; `og:image` is left out of `index.html` until it is | Someone makes it from the hero (1200 × 630), then add `og:image` |
 | 8 | The privacy notice wording (D7) | A placeholder | Legal review |
 | 9 | "Book a demo: we set up your club, budgets and team roles with you" (FAQ 4) | A promise of a service, not a feature | Someone owns the demo requests (`CONTACT_REQUESTS_TO`) and replies within one working day, as the page says |
+
+---
+
+## 17. As built (2026-12-12)
+
+Built on branch `marketing-page`, one commit per step in §12. Where it differs from this spec:
+
+- **Any section anchor works on load**, not only `#demo` (§3): the page is lazy-loaded, so the browser's own jump comes before the section exists.
+- **`og:image` is left out** until the image exists (§16 #7), rather than pointing at a missing file.
+- **The logo's wordmark** sets weight 800 inline: the design-system guard bans `font-extrabold` outside Lite.
+- **The marketing header and footer take a `home` prefix** so `/privacy`'s section links lead back to `/welcome`.
+- **`Input`, `Select` and the new `Textarea`** tie an error to the field (`aria-invalid`, `aria-describedby`), across the app.
+- **The retention function is `marketing.service.purge_old`** (§9.4a called it `purge_contact_requests`); the job id is `purge_contact_requests`.
+- **The admin list** pages 50 at a time and offers To handle / Handled / All.
