@@ -35,6 +35,10 @@ describe("LandingPage routing", () => {
     expect(await screen.findByRole("link", { name: "TransferEx home" }, { timeout: 5000 })).toHaveAttribute("href", "#top");
     expect(window.location.pathname).toBe("/");
     expect(document.title).toBe("TransferEx · The digital transfer exchange for football");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Bringing financial-market trading technology into the professional football transfer market.");
+    // The previews are pictures with a text alternative; their insides are hidden.
+    expect(screen.getByText(/^Order book for Marcus Webb: three offers/)).toBeInTheDocument();
   }, 10_000);
 
   it("sends a signed-in user where they went before", async () => {

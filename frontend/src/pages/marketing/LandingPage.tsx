@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import MarketingHeader from "../../components/marketing/MarketingHeader";
 import MarketingFooter from "../../components/marketing/MarketingFooter";
+import Hero from "../../components/marketing/Hero";
 
 const TITLE = "TransferEx · The digital transfer exchange for football";
 
@@ -37,9 +38,11 @@ export default function LandingPage() {
       </a>
       <MarketingHeader />
       <main id="main">
-        {/* Sections, in order (marketing-page §1): hero and values, exchange,
-            platform, how it works, the two spotlights, who it's for,
-            vision, FAQ, book a demo. */}
+        {/* In order (marketing-page §1): hero and values, exchange, platform,
+            how it works, the two spotlights, who it's for, vision, FAQ, demo. */}
+        <section aria-labelledby="hero-title" className="relative overflow-hidden bg-surface">
+          <Hero />
+        </section>
       </main>
       <MarketingFooter />
     </div>

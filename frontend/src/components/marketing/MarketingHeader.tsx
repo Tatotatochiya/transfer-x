@@ -59,10 +59,20 @@ export default function MarketingHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:ml-6">
-          <Link to="/login" className={`${buttonClasses("secondary", "sm")} lg:hidden`}>Log in</Link>
-          <Link to="/login" className={`${buttonClasses("secondary", "md")} hidden lg:inline-flex`}>Log in</Link>
-          <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "sm")} hidden sm:inline-flex lg:hidden`}>Book a demo</a>
-          <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "md")} hidden lg:inline-flex`}>Book a demo</a>
+          {/* Which size shows is set on a wrapper: buttonClasses() carries its
+              own display, which would override a hidden on the same element. */}
+          <span className="contents lg:hidden">
+            <Link to="/login" className={`${buttonClasses("secondary", "sm")} whitespace-nowrap`}>Log in</Link>
+          </span>
+          <span className="hidden lg:contents">
+            <Link to="/login" className={`${buttonClasses("secondary", "md")} whitespace-nowrap`}>Log in</Link>
+          </span>
+          <span className="hidden sm:contents lg:hidden">
+            <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "sm")} whitespace-nowrap`}>Book a demo</a>
+          </span>
+          <span className="hidden lg:contents">
+            <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "md")} whitespace-nowrap`}>Book a demo</a>
+          </span>
           <button ref={menuButton} type="button" onClick={() => setOpen((o) => !o)}
             aria-expanded={open} aria-controls="marketing-menu" aria-label={open ? "Close menu" : "Open menu"}
             className="grid h-11 w-11 place-items-center rounded-lg text-text ring-1 ring-input-border hover:bg-surface-inset lg:hidden">
@@ -77,8 +87,10 @@ export default function MarketingHeader() {
               <a key={l.href} href={l.href} onClick={closeMenu}
                 className="flex min-h-12 items-center text-body font-medium text-text hover:text-accent">{l.label}</a>
             ))}
-            <a href="#demo" onClick={() => { openDemo("demo"); closeMenu(); }}
-              className={`${buttonClasses("primary", "lg")} mt-2 mb-2 w-full sm:hidden`}>Book a demo</a>
+            <span className="contents sm:hidden">
+              <a href="#demo" onClick={() => { openDemo("demo"); closeMenu(); }}
+                className={`${buttonClasses("primary", "lg")} mt-2 mb-2 w-full`}>Book a demo</a>
+            </span>
           </Container>
         </div>
       )}
