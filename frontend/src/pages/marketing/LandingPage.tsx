@@ -3,6 +3,11 @@ import { useEffect } from "react";
 import MarketingHeader from "../../components/marketing/MarketingHeader";
 import MarketingFooter from "../../components/marketing/MarketingFooter";
 import Hero from "../../components/marketing/Hero";
+import Container from "../../components/marketing/Container";
+import Values from "../../components/marketing/Values";
+import Exchange from "../../components/marketing/Exchange";
+import Features from "../../components/marketing/Features";
+import HowItWorks from "../../components/marketing/HowItWorks";
 
 const TITLE = "TransferEx · The digital transfer exchange for football";
 
@@ -20,9 +25,11 @@ export default function LandingPage() {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     root.style.scrollPaddingTop = "72px";
     if (!reduced) root.style.scrollBehavior = "smooth";
-    if (window.location.hash === "#demo") {
-      // After the first paint, so the form is there to scroll to.
-      requestAnimationFrame(() => document.getElementById("demo")?.scrollIntoView());
+    // Opened at a section (/#demo, /welcome#platform): the page loads lazily,
+    // so the browser's own jump came before the section existed. Go there now.
+    const target = window.location.hash.slice(1);
+    if (target) {
+      requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ behavior: "instant" as ScrollBehavior }));
     }
     return () => {
       document.title = before;
@@ -40,9 +47,13 @@ export default function LandingPage() {
       <main id="main">
         {/* In order (marketing-page §1): hero and values, exchange, platform,
             how it works, the two spotlights, who it's for, vision, FAQ, demo. */}
-        <section aria-labelledby="hero-title" className="relative overflow-hidden bg-surface">
+        <section aria-labelledby="hero-title" className="relative overflow-hidden bg-surface pb-16 sm:pb-20 lg:pb-24">
           <Hero />
+          <Container><Values /></Container>
         </section>
+        <Exchange />
+        <Features />
+        <HowItWorks />
       </main>
       <MarketingFooter />
     </div>

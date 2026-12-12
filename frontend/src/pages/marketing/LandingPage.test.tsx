@@ -38,7 +38,7 @@ describe("LandingPage routing", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Bringing financial-market trading technology into the professional football transfer market.");
     // The previews are pictures with a text alternative; their insides are hidden.
-    expect(screen.getByText(/^Order book for Marcus Webb: three offers/)).toBeInTheDocument();
+    expect(screen.getAllByText(/^Order book for Marcus Webb: three offers/).length).toBeGreaterThan(0);
   }, 10_000);
 
   it("sends a signed-in user where they went before", async () => {

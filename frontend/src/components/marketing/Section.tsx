@@ -17,12 +17,8 @@ export default function Section({ id, band = "surface", kicker, kickerClassName 
   children: ReactNode;
 }) {
   const head = title ? (
-    <div className={`mb-10 lg:mb-12 ${center ? "mx-auto max-w-[760px] text-center" : "max-w-[760px]"}`}>
-      {kicker && <p className={`mb-3 text-body font-semibold ${kickerClassName}`}>{kicker}</p>}
-      <h2 id={id ? `${id}-title` : undefined}
-        className="text-section-sm font-bold tracking-[-0.02em] text-text sm:text-section-md lg:text-section-lg">{title}</h2>
-      {lead && <p className="mt-4 text-lead text-text-secondary">{lead}</p>}
-    </div>
+    <SectionHeading id={id ? `${id}-title` : undefined} kicker={kicker} kickerClassName={kickerClassName}
+      title={title} lead={lead} className={`mb-10 lg:mb-12 ${center ? "mx-auto max-w-[760px] text-center" : "max-w-[760px]"}`} />
   ) : null;
   return (
     <section id={id} aria-labelledby={title && id ? `${id}-title` : undefined}
@@ -32,6 +28,24 @@ export default function Section({ id, band = "surface", kicker, kickerClassName 
         {children}
       </Container>
     </section>
+  );
+}
+
+/** A section's kicker, h2 and lead; also used where the heading sits beside art. */
+export function SectionHeading({ id, kicker, kickerClassName = "text-accent", title, lead, className = "" }: {
+  id?: string;
+  kicker?: string;
+  kickerClassName?: string;
+  title: string;
+  lead?: string;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      {kicker && <p className={`mb-3 text-body font-semibold ${kickerClassName}`}>{kicker}</p>}
+      <h2 id={id} className="text-section-sm font-bold tracking-[-0.02em] text-text sm:text-section-md lg:text-section-lg">{title}</h2>
+      {lead && <p className="mt-4 text-lead text-text-secondary">{lead}</p>}
+    </div>
   );
 }
 
