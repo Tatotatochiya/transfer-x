@@ -196,9 +196,25 @@ export function useDealActions(dealId: string | undefined, opts: { onDone?: () =
     onError: (err: unknown) => addToast(getApiError(err, "Failed to update add-on status."), "error"),
   });
 
+  const setFeeVisibility = useMutation({
+    mutationFn: (fee_undisclosed: boolean) =>
+      api.patch<Deal>(`/deals/${dealId}/fee-visibility`, { fee_undisclosed }).then((r) => r.data),
+    onSuccess: (_, undisclosed) => {
+      queryClient.invalidateQueries({ queryKey: ["deals", dealId] });
+      queryClient.invalidateQueries({ queryKey: ["transfers"] });
+      addToast(
+        undisclosed ? "Fee marked undisclosed on the transfer feed." : "Fee will be shown on the transfer feed.",
+        "success",
+      );
+      done();
+    },
+    onError: (err: unknown) => addToast(getApiError(err, "Failed to update fee visibility."), "error"),
+  });
+
   return {
     advance, collapse, paperwork, recordMedical, commissionRespond, commissionCounter, agentAccept,
     setPersonalTerms, termsRespond, playerConsent, recordAgreement, markInstalmentPaid, updateClauseStatus,
+    setFeeVisibility,
   };
 }
 

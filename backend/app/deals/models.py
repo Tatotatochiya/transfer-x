@@ -95,6 +95,9 @@ class Deal(Base):
     # and deferred effective date for Bosman pre-contracts (current contract end_date).
     is_release_clause: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # D1: when True, agreed_fee is hidden on the /transfers feed and excluded from
+    # transfer-analytics fee totals/rankings (participants still see it in the deal room).
+    fee_undisclosed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     loan_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     loan_end: Mapped[date | None] = mapped_column(Date, nullable=True)
     loan_fee: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)

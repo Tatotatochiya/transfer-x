@@ -219,11 +219,14 @@ export default function DealDetailPage() {
         deal={deal} isPlayer={isPlayer} isBuyer={isBuyer} fairValue={fairValue}
         canRecordMedical={canRecordMedical} onRecordMedical={() => setMedicalOpen(true)}
         scheduleOpen={scheduleOpen} onToggleSchedule={() => setScheduleOpen((v) => !v)}
-        canManagePostCompletion={deal.status === "COMPLETED" && ((isParty && canDealWrite) || isStaff)}
+        canManagePostCompletion={deal.status === "COMPLETED" && ((isParty && (canDealWrite || can("FINANCE_WRITE"))) || isStaff)}
         onMarkInstalmentPaid={(instalmentId) => actions.markInstalmentPaid.mutate(instalmentId)}
         onUpdateClauseStatus={(clauseId, status) => actions.updateClauseStatus.mutate({ clauseId, status })}
         instalmentPending={actions.markInstalmentPaid.isPending}
         clausePending={actions.updateClauseStatus.isPending}
+        canToggleFeeVisibility={deal.status !== "COLLAPSED" && ((isParty && (canDealWrite || can("FINANCE_WRITE"))) || isStaff)}
+        onToggleFeeVisibility={(undisclosed) => actions.setFeeVisibility.mutate(undisclosed)}
+        feeVisibilityPending={actions.setFeeVisibility.isPending}
       />
       {isStaff && <DealStaffTools deal={deal} />}
       {!isDesktop && (

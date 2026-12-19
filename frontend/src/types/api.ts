@@ -926,6 +926,7 @@ export interface Deal {
   deal_type: DealType;
   is_release_clause?: boolean;
   effective_date?: string | null;
+  fee_undisclosed?: boolean;
   loan_start: string | null;
   loan_end: string | null;
   loan_fee: number | null;
@@ -1039,7 +1040,8 @@ export interface TransferActivity {
   player: PlayerSummary | null;
   buyer_club: ClubSummary | null;
   seller_club: ClubSummary | null;
-  agreed_fee: number;
+  agreed_fee: number | null;
+  fee_undisclosed?: boolean;
   is_auction_deal: boolean;
   completed_at: string | null;
   created_at: string;
@@ -1731,6 +1733,9 @@ export interface AgentCommission {
   agent_id: string;
   window_id: string | null;
   window_label: string | null;
+  player_name?: string | null;
+  buyer_club_name?: string | null;
+  seller_club_name?: string | null;
   amount: number;
   pct: number | null;
   payer: CommissionPayer | null;

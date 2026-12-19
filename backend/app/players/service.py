@@ -679,11 +679,17 @@ async def list_club_squad(
     is_authenticated: bool,
     page: int,
     page_size: int,
+    *,
+    viewer_club_id: uuid.UUID | None = None,
+    is_staff: bool = False,
 ) -> tuple[list[Player], int]:
-    """Return players whose current_club_id matches, visibility-filtered, sorted by position."""
+    """Return players whose current_club_id matches, visibility-filtered, sorted by position.
+    A club (and staff) always sees every player in its own squad, even if PRIVATE."""
     visible = [PlayerVisibility.PUBLIC]
     if is_authenticated:
         visible.append(PlayerVisibility.CLUBS_ONLY)
+    if is_staff or (viewer_club_id is not None and viewer_club_id == club_id):
+        visible.append(PlayerVisibility.PRIVATE)
 
     position_order = case(
         (Player.position == "GK", 0),

@@ -325,20 +325,27 @@ async def get_market_hits(
             Shortlist.club_id == club.id,
             Sale.status == SaleStatus.OPEN,
         )
-        .distinct()
     )
-    rows = result.all()
-    return [
-        ShortlistHit(
-            player_id=str(row.id),
-            player_name=row.name,
-            position=row.position,
-            shortlist_name=row.shortlist_name,
-            sale_id=str(row.Sale.id),
-            sale_type=row.Sale.sale_type,
-            asking_price=row.Sale.asking_price,
-            deadline=row.Sale.deadline,
+    seen: set[tuple[uuid.UUID, str, uuid.UUID]] = set()
+    hits: list[ShortlistHit] = []
+    for row in result.all():
+        sale = row.Sale
+        if sale.seller_club_id != club.id and sales_service.excludes(sale, club):
+            continue
+        key = (row.id, row.shortlist_name, sale.id)
+        if key in seen:
+            continue
+        seen.add(key)
+        hits.append(
+            ShortlistHit(
+                player_id=str(row.id),
+                player_name=row.name,
+                position=row.position,
+                shortlist_name=row.shortlist_name,
+                sale_id=str(sale.id),
+                sale_type=sale.sale_type,
+                asking_price=sale.asking_price,
+                deadline=sale.deadline,
+            )
         )
-        for row in rows
-        if row.Sale.seller_club_id == club.id or not sales_service.excludes(row.Sale, club)
-    ]
+    return hits

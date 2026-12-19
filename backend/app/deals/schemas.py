@@ -44,11 +44,16 @@ class TransferActivityItem(BaseModel):
     player: PlayerSummary | None = None
     buyer_club: ClubSummary | None = None
     seller_club: ClubSummary | None = None
-    agreed_fee: Decimal
+    agreed_fee: Decimal | None = None
+    fee_undisclosed: bool = False
     is_auction_deal: bool = False
     completed_at: datetime | None
     created_at: datetime
     model_config = {"from_attributes": True}
+
+
+class SetFeeVisibilityRequest(BaseModel):
+    fee_undisclosed: bool
 
 
 # ── Analytics schemas ─────────────────────────────────────────────────────────
@@ -321,6 +326,7 @@ class DealResponse(BaseModel):
     deal_type: DealType = DealType.PERMANENT
     is_release_clause: bool = False
     effective_date: date | None = None
+    fee_undisclosed: bool = False
     loan_start: date | None = None
     loan_end: date | None = None
     loan_fee: Decimal | None = None

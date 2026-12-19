@@ -85,7 +85,9 @@ function TransferRow({ t }: { t: TransferActivity }) {
         </div>
       </td>
       <td className="px-4 py-3 text-right font-semibold text-text tabular-nums">
-        {formatCompact(t.agreed_fee)}
+        {t.fee_undisclosed || t.agreed_fee == null
+          ? <span className="font-normal text-text-muted">Undisclosed</span>
+          : formatCompact(t.agreed_fee)}
       </td>
       <td className="px-4 py-3">
         <Badge variant={t.is_auction_deal ? "warning" : "neutral"}>
@@ -238,7 +240,9 @@ function TopTransferRow({ t, rank }: { t: TransferActivity; rank: number }) {
         </div>
       </div>
       <span className="text-body font-semibold text-text tabular-nums shrink-0">
-        {formatCompact(t.agreed_fee)}
+        {t.fee_undisclosed || t.agreed_fee == null
+          ? <span className="font-normal text-text-muted">Undisclosed</span>
+          : formatCompact(t.agreed_fee)}
       </span>
     </div>
   );

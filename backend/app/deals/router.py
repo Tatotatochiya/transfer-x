@@ -32,6 +32,7 @@ from app.deals.schemas import (
     OngoingStats,
     PersonalTermsResponse,
     PositionBreakdown,
+    SetFeeVisibilityRequest,
     SetPersonalTermsRequest,
     TermProposalResponse,
     TermsRespondRequest,
@@ -42,7 +43,13 @@ from app.deals.schemas import (
     UpdateNegotiationTermsRequest,
     UpsertMedicalCheckRequest,
 )
-from app.clubs.capabilities import Capability, ensure_club_capability, require_club_capability
+from app.clubs.capabilities import (
+    Capability,
+    ensure_any_club_capability,
+    ensure_club_capability,
+    require_any_club_capability,
+    require_club_capability,
+)
 from app.deps import get_current_user
 from app.notifications import service as notif_service
 from app.notifications.models import NotificationType
@@ -53,6 +60,7 @@ router = APIRouter(tags=["deals"])
 # TRA-151: deal lifecycle writes — MANAGER and above; SCOUT/READONLY get 403.
 # Mixed-caller endpoints (advance, personal terms) check inside their club branch.
 _deal_write = require_club_capability(Capability.DEAL_WRITE)
+_deal_or_finance_write = require_any_club_capability(Capability.DEAL_WRITE, Capability.FINANCE_WRITE)
 
 
 async def _get_club_or_403(db: AsyncSession, user: User):
@@ -185,6 +193,7 @@ async def _build_deal_response(
         deal_type=deal.deal_type,
         is_release_clause=bool(deal.is_release_clause),
         effective_date=deal.effective_date,
+        fee_undisclosed=bool(deal.fee_undisclosed),
         loan_start=deal.loan_start,
         loan_end=deal.loan_end,
         loan_fee=deal.loan_fee,
@@ -228,20 +237,29 @@ async def _build_deal_response(
     )
 
 
-# ── Public transfer feed ──────────────────────────────────────────────────────
+# ── Members-only transfer feed & analytics (D1) ───────────────────────────────
+
+
+def _to_transfer_activity_item(deal) -> TransferActivityItem:
+    item = TransferActivityItem.model_validate(deal)
+    if deal.fee_undisclosed:
+        item.agreed_fee = None
+        item.fee_undisclosed = True
+    return item
 
 
 @router.get("/transfers/analytics", response_model=TransferAnalytics)
 async def get_transfer_analytics(
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Market-wide transfer analytics — no auth required."""
+    """D1: members-only transfer analytics; undisclosed fees are excluded from fee totals."""
     data = await service.get_transfer_analytics(db)
 
     def _to_item(deal) -> TransferActivityItem | None:
         if deal is None:
             return None
-        return TransferActivityItem.model_validate(deal)
+        return _to_transfer_activity_item(deal)
 
     def _to_club_stat(raw) -> ClubTransferStat | None:
         if raw is None:
@@ -261,7 +279,7 @@ async def get_transfer_analytics(
             total_spend=c["total_spend"],
             avg_fee=c["avg_fee"],
             highest_fee_deal=_to_item(c["highest_fee_deal"]),
-            top_transfers=[TransferActivityItem.model_validate(d) for d in c["top_transfers"]],
+            top_transfers=[_to_transfer_activity_item(d) for d in c["top_transfers"]],
             most_active_buyer=_to_club_stat(c["most_active_buyer"]),
             most_active_seller=_to_club_stat(c["most_active_seller"]),
             by_position=[PositionBreakdown(**p) for p in c["by_position"]],
@@ -286,13 +304,14 @@ async def list_transfers(
     is_auction: bool | None = None,
     club_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """Public feed of completed transfers — no auth required."""
+    """D1: members-only feed of completed transfers (undisclosed fees masked as null)."""
     deals, total = await service.list_transfer_activity(
         db, page=page, page_size=page_size,
         position=position, is_auction=is_auction, club_id=club_id,
     )
-    items = [TransferActivityItem.model_validate(d) for d in deals]
+    items = [_to_transfer_activity_item(d) for d in deals]
     return Paginated(items=items, total=total, page=page, page_size=page_size)
 
 
@@ -639,7 +658,7 @@ async def update_clause_status(
     body: UpdateClauseStatusRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    _write: User = Depends(_deal_write),
+    _write: User = Depends(_deal_or_finance_write),
 ):
     club = await _get_club_or_403(db, current_user)
     deal = await _get_deal_or_404(db, deal_id)
@@ -1284,13 +1303,47 @@ async def term_proposals(
     return [TermProposalResponse.model_validate(r) for r in await service.list_term_proposals(db, deal.id, kinds=kinds)]
 
 
+@router.patch("/deals/{deal_id}/fee-visibility", response_model=DealResponse)
+async def set_deal_fee_visibility(
+    deal_id: uuid.UUID,
+    body: SetFeeVisibilityRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """D1: toggle whether the transfer fee is undisclosed on the members' feed."""
+    deal = await _get_deal_or_404(db, deal_id)
+    club = None
+    if not current_user.is_superuser:
+        await ensure_any_club_capability(db, current_user, (Capability.DEAL_WRITE, Capability.FINANCE_WRITE))
+        club = await _get_club_or_403(db, current_user)
+    try:
+        await service.set_fee_visibility(
+            db,
+            deal,
+            actor_club_id=club.id if club else None,
+            is_staff=current_user.is_superuser,
+            fee_undisclosed=body.fee_undisclosed,
+            actor_user_id=current_user.id,
+        )
+        await db.commit()
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    deal = await service.get_deal_by_id(db, deal_id)
+    return await _build_deal_response(db, deal, viewer_club_id=club.id if club else None)
+
+
 @router.patch("/deals/{deal_id}/instalments/{instalment_id}/paid", response_model=DealInstalmentResponse)
 async def mark_instalment_paid(
     deal_id: uuid.UUID,
     instalment_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    _write: User = Depends(_deal_write),
+    _write: User = Depends(_deal_or_finance_write),
 ):
     club = await _get_club_or_403(db, current_user)
     deal = await _get_deal_or_404(db, deal_id)

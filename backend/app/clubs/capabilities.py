@@ -21,9 +21,10 @@ from app.database import get_db
 
 
 class Capability(str, enum.Enum):
-    SCOUTING_WRITE = "SCOUTING_WRITE"   # shortlists, player interest
+    SCOUTING_WRITE = "SCOUTING_WRITE"   # shortlists, player interest, saved search views
     MARKET_WRITE = "MARKET_WRITE"       # sales, bids, offers, squad player edits
     DEAL_WRITE = "DEAL_WRITE"           # deal lifecycle, terms, clauses, deal-room writes
+    FINANCE_WRITE = "FINANCE_WRITE"     # post-completion instalments, clauses, fee visibility
     CLUB_ADMIN = "CLUB_ADMIN"           # club profile, finance budgets, verification request
     TEAM_MANAGE = "TEAM_MANAGE"         # invite/remove staff, change roles, approval policy
     APPROVE_ACTIONS = "APPROVE_ACTIONS" # decide pending approvals
@@ -36,6 +37,7 @@ ROLE_CAPABILITIES: dict[str, frozenset[Capability]] = {
         Capability.SCOUTING_WRITE,
         Capability.MARKET_WRITE,
         Capability.DEAL_WRITE,
+        Capability.FINANCE_WRITE,
         Capability.CLUB_ADMIN,
         Capability.APPROVE_ACTIONS,
     }),
@@ -43,6 +45,11 @@ ROLE_CAPABILITIES: dict[str, frozenset[Capability]] = {
         Capability.SCOUTING_WRITE,
         Capability.MARKET_WRITE,
         Capability.DEAL_WRITE,
+    }),
+    "FINANCE": frozenset({
+        Capability.CLUB_ADMIN,
+        Capability.APPROVE_ACTIONS,
+        Capability.FINANCE_WRITE,
     }),
     "SCOUT": frozenset({
         Capability.SCOUTING_WRITE,
@@ -105,6 +112,39 @@ async def ensure_capability_if_club_member(db: AsyncSession, user: User, cap: Ca
             detail=f"Your club role does not allow this action ({cap.value} required)",
         )
     await _ensure_playable(db, user, cap)
+
+
+async def ensure_any_club_capability(
+    db: AsyncSession, user: User, caps: tuple[Capability, ...]
+) -> None:
+    """Raise 403 unless the user's club role grants at least one of `caps`."""
+    if user.is_superuser:
+        return
+    from app.clubs import service as clubs_service
+    role = await clubs_service.get_club_membership_role(db, uuid.UUID(str(user.id)))
+    granted = ROLE_CAPABILITIES.get(role or "", frozenset())
+    matched = [c for c in caps if c in granted]
+    if not matched:
+        needed = " or ".join(c.value for c in caps)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your club role does not allow this action ({needed} required)",
+        )
+    # Only gate on playable if every matched capability is a trading capability.
+    if all(c in _TRADING for c in matched):
+        await _ensure_playable(db, user, matched[0])
+
+
+def require_any_club_capability(*caps: Capability):
+    """FastAPI dependency: 403 unless the caller's club role grants at least one of `caps`."""
+    async def _dep(
+        current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> User:
+        await ensure_any_club_capability(db, current_user, caps)
+        return current_user
+
+    return _dep
 
 
 def require_club_capability(cap: Capability):

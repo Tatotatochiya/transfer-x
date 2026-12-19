@@ -120,6 +120,80 @@ async def update_club(
     return club
 
 
+async def transfer_club_owner(
+    db: AsyncSession,
+    club,
+    *,
+    new_owner_user_id: uuid.UUID,
+    demote_previous_role: str | None = "SPORTING_DIRECTOR",
+    actor_user_id: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, uuid.UUID]:
+    """Reassign Club.user_id to `new_owner_user_id` (P2.2 club handover).
+
+    `new_owner_user_id` must be an active CLUB user who does not already own
+    another club (and, if attached to a club as staff, must belong to *this*
+    club). The previous owner is either demoted to `demote_previous_role` on
+    this club or detached (deactivated + sessions revoked) when None.
+    Returns (old_owner_user_id, new_owner_user_id).
+    """
+    from sqlalchemy import delete as sa_delete
+    from app.auth.models import RefreshToken, User, UserType
+    from app.clubs.models import Club, ClubStaff, StaffRole
+    from app.ws.manager import manager as ws_manager
+
+    old_owner_id = uuid.UUID(str(club.user_id))
+    new_owner_id = uuid.UUID(str(new_owner_user_id))
+    if old_owner_id == new_owner_id:
+        raise ValueError("This user is already the club owner")
+
+    new_owner = await db.get(User, new_owner_id)
+    if new_owner is None or not new_owner.is_active:
+        raise ValueError("New owner must be an active user account")
+    if new_owner.user_type != UserType.CLUB:
+        raise ValueError("New owner must be a club user account")
+
+    owns_other = (await db.execute(select(Club.id).where(Club.user_id == new_owner_id))).first()
+    if owns_other is not None:
+        raise ValueError("Target user already owns another club")
+
+    existing_staff = (await db.execute(
+        select(ClubStaff).where(ClubStaff.user_id == new_owner_id)
+    )).scalar_one_or_none()
+    if existing_staff is not None:
+        if uuid.UUID(str(existing_staff.club_id)) != uuid.UUID(str(club.id)):
+            raise ValueError("Target user is currently staff at another club")
+        await db.delete(existing_staff)
+        await db.flush()
+
+    demote_enum: StaffRole | None = None
+    if demote_previous_role is not None:
+        try:
+            demote_enum = StaffRole(demote_previous_role)
+        except ValueError as exc:
+            raise ValueError(f"Invalid staff role: {demote_previous_role}") from exc
+
+    club.user_id = new_owner_id
+    await db.flush()
+
+    if demote_enum is not None:
+        db.add(
+            ClubStaff(
+                club_id=club.id,
+                user_id=old_owner_id,
+                role=demote_enum,
+                created_by_user_id=actor_user_id,
+            )
+        )
+    else:
+        old_owner = await db.get(User, old_owner_id)
+        if old_owner is not None:
+            old_owner.is_active = False
+            await db.execute(sa_delete(RefreshToken).where(RefreshToken.user_id == old_owner.id))
+            await ws_manager.close_user_sessions(old_owner.id)
+    await db.flush()
+    return old_owner_id, new_owner_id
+
+
 async def delete_club(db: AsyncSession, club) -> None:
     await db.delete(club)
     await db.flush()
@@ -374,16 +448,12 @@ async def update_staff_role(db: AsyncSession, staff, role: str):
 
 
 async def delete_staff(db: AsyncSession, staff) -> None:
-    """Delete both the staff record and the linked user account."""
-    from app.auth.models import User
+    """P2.3: detach the staff membership and deactivate the user (revoking live
+    sessions) instead of hard-deleting the User row, preserving audit history
+    and career mobility."""
+    from app.clubs import service as clubs_service
 
-    user_id = staff.user_id
-    await db.delete(staff)
-    await db.flush()
-    user = await db.get(User, user_id)
-    if user:
-        await db.delete(user)
-        await db.flush()
+    await clubs_service.remove_club_staff(db, staff)
 
 
 # ── Players (admin — no visibility filter) ────────────────────────────────────
@@ -615,15 +685,22 @@ async def import_world_team_squad(
 
 
 async def get_deals_by_stage(db: AsyncSession) -> dict:
-    """Return count of active deals grouped by stage."""
+    """Return count of active deals grouped by stage (including AGENT_NEGOTIATION and PERSONAL_TERMS)."""
     from app.deals.models import Deal, DealStage, DealStatus
 
     rows = await db.execute(
         select(Deal.stage, func.count().label("cnt"))
-        .where(Deal.status == DealStatus.IN_PROGRESS)
+        .where(Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]))
         .group_by(Deal.stage)
     )
-    result = {stage.value: 0 for stage in (DealStage.AGREEMENT, DealStage.PAPERWORK, DealStage.CONFIRMED)}
+    stages = (
+        DealStage.AGREEMENT,
+        DealStage.AGENT_NEGOTIATION,
+        DealStage.PERSONAL_TERMS,
+        DealStage.PAPERWORK,
+        DealStage.CONFIRMED,
+    )
+    result = {stage.value: 0 for stage in stages}
     for stage, cnt in rows:
         result[stage.value] = cnt
     return result
@@ -736,14 +813,14 @@ async def get_health_report(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     issues = []
 
-    # 1. Deals stuck in AGREEMENT for >3 days
+    # 1. Deals stuck in early stages (AGREEMENT, AGENT_NEGOTIATION, PERSONAL_TERMS) for >3 days
     stale_agreement_cutoff = now - timedelta(days=3)
     stale_agreement = (await db.execute(
         select(Deal)
         .options(selectinload(Deal.player), selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
         .where(
             Deal.status == DealStatus.IN_PROGRESS,
-            Deal.stage == DealStage.AGREEMENT,
+            Deal.stage.in_([DealStage.AGREEMENT, DealStage.AGENT_NEGOTIATION, DealStage.PERSONAL_TERMS]),
             Deal.updated_at < stale_agreement_cutoff,
         )
     )).scalars().all()
@@ -751,12 +828,12 @@ async def get_health_report(db: AsyncSession) -> dict:
         issues.append({
             "severity": "warning",
             "category": "deals",
-            "message": f"{len(stale_agreement)} deal(s) stuck in Agreement for >3 days",
+            "message": f"{len(stale_agreement)} deal(s) stuck in early negotiation stages for >3 days",
             "count": len(stale_agreement),
             "details": [
                 {
                     "id": str(d.id),
-                    "label": f"{d.player.name if d.player else '?'} — {d.buyer_club.name if d.buyer_club else '?'} vs {d.seller_club.name if d.seller_club else '?'}",
+                    "label": f"{d.player.name if d.player else '?'} — {d.buyer_club.name if d.buyer_club else '?'} vs {d.seller_club.name if d.seller_club else '?'} ({d.stage.value})",
                 }
                 for d in stale_agreement
             ],
@@ -768,7 +845,7 @@ async def get_health_report(db: AsyncSession) -> dict:
         select(Deal)
         .options(selectinload(Deal.player), selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
         .where(
-            Deal.status == DealStatus.IN_PROGRESS,
+            Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
             Deal.stage.in_([DealStage.PAPERWORK, DealStage.CONFIRMED]),
             Deal.updated_at < stale_late_cutoff,
         )

@@ -331,7 +331,7 @@ export default function AdminClubDetailPage() {
 
 // ── Staff panel ───────────────────────────────────────────────────────────────
 
-type StaffRoleOption = "SPORTING_DIRECTOR" | "MANAGER" | "SCOUT" | "READONLY";
+type StaffRoleOption = "SPORTING_DIRECTOR" | "MANAGER" | "FINANCE" | "SCOUT" | "READONLY";
 
 function StaffPanel({ clubId }: { clubId: string }) {
   const queryClient = useQueryClient();
@@ -436,7 +436,8 @@ function StaffPanel({ clubId }: { clubId: string }) {
               className="rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
             >
               <option value="SPORTING_DIRECTOR">Sporting director — decides deals and approvals</option>
-              <option value="MANAGER">Manager — can bid, offer &amp; cancel</option>
+              <option value="MANAGER">Transfer manager — listings, offers &amp; deals</option>
+              <option value="FINANCE">Finance — budgets, approvals &amp; instalments</option>
               <option value="SCOUT">Scout — shortlists and scouting</option>
               <option value="READONLY">Read-only — view only</option>
             </select>
@@ -486,7 +487,10 @@ function StaffPanel({ clubId }: { clubId: string }) {
                       }
                       className="rounded bg-surface px-2 py-1 text-caption text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill disabled:opacity-50"
                     >
-                      <option value="MANAGER">Manager</option>
+                      <option value="SPORTING_DIRECTOR">Sporting Director</option>
+                      <option value="MANAGER">Transfer Manager</option>
+                      <option value="FINANCE">Finance</option>
+                      <option value="SCOUT">Scout</option>
                       <option value="READONLY">Read-only</option>
                     </select>
                   </td>

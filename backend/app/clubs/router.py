@@ -440,11 +440,15 @@ async def list_search_views(
     return [PlayerSearchViewResponse.model_validate(v) for v in views]
 
 
+_scouting_write = require_club_capability(Capability.SCOUTING_WRITE)
+
+
 @router.post("/me/search-views", response_model=PlayerSearchViewResponse, status_code=status.HTTP_201_CREATED)
 async def create_search_view(
     body: PlayerSearchViewCreateRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> PlayerSearchViewResponse:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:
@@ -463,6 +467,7 @@ async def update_search_view(
     body: PlayerSearchViewUpdateRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> PlayerSearchViewResponse:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:
@@ -483,6 +488,7 @@ async def delete_search_view(
     view_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> None:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:
@@ -508,12 +514,21 @@ async def get_club_squad(
 
     from app.deals import service as deals_service
 
+    viewer_club_id: uuid.UUID | None = None
+    is_staff = bool(current_user and current_user.is_superuser)
+    if current_user is not None and not is_staff:
+        viewer_club = await clubs_service.get_club_for_user(db, current_user.id)
+        if viewer_club is not None:
+            viewer_club_id = viewer_club.id
+
     players, total = await players_service.list_club_squad(
         db,
         club_id=club_id,
         is_authenticated=current_user is not None,
         page=page,
         page_size=page_size,
+        viewer_club_id=viewer_club_id,
+        is_staff=is_staff,
     )
 
     player_ids = [p.id for p in players]

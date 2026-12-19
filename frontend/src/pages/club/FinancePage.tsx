@@ -97,8 +97,8 @@ function ApprovalPolicyCard() {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-6">
         <p className="max-w-[560px] text-body leading-[1.6] text-text-secondary">
-          A manager's bid, offer or acceptance at or above this amount waits for sign-off from you
-          or a sporting director instead of executing.
+          A transfer manager's offer or acceptance at or above this amount waits for sign-off from you,
+          a sporting director, or finance instead of executing.
         </p>
         {!editing ? (
           <div className="shrink-0 text-right">

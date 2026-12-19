@@ -245,6 +245,21 @@ def invitation_is_live(inv: ClubStaffInvitation) -> bool:
     return expires > datetime.now(timezone.utc)
 
 
+async def _is_detached_club_user(db: AsyncSession, user) -> bool:
+    """True when `user` is a former club staff member (inactive CLUB user with
+    no club ownership and no active ClubStaff membership) who can be re-invited
+    to a new club (P2.2 career mobility)."""
+    from app.auth.models import UserType
+
+    if user.user_type != UserType.CLUB or user.is_active or user.is_superuser:
+        return False
+    owns = (await db.execute(select(Club.id).where(Club.user_id == user.id))).first()
+    if owns is not None:
+        return False
+    membership = (await db.execute(select(ClubStaff.id).where(ClubStaff.user_id == user.id))).first()
+    return membership is None
+
+
 async def create_staff_invitation(
     db: AsyncSession,
     *,
@@ -256,16 +271,18 @@ async def create_staff_invitation(
     """Create an invitation; returns (row, raw_token). The raw token appears in
     exactly one API response and is never stored or logged (gotcha #7).
 
-    Raises ValueError for: an email that already belongs to any User
-    (account-linking is out of scope), or a still-live invitation for the same
-    email at this club. Both comparisons are case-insensitive.
+    Raises ValueError for: an email that belongs to an active/attached User,
+    or a still-live invitation for the same email at this club. Detached former
+    club staff may be invited to join a new club (P2.2).
     """
     from app.auth.models import User
 
     email_norm = email.strip().lower()
 
-    existing_user = await db.execute(select(User.id).where(func.lower(User.email) == email_norm))
-    if existing_user.first() is not None:
+    existing_user = (
+        await db.execute(select(User).where(func.lower(User.email) == email_norm))
+    ).scalar_one_or_none()
+    if existing_user is not None and not await _is_detached_club_user(db, existing_user):
         raise ValueError(
             "This email already has a TransferX account. Linking existing accounts "
             "to a club is not supported — the user must join with a new email."
@@ -649,26 +666,31 @@ async def revoke_invitation(db: AsyncSession, invitation: ClubStaffInvitation) -
 async def accept_staff_invitation(
     db: AsyncSession, invitation: ClubStaffInvitation, password: str
 ) -> tuple["User", ClubStaff]:  # type: ignore[name-defined]
-    """Create the staff User (explicit user_type=CLUB — D9) + ClubStaff row and
+    """Create (or reactivate a detached former staff) User + ClubStaff row and
     stamp the invitation accepted. Caller must have verified the token is live."""
     from app.auth import service as auth_service
     from app.auth.models import User, UserType
 
-    existing = await db.execute(
-        select(User.id).where(func.lower(User.email) == invitation.email.lower())
-    )
-    if existing.first() is not None:
-        raise ValueError("This email already has a TransferX account.")
-
-    user = User(
-        email=invitation.email,
-        hashed_password=auth_service.hash_password(password),
-        is_active=True,
-        is_superuser=False,
-        user_type=UserType.CLUB,
-    )
-    db.add(user)
-    await db.flush()
+    existing = (
+        await db.execute(select(User).where(func.lower(User.email) == invitation.email.lower()))
+    ).scalar_one_or_none()
+    if existing is not None:
+        if not await _is_detached_club_user(db, existing):
+            raise ValueError("This email already has a TransferX account.")
+        user = existing
+        user.hashed_password = auth_service.hash_password(password)
+        user.is_active = True
+        await db.flush()
+    else:
+        user = User(
+            email=invitation.email,
+            hashed_password=auth_service.hash_password(password),
+            is_active=True,
+            is_superuser=False,
+            user_type=UserType.CLUB,
+        )
+        db.add(user)
+        await db.flush()
 
     staff = await create_club_staff(
         db,
@@ -683,15 +705,18 @@ async def accept_staff_invitation(
 
 
 async def remove_club_staff(db: AsyncSession, staff: ClubStaff) -> None:
-    """D10: staff removal deletes the membership row and deactivates the user —
-    a staff account has no purpose outside its club, and is_active is checked
-    on every authenticated request, so access dies immediately."""
-    from app.auth.models import User
+    """Detach the staff member from the club, revoke their live sessions, and
+    mark the account inactive until they accept an invitation to a new club."""
+    from sqlalchemy import delete as sa_delete
+    from app.auth.models import RefreshToken, User
+    from app.ws.manager import manager as ws_manager
 
     user = await db.get(User, staff.user_id)
     await db.delete(staff)
     if user is not None:
         user.is_active = False
+        await db.execute(sa_delete(RefreshToken).where(RefreshToken.user_id == user.id))
+        await ws_manager.close_user_sessions(user.id)
     await db.flush()
 
 

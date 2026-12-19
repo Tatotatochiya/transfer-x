@@ -347,11 +347,16 @@ export default function MyClubPage() {
         <div className="min-w-0 flex-[1_1_200px]">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-title-sm sm:text-title font-bold leading-[1.35] text-text">{club.name}</h1>
-            <Badge variant="neutral">{club.role}</Badge>
             {club.verified && <VerifiedBadge />}
             {isStaff && (
               <Badge variant={club.my_role === "READONLY" ? "neutral" : "info"}>
-                {club.my_role?.replace(/_/g, " ")}
+                {({
+                  SPORTING_DIRECTOR: "Sporting Director",
+                  MANAGER: "Transfer Manager",
+                  FINANCE: "Finance",
+                  SCOUT: "Scout",
+                  READONLY: "Read-only",
+                } as Record<string, string>)[club.my_role ?? ""] ?? club.my_role?.replace(/_/g, " ")}
               </Badge>
             )}
           </div>

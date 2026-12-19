@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -12,7 +13,8 @@ import EndTransferDialog from "../../components/deals/EndTransferDialog";
 import Button from "../../components/ui/Button";
 import VerifiedBadge from "../../components/verification/VerifiedBadge";
 import RequestVerificationPanel from "../../components/verification/RequestVerificationPanel";
-import { formatCurrency, formatWage } from "../../lib/utils";
+import { useToast } from "../../context/ToastContext";
+import { formatCurrency, formatDate, formatWage, getApiError } from "../../lib/utils";
 
 // ── Visibility selector ───────────────────────────────────────────────────────
 
@@ -25,13 +27,18 @@ const VISIBILITY_OPTIONS: { value: PlayerVisibility; label: string; description:
 function VisibilitySelector({
   value,
   onChange,
+  allowPrivate,
 }: {
   value: PlayerVisibility;
   onChange: (v: PlayerVisibility) => void;
+  allowPrivate: boolean;
 }) {
+  const options = allowPrivate
+    ? VISIBILITY_OPTIONS
+    : VISIBILITY_OPTIONS.filter((opt) => opt.value !== "PRIVATE");
   return (
     <div className="flex gap-2">
-      {VISIBILITY_OPTIONS.map((opt) => (
+      {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
@@ -140,6 +147,7 @@ function MandateRow({
 
 export default function PlayerProfilePage() {
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
 
   const { data: player, isLoading } = useQuery<PlayerDetail>({
     queryKey: ["players", "me"],
@@ -219,6 +227,9 @@ export default function PlayerProfilePage() {
       await api.patch("/players/me", player?.current_club ? { visibility } : { visibility, open_to_offers: openToOffers });
       await queryClient.invalidateQueries({ queryKey: ["players", "me"] });
       setDirty(false);
+      addToast("Profile settings saved.", "success");
+    } catch (err: unknown) {
+      addToast(getApiError(err, "Failed to save profile settings."), "error");
     } finally {
       setSaving(false);
     }
@@ -245,6 +256,72 @@ export default function PlayerProfilePage() {
       {/* First-run checklist (Phase 6) */}
       <OnboardingChecklist />
 
+      {/* Current contract / loan summary (P2.1) */}
+      {(player.active_contract || player.active_loan) && (
+        <div className="mb-6">
+          <Card>
+            <p className="mb-3 text-caption font-semibold text-text-secondary">Current contract</p>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-small">
+              {player.current_club && (
+                <>
+                  <dt className="text-text-muted">Club</dt>
+                  <dd className="font-semibold text-text">{player.current_club.name}</dd>
+                </>
+              )}
+              {player.active_contract?.wage_weekly != null && (
+                <>
+                  <dt className="text-text-muted">Weekly wage</dt>
+                  <dd className="font-semibold text-text">{formatWage(Number(player.active_contract.wage_weekly))}</dd>
+                </>
+              )}
+              {player.active_contract?.end_date && (
+                <>
+                  <dt className="text-text-muted">Contract until</dt>
+                  <dd className="font-semibold text-text">{formatDate(player.active_contract.end_date)}</dd>
+                </>
+              )}
+              {player.active_loan && (
+                <>
+                  <dt className="text-text-muted">Active loan</dt>
+                  <dd className="font-semibold text-text">
+                    Until {formatDate(player.active_loan.end_date)}
+                  </dd>
+                </>
+              )}
+            </dl>
+          </Card>
+        </div>
+      )}
+
+      {/* Active transfer & link to deal room / messages (P2.1) */}
+      {player.active_deal && (
+        <div className="mb-6">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-caption font-semibold text-text-secondary">Active transfer</p>
+                <p className="mt-1 text-body font-semibold text-text">
+                  {player.active_deal.buyer_club?.name
+                    ? `Move to ${player.active_deal.buyer_club.name}`
+                    : "Transfer in progress"}
+                </p>
+                {player.active_deal.stage && (
+                  <p className="text-small text-text-muted">
+                    Stage: {player.active_deal.stage.replace(/_/g, " ").toLowerCase()}
+                  </p>
+                )}
+              </div>
+              <Link
+                to={`/deals/${player.active_deal.id}`}
+                className="inline-flex items-center rounded-lg bg-accent px-3.5 py-2 text-body font-semibold text-on-accent hover:bg-accent-hover transition-colors"
+              >
+                Open deal room
+              </Link>
+            </div>
+          </Card>
+        </div>
+      )}
+
       {/* Visibility & open-to-offers controls */}
       <Card>
         <p className="mb-4 text-caption font-semibold text-text-secondary">
@@ -254,7 +331,11 @@ export default function PlayerProfilePage() {
         <div className="space-y-4">
           <div>
             <p className="mb-2 text-body font-medium text-text-secondary">Visibility</p>
-            <VisibilitySelector value={visibility} onChange={handleVisibilityChange} />
+            <VisibilitySelector
+              value={visibility}
+              onChange={handleVisibilityChange}
+              allowPrivate={!player.current_club}
+            />
           </div>
 
           {player.current_club ? (
