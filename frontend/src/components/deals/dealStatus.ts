@@ -232,7 +232,7 @@ function row(deal: Deal, v: StatusViewer): Row {
           : { tone: "you", overline: "Your move", headline: `Propose personal terms to ${P}`,
               body: "The deal moves on once he accepts them.", primary: { kind: "propose-terms", label: "Propose terms" } };
       }
-      const viaAgent = deal.commission_agent_id != null;
+      const viaAgent = deal.commission_agent_id != null || deal.agent != null;
       return {
         tone: "wait", overline: viaAgent ? "Waiting on the agent" : `Waiting on ${B}`,
         headline: `${viaAgent ? A : B} is preparing ${P}'s personal terms`,

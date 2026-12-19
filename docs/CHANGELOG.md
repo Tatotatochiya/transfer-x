@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-12
+last_updated: 2026-12-19
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -461,6 +461,13 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
   - Checked live: the seller and a third club were refused, the buyer's record let the deal advance to Paperwork, and the seller was notified. (`backend/app/deals/router.py`, `backend/app/deals/service.py`, `frontend/src/pages/deals/DealDetailPage.tsx`)
 
 ### Fixed
+- **Confidentiality fixes across mandates, Lite, AI, contracts, and deals (P0.1):**
+  - **Private shortlists no longer alert agents by club name:** `_check_club_interest` no longer scans clubs' private shortlists or scouting interest to email agents. (`backend/app/mandates/alerts_service.py`)
+  - **Rival contract wages no longer leak through Lite or AI:** `GET /lite/offer-draft`, `POST /ai/player-search`, and loan checks in `POST /ai/offer-check` use only the caller's own contract wage or the public wage estimate on `Player`, never a rival club's confidential `Contract.wage_weekly`. AI player search, player context, market context, and analyst `get_player` also exclude `PRIVATE` players outside the caller's club. (`backend/app/lite/service.py`, `backend/app/ai/service.py`, `backend/app/ai/context.py`, `backend/app/ai/assist.py`, `backend/app/ai/router.py`, `backend/app/ai/analyst/tools.py`)
+  - **AI shortlist review IDOR closed:** `GET /ai/shortlist-review/{shortlist_id}` now verifies shortlist ownership before reading or caching results, keyed by `(club_id, shortlist_id)`. (`backend/app/ai/service.py`, `backend/app/ai/context.py`)
+  - **Club-internal contract fields separated from employment terms:** `club_valuation` and internal `notes` on `Contract` are now visible only to the holding club and TransferX staff (no longer to agents or players, who still see `wage_weekly` and `start_date`). (`backend/app/players/service.py`)
+  - **Deal commission scoped to buyer, agent, and staff:** `GET /deals/{id}/agent-negotiation` now requires the buying club, invited/mandated agent, or staff (`403` for selling club, player, and outsiders); `GET /deals/{id}` hides commission fields from the selling club as well as the player; the deal page no longer fetches agent negotiation for sellers or players. (`backend/app/deals/router.py`, `frontend/src/pages/deals/DealDetailPage.tsx`, `frontend/src/components/deals/dealStatus.ts`)
+  - **Private deal-room comment notifications filtered by audience:** Replying to a shared comment or mentioning users in a `BUYER_ONLY`/`SELLER_ONLY` comment no longer leaks the comment text via notifications to users outside that channel or deal. (`backend/app/deals/room_service.py`, `backend/app/deals/room_router.py`)
 - **A member's own approval requests are no longer "waiting on you".** Without the right to approve, those requests wait on someone else. They were on the member's badge, Lite and digest, and shown as Review rows they couldn't act on. (`backend/app/dashboard/service.py`)
 - **A fixed-price listing no longer shows "Make Offer" to the club that listed him.**
   - It also showed it after the listing had closed, and signed-out visitors were asked to sign in twice.

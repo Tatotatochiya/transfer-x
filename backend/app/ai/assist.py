@@ -405,15 +405,10 @@ async def check_offer_terms(db: AsyncSession, *, viewer_club_id: uuid.UUID, term
         merged.update({k: v for k, v in terms.items() if v is not None})
         terms = merged
     if terms.get("deal_type") == "LOAN" and terms.get("wage_weekly") is None:
-        # A loan's wage is his contract wage, filled in by the offer paths
-        # (offers.service.loan_wage_basis); the draft never carries it. Read
-        # here for the arithmetic only, so the money panel matches the
-        # refusal; it is not put into any model's facts.
-        from app.players.models import Contract
-        contract_wage = (await db.execute(
-            select(Contract.wage_weekly).where(Contract.player_id == player_id, Contract.is_active.is_(True))
-        )).scalars().first()
-        terms = {**terms, "wage_weekly": _num(contract_wage)}
+        # Use the viewer-scoped wage from `_player_facts`: exact contract wage
+        # for the holding club, public estimate only for a rival buyer, never
+        # leaking a rival's confidential Contract.wage_weekly.
+        terms = {**terms, "wage_weekly": player.get("current_wage_weekly")}
     money = money_effect(terms, role=role, budget=own_budget, reserved=current)
     money["requires_approval"] = False
     if user is not None and club is not None:

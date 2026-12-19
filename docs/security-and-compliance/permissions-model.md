@@ -1,6 +1,6 @@
 ---
 title: "Permissions Model — Risk Posture"
-last_updated: 2026-10-17
+last_updated: 2026-12-19
 status: Active
 owner: "TODO — assign a Security Owner"
 ---
@@ -32,7 +32,7 @@ Out of scope: implementation mechanism (see [`../architecture/authentication-and
 | Deal medical check | Buyer club, seller club, mandated agent, the player, staff | `GET /deals/{id}/medical-check` |
 | Deal personal terms | Same participants as above | `GET /deals/{id}/personal-terms` |
 | Deal detail (stage, terms, notes, clauses, etc.) | Same participants as above | `GET /deals/{id}` |
-| Deal commission terms (`agent_commission_pct`/`amount`, `commission_payer`, `commission_agent_id`) | Buyer club, seller club, mandated agent, staff — **not** the player, mirroring the same split already used for `AgentNegotiation` | `GET /deals/{id}` (field-scoped response) |
+| Deal commission terms (`agent_commission_pct`/`amount`, `commission_payer`, `commission_agent_id`) and `GET /deals/{id}/agent-negotiation` | Buyer club, mandated/invited agent, staff — **not** the player and **not** the selling club (matching `term_proposals`) | `GET /deals/{id}`, `GET /deals/{id}/agent-negotiation` |
 | Deal audit log (+ CSV export) | Same participants as the deal itself, with actor UUIDs resolved to display labels in both the JSON response and the CSV | `GET /deals/{id}/audit-log`, `GET /deals/{id}/audit-log/export.csv` |
 | Player registration/ownership | A club can only list a player for sale, or accept a transfer naming them as seller, if that player is actually registered to them (active contract, or — before a contract exists — whichever club created the player record) | `POST /sales`, `POST /offers/{id}/accept` |
 | Setting personal terms (`PUT /deals/{id}/personal-terms`) | The mandated agent for that specific deal (verified against `AgentNegotiation.agent_id`, not just "any agent"), or the buying club when there's no mandate, or staff | `backend/app/deals/router.py::set_personal_terms` |
@@ -44,7 +44,9 @@ Out of scope: implementation mechanism (see [`../architecture/authentication-and
 | Spending approvals | A pending approval stores the validated payload only — nothing is reserved or executed at capture. Deciding requires `APPROVE_ACTIONS` (owner/sporting director); the requester can only cancel their own. Execution re-validates budget/window/auction state from scratch, so an approver can never resurrect an action against stale state | `app/approvals/service.py` |
 | Notification routing by role | Club-directed deal/offer/bid events reach OWNER + SPORTING_DIRECTOR + MANAGER; scouting/market events additionally reach SCOUT; account/administrative events (verification, staff joins) reach the owner only. READONLY staff receive none — they observe, they're not worked | `notifications/service.py::club_recipient_user_ids` |
 | Anonymous buyer | A buyer who approaches anonymously is shown to the seller as "A {league} club"; ids and names are masked server-side in every offer, enquiry, order book, board card and AI fact. Revealed only on acceptance ([ADR 0004](../architecture/decisions/0004-anonymous-buyer-masked-server-side.md)) | `offers/service._offer_response`, `common/masking.py` |
-| A club's contract terms (wage, signing date, notes, its own valuation) | The club itself. Rival clubs see only what's public: end date and release clause | Player and contract responses; `tests/test_contract_confidentiality.py`. The email decision page (`/lite/confirm/{token}`) shows the valuation only to the email's recipient, signed in (`tests/test_lite_email_decisions.py`) |
+| A club's contract terms (wage, signing date, notes, its own valuation) | Employment terms (`wage_weekly`, `start_date`): holding club, staff, the player himself, and his mandated agent. Club-internal fields (`club_valuation`, `notes`): holding club and staff **only** (never rival clubs, agents, or the player). Rival clubs see only what's public: end date and release clause | `players/service.contract_for_viewer`, Lite `offer_draft`, AI `player-search` and `offer-check`; `tests/test_contract_confidentiality.py`, `tests/test_p0_confidentiality.py` |
+| Private deal-room comments (`BUYER_ONLY` / `SELLER_ONLY`) | Only members of the owning club and staff — notifications for mentions and replies are filtered to participants allowed to read that audience | `deals/room_service.filter_recipients_for_audience`, `tests/test_p0_confidentiality.py` |
+| Private club shortlists | Owning club only — never disclosed to agents via client alerts and club-scoped on AI shortlist reviews | `mandates/alerts_service.py`, `ai/service.review_shortlist`, `tests/test_p0_confidentiality.py` |
 | Interest in a club's own players | Counts only (enquiries, offers, bids, shortlists, profile views), never which clubs | `ai/analyst/tools.py::interest_in_my_players` |
 | The AI assistant and Ask TransferX | Facts are built server-side from what the asking club may see; the model never queries data itself; figures are computed by TransferX ([ADR 0006](../architecture/decisions/0006-ai-assistant-advises-from-scoped-facts.md)) | `app/ai/` |
 | Monitoring data (job logs, error events with tracebacks and request context) | TransferX staff only; limited retention; Slack gets titles and counts only | `app/monitoring/router.py` (`get_current_superuser`) |

@@ -85,11 +85,15 @@ async def build_player_context(db: AsyncSession, player_id: uuid.UUID, viewer_cl
     the holding club's valuation are included only when `viewer_club_id`
     holds the contract; another club gets the public wage estimate."""
     from app.clubs.models import Club
-    from app.players.models import Contract, Player
+    from app.players.models import Contract, Player, PlayerVisibility
     from app.stats.models import PlayerForm, PlayerStats
 
     player = await db.get(Player, player_id)
     if not player:
+        return {}
+    if player.visibility == PlayerVisibility.PRIVATE and (
+        viewer_club_id is None or player.current_club_id != viewer_club_id
+    ):
         return {}
 
     current_club: Club | None = None
@@ -162,6 +166,8 @@ async def build_player_context(db: AsyncSession, player_id: uuid.UUID, viewer_cl
 async def build_shortlist_context(
     db: AsyncSession,
     shortlist_id: uuid.UUID,
+    *,
+    club_id: uuid.UUID | None = None,
 ) -> dict:
     """Assemble shortlist items with player data and form scores for LLM context."""
     from app.players.models import Player
@@ -170,6 +176,8 @@ async def build_shortlist_context(
 
     shortlist = await db.get(Shortlist, shortlist_id)
     if not shortlist:
+        return {}
+    if club_id is not None and shortlist.club_id != club_id:
         return {}
 
     items_result = await db.execute(
@@ -244,11 +252,14 @@ async def build_market_context(
     when a player has an active open listing, but the absence of a sale does not
     exclude a player from recommendations.
     """
-    from app.players.models import Player, PlayerPosition
+    from app.players.models import Player, PlayerPosition, PlayerVisibility
     from app.sales.models import Sale, SaleStatus
     from app.stats.models import PlayerForm, PlayerStats
 
-    stmt = select(Player).where(Player.current_club_id != club_id)
+    stmt = select(Player).where(
+        Player.current_club_id != club_id,
+        Player.visibility != PlayerVisibility.PRIVATE,
+    )
 
     if position:
         try:
