@@ -424,23 +424,70 @@ class _PlayerSelfUpdateBody(BaseModel):
     open_to_offers: bool | None = None
 
 
+async def _build_my_player_response(
+    db: AsyncSession,
+    player,
+    player_profile,
+    current_user: User,
+) -> PlayerDetailResponse:
+    """Populate the player's own profile response with active_contract, active_loan, and active_deal."""
+    from app.deals import service as deals_service
+    from app.loans import service as loans_service
+    from app.players.schemas import ActiveLoanStub, ContractResponse
+
+    data = PlayerDetailResponse.model_validate(player)
+    data.is_verified_player = player_profile.verified
+    active_contract = next((c for c in (player.contracts or []) if c.is_active), None)
+    if active_contract is not None:
+        data.active_contract = ContractResponse.model_validate(active_contract)
+    loan = await loans_service.get_active_loan(db, player.id)
+    if loan is not None:
+        data.active_loan = ActiveLoanStub.model_validate(loan)
+    deal = await deals_service.get_active_deal_for_player(db, player.id)
+    if deal is not None:
+        data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
+    return data
+
+
 @router.get("/me", response_model=PlayerDetailResponse)
 async def get_my_player_profile(
     player_profile=Depends(get_current_player_profile),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PlayerDetailResponse:
     player = await players_service.get_player_by_id(db, player_profile.player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    data = PlayerDetailResponse.model_validate(player)
-    data.is_verified_player = player_profile.verified
-    return data
+    return await _build_my_player_response(db, player, player_profile, current_user)
+
+
+@router.get("/me/deals", response_model=list[ActiveDealStub])
+async def get_my_player_deals(
+    player_profile=Depends(get_current_player_profile),
+    db: AsyncSession = Depends(get_db),
+) -> list[ActiveDealStub]:
+    """All open and completed deals involving the authenticated player."""
+    from sqlalchemy import select as sa_select
+    from sqlalchemy.orm import selectinload
+    from app.deals.models import Deal, DealStatus
+
+    rows = (await db.execute(
+        sa_select(Deal)
+        .options(selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
+        .where(
+            Deal.player_id == player_profile.player_id,
+            Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION, DealStatus.COMPLETED]),
+        )
+        .order_by(Deal.updated_at.desc())
+    )).scalars().all()
+    return [ActiveDealStub.model_validate(d) for d in rows]
 
 
 @router.patch("/me", response_model=PlayerDetailResponse)
 async def update_my_player_profile(
     body: _PlayerSelfUpdateBody,
     player_profile=Depends(get_current_player_profile),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PlayerDetailResponse:
     player = await players_service.get_player_by_id(db, player_profile.player_id)
@@ -455,11 +502,38 @@ async def update_my_player_profile(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Your club makes you available by listing you.",
         )
+    # P2.1: contracted players cannot hide themselves from clubs via PRIVATE visibility.
+    if updates.get("visibility") == PlayerVisibility.PRIVATE and player.current_club_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Contracted players cannot set their profile to private.",
+        )
     if updates:
         await players_service.update_player(db, player, **updates)
         await db.commit()
-        await db.refresh(player)
-    return PlayerDetailResponse.model_validate(player)
+        player = await players_service.get_player_by_id(db, player_profile.player_id)
+    return await _build_my_player_response(db, player, player_profile, current_user)
+
+
+async def _require_club_owns_player(db: AsyncSession, player, current_user: User):
+    """Verify current_user's club owns `player` (or created an unattached player).
+    Returns the acting club (None for superusers without a club)."""
+    if player is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    if current_user.is_superuser:
+        return None
+    from app.clubs import service as clubs_service
+
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    owning_club_id = await players_service.get_owning_club_id(db, player)
+    if owning_club_id is not None:
+        if owning_club_id != club.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    elif player.created_by_user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    return club
 
 
 @router.patch("/{player_id}", response_model=PlayerResponse)
@@ -471,8 +545,7 @@ async def update_player(
     _write: User = Depends(_market_write),
 ) -> PlayerResponse:
     player = await players_service.get_player_by_id(db, player_id)
-    if player is None or player.created_by_user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_club_owns_player(db, player, current_user)
 
     await players_service.update_player(db, player, **body.model_dump(exclude_none=True))
     await db.commit()
@@ -492,8 +565,12 @@ async def add_contract(
     _write: User = Depends(_market_write),
 ) -> ContractResponse:
     player = await players_service.get_player_by_id(db, player_id)
-    if player is None or player.created_by_user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    club = await _require_club_owns_player(db, player, current_user)
+    if club is not None and body.club_id != club.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only add contracts for your own club",
+        )
 
     contract = await players_service.create_contract(
         db,
@@ -518,8 +595,7 @@ async def deactivate_contract(
     _write: User = Depends(_market_write),
 ) -> None:
     player = await players_service.get_player_by_id(db, player_id)
-    if player is None or player.created_by_user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_club_owns_player(db, player, current_user)
 
     contract = next((c for c in player.contracts if c.id == contract_id), None)
     if contract is None:

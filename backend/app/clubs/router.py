@@ -508,12 +508,21 @@ async def get_club_squad(
 
     from app.deals import service as deals_service
 
+    viewer_club_id: uuid.UUID | None = None
+    is_staff = bool(current_user and current_user.is_superuser)
+    if current_user is not None and not is_staff:
+        viewer_club = await clubs_service.get_club_for_user(db, current_user.id)
+        if viewer_club is not None:
+            viewer_club_id = viewer_club.id
+
     players, total = await players_service.list_club_squad(
         db,
         club_id=club_id,
         is_authenticated=current_user is not None,
         page=page,
         page_size=page_size,
+        viewer_club_id=viewer_club_id,
+        is_staff=is_staff,
     )
 
     player_ids = [p.id for p in players]
