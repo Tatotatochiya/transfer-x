@@ -106,7 +106,8 @@ def test_every_notification_type_has_a_tier():
 def test_tiers_match_the_spec_examples():
     assert TIERS[NotificationType.OFFER_RECEIVED] is Tier.YOUR_MOVE
     assert TIERS[NotificationType.OFFER_EXPIRING] is Tier.HEADS_UP
-    assert TIERS[NotificationType.DEAL_COMPLETED] is Tier.FYI
+    assert TIERS[NotificationType.DEAL_COMPLETED] is Tier.HEADS_UP
+    assert TIERS[NotificationType.LOAN_STARTED] is Tier.FYI
     # Auctions are retired (ADR 0011): their old notifications are never pushed.
     assert TIERS[NotificationType.OUTBID] is Tier.FYI
 
@@ -170,7 +171,7 @@ async def test_fyi_no_device_or_switched_off_is_not_pushed(db, user, sent):
     assert await push.deliver(db, n, NOON) is None  # no device yet
 
     await _device(db, user["id"])
-    fyi = await _notification(db, user["id"], type_=NotificationType.DEAL_COMPLETED)
+    fyi = await _notification(db, user["id"], type_=NotificationType.LOAN_STARTED)
     assert await push.deliver(db, fyi, NOON) is None
 
     db.add(NotificationPreference(user_id=user["id"], type=NotificationType.OFFER_RECEIVED, push_enabled=False))
@@ -227,9 +228,11 @@ async def test_your_move_breaks_through_when_the_deadline_comes_before_morning(d
     later = await _notification(db, user["id"], deadline_at=QUIET_END + timedelta(hours=5))
     assert (await push.deliver(db, later, NIGHT)).status is PushDeliveryStatus.HELD
 
-    # Only "your move" breaks through: a heads-up with a near deadline waits.
-    heads_up = await _notification(db, user["id"], type_=NotificationType.OFFER_EXPIRING, deadline_at=expires_at_3am)
+    # Non-urgent heads-up waits during quiet hours; urgent OFFER_EXPIRING breaks through (P3.3).
+    heads_up = await _notification(db, user["id"], type_=NotificationType.OFFER_MESSAGE, deadline_at=expires_at_3am)
     assert (await push.deliver(db, heads_up, NIGHT)).status is PushDeliveryStatus.HELD
+    urgent_expiring = await _notification(db, user["id"], type_=NotificationType.OFFER_EXPIRING, deadline_at=expires_at_3am)
+    assert (await push.deliver(db, urgent_expiring, NIGHT)).status is PushDeliveryStatus.SENT
 
 
 @pytest.mark.asyncio
@@ -253,6 +256,8 @@ async def test_a_reminder_is_not_pushed_twice_but_news_is(db, user, sent):
 @pytest.mark.asyncio
 async def test_payload_has_the_declarative_and_classic_shape(db, user, sent):
     await _device(db, user["id"])
+    db.add(UserPreference(user_id=user["id"], push_hide_amounts=False))
+    await db.flush()
     n = await _notification(
         db, user["id"], title="Offer for Marcus Webb: £18m",
         body="Ashfield United · your valuation £21m · reply by Fri 18:00", group_key="offer:abc",
@@ -305,6 +310,8 @@ async def test_hide_amounts_shows_only_what_happened(db, user, sent):
 @pytest.mark.asyncio
 async def test_title_falls_back_to_the_message(db, user, sent):
     await _device(db, user["id"])
+    db.add(UserPreference(user_id=user["id"], push_hide_amounts=False))
+    await db.flush()
     n = await _notification(db, user["id"], message="New message in your negotiation",
                             type_=NotificationType.NEGOTIATION_MESSAGE, link="/deals/d1")
     await push.deliver(db, n, NOON)
@@ -482,14 +489,14 @@ async def test_push_settings_on_preferences(client: AsyncClient, user):
     h = user["headers"]
     prefs = (await client.get("/users/me/preferences", headers=h)).json()
     assert prefs["push_your_move"] == "SOUND" and prefs["push_heads_up"] == "SILENT"
-    assert prefs["quiet_start"] == "22:00:00" and prefs["push_hide_amounts"] is False
+    assert prefs["quiet_start"] == "22:00:00" and prefs["push_hide_amounts"] is True
 
     resp = await client.patch("/users/me/preferences", headers=h, json={
-        "push_heads_up": "OFF", "quiet_start": "23:30", "push_hide_amounts": True,
+        "push_heads_up": "OFF", "quiet_start": "23:30", "push_hide_amounts": False,
     })
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["push_heads_up"] == "OFF" and body["quiet_start"] == "23:30:00" and body["push_hide_amounts"] is True
+    assert body["push_heads_up"] == "OFF" and body["quiet_start"] == "23:30:00" and body["push_hide_amounts"] is False
     assert body["lite_mode"] is True and body["lite_mode_is_default"] is True  # untouched: still the default
 
     bad = await client.patch("/users/me/preferences", headers=h, json={"timezone": "Mars/Olympus"})
@@ -501,7 +508,8 @@ async def test_notification_preferences_carry_push_and_tier(client: AsyncClient,
     h = user["headers"]
     items = {p["type"]: p for p in (await client.get("/notifications/preferences", headers=h)).json()["preferences"]}
     assert items["OFFER_RECEIVED"]["push_enabled"] is True and items["OFFER_RECEIVED"]["tier"] == "YOUR_MOVE"
-    assert items["DEAL_COMPLETED"]["tier"] == "FYI"
+    assert items["DEAL_COMPLETED"]["tier"] == "HEADS_UP"
+    assert items["LOAN_STARTED"]["tier"] == "FYI"
 
     resp = await client.patch("/notifications/preferences/OFFER_RECEIVED", headers=h, json={"push_enabled": False})
     items = {p["type"]: p for p in resp.json()["preferences"]}

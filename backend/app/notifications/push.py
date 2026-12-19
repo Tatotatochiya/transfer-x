@@ -208,7 +208,7 @@ async def deliver(db: AsyncSession, n: Notification, now: datetime) -> PushDeliv
         return delivery
 
     held_until = quiet_until(prefs, now)
-    if held_until is not None and not _breaks_through(tier, n.deadline_at, held_until):
+    if held_until is not None and not _breaks_through(tier, n.type, n.deadline_at, held_until):
         delivery.status = PushDeliveryStatus.HELD
         delivery.send_after = held_until
         await db.flush()
@@ -218,7 +218,18 @@ async def deliver(db: AsyncSession, n: Notification, now: datetime) -> PushDeliv
     return delivery
 
 
-def _breaks_through(tier: Tier, deadline_at: datetime | None, quiet_end: datetime) -> bool:
+_QUIET_BREAKTHROUGH_TYPES = frozenset({
+    NotificationType.DEADLINE_DAY,
+    NotificationType.OFFER_EXPIRING,
+    NotificationType.RELEASE_CLAUSE_TRIGGERED,
+})
+
+
+def _breaks_through(
+    tier: Tier, type_: NotificationType, deadline_at: datetime | None, quiet_end: datetime
+) -> bool:
+    if type_ in _QUIET_BREAKTHROUGH_TYPES:
+        return True
     return tier is Tier.YOUR_MOVE and deadline_at is not None and _aware(deadline_at) <= quiet_end + DEADLINE_MARGIN
 
 
@@ -385,7 +396,7 @@ async def _send_to_devices(
     payload = build_payload(
         n, tier=tier,
         silent=_mode(prefs, tier) is not PushMode.SOUND,
-        hide_amounts=prefs.push_hide_amounts if prefs is not None else False,
+        hide_amounts=prefs.push_hide_amounts if prefs is not None else True,
         badge=await _badge_count(db, n.recipient_user_id),
         tz=_zone(prefs.timezone if prefs is not None else None),
         now=now,
@@ -552,7 +563,14 @@ async def send_morning_summaries(db: AsyncSession, now: datetime) -> int:
         if not items:
             continue
         title, body = _summary_text(items, zone, now)
-        home = "/lite" if (prefs is not None and prefs.lite_mode) else "/dashboard"
+        from app.lite.service import role_default
+
+        use_lite = (
+            prefs.lite_mode
+            if (prefs is not None and prefs.lite_mode is not None)
+            else await role_default(db, user)
+        )
+        home = "/lite" if use_lite else "/dashboard"
         payload = {"web_push": 8030, "notification": {
             "title": title, "body": body,
             "navigate": f"{settings.frontend_base_url.rstrip('/')}{home}?from=push",

@@ -306,7 +306,45 @@ export default function PushSettingsCard() {
               label="Hide amounts on the lock screen"
             />
           </Row>
-          <p className="px-5 py-2.5 text-small text-text-muted">Times are in {prefs.timezone.replace(/_/g, " ")}.</p>
+          <Row>
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <p className="text-body font-semibold text-text">Time zone</p>
+              <p className="text-small text-text-muted">
+                Used for your morning summary and quiet hours.
+              </p>
+            </div>
+            <select
+              aria-label="Time zone"
+              value={prefs.timezone}
+              disabled={update.isPending}
+              onChange={(e) => save({ timezone: e.target.value })}
+              className="rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent disabled:opacity-50"
+            >
+              {Array.from(
+                new Set([
+                  prefs.timezone,
+                  "Europe/London",
+                  "Europe/Dublin",
+                  "Europe/Paris",
+                  "Europe/Madrid",
+                  "Europe/Rome",
+                  "Europe/Berlin",
+                  "Europe/Amsterdam",
+                  "Europe/Lisbon",
+                  "Europe/Istanbul",
+                  "Asia/Riyadh",
+                  "Asia/Dubai",
+                  "America/New_York",
+                  "America/Chicago",
+                  "America/Los_Angeles",
+                  "America/Sao_Paulo",
+                  "UTC",
+                ]),
+              ).map((tz) => (
+                <option key={tz} value={tz}>{tz.replace(/_/g, " ")}</option>
+              ))}
+            </select>
+          </Row>
         </>
       )}
 

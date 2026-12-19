@@ -1,3 +1,4 @@
+import { useAuth } from "../../hooks/useAuth";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -38,7 +39,6 @@ export function MiniToggle({
 }
 
 export const TYPE_LABELS: Record<string, string> = {
-  OUTBID:               "Outbid on an auction",
   OFFER_RECEIVED:       "Offer received",
   OFFER_ACCEPTED:       "Offer accepted",
   OFFER_REJECTED:       "Offer rejected",
@@ -47,12 +47,9 @@ export const TYPE_LABELS: Record<string, string> = {
   OFFER_EXPIRING:       "Offer expiring soon",
   OFFER_COMPETITION:    "Your place among the offers changed",
   OFFER_MESSAGE:        "New message in a negotiation",
-  AUCTION_BID_RECEIVED: "Bid received on your auction",
-  AUCTION_ENDING:       "Auction ending soon",
-  AUCTION_BID_ACCEPTED: "Your auction bid accepted",
   DEAL_COMPLETED:       "Deal completed",
   DEAL_COLLAPSED:       "Deal collapsed",
-  SALE_REOPENED:        "A sale you bid on is open again after its deal collapsed",
+  SALE_REOPENED:        "A listing you made an offer on is open again after its deal collapsed",
   DEAL_SLA_BREACHED:    "A deal's paperwork is past its expected deadline",
   DEAL_EXPIRING:        "A deal collapses when the window closes unless it completes",
   DEAL_PERSONAL_TERMS_SENT: "Personal terms sent for the player's answer",
@@ -82,7 +79,7 @@ export const TYPE_LABELS: Record<string, string> = {
   LITE_QUESTION: "A colleague asks you something from Lite",
   REGISTRATION_UPDATED: "TransferX staff move a player on or off your squad to match a real-world transfer",
   DEADLINE_DAY: "The window closes in 24, 6 or 2 hours and you have transfers open",
-  REAL_WORLD_MOVES: "API-Football has players from your squad at other clubs",
+  REAL_WORLD_MOVES: "External match data has players from your squad at other clubs",
   MOVE_REMINDER: "Someone is waiting on your move in a transfer",
   MOVE_ESCALATED: "A transfer has waited on your move for a week, or after two reminders",
   MOVE_STALLED: "A transfer you're part of is stuck with someone else, and has been escalated",
@@ -91,27 +88,28 @@ export const TYPE_LABELS: Record<string, string> = {
   APPROVAL_DECIDED: "Your spending request is decided",
 };
 
-const TYPE_GROUPS: { label: string; types: string[] }[] = [
+const TYPE_GROUPS: { label: string; types: string[]; userTypes?: string[] }[] = [
   // First: for a club that visits a few times a week, this one email is the
   // thing most likely to stop an offer expiring unseen.
   { label: "Daily summary", types: ["DAILY_DIGEST"] },
   {
     label: "Offers",
     types: ["SALE_REOPENED", "ENQUIRY_RECEIVED", "ENQUIRY_REPLIED", "OFFER_RECEIVED", "OFFER_ACCEPTED", "OFFER_REJECTED", "OFFER_COUNTERED", "OFFER_WITHDRAWN", "OFFER_EXPIRING", "OFFER_COMPETITION", "OFFER_MESSAGE", "RELEASE_CLAUSE_TRIGGERED"],
+    userTypes: ["CLUB"],
   },
   {
     label: "Deals",
     types: ["DEAL_COMPLETED", "DEAL_COLLAPSED", "DEAL_PERSONAL_TERMS_SENT", "PERSONAL_TERMS_DECISION", "DEAL_PAPERWORK", "DEAL_SLA_BREACHED", "DEAL_EXPIRING", "INSTALMENT_DUE", "DEAL_CLAUSE_TRIGGERED", "DEAL_SELL_ON", "NEGOTIATION_MESSAGE", "DEAL_AGENT_INVITED"],
   },
-  { label: "Scouting", types: ["PLAYER_AVAILABLE"] },
-  { label: "Representation", types: ["REPRESENTATION_STARTED", "REPRESENTATION_REVOKED", "REPRESENTATION_EXPIRED"] },
-  { label: "Client intelligence", types: ["CLIENT_ALERT"] },
+  { label: "Scouting", types: ["PLAYER_AVAILABLE"], userTypes: ["CLUB"] },
+  { label: "Representation", types: ["REPRESENTATION_STARTED", "REPRESENTATION_REVOKED", "REPRESENTATION_EXPIRED"], userTypes: ["AGENT", "PLAYER"] },
+  { label: "Client intelligence", types: ["CLIENT_ALERT"], userTypes: ["AGENT"] },
   { label: "Verification", types: ["VERIFICATION_APPROVED", "VERIFICATION_REJECTED"] },
-  { label: "Team & approvals", types: ["STAFF_INVITATION", "APPROVAL_REQUESTED", "APPROVAL_DECIDED", "LITE_QUESTION"] },
+  { label: "Team & approvals", types: ["STAFF_INVITATION", "APPROVAL_REQUESTED", "APPROVAL_DECIDED", "LITE_QUESTION"], userTypes: ["CLUB"] },
   { label: "Reminders", types: ["MOVE_REMINDER", "MOVE_ESCALATED", "MOVE_STALLED"] },
-  { label: "Squad", types: ["REAL_WORLD_MOVES", "REGISTRATION_UPDATED"] },
-  { label: "Transfer window", types: ["DEADLINE_DAY"] },
-  { label: "Loans", types: ["LOAN_STARTED", "LOAN_ENDING_SOON", "LOAN_ENDED", "LOAN_RECALLED", "LOAN_CONVERTED"] },
+  { label: "Squad", types: ["REAL_WORLD_MOVES", "REGISTRATION_UPDATED"], userTypes: ["CLUB"] },
+  { label: "Transfer window", types: ["DEADLINE_DAY"], userTypes: ["CLUB"] },
+  { label: "Loans", types: ["LOAN_STARTED", "LOAN_ENDING_SOON", "LOAN_ENDED", "LOAN_RECALLED", "LOAN_CONVERTED"], userTypes: ["CLUB"] },
 ];
 
 type Channel = "enabled" | "email_enabled" | "push_enabled";
@@ -127,6 +125,7 @@ const TIERS: { tier: Tier; label: string; hint: string }[] = [
 ];
 
 export default function NotificationTypesTable() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery<NotificationPreferencesResponse>({
     queryKey: ["notifications", "preferences"],
@@ -242,7 +241,7 @@ export default function NotificationTypesTable() {
         {showAll ? "Show three rows instead" : "Show every type"}
       </button>
 
-      {showAll && TYPE_GROUPS.map((group) => (
+      {showAll && TYPE_GROUPS.filter((g) => !g.userTypes || !user?.user_type || g.userTypes.includes(user.user_type)).map((group) => (
         <Card key={group.label} noPadding>
           <div className="border-b border-rule px-5 py-2.5">
             <p className="text-caption font-semibold text-text-secondary">{group.label}</p>

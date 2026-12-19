@@ -180,6 +180,9 @@ class Settings(BaseSettings):
     # unused clubs house clubs. Off by default; turning it off stops new runs
     # and journaling, and leaves open runs to be reset.
     demo_enabled: bool = False
+    # P3.3: only allow "End, keep changes" in dev environments so demo runs can never
+    # promote fake transfers into live data.
+    demo_allow_keep: bool = False
     # The market-v3 last-fee anchor (valuation/engine_v2.py, Stage G2). Off until
     # the production backtest and outcome report have been reviewed: while off,
     # new valuation rows are computed and labelled exactly as market-v2. The

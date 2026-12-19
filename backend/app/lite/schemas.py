@@ -20,7 +20,7 @@ class PreferencesResponse(BaseModel):
     quiet_start: time = time(22, 0)
     quiet_end: time = time(7, 0)
     timezone: str = "Europe/London"
-    push_hide_amounts: bool = False
+    push_hide_amounts: bool = True
 
 
 class PreferencesUpdateRequest(BaseModel):

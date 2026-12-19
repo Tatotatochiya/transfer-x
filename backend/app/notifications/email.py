@@ -57,15 +57,24 @@ def _action_buttons(actions: list[tuple[str, str]] | None) -> str:
     return "<div>" + "".join(out) + "</div>"
 
 
+def _scrub_subject_amounts(text: str) -> str:
+    """P3.3: strip currency figures (£15m, £50,000, €20M, etc.) from email
+    subjects so lock-screen and inbox previews never expose confidential fees."""
+    import re
+
+    cleaned = re.sub(r"[£€$]\s?\d[\d,]*(?:\.\d+)?\s*[kKmMbB]?(?:/wk)?", "an updated figure", text)
+    return " ".join(cleaned.split())
+
+
 def _render_html(message: str, link: str | None, actions: list[tuple[str, str]] | None = None) -> str:
     button = (
-        f'<a href="{link}" style="display:inline-block;margin-top:20px;padding:10px 20px;'
+        f'<a href="{html.escape(link)}" style="display:inline-block;margin-top:20px;padding:10px 20px;'
         f'background:#10b981;color:#ffffff;text-decoration:none;border-radius:8px;'
         f'font-weight:600;">View in TransferX</a>'
         if link else ""
     )
     return _wrap(
-        f'<p style="margin:0;color:#0f172a;font-size:15px;line-height:1.6;">{message}</p>'
+        f'<p style="margin:0;color:#0f172a;font-size:15px;line-height:1.6;">{html.escape(message)}</p>'
         f"{_action_buttons(actions)}{button}"
     )
 
@@ -264,7 +273,8 @@ async def maybe_send_notification_email(
             return
 
         full_link = f"{settings.frontend_base_url}{link}" if link else None
-        html = _render_html(message, full_link, actions)
-        await asyncio.to_thread(_send_sync, to_email, f"TransferX — {message}", html)
+        html_body = _render_html(message, full_link, actions)
+        subject = f"TransferX — {_scrub_subject_amounts(message)}"
+        await asyncio.to_thread(_send_sync, to_email, subject, html_body)
     except Exception:
         logger.exception("Failed to send notification email to user %s", recipient_user_id)

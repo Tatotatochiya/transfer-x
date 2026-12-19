@@ -169,7 +169,11 @@ async def reset(db: AsyncSession, run: DemoRun, *, by_user_id: uuid.UUID | None)
 
 
 async def keep(db: AsyncSession, run: DemoRun, *, by_user_id: uuid.UUID | None) -> None:
-    """End the run and keep what it changed. Caller commits."""
+    """End the run and keep what it changed. Disabled unless settings.demo_allow_keep is True (P3.3)."""
+    from app.config import settings
+
+    if not settings.demo_allow_keep:
+        raise PermissionError("Keeping demo changes is disabled in this environment.")
     if run.status != "ACTIVE":
         raise ValueError("This demo has already ended.")
     db.sync_session.info.pop("demo_run_id", None)
@@ -291,6 +295,14 @@ async def adoption(db: AsyncSession, user, deal_id: uuid.UUID) -> tuple[bool, st
         return False, None
     if deal.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
         return False, "Only a deal in progress can be added to your demo."
+    # P3.3: only allow adopting deals where the counterparty is a house club (never live clubs).
+    other_club_id = deal.seller_club_id if club.id == deal.buyer_club_id else deal.buyer_club_id
+    if other_club_id is not None:
+        from app.clubs.models import Club
+
+        other_club = await db.get(Club, other_club_id)
+        if other_club is not None and not other_club.house_club:
+            return False, NOT_HOUSE.format(club=other_club.name)
     try:
         await _not_in_another_demo(db, user.id, deal.player_id)
     except PermissionError as exc:
