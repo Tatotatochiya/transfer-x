@@ -460,8 +460,8 @@ export default function CreateOfferPage() {
                       className="w-full resize-none rounded-lg bg-surface px-3 py-2.5 text-input lg:text-body text-text placeholder-text-muted ring-1 ring-input-border focus:outline-none focus:ring-accent transition-colors"
                     />
                     <p className="mt-1 text-small text-text-muted">
-                      The platform cannot check these. At the end of the loan the purchase starts
-                      either way, and either club can collapse it if they were not met.
+                      Both clubs confirm at the end of the loan whether these conditions were met
+                      (TransferX staff settle any dispute).
                     </p>
                   </div>
                 )}

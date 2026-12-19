@@ -80,12 +80,37 @@ async def board(db: AsyncSession, club_id: uuid.UUID, now: datetime | None = Non
     """Everything deadline mode shows for one club."""
     from app.board import service as board_service
     from app.common.schemas import WhoseMove
+    from app.deals.models import Deal
+    from app.offers.models import Offer
     from app.transfer_window.service import club_country
 
     now = now or datetime.now(timezone.utc)
-    window = await window_state(db, now, await club_country(db, club_id))
-    hours = window["hours_left"]
+    own_country = await club_country(db, club_id)
+    window = await window_state(db, now, own_country)
+    window_cache: dict[str | None, dict] = {own_country: window}
     board_view = await board_service.get_board(db, club_id)
+
+    async def _buyer_window_hours(card) -> float | None:
+        # Outgoing sales depend on the buying club's registration window (FIFA
+        # rules: a club may sell out after its own window closes if the buyer's
+        # window is still open).
+        if card.side != "SELLING":
+            return window["hours_left"]
+        buyer_club_id = None
+        if card.kind == "deal":
+            buyer_club_id = (await db.execute(
+                select(Deal.buyer_club_id).where(Deal.id == card.entity_id)
+            )).scalar_one_or_none()
+        elif card.kind == "offer":
+            buyer_club_id = (await db.execute(
+                select(Offer.from_club_id).where(Offer.id == card.entity_id)
+            )).scalar_one_or_none()
+        if buyer_club_id is None:
+            return window["hours_left"]
+        b_country = await club_country(db, buyer_club_id)
+        if b_country not in window_cache:
+            window_cache[b_country] = await window_state(db, now, b_country)
+        return window_cache[b_country]["hours_left"]
 
     items = []
     talking = 0
@@ -104,6 +129,7 @@ async def board(db: AsyncSession, club_id: uuid.UUID, now: datetime | None = Non
                 left = STEPS_LEFT.get(card.column, 4)
             owner = (step or {}).get("owner")
             needs_you = card.whose_move == WhoseMove.YOUR or owner in ("you", "either")
+            item_hours = await _buyer_window_hours(card)
             items.append({
                 "kind": card.kind, "id": str(card.entity_id), "side": card.side,
                 "player_id": str(card.player_id), "player_name": card.player_name,
@@ -112,7 +138,8 @@ async def board(db: AsyncSession, club_id: uuid.UUID, now: datetime | None = Non
                 "stage": column.label, "detail": card.detail,
                 "next_step": step, "steps_left": left,
                 "needs_you": needs_you,
-                "at_risk": hours is not None and hours < left * HOURS_PER_STEP,
+                "at_risk": item_hours is not None and item_hours < left * HOURS_PER_STEP,
+                "window_hours_left": item_hours,
                 "link": card.link,
             })
     # What needs this club first, then what's at risk, then the most still to do.

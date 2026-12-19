@@ -150,7 +150,11 @@ export default function DealDetailPage() {
   const atPaperwork = deal.stage === "PAPERWORK";
   const canDealWrite = can("DEAL_WRITE");
   const terms = deal.personal_terms;
-  const clubCanCollapse = isParty && isActive && canDealWrite;
+  const sellerHasNoVeto = isSeller && (deal.deal_type === "PRE_CONTRACT" || !!deal.is_release_clause);
+  const confirmed = deal.status === "PENDING_COMPLETION" || deal.stage === "CONFIRMED";
+  // D3 & P1.2: clubs cannot unilaterally collapse a confirmed deal, nor can a
+  // seller collapse a pre-contract or binding release-clause buyout.
+  const clubCanCollapse = isParty && isActive && canDealWrite && !confirmed && !sellerHasNoVeto;
   // Set personal terms (ADR 0001): the mandated agent if this deal went through
   // AGENT_NEGOTIATION, otherwise the buying club when there's no mandate at all.
   const canSetPersonalTerms = !!isActive && atPersonalTerms && !terms && (
@@ -215,6 +219,11 @@ export default function DealDetailPage() {
         deal={deal} isPlayer={isPlayer} isBuyer={isBuyer} fairValue={fairValue}
         canRecordMedical={canRecordMedical} onRecordMedical={() => setMedicalOpen(true)}
         scheduleOpen={scheduleOpen} onToggleSchedule={() => setScheduleOpen((v) => !v)}
+        canManagePostCompletion={deal.status === "COMPLETED" && ((isParty && canDealWrite) || isStaff)}
+        onMarkInstalmentPaid={(instalmentId) => actions.markInstalmentPaid.mutate(instalmentId)}
+        onUpdateClauseStatus={(clauseId, status) => actions.updateClauseStatus.mutate({ clauseId, status })}
+        instalmentPending={actions.markInstalmentPaid.isPending}
+        clausePending={actions.updateClauseStatus.isPending}
       />
       {isStaff && <DealStaffTools deal={deal} />}
       {!isDesktop && (

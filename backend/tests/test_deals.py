@@ -108,8 +108,12 @@ async def _advance_through_personal_terms(
     from sqlalchemy import select
 
     buy_h = _auth_headers(buyer)
-    r = await client.post(f"/deals/{deal_id}/advance", headers=buy_h)
-    assert r.json()["stage"] == "PERSONAL_TERMS", r.text
+    cur = (await client.get(f"/deals/{deal_id}", headers=buy_h)).json()
+    if cur["stage"] == "AGREEMENT":
+        r = await client.post(f"/deals/{deal_id}/advance", headers=buy_h)
+        assert r.json()["stage"] == "PERSONAL_TERMS", r.text
+    else:
+        assert cur["stage"] == "PERSONAL_TERMS", cur
 
     r = await client.put(
         f"/deals/{deal_id}/personal-terms",
@@ -244,9 +248,17 @@ async def test_personal_terms_get_hidden_from_non_participant(client: AsyncClien
 
 @pytest.mark.asyncio
 async def test_advance_agreement_to_personal_terms(client: AsyncClient, buyer: dict, seller: dict, db):
-    """TRA-60 regression: AGREEMENT must route to PERSONAL_TERMS, not skip straight
-    to PAPERWORK — a deal with no agent still owes the player a consent step."""
+    """D4 & TRA-60: new non-mandated deals land directly in PERSONAL_TERMS, and
+    legacy AGREEMENT rows still advance cleanly to PERSONAL_TERMS."""
+    from app.deals.models import Deal, DealStage
+    from sqlalchemy import select
+
     deal = await _create_deal_via_offer(client, buyer, seller, db)
+    assert deal["stage"] == "PERSONAL_TERMS"
+
+    row = (await db.execute(select(Deal).where(Deal.id == uuid.UUID(deal["id"])))).scalar_one()
+    row.stage = DealStage.AGREEMENT
+    await db.commit()
     resp = await client.post(f"/deals/{deal['id']}/advance", headers=_auth_headers(buyer))
     assert resp.status_code == 200
     assert resp.json()["stage"] == "PERSONAL_TERMS"
@@ -254,15 +266,12 @@ async def test_advance_agreement_to_personal_terms(client: AsyncClient, buyer: d
 
 @pytest.mark.asyncio
 async def test_cannot_skip_personal_terms_consent(client: AsyncClient, buyer: dict, seller: dict, db):
-    """TRA-60 regression: without player consent, a deal cannot reach PAPERWORK —
-    previously a single /advance call took AGREEMENT straight to PAPERWORK."""
+    """TRA-60 regression: without player consent, a deal cannot reach PAPERWORK."""
     deal = await _create_deal_via_offer(client, buyer, seller, db)
     buy_h = _auth_headers(buyer)
+    assert deal["stage"] == "PERSONAL_TERMS"
 
-    r = await client.post(f"/deals/{deal['id']}/advance", headers=buy_h)
-    assert r.json()["stage"] == "PERSONAL_TERMS"
-
-    # No personal terms have been proposed yet — advancing again must fail.
+    # No personal terms have been proposed yet — advancing must fail.
     r = await client.post(f"/deals/{deal['id']}/advance", headers=buy_h)
     assert r.status_code == 400
     assert "personal terms" in r.json()["detail"].lower()
@@ -448,8 +457,7 @@ async def test_player_can_consent_to_personal_terms_without_agent(
     deal = await _create_deal_via_offer(client, buyer, seller, db)
     buy_h = _auth_headers(buyer)
 
-    r = await client.post(f"/deals/{deal['id']}/advance", headers=buy_h)
-    assert r.json()["stage"] == "PERSONAL_TERMS"
+    assert deal["stage"] == "PERSONAL_TERMS"
 
     r = await client.put(
         f"/deals/{deal['id']}/personal-terms",

@@ -64,7 +64,13 @@ async def test_collapse_releases_the_budget_and_tells_both_clubs_why(client: Asy
 
 
 async def test_advance_follows_the_stage_machine(client: AsyncClient, db, parties):
+    from app.deals.models import Deal, DealStage
+
     deal = await _create_deal_via_offer(client, parties["buyer"], parties["seller"], db)
+    # New non-mandated deals start at PERSONAL_TERMS (D4); test legacy AGREEMENT -> PERSONAL_TERMS advance.
+    row = (await db.execute(select(Deal).where(Deal.id == uuid.UUID(deal["id"])))).scalar_one()
+    row.stage = DealStage.AGREEMENT
+    await db.commit()
     resp = await _post(client, parties, deal["id"], "advance")
     assert resp.status_code == 200, resp.text
     assert resp.json()["stage"] == "PERSONAL_TERMS"

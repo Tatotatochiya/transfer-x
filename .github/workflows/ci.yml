@@ -21,7 +21,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U transferx -d transferx_mig"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -62,6 +62,11 @@ jobs:
             tests/test_p0_public_leaks.py \
             tests/test_p0_money_approvals.py \
             tests/test_p05_security_baseline.py \
+            tests/test_p1_1_offers_exclusions.py \
+            tests/test_p1_2_direct_signings.py \
+            tests/test_p1_3_agent_negotiation.py \
+            tests/test_p1_4_stages_reminders_deadline.py \
+            tests/test_p1_5_finance_approvals.py \
             tests/test_auth.py \
             tests/test_approvals.py \
             tests/test_capabilities.py

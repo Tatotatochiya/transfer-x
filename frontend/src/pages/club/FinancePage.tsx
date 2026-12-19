@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { ApprovalPolicy, Club, Deal, Offer, Paginated } from "../../types/api";
+import type { ApprovalPolicy, Club, CommitmentItem, CommitmentsResponse } from "../../types/api";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
@@ -11,8 +11,6 @@ import Spinner from "../../components/ui/Spinner";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useToast } from "../../context/ToastContext";
 import { formatCompact, formatCurrency, formatWage, getApiError } from "../../lib/utils";
-import { isLoan } from "../../lib/offerTerms";
-import PlayerLink from "../../components/ui/PlayerLink";
 
 // ── Budget card — four-segment bar (spent / committed / reserved / free) ─────
 
@@ -157,100 +155,87 @@ function ApprovalPolicyCard() {
   );
 }
 
-// ── Commitments table ──────────────────────────────────────────────────────────
-// Built from real, already-fetched deal/offer data — the backend doesn't yet
-// expose a row-level breakdown of what's committing the budget totals above
-// (B5: GET /clubs/me/commitments), so this
-// reconstructs the transfer-budget half from what IS available: in-progress
-// deals where this club is buying (committed) and active sent offers (reserved).
-// It is a real, honest breakdown — just not guaranteed to sum to the exact
-// backend "committed"/"reserved" totals above, which may see more than this.
+// ── Commitments table (backed by GET /clubs/me/commitments) ───────────────────
 
-interface CommitmentRow {
-  key: string;
-  name: string;
-  playerId: string | null;
-  photoUrl: string | null;
-  type: "Deal" | "Offer" | "Loan offer";
-  amount: number;
-  releasesWhen: string;
-  onClick: () => void;
-}
-
-function CommitmentsTable({ clubId }: { clubId: string }) {
+function CommitmentsTable() {
   const navigate = useNavigate();
 
-  const { data: deals } = useQuery<Paginated<Deal>>({
-    queryKey: ["finance", "commitments", "deals"],
-    queryFn: () => api.get<Paginated<Deal>>("/deals", { params: { deal_status: "IN_PROGRESS", page_size: 30 } }).then((r) => r.data),
+  const { data } = useQuery<CommitmentsResponse>({
+    queryKey: ["finance", "commitments"],
+    queryFn: () => api.get<CommitmentsResponse>("/clubs/me/commitments").then((r) => r.data),
   });
 
-  const { data: offers } = useQuery<Paginated<Offer>>({
-    queryKey: ["finance", "commitments", "offers"],
-    queryFn: () => api.get<Paginated<Offer>>("/offers/sent", { params: { page_size: 30 } }).then((r) => r.data),
-  });
+  if (data === undefined || data.items.length === 0) return null;
 
-  const rows: CommitmentRow[] = useMemo(() => {
-    // Number(...): agreed_fee/fee_amount can arrive Decimal-serialized as a
-    // string — harmless for the per-row formatCurrency() call below (which
-    // coerces internally) but "+" on two numeric strings concatenates instead
-    // of adding, which is what was producing "£NaN" in the total.
-    const dealRows: CommitmentRow[] = (deals?.items ?? [])
-      .filter((d) => d.buyer_club_id === clubId && Number(d.agreed_fee) > 0)
-      .map((d) => ({
-        key: `deal-${d.id}`,
-        name: d.player?.name ?? "Deal", playerId: d.player?.id ?? null, photoUrl: d.player?.photo_url ?? null,
-        type: "Deal",
-        amount: Number(d.agreed_fee),
-        releasesWhen: "Deal completes or collapses",
-        onClick: () => navigate(`/deals/${d.id}`),
-      }));
-    const offerRows: CommitmentRow[] = (offers?.items ?? [])
-      // A loan's reserved money is its loan fee, not fee_amount.
-      .filter((o) => (o.status === "SENT" || o.status === "COUNTERED") && (isLoan(o) ? o.loan_fee : o.fee_amount) != null)
-      .map((o) => ({
-        key: `offer-${o.id}`,
-        name: o.player?.name ?? "Offer", playerId: o.player?.id ?? null, photoUrl: o.player?.photo_url ?? null,
-        type: isLoan(o) ? "Loan offer" : "Offer",
-        amount: Number(isLoan(o) ? o.loan_fee : o.fee_amount),
-        releasesWhen: "Offer resolves",
-        onClick: () => navigate(`/offers/${o.id}`),
-      }));
-    return [...dealRows, ...offerRows].sort((a, b) => b.amount - a.amount);
-  }, [deals, offers, clubId, navigate]);
+  const rows = [...data.items].sort(
+    (a, b) => Number(b.transfer_amount) - Number(a.transfer_amount) || Number(b.wage_weekly_amount ?? 0) - Number(a.wage_weekly_amount ?? 0),
+  );
+  const totalTransfer = Number(data.total_transfer_committed) + Number(data.total_transfer_reserved);
+  const totalWageCommitted = Number(data.total_wage_committed_weekly);
 
-  if (deals === undefined || offers === undefined) return null;
-  if (rows.length === 0) return null;
+  const labelFor = (item: CommitmentItem) =>
+    `${item.kind === "deal" ? "Deal" : "Offer"} · ${item.status === "committed" ? "Committed" : "Reserved"}`;
 
-  const totalCommitted = rows.reduce((sum, r) => sum + r.amount, 0);
-
-  const columns: ResponsiveColumn<CommitmentRow>[] = [
-    { key: "name", header: "Commitment", priority: 1, render: (r) => <PlayerLink id={r.playerId} name={r.name} photoUrl={r.photoUrl} className="font-medium text-text" /> },
-    { key: "type", header: "Type", priority: 3, render: (r) => <span className="text-text-muted">{r.type}</span> },
-    { key: "amount", header: "Amount", priority: 2, className: "text-right", render: (r) => <span className="font-bold text-text">{formatCurrency(r.amount)}</span> },
-    { key: "releases", header: "Releases when", priority: 4, render: (r) => <span className="text-text-muted">{r.releasesWhen}</span> },
+  const columns: ResponsiveColumn<CommitmentItem>[] = [
+    {
+      key: "name",
+      header: "Commitment",
+      priority: 1,
+      render: (r) => (
+        <span className="font-medium text-text">
+          {r.player_name ?? (r.kind === "deal" ? "Deal" : "Offer")}
+        </span>
+      ),
+    },
+    { key: "type", header: "Status", priority: 3, render: (r) => <span className="text-text-muted">{labelFor(r)}</span> },
+    {
+      key: "amount",
+      header: "Amount",
+      priority: 2,
+      className: "text-right",
+      render: (r) => (
+        <div className="text-right">
+          <span className="font-bold text-text">{formatCurrency(Number(r.transfer_amount))}</span>
+          {r.wage_weekly_amount != null && Number(r.wage_weekly_amount) > 0 && (
+            <span className="block text-small text-text-muted">{formatWage(Number(r.wage_weekly_amount))}</span>
+          )}
+        </div>
+      ),
+    },
+    { key: "releases", header: "Releases when", priority: 4, render: (r) => <span className="text-text-muted">{r.releases_when}</span> },
   ];
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-body font-bold text-text">Where the money is committed</h2>
-        <span className="text-small text-text-muted">{formatCurrency(totalCommitted)} across {rows.length} commitment{rows.length === 1 ? "" : "s"}</span>
+        <span className="text-small text-text-muted">
+          {formatCurrency(totalTransfer)}
+          {totalWageCommitted > 0 ? ` · ${formatWage(totalWageCommitted)} committed` : ""}
+          {` across ${rows.length} commitment${rows.length === 1 ? "" : "s"}`}
+        </span>
       </div>
       <ResponsiveTable
         columns={columns}
         rows={rows}
-        rowKey={(r) => r.key}
-        onRowClick={(r) => r.onClick()}
+        rowKey={(r) => `${r.kind}-${r.id}`}
+        onRowClick={(r) => navigate(r.link)}
         renderCard={(r) => (
           <div className="px-4 py-3">
-            <div className="flex items-center justify-between">
-              <PlayerLink id={r.playerId} name={r.name} photoUrl={r.photoUrl} className="text-body font-semibold text-text" />
-              <span className="text-body font-bold text-text">{formatCurrency(r.amount)}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-body font-semibold text-text">
+                {r.player_name ?? (r.kind === "deal" ? "Deal" : "Offer")}
+              </span>
+              <div className="text-right">
+                <span className="text-body font-bold text-text">{formatCurrency(Number(r.transfer_amount))}</span>
+                {r.wage_weekly_amount != null && Number(r.wage_weekly_amount) > 0 && (
+                  <span className="block text-small text-text-muted">{formatWage(Number(r.wage_weekly_amount))}</span>
+                )}
+              </div>
             </div>
             <div className="mt-0.5 flex items-center justify-between text-small text-text-muted">
-              <span>{r.type}</span>
-              <span>{r.releasesWhen}</span>
+              <span>{labelFor(r)}</span>
+              <span>{r.releases_when}</span>
             </div>
           </div>
         )}
@@ -309,7 +294,7 @@ export default function FinancePage() {
 
           {can("TEAM_MANAGE") && <ApprovalPolicyCard />}
 
-          {club && <CommitmentsTable clubId={club.id} />}
+          {club && <CommitmentsTable />}
         </div>
       )}
     </div>

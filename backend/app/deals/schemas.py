@@ -229,8 +229,8 @@ class AgentNegotiationResponse(BaseModel):
 
 
 class UpdateNegotiationTermsRequest(BaseModel):
-    commission_pct: Decimal | None = None
-    commission_amount: Decimal | None = None
+    commission_pct: Decimal | None = Field(default=None, ge=0, lt=1)
+    commission_amount: Decimal | None = Field(default=None, ge=0)
     commission_payer: CommissionPayer | None = None
     additional_conditions: str | None = None
     note: str | None = Field(default=None, max_length=200)
@@ -243,10 +243,17 @@ class NegotiationRespondRequest(BaseModel):
 
 
 class CommissionCounterRequest(BaseModel):
-    """The buying club's counter to the agent's commission."""
-    commission_pct: Decimal = Field(ge=0, lt=1)
+    """The buying club's counter to the agent's commission (percentage or flat fee)."""
+    commission_pct: Decimal | None = Field(default=None, ge=0, lt=1)
+    commission_amount: Decimal | None = Field(default=None, ge=0)
     commission_payer: CommissionPayer
     note: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _require_pct_or_amount(self) -> "CommissionCounterRequest":
+        if self.commission_pct is None and self.commission_amount is None:
+            raise ValueError("Provide either commission_pct or commission_amount")
+        return self
 
 
 class TermProposalResponse(BaseModel):
@@ -312,6 +319,8 @@ class DealResponse(BaseModel):
     stage: DealStage
     # TRA-56
     deal_type: DealType = DealType.PERMANENT
+    is_release_clause: bool = False
+    effective_date: date | None = None
     loan_start: date | None = None
     loan_end: date | None = None
     loan_fee: Decimal | None = None

@@ -59,7 +59,7 @@ async def test_open_transfers_with_whose_move_and_whats_left(client: AsyncClient
     assert (wes["kind"], wes["needs_you"], wes["next_step"]["label"]) == ("offer", True, "Answer the offer")
     assert wes["steps_left"] == 4 and wes["at_risk"] is True  # 10 hours < 4 steps x 6 hours
     al = by_name["Agreed Al"]
-    assert al["kind"] == "deal" and al["stage"] == "Fee agreed" and al["next_step"]["owner"] == "either"
+    assert al["kind"] == "deal" and al["stage"] == "Personal terms" and al["next_step"]["owner"] == "them"
     # What needs the club comes first.
     assert view["items"][0]["needs_you"] is True
     assert view["counts"]["open"] == 2

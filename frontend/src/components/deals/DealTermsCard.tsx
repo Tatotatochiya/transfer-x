@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import api from "../../lib/api";
 import type { Deal, FairValueSignal } from "../../types/api";
+import { useConfirm } from "../../context/ConfirmContext";
 import FairValueBadge from "../players/FairValueBadge";
 import Money from "../ui/Money";
 import { formatCurrency, formatDate, formatWage } from "../../lib/utils";
@@ -40,6 +41,8 @@ const PAYER: Record<string, string> = { BUYER: "the buying club", SELLER: "the s
  */
 export default function DealTermsCard({
   deal, isPlayer, isBuyer, fairValue, canRecordMedical, onRecordMedical, scheduleOpen, onToggleSchedule,
+  canManagePostCompletion = false, onMarkInstalmentPaid, onUpdateClauseStatus,
+  instalmentPending = false, clausePending = false,
 }: {
   deal: Deal;
   isPlayer: boolean;
@@ -49,7 +52,13 @@ export default function DealTermsCard({
   onRecordMedical: () => void;
   scheduleOpen: boolean;
   onToggleSchedule: () => void;
+  canManagePostCompletion?: boolean;
+  onMarkInstalmentPaid?: (instalmentId: string) => void;
+  onUpdateClauseStatus?: (clauseId: string, status: "TRIGGERED" | "PAID") => void;
+  instalmentPending?: boolean;
+  clausePending?: boolean;
 }) {
+  const confirm = useConfirm();
   const [addonsOpen, setAddonsOpen] = useState(false);
   const loan = deal.deal_type === "LOAN";
   const terms = deal.personal_terms;
@@ -115,12 +124,31 @@ export default function DealTermsCard({
         {!loan && scheduleOpen && deal.instalments.length > 0 && (
           <ul id="deal-schedule" className="space-y-1.5 border-t border-rule py-3 sm:col-span-2">
             {deal.instalments.map((inst) => (
-              <li key={inst.id} className="flex items-center justify-between gap-3 text-body">
+              <li key={inst.id} className="flex flex-wrap items-center justify-between gap-3 text-body">
                 <span className="text-text-secondary">{formatDate(inst.due_date)}</span>
                 <span className="font-semibold text-text">{formatCurrency(inst.amount)}</span>
-                <span className={inst.paid ? "text-success-text" : "text-text-muted"}>
-                  {inst.paid ? `Paid ${inst.paid_at ? formatDate(inst.paid_at) : ""}` : "Pending"}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className={inst.paid ? "text-success-text" : "text-text-muted"}>
+                    {inst.paid ? `Paid ${inst.paid_at ? formatDate(inst.paid_at) : ""}` : "Pending"}
+                  </span>
+                  {canManagePostCompletion && !inst.paid && onMarkInstalmentPaid && (
+                    <button
+                      type="button"
+                      disabled={instalmentPending}
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "Mark instalment paid?",
+                          message: `Record the ${formatCurrency(inst.amount)} instalment due ${formatDate(inst.due_date)} as paid. This updates both clubs' transfer budgets.`,
+                          confirmLabel: "Mark paid",
+                        });
+                        if (ok) onMarkInstalmentPaid(inst.id);
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1 text-caption font-semibold text-accent ring-1 ring-border hover:bg-surface-hover disabled:opacity-50 lg:min-h-0"
+                    >
+                      Mark paid
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -166,8 +194,8 @@ export default function DealTermsCard({
         {addonsOpen && deal.clauses.length > 0 && (
           <ul id="deal-addons" className="space-y-2 border-t border-rule py-3 sm:col-span-2">
             {deal.clauses.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-inset px-3 py-2.5">
-                <div className="min-w-0">
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-inset px-3 py-2.5">
+                <div className="min-w-0 flex-1">
                   <p className="text-body font-semibold capitalize text-text-secondary">{c.clause_type.toLowerCase()}</p>
                   <p className="truncate text-small text-text-muted">{c.trigger_description}</p>
                 </div>
@@ -175,11 +203,47 @@ export default function DealTermsCard({
                   <p className="text-body font-semibold text-text">{formatCurrency(c.amount)}</p>
                   {c.cap != null && <p className="text-small text-text-muted">cap {formatCurrency(c.cap)}</p>}
                 </div>
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-caption font-semibold ${
-                  c.status === "PAID" ? "bg-success-bg text-success-text"
-                    : c.status === "TRIGGERED" ? "bg-warning-bg text-warning-text"
-                    : "bg-surface-inset text-text-secondary"
-                }`}>{c.status === "PAID" ? "Paid" : c.status === "TRIGGERED" ? "Triggered" : "Pending"}</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className={`rounded px-1.5 py-0.5 text-caption font-semibold ${
+                    c.status === "PAID" ? "bg-success-bg text-success-text"
+                      : c.status === "TRIGGERED" ? "bg-warning-bg text-warning-text"
+                      : "bg-surface text-text-secondary"
+                  }`}>{c.status === "PAID" ? "Paid" : c.status === "TRIGGERED" ? "Triggered" : "Pending"}</span>
+                  {canManagePostCompletion && onUpdateClauseStatus && c.status === "PENDING" && (
+                    <button
+                      type="button"
+                      disabled={clausePending}
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "Mark add-on triggered?",
+                          message: `Record that "${c.trigger_description}" (${formatCurrency(c.amount)}) has been triggered.`,
+                          confirmLabel: "Mark triggered",
+                        });
+                        if (ok) onUpdateClauseStatus(c.id, "TRIGGERED");
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-surface px-2.5 py-1 text-caption font-semibold text-accent ring-1 ring-border hover:bg-surface-hover disabled:opacity-50 lg:min-h-0"
+                    >
+                      Mark triggered
+                    </button>
+                  )}
+                  {canManagePostCompletion && onUpdateClauseStatus && c.status !== "PAID" && (
+                    <button
+                      type="button"
+                      disabled={clausePending}
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "Mark add-on paid?",
+                          message: `Record that "${c.trigger_description}" (${formatCurrency(c.amount)}) has been settled.`,
+                          confirmLabel: "Mark paid",
+                        });
+                        if (ok) onUpdateClauseStatus(c.id, "PAID");
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-surface px-2.5 py-1 text-caption font-semibold text-accent ring-1 ring-border hover:bg-surface-hover disabled:opacity-50 lg:min-h-0"
+                    >
+                      Mark paid
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

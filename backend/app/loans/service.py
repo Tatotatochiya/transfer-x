@@ -319,7 +319,7 @@ async def _start_conversion(db: AsyncSession, loan: PlayerLoan, *, player: Playe
         agreed_wage_weekly=loanee_contract.wage_weekly if loanee_contract else None,
         deal_type=DealType.PERMANENT,
         status=DealStatus.IN_PROGRESS,
-        stage=DealStage.AGREEMENT,
+        stage=DealStage.PERSONAL_TERMS,
     )
     db.add(deal)
     from app.deals.service import set_window_expiry

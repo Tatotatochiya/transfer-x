@@ -253,7 +253,7 @@ async def test_accept_offer_creates_deal(client: AsyncClient, buyer: dict, selle
     assert resp.status_code == 200
     deal = resp.json()
     assert deal["status"] == "IN_PROGRESS"
-    assert deal["stage"] == "AGREEMENT"
+    assert deal["stage"] == "PERSONAL_TERMS"
     assert float(deal["agreed_fee"]) == 5_000_000
 
     # Offer should now be ACCEPTED

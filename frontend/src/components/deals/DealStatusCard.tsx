@@ -83,21 +83,34 @@ function ProposeTermsForm({ actions, onCancel, initial, submitLabel }: {
   );
 }
 
-/** The buying club's counter to the agent's commission (ADR 0012). */
-function CommissionCounterForm({ actions, onCancel, initialPayer }: {
-  actions: DealActions; onCancel: () => void; initialPayer: "BUYER" | "PLAYER";
+/** The buying club's counter to the agent's commission (ADR 0012).
+ *  Uses a percentage of the fee on paid deals, or a flat amount on £0 deals
+ *  (free transfers, pre-contracts, £0 loans). */
+function CommissionCounterForm({ actions, onCancel, initialPayer, flatOnly }: {
+  actions: DealActions; onCancel: () => void; initialPayer: "BUYER" | "PLAYER"; flatOnly: boolean;
 }) {
   const [pct, setPct] = useState("");
+  const [flatAmount, setFlatAmount] = useState("");
   const [payer, setPayer] = useState(initialPayer);
   const [note, setNote] = useState("");
-  const value = Number(pct);
-  const valid = pct !== "" && value >= 0 && value < 100;
+  const pctVal = Number(pct);
+  const flatVal = Number(flatAmount);
+  const valid = flatOnly
+    ? flatAmount !== "" && !Number.isNaN(flatVal) && flatVal >= 0
+    : pct !== "" && pctVal >= 0 && pctVal < 100;
   return (
     <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-3">
-      <div>
-        <label htmlFor="cc-pct" className="mb-1 block text-small font-medium text-text-secondary">Commission (% of the fee)</label>
-        <input id="cc-pct" type="number" min={0} max={99} step={0.5} value={pct} onChange={(e) => setPct(e.target.value)} className={INPUT} />
-      </div>
+      {flatOnly ? (
+        <div>
+          <label htmlFor="cc-amount" className="mb-1 block text-small font-medium text-text-secondary">Commission amount (£)</label>
+          <CurrencyInput id="cc-amount" value={flatAmount} onChange={setFlatAmount} placeholder="e.g. 250,000" className={INPUT} />
+        </div>
+      ) : (
+        <div>
+          <label htmlFor="cc-pct" className="mb-1 block text-small font-medium text-text-secondary">Commission (% of the fee)</label>
+          <input id="cc-pct" type="number" min={0} max={99} step={0.5} value={pct} onChange={(e) => setPct(e.target.value)} className={INPUT} />
+        </div>
+      )}
       <div>
         <label htmlFor="cc-payer" className="mb-1 block text-small font-medium text-text-secondary">Paid by</label>
         <select id="cc-payer" value={payer} onChange={(e) => setPayer(e.target.value as typeof payer)} className={INPUT}>
@@ -113,7 +126,11 @@ function CommissionCounterForm({ actions, onCancel, initialPayer }: {
           loading={actions.commissionCounter.isPending}
           disabled={!valid}
           onClick={() => actions.commissionCounter.mutate(
-            { commission_pct: value / 100, commission_payer: payer, note: note.trim() || null }, { onSuccess: onCancel })}
+            flatOnly
+              ? { commission_amount: flatVal, commission_payer: payer, note: note.trim() || null }
+              : { commission_pct: pctVal / 100, commission_payer: payer, note: note.trim() || null },
+            { onSuccess: onCancel },
+          )}
         >
           Send counter
         </Button>
@@ -388,7 +405,12 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
               initial={{ wage: deal.personal_terms.wage_weekly, bonus: deal.personal_terms.signing_bonus, years: deal.personal_terms.length_years }} />
           )}
           {inline === "commission-counter" && (
-            <CommissionCounterForm actions={actions} onCancel={() => setInline(null)} initialPayer="BUYER" />
+            <CommissionCounterForm
+              actions={actions}
+              onCancel={() => setInline(null)}
+              initialPayer="BUYER"
+              flatOnly={deal.agreed_fee != null && Number(deal.agreed_fee) <= 0}
+            />
           )}
           <TermRounds deal={deal} />
           {inline === "record-consent" && <RecordConsentForm deal={deal} actions={actions} onCancel={() => setInline(null)} />}

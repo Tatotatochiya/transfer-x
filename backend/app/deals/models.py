@@ -91,6 +91,10 @@ class Deal(Base):
         default=DealType.PERMANENT,
         server_default="PERMANENT",
     )
+    # P1.2: release-clause buyout (seller has no agreement-sign/collapse veto)
+    # and deferred effective date for Bosman pre-contracts (current contract end_date).
+    is_release_clause: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     loan_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     loan_end: Mapped[date | None] = mapped_column(Date, nullable=True)
     loan_fee: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)

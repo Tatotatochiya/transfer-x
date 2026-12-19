@@ -8,7 +8,12 @@ export type MedicalStatus = "PENDING" | "PASSED" | "FAILED";
 export interface PersonalTermsValues { wage_weekly: number | null; signing_bonus: number | null; length_years: number | null; note?: string | null }
 /** An answer; a decline ends the transfer, with an optional reason the other side sees. */
 export interface Answer { agreement: "AGREED" | "DECLINED"; reason?: string | null }
-export interface CommissionCounter { commission_pct: number; commission_payer: "BUYER" | "PLAYER"; note?: string | null }
+export interface CommissionCounter {
+  commission_pct?: number;
+  commission_amount?: number;
+  commission_payer: "BUYER" | "PLAYER";
+  note?: string | null;
+}
 
 /**
  * Every write on a deal, in one place (deal-room-focus §5.8). Moved from the
@@ -165,9 +170,35 @@ export function useDealActions(dealId: string | undefined, opts: { onDone?: () =
     onError: (err: unknown) => addToast(getApiError(err, "Could not record the agreement."), "error"),
   });
 
+  const markInstalmentPaid = useMutation({
+    mutationFn: (instalmentId: string) =>
+      api.patch(`/deals/${dealId}/instalments/${instalmentId}/paid`).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["deals", dealId] });
+      queryClient.invalidateQueries({ queryKey: ["deals"] });
+      queryClient.invalidateQueries({ queryKey: ["clubs", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      addToast("Instalment marked as paid.", "success");
+      done();
+    },
+    onError: (err: unknown) => addToast(getApiError(err, "Failed to mark instalment paid."), "error"),
+  });
+
+  const updateClauseStatus = useMutation({
+    mutationFn: ({ clauseId, status }: { clauseId: string; status: "TRIGGERED" | "PAID" }) =>
+      api.patch(`/deals/${dealId}/clauses/${clauseId}/status`, { status }).then((r) => r.data),
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ["deals", dealId] });
+      queryClient.invalidateQueries({ queryKey: ["deals"] });
+      addToast(status === "PAID" ? "Add-on marked as paid." : "Add-on marked as triggered.", "success");
+      done();
+    },
+    onError: (err: unknown) => addToast(getApiError(err, "Failed to update add-on status."), "error"),
+  });
+
   return {
     advance, collapse, paperwork, recordMedical, commissionRespond, commissionCounter, agentAccept,
-    setPersonalTerms, termsRespond, playerConsent, recordAgreement,
+    setPersonalTerms, termsRespond, playerConsent, recordAgreement, markInstalmentPaid, updateClauseStatus,
   };
 }
 
