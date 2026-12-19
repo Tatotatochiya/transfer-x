@@ -57,9 +57,9 @@ async def test_a_transfer_moves_across_the_board_for_both_clubs(client: AsyncCli
 
     assert (await client.post(f"/offers/{offer['id']}/accept", headers=seller)).status_code == 200
     (card,) = _cards(await _board(client, seller))
-    assert card["column"] == "fee_agreed" and card["kind"] == "deal" and card["counterparty"] == "Board Buyers"
+    assert card["column"] == "terms" and card["kind"] == "deal" and card["counterparty"] == "Board Buyers"
     (bcard,) = _cards(await _board(client, buyer))
-    assert bcard["column"] == "fee_agreed"
+    assert bcard["column"] == "terms"
 
     # The rival's offer went nowhere: it's in their Closed drawer, not a column.
     rboard = await _board(client, rival)

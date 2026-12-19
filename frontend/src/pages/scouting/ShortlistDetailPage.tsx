@@ -13,6 +13,7 @@ import Spinner from "../../components/ui/Spinner";
 import { positionVariant } from "../../lib/badges";
 import { formatCompactIn, getApiError } from "../../lib/utils";
 import { useConfirm } from "../../context/ConfirmContext";
+import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import type { PlayerPosition } from "../../types/enums";
 import type { ShortlistItem } from "../../types/api";
 import FallbackImage from "../../components/ui/FallbackImage";
@@ -198,6 +199,8 @@ export default function ShortlistDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
+  const { can } = useClubCapabilities();
+  const canWrite = can("SCOUTING_WRITE");
   const [adding, setAdding] = useState(false);
 
   const { data: shortlist, isLoading, isError } = useQuery<Shortlist>({
@@ -251,7 +254,7 @@ export default function ShortlistDetailPage() {
         title={shortlist.name}
         subtitle={shortlist.description ?? `${shortlist.items.length} players`}
         actions={
-          !adding && (
+          !adding && canWrite && (
             <Button variant="primary" onClick={() => setAdding(true)}>
               + Add player
             </Button>
@@ -278,7 +281,7 @@ export default function ShortlistDetailPage() {
         <ShortlistItemsTable
           items={shortlist.items.slice().sort((a, b) => a.priority - b.priority)}
           onOpenPlayer={(playerId) => navigate(`/players/market/${playerId}`)}
-          onRemove={async (item) => {
+          onRemove={canWrite ? async (item) => {
             if (
               await confirm({
                 message: `Remove ${item.player?.name ?? "player"} from this shortlist?`,
@@ -288,7 +291,7 @@ export default function ShortlistDetailPage() {
             ) {
               removeMutation.mutate(item.player_id);
             }
-          }}
+          } : undefined}
         />
       )}
     </div>
@@ -304,9 +307,12 @@ const PRIORITY_DOT_CLS: Record<number, string> = {
 
 function statusLabel(item: ShortlistItem): string {
   if (!item.player) return "—";
-  if (item.player.team_name) return "Contracted";
-  if (item.player.status === "FREE_AGENT") return "Free Agent";
+  if (item.player.status === "EXTERNAL") {
+    return item.player.team_name ? `External · ${item.player.team_name}` : "External";
+  }
+  if (item.player.status === "FREE_AGENT") return "Free agent";
   if (item.player.status === "CONTRACTED") return "Contracted";
+  if (item.player.team_name) return `External · ${item.player.team_name}`;
   return item.player.status ?? "—";
 }
 
@@ -315,7 +321,7 @@ function ShortlistItemsTable({
 }: {
   items: ShortlistItem[];
   onOpenPlayer: (playerId: string) => void;
-  onRemove: (item: ShortlistItem) => void;
+  onRemove?: (item: ShortlistItem) => void;
 }) {
   const columns: ResponsiveColumn<ShortlistItem>[] = [
     { key: "player", header: "Player", priority: 1, render: (item) => (
@@ -352,14 +358,14 @@ function ShortlistItemsTable({
     { key: "notes", header: "Notes", priority: 6, render: (item) => (
       <span className="text-small text-text-muted max-w-[200px] truncate block">{item.notes ?? "—"}</span>
     ) },
-    { key: "actions", header: "", className: "text-right", render: (item) => (
+    ...(onRemove ? [{ key: "actions", header: "", className: "text-right", render: (item: ShortlistItem) => (
       <button
         onClick={(e) => { e.stopPropagation(); onRemove(item); }}
         className="text-small text-text-muted hover:text-danger-text transition-colors"
       >
         Remove
       </button>
-    ) },
+    ) }] : []),
   ];
 
   return (
@@ -390,12 +396,14 @@ function ShortlistItemsTable({
             {item.player?.market_value != null && <span>{marketValue(item.player.market_value, item.player.market_value_currency)}</span>}
           </div>
           {item.notes && <p className="mt-1 text-small text-text-muted truncate">{item.notes}</p>}
-          <button
-            onClick={() => onRemove(item)}
-            className="mt-2 text-small text-text-muted hover:text-danger-text transition-colors"
-          >
-            Remove
-          </button>
+          {onRemove && (
+            <button
+              onClick={() => onRemove(item)}
+              className="mt-2 text-small text-text-muted hover:text-danger-text transition-colors"
+            >
+              Remove
+            </button>
+          )}
         </div>
       )}
     />

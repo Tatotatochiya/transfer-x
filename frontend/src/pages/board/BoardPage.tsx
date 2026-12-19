@@ -3,7 +3,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import api from "../../lib/api";
+import { useAuth } from "../../hooks/useAuth";
+import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import type { Club } from "../../types/api";
 import EmptyState from "../../components/ui/EmptyState";
 import Spinner from "../../components/ui/Spinner";
 import Button from "../../components/ui/Button";
@@ -71,6 +74,16 @@ export default function BoardPage() {
   const [opened, setOpened] = useState<BoardCard | null>(null);
   const wide = useMediaQuery("(min-width: 1280px)");
   const sm = useMediaQuery("(min-width: 640px)");
+  const { isAuthenticated, isClub, hasClub } = useAuth();
+  const { can } = useClubCapabilities();
+  const { data: myClub } = useQuery<Club>({
+    queryKey: ["clubs", "me"],
+    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
+    enabled: isAuthenticated && isClub && hasClub,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const canList = can("MARKET_WRITE") && myClub?.playable !== false;
   const setSide = (s: Side) => {
     setSideState(s);
     try { localStorage.setItem(SIDE_KEY, s); } catch { /* the choice still applies here */ }
@@ -155,7 +168,7 @@ export default function BoardPage() {
         )}
         <SideSwitch side={side} onChange={setSide} />
         <Button size="sm" variant="secondary" onClick={() => navigate("/board/history")}>History</Button>
-        <Button size="sm" onClick={() => navigate("/sales/new")}>+ New listing</Button>
+        {canList && <Button size="sm" onClick={() => navigate("/sales/new")}>+ New listing</Button>}
       </div>
     </div>
   ) : sm ? (
@@ -165,7 +178,7 @@ export default function BoardPage() {
         <div className="flex items-center gap-2">
           <SideSwitch side={side} onChange={setSide} />
           {total > 0 && searchToggle}
-          <BoardMoreMenu />
+          <BoardMoreMenu canList={canList} />
         </div>
       </div>
       {searchField}
@@ -175,7 +188,7 @@ export default function BoardPage() {
       <div>
         <div className="flex items-center justify-between gap-2">
           {title}
-          <div className="flex items-center gap-2">{total > 0 && searchToggle}<BoardMoreMenu /></div>
+          <div className="flex items-center gap-2">{total > 0 && searchToggle}<BoardMoreMenu canList={canList} /></div>
         </div>
         {counts}
       </div>

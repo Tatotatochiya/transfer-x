@@ -7,6 +7,10 @@ import BoardPage from "./BoardPage";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("../../lib/api", () => ({ default: api }));
+const caps = vi.hoisted(() => ({ marketWrite: true }));
+vi.mock("../../hooks/useClubCapabilities", () => ({
+  useClubCapabilities: () => ({ can: (c: string) => c === "MARKET_WRITE" && caps.marketWrite }),
+}));
 // The pop-up's conversation fetches its own data; not this page's concern.
 vi.mock("../../components/conversation/ConversationPanel", () => ({ default: () => <p>Conversation</p> }));
 
@@ -58,6 +62,7 @@ const listBoard = {
 
 describe("BoardPage list (below 1280px)", () => {
   beforeEach(() => {
+    caps.marketWrite = true;
     api.get.mockReset().mockResolvedValue({ data: listBoard });
     try { localStorage.clear(); } catch { /* none */ }
   });
@@ -205,6 +210,10 @@ describe("BoardPage colours", () => {
 });
 
 describe("BoardPage ⋯ menu", () => {
+  beforeEach(() => {
+    caps.marketWrite = true;
+  });
+
   it("New listing is accent text: something you can do", async () => {
     api.get.mockReset().mockResolvedValue({ data: board });
     renderBoard("/board");
@@ -212,5 +221,14 @@ describe("BoardPage ⋯ menu", () => {
     const item = screen.getByRole("menuitem", { name: "+ New listing" });
     expect(item.className).toContain("text-accent");
     expect(item.className).not.toMatch(/(^|\s)text-text(\s|$)/);
+  });
+
+  it("hides New listing when the viewer lacks MARKET_WRITE", async () => {
+    caps.marketWrite = false;
+    api.get.mockReset().mockResolvedValue({ data: board });
+    renderBoard("/board");
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
+    expect(screen.queryByRole("menuitem", { name: "+ New listing" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "History" })).toHaveAttribute("href", "/board/history");
   });
 });

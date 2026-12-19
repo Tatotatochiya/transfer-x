@@ -40,7 +40,7 @@ export default function ClubDetailPage() {
     queryFn: () =>
       api.get<Paginated<PlayerDetail>>(`/clubs/${id}/players`, { params: { page_size: 100 } })
         .then((r) => r.data),
-    enabled: !!id && (tab === "squad" || tab === "stats"),
+    enabled: !!id && (tab === "squad" || tab === "stats" || tab === "fixtures"),
   });
 
   const { data: formScores = {} } = useQuery<Record<string, { score: number; trend: number | null }>>({
@@ -234,10 +234,12 @@ export default function ClubDetailPage() {
 
           {/* Fixtures tab */}
           {tab === "fixtures" && (
-            vendorTeamId ? (
+            squadLoading ? (
+              <div className="flex justify-center py-12"><Spinner size="lg" /></div>
+            ) : vendorTeamId ? (
               <FixturesPanel vendorTeamId={vendorTeamId} />
             ) : (
-              <EmptyState title="No fixture data" body="Squad must be loaded before fixtures can be shown." />
+              <EmptyState title="No fixture data" body="No fixture data is linked to this club yet." />
             )
           )}
 

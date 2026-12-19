@@ -39,5 +39,7 @@ describe("glanceFigures", () => {
     const figures = glanceFigures(null, squad(2), [], new Set());
     expect(figures[3]).toMatchObject({ value: "None", sub: "in the next 6 months" });
     expect(figures[0]).toMatchObject({ value: "—", sub: "Set budgets", to: "/club/finance" });
+    const nonAdmin = glanceFigures(null, squad(2), [], new Set(), false);
+    expect(nonAdmin[0]).toMatchObject({ value: "—", sub: "No budget set", to: "/club/finance" });
   });
 });

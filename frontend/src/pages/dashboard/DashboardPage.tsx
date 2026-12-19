@@ -93,7 +93,7 @@ export default function DashboardPage() {
   const myPending = isApprover ? 0 : (pendingApprovals ?? []).filter((a) => a.requested_by_user_id === user?.id).length;
 
   const figures = glanceFigures(myClub.finance, squadSummary(squadData?.items ?? [], expiringContracts ?? []),
-    expiringContracts ?? [], listedIds);
+    expiringContracts ?? [], listedIds, can("CLUB_ADMIN"));
 
   return (
     <div className="space-y-4 xl:space-y-5">

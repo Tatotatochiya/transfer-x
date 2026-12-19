@@ -86,6 +86,17 @@ async def add_to_shortlist(
     priority: int = 3,
     notes: str | None = None,
 ) -> ShortlistItem:
+    from app.loans import service as loans_service
+    from app.players.models import Player
+
+    sl = await db.get(Shortlist, shortlist_id)
+    player = await db.get(Player, player_id)
+    if sl is not None and player is not None:
+        loan = await loans_service.get_active_loan(db, player.id)
+        owning_club_id = loan.parent_club_id if loan is not None else player.current_club_id
+        if owning_club_id is not None and owning_club_id == sl.club_id:
+            raise ValueError("You cannot shortlist a player already at your club")
+
     existing = await db.execute(
         select(ShortlistItem).where(
             ShortlistItem.shortlist_id == shortlist_id,

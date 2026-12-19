@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { Club, FairValueSignal, Paginated, Player, PlayerForm, PlayerStats, WorldTeam } from "../../types/api";
+import type { FairValueSignal, Paginated, Player, PlayerForm, PlayerStats, WorldTeam } from "../../types/api";
 import { useAuthStore } from "../../store/auth";
 import SquadTable from "../../components/players/SquadTable";
 import FormBadge from "../../components/players/FormBadge";
@@ -168,15 +168,6 @@ export default function WorldTeamDetailPage() {
   const isAuthenticated = !!accessToken;
   const isPlayerAccount = user?.user_type === "PLAYER";
 
-  // Check if the current user already has a club
-  const { data: myClub } = useQuery<Club>({
-    queryKey: ["clubs", "me"],
-    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
-    enabled: isAuthenticated,
-    retry: false,
-    staleTime: 60_000,
-  });
-
   const { data: team, isLoading, isError } = useQuery<WorldTeam>({
     queryKey: ["world-teams", id],
     queryFn: () => api.get<WorldTeam>(`/world/teams/${id}`).then((r) => r.data),
@@ -276,7 +267,10 @@ export default function WorldTeamDetailPage() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-display-sm sm:text-display font-bold text-text">{team.name}</h1>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-display-sm sm:text-display font-bold text-text">{team.name}</h1>
+                <Badge variant="neutral">Not on TransferX</Badge>
+              </div>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-small text-text-muted">
                 {team.country && <span>{team.country}</span>}
                 {team.league_name && (
@@ -299,13 +293,6 @@ export default function WorldTeamDetailPage() {
                 )}
               </div>
             </div>
-
-            {/* The signed-in user's own club, for context */}
-            {isAuthenticated && myClub && (
-              <span className="shrink-0 rounded-lg bg-surface-inset px-3 py-2 text-caption text-text-muted ring-1 ring-border">
-                Your club: {myClub.name}
-              </span>
-            )}
           </div>
         </div>
       </div>

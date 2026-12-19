@@ -42,9 +42,10 @@ export function glanceFigures(
   expiring: ExpiringContractItem[],
   /** Players with an open listing (a Set, or useOpenListings' map by player). */
   listedIds: { has(playerId: string): boolean },
+  canAdmin = true,
 ): GlanceFigure[] {
   const unset = (key: "budget" | "wages", label: string, short: string): GlanceFigure =>
-    ({ key, label, short, value: "—", sub: "Set budgets", tone: "normal", to: "/club/finance" });
+    ({ key, label, short, value: "—", sub: canAdmin ? "Set budgets" : "No budget set", tone: "normal", to: "/club/finance" });
   const budget = finance
     ? money("budget", "Transfer budget free", "Budget free", finance.transfer_remaining, finance.transfer_budget_total)
     : unset("budget", "Transfer budget free", "Budget free");
