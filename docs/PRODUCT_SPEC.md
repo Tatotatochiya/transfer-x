@@ -37,7 +37,7 @@ TransferX is a web platform for professional football transfers. It connects **s
 - club finance with reserved, committed and spent budgets, and spending approvals;
 - squad management, scouting and a fair-value model;
 - an AI assistant that advises and never acts;
-- **Lite mode**, every club member's default home, with the full app a button away;
+- **Lite mode**, the default home for directors and managers of active clubs, with the full app a button away;
 - phone notifications;
 - an admin panel with a full audit trail.
 
@@ -49,13 +49,13 @@ TransferX is a web platform for professional football transfers. It connects **s
 |---|---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy (async), PostgreSQL | [`architecture/backend-architecture.md`](./architecture/backend-architecture.md) |
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, TanStack Query | [`architecture/frontend-architecture.md`](./architecture/frontend-architecture.md) |
-| Migrations | Alembic, head `0126` (local; Railway catches up on deploy) | [`engineering/database-migrations.md`](./engineering/database-migrations.md) |
+| Migrations | Alembic, head `0127` (local; Railway catches up on deploy) | [`engineering/database-migrations.md`](./engineering/database-migrations.md) |
 | Accounts | Club (owner and five staff roles: Sporting Director, Transfer Manager, Finance, Scout, Read-only), Agent, Player; TransferX staff are superusers. Everyone joins by invitation | [`product/personas.md`](./product/personas.md) |
 | Deal stages | AGENT_NEGOTIATION (with a mandate) → PERSONAL_TERMS → PAPERWORK → CONFIRMED → COMPLETED (new non-mandated deals start at PERSONAL_TERMS; legacy AGREEMENT rows still advance); clubs cannot unilaterally collapse once CONFIRMED, and selling clubs have no veto on free agents, pre-contracts, or release-clause buyouts | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
 | Deal types | PERMANENT and LOAN (offered); FREE_TRANSFER and PRE_CONTRACT (from the signing paths) | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
-| Working surfaces | The Transfers board with one conversation per transfer; the dashboard; Lite mode, the default for club members (Lite decides, the full app operates) | [product ADR 0008](./product/decisions/0008-transfers-board-one-way-to-buy-lite-decides.md) |
-| Notifications | In-app, email (per type and the daily digest), phone push (tiers, quiet hours, morning summary, decision sheets, email fallback) | [`feature_spec/mobile-notifications/`](./feature_spec/mobile-notifications/README.md) |
-| AI | Advises, never acts (ADR 0006); Ask TransferX answers as an analyst from read-only, club-scoped tools | [`feature_spec/ai-analyst/`](./feature_spec/ai-analyst/README.md) |
+| Working surfaces | The Transfers board with one conversation per transfer; the dashboard; Lite mode (default for directors/managers of active clubs; full app for scouts, finance, read-only, and non-playable clubs) | [product ADR 0008](./product/decisions/0008-transfers-board-one-way-to-buy-lite-decides.md) |
+| Notifications | In-app, email (per type and the daily digest), phone push (tiers, quiet hours with urgent deadline/release-clause breakthroughs, morning summary, decision sheets, email fallback; amounts hidden by default) | [`feature_spec/mobile-notifications/`](./feature_spec/mobile-notifications/README.md) |
+| AI | Advises, never acts (ADR 0006); Ask TransferX answers as an analyst from read-only, club- and role-scoped tools | [`feature_spec/ai-analyst/`](./feature_spec/ai-analyst/README.md) |
 | Data | API-Football, refreshed at 17:00 and 22:00 UK by the `stats-worker`; valuations (`market-v2`; the `market-v3` last-fee anchor is built and switched off until its production backtest is reviewed) recomputed daily; staff can record a transfer fee with its source. Real-world moves are flagged and applied only by staff ([product ADR 0009](./product/decisions/0009-real-world-moves-flagged-applied-by-staff.md)) | [`feature_spec/scheduled-data-refresh.md`](./feature_spec/scheduled-data-refresh.md) |
 | Operations | Railway, deploying `main` automatically: `backend`, `frontend`, `Postgres`, `stats-worker`. A demo environment, not production. Admin Jobs, Errors and Health | [`operations/environments-and-deployment.md`](./operations/environments-and-deployment.md) |
 | Current plan | Q4 2026 phased plan: Phases 0, 1 and 3 done (except the phone test and two-factor sign-in) | [`product/roadmap.md`](./product/roadmap.md) |
