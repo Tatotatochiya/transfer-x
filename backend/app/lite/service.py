@@ -10,19 +10,24 @@ from app.lite.models import TextScale, UserPreference
 
 
 
+_LITE_DEFAULT_ROLES = frozenset({"OWNER", "SPORTING_DIRECTOR", "MANAGER"})
+
+
 async def role_default(db: AsyncSession, user) -> bool:
-    """Lite's default for someone who has never chosen: on for every member
-    of a club, owner and staff alike (settings.lite_default_on, product owner
-    2026-10-13); never for agents, players or TransferX staff, since Lite is
-    for clubs. A choice made in the profile menu or the top bar always wins."""
+    """Lite's default for someone who has never chosen: on only for trading
+    decision-makers (OWNER, SPORTING_DIRECTOR, MANAGER) at playable clubs
+    (P3.1). Scouts, Finance, Read-only, non-playable clubs, agents, players,
+    and TransferX staff default to the full app. An explicit choice always wins."""
     if not settings.lite_default_on or getattr(user, "is_superuser", False):
         return False
     if getattr(user, "user_type", None) is None or user.user_type.value != "CLUB":
         return False
     from app.clubs.service import get_club_and_role_for_user
 
-    club, _role = await get_club_and_role_for_user(db, user.id)
-    return club is not None
+    club, role = await get_club_and_role_for_user(db, user.id)
+    if club is None or not club.playable:
+        return False
+    return role in _LITE_DEFAULT_ROLES
 
 
 async def get_row(db: AsyncSession, user_id: uuid.UUID) -> UserPreference | None:
@@ -132,7 +137,7 @@ def build_tiles(waiting: dict, *, can_market: bool) -> list[dict]:
     count = waiting["count"]
     return [
         {"key": "buy", "style": "accent", "title": "Buy a player",
-         "subtitle": "Search by name, or tell us what you need.",
+         "subtitle": "Search by name, or pick from your shortlists.",
          "href": "/lite/buy", "disabled_reason": no_market},
         {"key": "sell", "style": "plain", "title": "Sell or loan a player",
          "subtitle": "Pick someone from your squad.", "href": "/club", "disabled_reason": no_market},

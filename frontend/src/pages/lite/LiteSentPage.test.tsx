@@ -48,7 +48,7 @@ describe("LiteSentPage", () => {
   it("shows the plain steps and an undo bar counting down", async () => {
     api.get.mockResolvedValue({ data: held() });
     renderPage();
-    expect(await screen.findByText("Bid sent to Brentwell Town")).toBeInTheDocument();
+    expect(await screen.findByText("Sending shortly…")).toBeInTheDocument();
     expect(screen.getByText("Sending in 8 seconds")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Undo · \d+s$/ })).toBeInTheDocument();
     expect(screen.getByText("Bid sent").closest("li")).toHaveAttribute("aria-current", "step");

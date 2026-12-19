@@ -89,7 +89,7 @@ function UndoBar({ executeAt, onUndo, busy }: { executeAt: string; onUndo: () =>
       }`}
     >
       <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-        <span className="text-lite-body font-semibold">Sent. Changed your mind?</span>
+        <span className="text-lite-body font-semibold">Sending in {seconds}s… Tap Undo to cancel</span>
         <button
           type="button"
           onClick={onUndo}
@@ -160,6 +160,7 @@ export default function LiteSentPage() {
     );
   }
 
+  const held = data.status === "HELD";
   const failed = data.status === "FAILED";
   const money = home?.money;
   const dealId = data.result?.deal_id ?? data.progress.deal_id;
@@ -171,12 +172,20 @@ export default function LiteSentPage() {
         <header className="flex flex-col items-start gap-4">
           <span
             aria-hidden="true"
-            className={`flex h-16 w-16 items-center justify-center rounded-full text-lite-title font-extrabold ${failed ? "bg-danger-bg text-danger-text" : "bg-success-bg text-success-text"}`}
+            className={`flex h-16 w-16 items-center justify-center rounded-full text-lite-title font-extrabold ${
+              failed ? "bg-danger-bg text-danger-text"
+                : held ? "bg-warning-bg text-warning-text"
+                : "bg-success-bg text-success-text"
+            }`}
           >
-            {failed ? "!" : "✓"}
+            {failed ? "!" : held ? "…" : "✓"}
           </span>
-          <h1 className="text-lite-title font-extrabold tracking-[-0.02em] text-text sm:text-lite-title-lg">{data.progress.title}</h1>
-          <p className="text-lite-section text-text-secondary">{data.progress.subline}</p>
+          <h1 className="text-lite-title font-extrabold tracking-[-0.02em] text-text sm:text-lite-title-lg">
+            {held ? "Sending shortly…" : data.progress.title}
+          </h1>
+          <p className="text-lite-section text-text-secondary">
+            {held ? "Nothing has been sent yet. Tap Undo below if you changed your mind." : data.progress.subline}
+          </p>
         </header>
 
         <section className="rounded-3xl bg-surface px-6 py-6 ring-1 ring-border sm:px-8">

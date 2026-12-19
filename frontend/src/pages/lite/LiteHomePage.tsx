@@ -4,6 +4,7 @@ import Icon, { type IconName } from "../../components/layout/Icon";
 import Spinner from "../../components/ui/Spinner";
 import DeadlineBanner from "../../components/deadline/DeadlineBanner";
 import { useLiteHome, type LiteHome, type LiteTile } from "../../hooks/useLite";
+import { useUpdatePreferences } from "../../hooks/usePreferences";
 import { liteMoney } from "../../lib/liteMoney";
 import { useAuthStore } from "../../store/auth";
 
@@ -74,6 +75,10 @@ function Tile({ tile }: { tile: LiteTile }) {
 export default function LiteHomePage() {
   const { data: home, isLoading, isError } = useLiteHome();
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
+  const updatePrefs = useUpdatePreferences();
+  const openFullApp = () =>
+    updatePrefs.mutate({ lite_mode: false }, { onSuccess: () => navigate("/dashboard") });
 
   if (isLoading) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
   if (isError || !home) {
@@ -124,7 +129,15 @@ export default function LiteHomePage() {
       </div>
 
       <p className="text-lite-caption text-text-muted">
-        Need something else? <Link to="/dashboard" className="font-semibold text-accent">Open the full app</Link>
+        Need something else?{" "}
+        <button
+          type="button"
+          disabled={updatePrefs.isPending}
+          onClick={openFullApp}
+          className="font-semibold text-accent hover:underline disabled:opacity-60"
+        >
+          Open the full app
+        </button>
       </p>
     </div>
   );

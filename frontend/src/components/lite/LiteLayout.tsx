@@ -11,6 +11,8 @@ import {
   type TextScale,
 } from "../../hooks/usePreferences";
 import Icon from "../layout/Icon";
+import NotPlayableBanner from "../layout/NotPlayableBanner";
+import PushSoftAsk from "../notifications/PushSoftAsk";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import FallbackImage from "../ui/FallbackImage";
 
@@ -46,6 +48,7 @@ export default function LiteLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-screen bg-page text-lite-body text-text">
       <DemoPlayAsBanner />
       <DemoControl />
+      <PushSoftAsk />
       <header className="flex h-[4.5rem] items-center justify-between border-b border-border bg-surface px-4 sm:px-8">
         <Link to="/lite" className="flex min-w-0 items-center gap-3 no-underline">
           <span className="flex h-[2.125rem] w-[2.125rem] shrink-0 items-center justify-center rounded-[9px] bg-accent text-on-accent">
@@ -69,6 +72,7 @@ export default function LiteLayout({ children }: { children: React.ReactNode }) 
           <ProfileMenu scale={scale} />
         </div>
       </header>
+      <NotPlayableBanner />
       <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-14 sm:py-11">{children}</main>
     </div>
   );
@@ -191,7 +195,7 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
 
           <div className="mt-4 space-y-1 border-t border-rule pt-3">
             <Link
-              to="/account"
+              to="/notifications"
               className="flex min-h-[3.25rem] items-center rounded-xl px-2 text-lite-body font-semibold text-text no-underline hover:bg-surface-inset"
             >
               Notifications and messages

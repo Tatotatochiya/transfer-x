@@ -173,9 +173,10 @@ async def test_a_held_counter_then_accept_runs_the_whole_path(client: AsyncClien
     view = (await client.get(f"/lite/actions/{accept['id']}", headers=_auth_headers(buyer))).json()
     assert view["result"]["deal_id"]
     states = {s["label"]: s["state"] for s in view["progress"]["steps"]}
-    assert states["Fee agreed"] == "current" and states["Signed"] == "future"
+    # D4: accepted offers land directly in PERSONAL_TERMS, so Fee agreed is done.
+    assert states["Fee agreed"] == "done" and states["Signed"] == "future"
     current = next(s for s in view["progress"]["steps"] if s["state"] == "current")
-    assert current["hint"] == "Move the deal on to personal terms"  # the deal page's own next step
+    assert current["hint"] == "Propose personal terms to the player"  # the deal page's own next step
 
     progress = (await client.get(f"/lite/deals/{view['result']['deal_id']}/progress", headers=_auth_headers(seller))).json()
     assert [s["label"] for s in progress["steps"]] == ["Fee agreed", "Medical and personal terms", "Paperwork", "Signed"]

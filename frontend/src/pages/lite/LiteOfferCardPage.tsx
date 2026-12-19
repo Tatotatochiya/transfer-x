@@ -118,7 +118,8 @@ export default function LiteOfferCardPage() {
   const sendCounter = () => run("counter", { fee_amount: counter });
   const reject = () => run("reject");
 
-  const buyerOverBudget = card.side === "buyer" && !!money?.over_budget;
+  const [ackNonPlain, setAckNonPlain] = useState(false);
+  const buyerOverBudget = card.side === "buyer" && !!money?.over_budget && !money?.requires_approval;
   const title = card.side === "seller"
     ? `${cap(other)} ${loan ? "wants to loan" : "offers"} ${liteMoney(card.fee)} for ${player}`
     : card.your_move
@@ -150,7 +151,6 @@ export default function LiteOfferCardPage() {
         money={<MoneyPanel money={money} loading={check.isFetching} what={mode === "counter" ? "counter" : "offer"} />}
       >
         <div>
-          <FactRow label="Player">{player}</FactRow>
           <FactRow label={card.side === "seller" ? "From" : "Selling club"}>{cap(other)}</FactRow>
           <FactRow label="Player">
             <PlayerLink id={card.player_id} name={card.player_name} photoUrl={card.player_photo_url ?? null} size="md" className="font-semibold" />
@@ -168,7 +168,7 @@ export default function LiteOfferCardPage() {
           )}
           {loan ? (
             <>
-              <FactRow label="Wages paid by them">
+              <FactRow label={card.side === "seller" ? "Wages paid by them" : "Wages paid by you"}>
                 {card.wage_split_pct != null ? `${Math.round(card.wage_split_pct * 100)}%` : "All of them"}
                 <Was card={card} term="wage_split_pct" format={(v) => `${Math.round(v * 100)}%`} />
               </FactRow>
@@ -202,9 +202,25 @@ export default function LiteOfferCardPage() {
           <p className="rounded-xl bg-surface-inset px-4 py-3 text-lite-body text-text-secondary">{card.disabled_reason}</p>
         )}
         {mode === "accept" && (
-          <p className="rounded-xl bg-accent-bg px-4 py-3 text-lite-body text-text">
-            Accept {liteMoney(card.fee)} for {player}? This agrees the fee with {other}; the medical and personal terms come next.
-          </p>
+          <div className="space-y-3 rounded-xl bg-accent-bg px-4 py-3 text-lite-body text-text">
+            <p>
+              Accept {liteMoney(card.fee)} for {player}? This agrees the fee with {other}; the medical and personal terms come next.
+            </p>
+            {card.has_add_ons && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-surface px-3 py-2.5 text-lite-caption text-text ring-1 ring-border">
+                <input
+                  type="checkbox"
+                  checked={ackNonPlain}
+                  onChange={(e) => setAckNonPlain(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-accent"
+                />
+                <span>
+                  This offer includes add-ons, sell-on, or instalments. I have reviewed the{" "}
+                  <Link to={`/offers/${card.offer_id}`} className="font-bold text-accent">full offer terms</Link>.
+                </span>
+              </label>
+            )}
+          </div>
         )}
         {mode === "reject" && (
           <p className="rounded-xl bg-danger-bg px-4 py-3 text-lite-body text-danger-text">
@@ -234,16 +250,21 @@ export default function LiteOfferCardPage() {
             )}
             {mode === "accept" && (
               <>
-                <button type="button" className={primaryBtn} onClick={accept} disabled={busy || !current || buyerOverBudget}>
+                <button
+                  type="button"
+                  className={primaryBtn}
+                  onClick={accept}
+                  disabled={busy || !current || buyerOverBudget || (card.has_add_ons && !ackNonPlain)}
+                >
                   {busy ? "Sending…" : money?.requires_approval ? "Send for approval" : `Yes, accept ${liteMoney(card.fee)}`}
                 </button>
-                <button type="button" className={textBtn} onClick={() => setMode("answer")}>Go back</button>
+                <button type="button" className={textBtn} onClick={() => { setMode("answer"); setAckNonPlain(false); }}>Go back</button>
               </>
             )}
             {mode === "counter" && (
               <>
                 <button type="button" className={primaryBtn} onClick={sendCounter}
-                  disabled={busy || !current || (card.side === "buyer" && !!money?.over_budget)}>
+                  disabled={busy || !current || buyerOverBudget}>
                   {busy ? "Sending…" : `Send counter at ${liteMoney(counter)}`}
                 </button>
                 <button type="button" className={textBtn} onClick={() => { setMode("answer"); setCounterFee(null); }}>Go back</button>

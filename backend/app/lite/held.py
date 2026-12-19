@@ -143,25 +143,67 @@ async def _check(db: AsyncSession, user, club, kind: str, payload: dict) -> None
 
 async def hold(db: AsyncSession, user, *, kind: str, payload: dict, ai_assisted: bool,
                channel: HeldActionChannel = HeldActionChannel.APP) -> HeldAction:
-    """Check the action now and hold it for HOLD_SECONDS. Nothing is sent."""
+    """Check the action now and hold it for HOLD_SECONDS (or 0s when an offer
+    expires within 60 seconds). Blocks conflicting concurrent HELD actions on
+    the same offer/player (P3.1)."""
     from app.audit import service as audit_service
 
     if kind not in KINDS:
         raise _bad(f"Unknown action: {kind}")
     club = await _club_for(db, user)
     await _check(db, user, club, kind, payload)
+
+    # P3.1: prevent conflicting concurrent HELD rows on the same offer or bid target.
+    existing_held = (await db.execute(
+        select(HeldAction).where(
+            HeldAction.club_id == club.id,
+            HeldAction.status == HeldActionStatus.HELD,
+        )
+    )).scalars().all()
+    target_offer = str(payload.get("offer_id")) if payload.get("offer_id") else None
+    target_player = str(payload.get("player_id")) if kind == "bid" and payload.get("player_id") else None
+    for other in existing_held:
+        op = other.payload_json or {}
+        if target_offer and str(op.get("offer_id") or "") == target_offer:
+            raise _bad(
+                "Another action on this offer is already being sent — undo it first or wait a moment.",
+                status.HTTP_409_CONFLICT,
+            )
+        if target_player and other.kind == "bid" and str(op.get("player_id") or "") == target_player:
+            raise _bad(
+                "A bid for this player is already being sent — undo it first or wait a moment.",
+                status.HTTP_409_CONFLICT,
+            )
+
+    now = datetime.now(timezone.utc)
+    delay = HOLD_SECONDS
+    # P3.1: skip the 10-second undo hold when under 60 seconds remain before an offer deadline.
+    if target_offer:
+        offer = await _load_offer(db, target_offer)
+        exp = getattr(offer, "expires_at", None)
+        if exp is not None:
+            exp_utc = exp if exp.tzinfo is not None else exp.replace(tzinfo=timezone.utc)
+            if (exp_utc - now).total_seconds() < 60:
+                delay = 0
+
     action = HeldAction(
         user_id=user.id, club_id=club.id, kind=kind, payload_json=payload, ai_assisted=ai_assisted,
         status=HeldActionStatus.HELD, channel=channel,
-        execute_at=datetime.now(timezone.utc) + timedelta(seconds=HOLD_SECONDS),
+        execute_at=now + timedelta(seconds=delay),
     )
     db.add(action)
     await db.flush()
     await audit_service.emit(
         db, entity_type="held_action", entity_id=action.id, action="held_action.held", actor_user_id=user.id,
-        payload={"kind": kind, "payload": payload, "ai_assisted": ai_assisted},
-        description=f"Confirmed a {kind} in Lite; sending in {HOLD_SECONDS} seconds",
+        payload={"kind": kind, "payload": payload, "ai_assisted": ai_assisted, "delay_seconds": delay},
+        description=f"Confirmed a {kind} in Lite; sending in {delay} seconds" if delay else f"Confirmed a {kind} in Lite near deadline; sending immediately",
     )
+    if delay == 0:
+        await db.commit()
+        await execute_one(db, action.id, now)
+        action = (await db.execute(
+            select(HeldAction).where(HeldAction.id == action.id).execution_options(populate_existing=True)
+        )).scalar_one()
     return action
 
 
@@ -277,6 +319,8 @@ async def execute_one(db: AsyncSession, action_id: uuid.UUID, now: datetime) -> 
 
 async def _fail(db: AsyncSession, action_id: uuid.UUID, now: datetime, detail: str) -> HeldActionStatus:
     from app.audit import service as audit_service
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
 
     action = (await db.execute(
         select(HeldAction).where(HeldAction.id == action_id).execution_options(populate_existing=True)
@@ -288,6 +332,17 @@ async def _fail(db: AsyncSession, action_id: uuid.UUID, now: datetime, detail: s
         db, entity_type="held_action", entity_id=action.id, action="held_action.failed",
         actor_user_id=action.user_id, payload={"kind": action.kind, "error": action.error},
         description=f"A {action.kind} confirmed in Lite couldn't be sent: {action.error}",
+    )
+    # P3.1: notify the user immediately (high-priority in-app/push/email) so locking
+    # their phone during the 10-second hold never causes a silent failure.
+    await notif_service.create_notification(
+        db,
+        recipient_user_id=action.user_id,
+        type=NotificationType.APPROVAL_DECIDED,
+        message=f"Your {action.kind} couldn't be sent: {action.error}",
+        link=f"/lite/actions/{action.id}",
+        title=f"Couldn't send your {action.kind}",
+        body=action.error,
     )
     await db.commit()
     return HeldActionStatus.FAILED
