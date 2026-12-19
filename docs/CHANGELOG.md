@@ -25,6 +25,29 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Pre-contract effective dates and release-clause tracking** (migration `0124`: `deals.effective_date`, `deals.is_release_clause`):
+  - Pre-contracts enforce domestic 30-day (England) vs cross-border 180-day FIFA Art. 18.3 windows, notify the current club in writing, record `effective_date` as the contract expiry, keep rival paid offers open until player consent, block non-staff completion before `effective_date`, and auto-execute via daily scheduled job `execute_due_pre_contracts`.
+  - Free-agent approaches allow parallel clubs until a player consents to personal terms, then auto-collapse competing deals.
+  - Release-clause buyouts set `is_release_clause=true`, invite mandated agents, close open listings, skip seller paperwork, and block seller unilateral collapse.
+- **Post-completion instalments & add-ons controls** on the deal page (`DealTermsCard`): writing club parties and staff can mark unpaid instalments paid and move add-on clauses forward (`Pending → Triggered → Paid`) with confirmation.
+
+### Changed
+- **Deal stages & collapse rules (D3, D4):**
+  - New non-mandated deals start directly at `PERSONAL_TERMS` (skipping the vestigial `AGREEMENT` stage; mandated deals start at `AGENT_NEGOTIATION` and legacy `AGREEMENT` rows still advance).
+  - Clubs can no longer unilaterally collapse a deal once it reaches `CONFIRMED` (`PENDING_COMPLETION`); staff override is required.
+  - Selling clubs have no veto (no seller signature step and no unilateral collapse) on free agents, pre-contracts, or release-clause buyouts.
+- **Finance commitments & approval `budget_after`:**
+  - `FinancePage` now reads row-level budget commitments directly from `GET /clubs/me/commitments` (including unpaid instalments, add-ons, and weekly wages) instead of reconstructing them client-side.
+  - `GET /clubs/me/approvals` and `GET /clubs/me/approvals/{id}` compute `budget_after` server-side using incremental deltas for `IMPROVE_OFFER`, buyer `COUNTER_OFFER`, and buyer `ACCEPT_OFFER`, and omit `budget_after` for seller acceptances (incoming cash). `ApprovalsPage` renders the server value directly.
+- **Deadline day buyer-window evaluation:** outgoing (`SELLING`) offers and deals on `/deadline` are evaluated against the buying club's country transfer window rather than the seller's.
+
+### Fixed
+- **Agent commission & negotiation access:** restricted `club-respond`, `club-counter`, and agent-negotiation messages to the buying club (and enabled buying-club staff via `get_club_for_user`), added flat-fee commission counter support for £0 deals, bounded `commission_pct` to `[0, 1)`, and fixed `AgentNegotiationWorkspace` to edit percentages (`5` for 5%) instead of raw decimals (`0.05`).
+- **Silent invited-agent reminders & loan conversion collapse:** move reminders now resolve agents invited via `AgentDealInvitation` during `AGENT_NEGOTIATION`, and collapsing a loan-conversion deal clears `PlayerLoan.conversion_deal_id`.
+- **Conditional loan obligation copy:** aligned `CreateOfferPage` hint text with the backend rule that conditional obligations require club confirmation (with staff dispute resolution).
+- **Postgres CI:** fixed `sell_on_pct` precision overflow in `test_p0_money_approvals.py` (`Decimal("0.20")`), fixed Postgres healthcheck in `.github/workflows/ci.yml`, and added all P1.1–P1.5 test suites to CI.
+
+### Added (earlier)
 - **TransferEx marketing page** ([spec](./feature_spec/marketing-page/README.md)), for internal demos.
   - Signed-out visitors at `/` see it instead of the login page; anyone can open `/welcome`. Hero with product previews, values, exchange, platform features, how it works, the deal room and Ask TransferEx, who it's for, vision, FAQ.
   - **Book a demo / Get in touch:** a form that stores the request (`contact_requests`, migration `0121`) and emails the team when `CONTACT_REQUESTS_TO` and SMTP are set. Rate limited, with a honeypot. Staff see and mark them handled in Admin → Contact requests. Kept a year, then purged daily.
