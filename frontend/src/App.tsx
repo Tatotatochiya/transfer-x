@@ -78,6 +78,7 @@ const BoardHistoryPage          = lazy(() => import("./pages/board/BoardHistoryP
 const AskPage                   = lazy(() => import("./pages/ask/AskPage"));
 const ApprovalsPage             = lazy(() => import("./pages/club/ApprovalsPage"));
 const AcceptInvitePage          = lazy(() => import("./pages/auth/AcceptInvitePage"));
+const ForgotPasswordPage        = lazy(() => import("./pages/auth/ForgotPasswordPage"));
 const ResetPasswordPage         = lazy(() => import("./pages/auth/ResetPasswordPage"));
 const LiteConfirmPage           = lazy(() => import("./pages/lite/LiteConfirmPage"));
 const JoinClubPage              = lazy(() => import("./pages/auth/JoinClubPage"));
@@ -240,6 +241,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           {/* Staff invitation acceptance — public tokenised link, not open signup (D6) */}
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* A decision from an email (Lite L8): works signed out, for saying no. */}
           <Route path="/lite/confirm/:token" element={<LiteConfirmPage />} />

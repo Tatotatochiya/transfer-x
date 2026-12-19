@@ -7,11 +7,17 @@ vi.mock("../store/auth", () => ({ useAuthStore: () => ({ accessToken: "t" }) }))
 
 class FakeSocket {
   static last: FakeSocket;
+  url: string;
+  sent: string[] = [];
   onopen?: () => void;
   onmessage?: (e: { data: string }) => void;
   onclose?: (e: { code: number }) => void;
   onerror?: () => void;
-  constructor() { FakeSocket.last = this; }
+  constructor(url: string) {
+    this.url = url;
+    FakeSocket.last = this;
+  }
+  send(data: string) { this.sent.push(data); }
   close() {}
 }
 
@@ -19,6 +25,14 @@ describe("useWebSocket", () => {
   const original = globalThis.WebSocket;
   beforeEach(() => { (globalThis as unknown as { WebSocket: unknown }).WebSocket = FakeSocket; });
   afterEach(() => { (globalThis as unknown as { WebSocket: unknown }).WebSocket = original; });
+
+  it("authenticates in the first message and never puts the token in the URL", () => {
+    const qc = new QueryClient();
+    renderHook(() => useWebSocket(), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
+    expect(FakeSocket.last.url).not.toContain("token=");
+    FakeSocket.last.onopen?.();
+    expect(FakeSocket.last.sent).toEqual([JSON.stringify({ type: "auth", token: "t" })]);
+  });
 
   it("an offer or deal update also refreshes its reminder line", () => {
     const qc = new QueryClient();

@@ -51,6 +51,7 @@ interface AnalystAnswer {
   follow_ups: string[];
   proposal: { card_path: string; player: string | null; amount: number | null } | null;
   links: { label: string; path: string }[];
+  conversation_id?: string;
 }
 
 interface Turn {
@@ -269,6 +270,10 @@ export default function AskPage() {
     if (params.get("about")) return [];
     try { return JSON.parse(sessionStorage.getItem(STORE) || "[]"); } catch { return []; }
   });
+  const [conversationId, setConversationId] = useState<string | null>(() => {
+    if (params.get("about")) return null;
+    try { return sessionStorage.getItem(`${STORE}-id`) || null; } catch { return null; }
+  });
   const [text, setText] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   // "Ask about this" from a player, offer or deal page: /ask?about=player&id=…&name=…
@@ -280,19 +285,29 @@ export default function AskPage() {
   });
 
   useEffect(() => {
-    try { sessionStorage.setItem(STORE, JSON.stringify(thread.slice(-12))); } catch { /* the thread still works */ }
+    try {
+      sessionStorage.setItem(STORE, JSON.stringify(thread.slice(-12)));
+      if (conversationId) sessionStorage.setItem(`${STORE}-id`, conversationId);
+      else sessionStorage.removeItem(`${STORE}-id`);
+    } catch { /* the thread still works */ }
     bottom.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
-  }, [thread]);
+  }, [thread, conversationId]);
 
   const ask = useMutation({
     mutationFn: (question: string) => {
       const history = thread.filter((t) => t.result).slice(-4).map((t) => ({ question: t.question, answer: t.result!.answer }));
       return api.post<AnalystAnswer>("/ai/analyst", {
-        question, history, ...(context && { context: { type: context.type, id: context.id } }),
+        question,
+        history,
+        ...(conversationId && { conversation_id: conversationId }),
+        ...(context && { context: { type: context.type, id: context.id } }),
       }).then((r) => r.data);
     },
     onMutate: (question) => setThread((t) => [...t, { question }]),
-    onSuccess: (result) => setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, result } : x))),
+    onSuccess: (result) => {
+      if (result.conversation_id) setConversationId(result.conversation_id);
+      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, result } : x)));
+    },
     onError: (err) => setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: getApiError(err, "Couldn't answer just now.") } : x))),
   });
   const send = (q: string) => {
@@ -318,7 +333,7 @@ export default function AskPage() {
           <p className="text-small text-text-muted">Ask what you'd ask an analyst. Answers come from your club's data and the market on TransferX.</p>
         </div>
         {thread.length > 0 && (
-          <button type="button" onClick={() => { setThread([]); setContext(null); }} className="text-small font-semibold text-text-secondary hover:text-text">New conversation</button>
+          <button type="button" onClick={() => { setThread([]); setContext(null); setConversationId(null); }} className="text-small font-semibold text-text-secondary hover:text-text">New conversation</button>
         )}
       </div>
 

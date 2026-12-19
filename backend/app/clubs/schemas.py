@@ -7,6 +7,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.auth.schemas import PasswordStr
 from app.clubs.models import ClubRole, StaffRole
 
 
@@ -177,7 +178,7 @@ class InvitationPreviewResponse(BaseModel):
 
 
 class InvitationAcceptRequest(BaseModel):
-    password: str
+    password: PasswordStr
     first_name: str = Field(default="", max_length=80)
     last_name: str = Field(default="", max_length=80)
 

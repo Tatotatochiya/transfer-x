@@ -1,4 +1,7 @@
-from pydantic import BaseModel
+from typing import Any, Literal
+import uuid
+
+from pydantic import BaseModel, Field
 
 
 class AIConfigResponse(BaseModel):
@@ -66,7 +69,7 @@ class ShortlistReviewResponse(BaseModel):
 
 
 class NLSearchRequest(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=300)
     # Only players a club could sign here (the market's "buyable" filter):
     # at a club on TransferX, or a free agent. On unless the caller turns it off.
     buyable: bool = True
@@ -137,4 +140,52 @@ class PromptInfo(BaseModel):
 
 
 class PromptOverrideRequest(BaseModel):
-    content: str
+    content: str = Field(min_length=1, max_length=20_000)
+
+
+class OfferCheckRequest(BaseModel):
+    offer_id: uuid.UUID | None = None
+    terms: dict[str, Any] = Field(default_factory=dict)
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    lite: bool = False
+    input: Literal["text", "voice"] = "text"
+
+
+class DraftRequest(BaseModel):
+    kind: str = Field(min_length=1, max_length=40)
+    id: uuid.UUID
+    channel: str | None = Field(default=None, max_length=50)
+    intent: str | None = Field(default=None, max_length=200)
+
+
+class SuggestionUsedRequest(BaseModel):
+    feature: str = Field(min_length=1, max_length=80)
+    ref: str | None = Field(default=None, max_length=100)
+
+
+class AnalystContext(BaseModel):
+    type: Literal["player", "offer", "deal"]
+    id: str = Field(min_length=1, max_length=64)
+
+
+class AnalystTurn(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=4000)
+
+
+class AnalystRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    conversation_id: str | None = Field(default=None, max_length=64)
+    history: list[AnalystTurn] = Field(default_factory=list, max_length=10)
+    context: AnalystContext | None = None
+
+
+class AnalystExportRequest(BaseModel):
+    title: str = Field(default="TransferX", max_length=80)
+    columns: list[str] = Field(min_length=1, max_length=30)
+    headers: list[str] | None = Field(default=None, max_length=30)
+    rows: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+    source: str | None = Field(default=None, max_length=300)

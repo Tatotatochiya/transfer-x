@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,13 +72,23 @@ async def list_represented_players(
     ]
 
 
+_MAX_ROSTER_CSV_BYTES = 1 * 1024 * 1024  # 1 MB
+
+
 @router.post("/me/roster/preview", response_model=RosterPreviewResponse)
 async def preview_roster_import(
     file: UploadFile,
+    request: Request,
     profile: AgentProfile = Depends(get_current_agent_profile),
     db: AsyncSession = Depends(get_db),
 ) -> RosterPreviewResponse:
-    content = await file.read()
+    from app.common.uploads import read_upload_with_limit
+
+    content = await read_upload_with_limit(
+        file,
+        max_bytes=_MAX_ROSTER_CSV_BYTES,
+        content_length=request.headers.get("content-length"),
+    )
     return await service.parse_csv_roster(db, content)
 
 

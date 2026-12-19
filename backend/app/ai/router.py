@@ -11,14 +11,20 @@ from app.ai.schemas import (
     AIConfigResponse,
     AIRateLimitStatus,
     AIUsageStats,
+    AnalystExportRequest,
+    AnalystRequest,
+    AskRequest,
+    DraftRequest,
     MarketRecommendationsResponse,
     NLSearchRequest,
     NLSearchResponse,
+    OfferCheckRequest,
     PlayerFitResponse,
     PromptInfo,
     PromptOverrideRequest,
     ShortlistReviewResponse,
     SquadAnalysisResponse,
+    SuggestionUsedRequest,
 )
 from app.auth.models import User
 from app.config import settings
@@ -347,7 +353,7 @@ async def assistant_status(current_user: User = Depends(get_current_user)) -> di
 
 @router.post("/offer-check")
 async def offer_check(
-    body: dict,
+    body: OfferCheckRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -355,11 +361,11 @@ async def offer_check(
     or incoming offer (`offer_id`: the caller's side comes from the offer)."""
     from app.ai import assist
     club = await _get_club(db, current_user)
-    terms = body.get("terms") or {}
+    terms = body.terms or {}
     try:
         offer = None
-        if body.get("offer_id"):
-            offer = await assist._load_offer(db, uuid.UUID(str(body["offer_id"])), club.id)
+        if body.offer_id:
+            offer = await assist._load_offer(db, body.offer_id, club.id)
         elif not terms.get("player_id"):
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="player_id is required")
         return await assist.check_offer_terms(
@@ -473,7 +479,7 @@ async def potential_buyers(
 
 @router.post("/ask")
 async def ask(
-    body: dict,
+    body: AskRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -483,17 +489,17 @@ async def ask(
     failure answers with the fallback (shortcuts only) rather than an error."""
     from app.ai.assist import LITE_PAGES
     from app.ai.assist import ask as _ask
-    question = str(body.get("question") or "").strip()
+    question = body.question.strip()
     if len(question) < 3:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Ask a question")
-    lite = bool(body.get("lite"))
+    lite = body.lite
     fallback = {"answer": None, "links": LITE_PAGES[1:3], "proposal": None, "fallback": True, "cached": False}
     if lite and not ai_available_now():
         return fallback
     _require_llm_key()
     club = await _get_club(db, current_user)
     try:
-        result = await _ask(db, club, current_user, question, lite=lite, input=str(body.get("input") or "text"))
+        result = await _ask(db, club, current_user, question, lite=lite, input=body.input)
     except HTTPException:
         await db.commit()  # the question is logged even when it is refused
         raise
@@ -516,7 +522,7 @@ def ai_available_now() -> bool:
 
 @router.post("/draft")
 async def draft(
-    body: dict,
+    body: DraftRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -525,28 +531,23 @@ async def draft(
     from app.ai import tracking
     from app.ai.assist import DRAFT_KINDS, draft_message
 
-    kind = str(body.get("kind") or "")
-    if kind not in DRAFT_KINDS:
+    if body.kind not in DRAFT_KINDS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown draft kind")
-    try:
-        ref_id = uuid.UUID(str(body.get("id")))
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="id is required")
     _require_llm_key()
     club = await _get_club(db, current_user)
     try:
-        result = await draft_message(db, kind=kind, ref_id=ref_id, club=club, user=current_user,
-                                     channel=body.get("channel"), intent=body.get("intent"))
+        result = await draft_message(db, kind=body.kind, ref_id=body.id, club=club, user=current_user,
+                                     channel=body.channel, intent=body.intent)
     except Exception as exc:
         raise _assist_errors(exc)
-    await tracking.record_shown(db, f"draft_{kind}", current_user.id, ref=ref_id)
+    await tracking.record_shown(db, f"draft_{body.kind}", current_user.id, ref=body.id)
     await db.commit()
     return result
 
 
 @router.post("/suggestions/used", status_code=status.HTTP_204_NO_CONTENT)
 async def suggestion_used(
-    body: dict,
+    body: SuggestionUsedRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
@@ -554,35 +555,35 @@ async def suggestion_used(
     reported this way; every other use is recorded by the action itself."""
     from app.ai import tracking
 
-    feature = str(body.get("feature") or "")
-    if not feature.startswith("draft_") or feature not in tracking.FEATURES:
+    if not body.feature.startswith("draft_") or body.feature not in tracking.FEATURES:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unknown feature")
-    await tracking.record_used(db, feature, current_user.id, ref=str(body.get("ref") or "")[:100] or None)
+    await tracking.record_used(db, body.feature, current_user.id, ref=(body.ref or "")[:100] or None)
     await db.commit()
 
 
 @router.post("/analyst")
 async def analyst(
-    body: dict,
+    body: AnalystRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Ask TransferX as an analyst (AI analyst spec, Phase A): the model calls
     read-only, club-scoped tools, and the answer comes with tables built by
-    TransferX from their results. `history` is the conversation so far
-    ([{question, answer}], newest last) for follow-ups. It never acts."""
+    TransferX from their results. Server-stored conversation history is keyed
+    by `conversation_id`. It never acts."""
     from app.ai.analyst.agent import answer as _answer
     from app.ai.assist import _log_question
 
-    question = str(body.get("question") or "").strip()
+    question = body.question.strip()
     if len(question) < 3:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Ask a question")
-    history = body.get("history") if isinstance(body.get("history"), list) else []
+    history = [t.model_dump() for t in body.history]
+    ctx = body.context.model_dump() if body.context is not None else None
     _require_llm_key()
     club = await _get_club(db, current_user)
     try:
         result = await _answer(db, club, current_user, question, history=history,
-                               context=body.get("context") if isinstance(body.get("context"), dict) else None)
+                               context=ctx, conversation_id=body.conversation_id)
     except HTTPException:
         raise
     except Exception as exc:
@@ -600,7 +601,7 @@ async def analyst(
 
 @router.post("/analyst/export")
 async def analyst_export(
-    body: dict,
+    body: AnalystExportRequest,
     current_user: User = Depends(get_current_user),
 ):
     """One answer table as an Excel file. The rows are the ones the page was
@@ -612,27 +613,24 @@ async def analyst_export(
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
-    title = str(body.get("title") or "TransferX")[:80]
-    columns = [str(c) for c in (body.get("columns") or [])][:30]
-    headers = body.get("headers") if isinstance(body.get("headers"), list) else columns
-    rows = body.get("rows") if isinstance(body.get("rows"), list) else []
-    if not columns:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Nothing to export")
+    title = (body.title or "TransferX")[:80]
+    columns = [str(c) for c in body.columns][:30]
+    headers = body.headers if body.headers is not None else columns
+    rows = body.rows
     wb = Workbook()
     ws = wb.active
     ws.title = (_re.sub(r"[\\/*?:\[\]]", "", title) or "TransferX")[:31]
     ws.append([str(h) for h in headers[:len(columns)]])
     for cell in ws[1]:
         cell.font = Font(bold=True)
-    for r in rows[:2000]:
-        if isinstance(r, dict):
-            ws.append([r.get(c) if isinstance(r.get(c), (int, float, str)) or r.get(c) is None else str(r.get(c))
-                       for c in columns])
+    for r in rows[:500]:
+        ws.append([r.get(c) if isinstance(r.get(c), (int, float, str)) or r.get(c) is None else str(r.get(c))
+                   for c in columns])
     for i, _c in enumerate(columns, start=1):
         ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = 18
     ws.append([])
-    if body.get("source"):
-        ws.append([str(body["source"])[:300]])
+    if body.source:
+        ws.append([body.source[:300]])
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)

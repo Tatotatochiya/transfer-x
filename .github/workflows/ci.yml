@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Postgres migrations + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: transferx
+          POSTGRES_PASSWORD: transferx_ci_password
+          POSTGRES_DB: transferx_mig
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      JWT_SECRET_KEY: ci-test-secret-key-not-for-production-use
+      DATABASE_URL: postgresql://transferx:transferx_ci_password@localhost:5432/transferx_mig
+      TEST_DATABASE_URL: postgresql+asyncpg://transferx:transferx_ci_password@localhost:5432/transferx_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend dependencies
+        run: pip install -e ".[dev]"
+      - name: Create dedicated Postgres test database
+        run: |
+          python -c "
+          import psycopg2
+          conn = psycopg2.connect('postgresql://transferx:transferx_ci_password@localhost:5432/transferx_mig')
+          conn.autocommit = True
+          cur = conn.cursor()
+          cur.execute('CREATE DATABASE transferx_test')
+          cur.close()
+          conn.close()
+          "
+      - name: Verify Alembic migrations from scratch
+        run: alembic upgrade head
+      - name: Run core security, concurrency, and finance suites on Postgres
+        run: |
+          python -m pytest -q -p no:cacheprovider -W ignore \
+            tests/test_p0_confidentiality.py \
+            tests/test_p0_agent_mandates.py \
+            tests/test_p0_public_leaks.py \
+            tests/test_p0_money_approvals.py \
+            tests/test_p05_security_baseline.py \
+            tests/test_auth.py \
+            tests/test_approvals.py \
+            tests/test_capabilities.py
+
+  frontend:
+    name: Frontend (TypeScript + Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: TypeScript typecheck
+        run: ./node_modules/.bin/tsc -b
+      - name: Run Vitest suite
+        run: ./node_modules/.bin/vitest run

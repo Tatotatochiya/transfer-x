@@ -304,6 +304,7 @@ async def get_market_hits(
 ):
     """Players on this club's shortlists that currently have an open sale."""
     from app.scouting.models import Shortlist, ShortlistItem
+    from app.sales import service as sales_service
     from app.sales.models import Sale, SaleStatus
     from app.players.models import Player
 
@@ -315,10 +316,7 @@ async def get_market_hits(
             Player.name,
             Player.position,
             Shortlist.name.label("shortlist_name"),
-            Sale.id.label("sale_id"),
-            Sale.sale_type,
-            Sale.asking_price,
-            Sale.deadline,
+            Sale,
         )
         .join(ShortlistItem, ShortlistItem.player_id == Player.id)
         .join(Shortlist, Shortlist.id == ShortlistItem.shortlist_id)
@@ -336,10 +334,11 @@ async def get_market_hits(
             player_name=row.name,
             position=row.position,
             shortlist_name=row.shortlist_name,
-            sale_id=str(row.sale_id),
-            sale_type=row.sale_type,
-            asking_price=row.asking_price,
-            deadline=row.deadline,
+            sale_id=str(row.Sale.id),
+            sale_type=row.Sale.sale_type,
+            asking_price=row.Sale.asking_price,
+            deadline=row.Sale.deadline,
         )
         for row in rows
+        if row.Sale.seller_club_id == club.id or not sales_service.excludes(row.Sale, club)
     ]

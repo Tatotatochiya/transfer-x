@@ -1,6 +1,8 @@
 """In-process WebSocket connection manager.
 
-Each authenticated user may hold multiple connections (multiple tabs).
+Each authenticated user may hold multiple connections (multiple tabs), each
+associated with the session ID (`sid`) that opened it so revoking a session or
+deactivating the user closes live sockets immediately.
 Events are JSON-serialisable dicts, e.g.:
   {"type": "SALE_UPDATED",  "id": "<sale_id>"}
   {"type": "OFFER_UPDATED", "id": "<offer_id>"}
@@ -19,19 +21,42 @@ logger = logging.getLogger(__name__)
 
 class ConnectionManager:
     def __init__(self) -> None:
-        # user_id → set of active WebSocket connections
-        self._connections: dict[uuid.UUID, set[WebSocket]] = defaultdict(set)
+        # user_id → {ws: sid}
+        self._connections: dict[uuid.UUID, dict[WebSocket, str | None]] = defaultdict(dict)
 
-    def connect(self, user_id: uuid.UUID, ws: WebSocket) -> None:
-        self._connections[user_id].add(ws)
+    def connect(self, user_id: uuid.UUID, ws: WebSocket, *, sid: str | None = None) -> None:
+        self._connections[user_id][ws] = sid
 
     def disconnect(self, user_id: uuid.UUID, ws: WebSocket) -> None:
-        self._connections[user_id].discard(ws)
-        if not self._connections[user_id]:
+        conns = self._connections.get(user_id)
+        if not conns:
+            return
+        conns.pop(ws, None)
+        if not conns:
             del self._connections[user_id]
 
+    async def close_user_sessions(
+        self,
+        user_id: uuid.UUID,
+        *,
+        keep_sid: str | None = None,
+        only_sid: str | None = None,
+    ) -> None:
+        """Close active sockets for `user_id` whose session ended."""
+        conns = list(self._connections.get(user_id, {}).items())
+        for ws, sid in conns:
+            if only_sid is not None and sid != only_sid:
+                continue
+            if keep_sid is not None and sid == keep_sid:
+                continue
+            self.disconnect(user_id, ws)
+            try:
+                await ws.close(code=4001, reason="Signed out")
+            except Exception:
+                pass
+
     async def send_to_user(self, user_id: uuid.UUID, payload: dict) -> None:
-        sockets = list(self._connections.get(user_id, []))
+        sockets = list(self._connections.get(user_id, {}).keys())
         if not sockets:
             return
         dead: list[WebSocket] = []

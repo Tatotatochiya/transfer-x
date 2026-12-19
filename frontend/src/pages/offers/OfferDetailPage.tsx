@@ -148,7 +148,9 @@ export default function OfferDetailPage() {
     : offer.status === "SENT" ? isSeller : false;
   const canMarketWrite = can("MARKET_WRITE");
   const canAct = isParty && isActive && isMyTurn && canMarketWrite;
-  const canWithdraw = isBuyer && isActive && canMarketWrite; // buyer can always pull out regardless of turn
+  const canRaise = isBuyer && isActive && canMarketWrite;
+  // Buyer can always withdraw; a seller who made the most recent counter can retract it too.
+  const canWithdraw = isParty && isActive && canMarketWrite && (isBuyer || offer.last_actor_club_id === myClubId);
 
   const side = isBuyer ? "buyer" : isSeller ? "seller" : null;
   const other = otherName(offer, side, card);
@@ -200,7 +202,9 @@ export default function OfferDetailPage() {
     if (sent) focusOfferHeadline();
   }
   async function withdraw() {
-    if (await confirm({ message: "Withdraw this offer?", confirmLabel: "Withdraw", variant: "danger" })) {
+    const label = isSeller ? "Retract your counter?" : "Withdraw this offer?";
+    const btn = isSeller ? "Retract" : "Withdraw";
+    if (await confirm({ message: label, confirmLabel: btn, variant: "danger" })) {
       actions.withdraw.mutate(undefined, { onSuccess: () => focusOfferHeadline() });
     }
   }
@@ -220,11 +224,11 @@ export default function OfferDetailPage() {
       } : undefined}
       formId="offer-counter"
     />
-  ) : editing === "raise" && canWithdraw ? (
+  ) : editing === "raise" && canRaise ? (
     <RaiseOfferForm offer={offer} other={other} layout={layout} improve={actions.improve} onDone={finishEditing} formId="offer-raise" />
   ) : null;
 
-  const moreMenu = <OfferMoreMenu offer={offer} isParty={isParty} canWithdraw={canWithdraw} onWithdraw={withdraw} />;
+  const moreMenu = <OfferMoreMenu offer={offer} isParty={isParty} canWithdraw={canWithdraw} isSeller={isSeller} onWithdraw={withdraw} />;
   const termsHeading = !isParty ? "The offer" : change && change.actorClubId === myClubId ? "Your offer"
     : change ? "Their offer" : isBuyer ? "Your offer" : "Their offer";
 

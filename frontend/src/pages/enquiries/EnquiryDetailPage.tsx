@@ -68,7 +68,16 @@ export default function EnquiryDetailPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {e.role === "asking" && open && canWrite && (
-            <Button variant="primary" size="sm" onClick={() => navigate(`/offers/new?player_id=${e.player_id}`)}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                const qs = new URLSearchParams({ player_id: e.player_id });
+                if (e.open_sale_id) qs.set("sale_id", e.open_sale_id);
+                if (e.is_anonymous) qs.set("is_anonymous", "true");
+                navigate(`/offers/new?${qs.toString()}`);
+              }}
+            >
               Make an offer
             </Button>
           )}

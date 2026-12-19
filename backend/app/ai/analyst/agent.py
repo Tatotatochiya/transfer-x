@@ -17,6 +17,8 @@ What reaches the user is checked in code:
   (ADR 0006).
 """
 import json
+import time
+import uuid
 from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +29,49 @@ MAX_TOOL_CALLS = 4
 MAX_TURNS = 6
 TABLE_ROWS = 25
 HISTORY_TURNS = 4
+
+# Server-side conversation store: (user_id, club_id, conversation_id) -> (last_used, turns).
+# Only server-verified turns stored here feed `known["history"]`, so a client can
+# never forge an earlier answer to smuggle invented figures past `keep_known_figures`.
+_CONV_TTL_SECONDS = 7200  # 2 hours
+_MAX_CONVERSATIONS = 500
+_MAX_STORED_TURNS = 10
+_conversations: dict[tuple[str, str, str], tuple[float, list[dict[str, str]]]] = {}
+
+
+def _sweep_conversations(now: float) -> None:
+    expired = [k for k, (ts, _) in _conversations.items() if now - ts > _CONV_TTL_SECONDS]
+    for k in expired:
+        del _conversations[k]
+    if len(_conversations) > _MAX_CONVERSATIONS:
+        oldest = sorted(_conversations.items(), key=lambda kv: kv[1][0])[: len(_conversations) - _MAX_CONVERSATIONS]
+        for k, _ in oldest:
+            del _conversations[k]
+
+
+def _load_server_history(user_id: uuid.UUID, club_id: uuid.UUID, conversation_id: str | None) -> tuple[str, list[dict[str, str]]]:
+    now = time.monotonic()
+    _sweep_conversations(now)
+    if conversation_id:
+        key = (str(user_id), str(club_id), conversation_id)
+        entry = _conversations.get(key)
+        if entry is not None:
+            _conversations[key] = (now, entry[1])
+            return conversation_id, list(entry[1])
+    return str(uuid.uuid4()), []
+
+
+def _save_server_turn(user_id: uuid.UUID, club_id: uuid.UUID, conversation_id: str, question: str, answer_text: str) -> None:
+    now = time.monotonic()
+    key = (str(user_id), str(club_id), conversation_id)
+    turns = list(_conversations.get(key, (now, []))[1])
+    turns.append({"question": question[:500], "answer": answer_text[:1500]})
+    _conversations[key] = (now, turns[-_MAX_STORED_TURNS:])
+
+
+def reset_conversations() -> None:
+    """For tests."""
+    _conversations.clear()
 
 SYSTEM = """\
 You are TransferX's analyst for {club_name}, a football club. Today is {today}. A sporting director or their staff
@@ -170,7 +215,7 @@ async def context_line(db: AsyncSession, club, context: dict | None) -> str:
 
 
 async def answer(db: AsyncSession, club, user, question: str, history: list[dict] | None = None,
-                 context: dict | None = None) -> dict:
+                 context: dict | None = None, conversation_id: str | None = None) -> dict:
     from app.ai.assist import (
         _PROPOSAL_ANSWER, bid_from_question, contradicts_lookup, keep_known_figures, player_fact_line,
         resolve_proposal,
@@ -181,18 +226,25 @@ async def answer(db: AsyncSession, club, user, question: str, history: list[dict
     question = question.strip()[:500]
     check_rate_limit(user.id, "ask")
 
+    conv_id, server_history = _load_server_history(user.id, club.id, conversation_id)
+    prompt_history = server_history if server_history else (history or [])
+
     # An action request is checked in code and opened as a form, as in Ask.
     raw = bid_from_question(question)
     if raw is not None:
         proposal, links, reason = await resolve_proposal(db, raw, facts={}, club=club, user=user, lite=False)
         text = _PROPOSAL_ANSWER[proposal["kind"]](proposal) if proposal else (reason or "I couldn't prepare that.")
-        return {"answer": text, "blocks": [], "follow_ups": [], "proposal": proposal, "links": links, "tool_calls": []}
+        _save_server_turn(user.id, club.id, conv_id, question, text)
+        return {
+            "answer": text, "blocks": [], "follow_ups": [], "proposal": proposal, "links": links,
+            "tool_calls": [], "conversation_id": conv_id,
+        }
 
     ctx = Ctx(db=db, club=club, user=user)
     messages: list[dict] = [{"role": "system", "content": SYSTEM.format(
         club_name=club.name, today=date.today().isoformat(), max_calls=MAX_TOOL_CALLS,
         context=await context_line(db, club, context))}]
-    for turn in (history or [])[-HISTORY_TURNS:]:
+    for turn in prompt_history[-HISTORY_TURNS:]:
         q, a = str(turn.get("question") or "")[:500], str(turn.get("answer") or "")[:1500]
         if q and a:
             messages += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
@@ -250,11 +302,14 @@ async def answer(db: AsyncSession, club, user, question: str, history: list[dict
             parts.append(f"{label}: {r.total} found" if r.total else f"{label}: nothing matched")
         return "Here's what TransferX found (" + "; ".join(parts) + ")."
 
-    known = {"results": [r.for_model() for r in results], "history": [t.get("answer") for t in (history or [])]}
+    # Only server-stored answers from this conversation feed `known["history"]`,
+    # never client-supplied `history`, so forged figures cannot bypass verification.
+    known = {"results": [r.for_model() for r in results], "history": [t.get("answer") for t in server_history]}
     text = keep_known_figures(str(final.get("text") or ""), known) or fallback_text()
     named = [r for res in results if res.kind == "player" for r in res.rows]
     if (wrong := contradicts_lookup(text, [r for r in named if "is_your_player" in r])) is not None:
         text = player_fact_line(wrong)
+    _save_server_turn(user.id, club.id, conv_id, question, text)
 
     blocks = []
     for spec in final.get("show") or []:
@@ -277,5 +332,6 @@ async def answer(db: AsyncSession, club, user, question: str, history: list[dict
 
     follow_ups = [str(f).strip()[:120] for f in (final.get("follow_ups") or []) if str(f).strip()][:3]
     return {"answer": text, "blocks": blocks, "follow_ups": follow_ups, "proposal": None, "links": [],
-            "tool_calls": [{"tool": c["name"], "filters": results[i].filters} for i, c in enumerate(calls)]}
+            "tool_calls": [{"tool": c["name"], "filters": results[i].filters} for i, c in enumerate(calls)],
+            "conversation_id": conv_id}
 

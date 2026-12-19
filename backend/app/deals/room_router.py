@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -191,10 +191,13 @@ async def list_attachments(
 async def upload_attachment(
     deal_id: uuid.UUID,
     file: UploadFile,
+    request: Request,
     audience: CommentAudience = Form(CommentAudience.SHARED),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.common.uploads import read_upload_with_limit
+
     deal = await _get_deal_or_404(db, deal_id)
     await _require_participant(db, deal, current_user)
     # TRA-151: as with comments — club members need DEAL_WRITE to upload.
@@ -208,7 +211,11 @@ async def upload_attachment(
             detail="You can only upload to your own club's private channel",
         )
 
-    content = await file.read()
+    content = await read_upload_with_limit(
+        file,
+        max_bytes=service._MAX_ATTACHMENT_BYTES,
+        content_length=request.headers.get("content-length"),
+    )
     try:
         safe_filename = service.validate_attachment(file.filename or "attachment", len(content))
     except service.AttachmentValidationError as exc:

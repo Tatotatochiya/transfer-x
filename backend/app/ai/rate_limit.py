@@ -1,11 +1,15 @@
-"""Per-user sliding-window rate limiter for AI endpoints (in-memory)."""
+"""Per-user sliding-window and global daily rate limiter for AI endpoints (in-memory)."""
 from __future__ import annotations
 
+import asyncio
 import time
 import uuid
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
+
+from app.config import settings
 
 _WINDOW_SECONDS = 3600  # 1 hour
 _MAX_REQUESTS = 20
@@ -15,6 +19,8 @@ _LIMITS = {"default": _MAX_REQUESTS, "ask": 40}
 
 _windows: dict[str, deque[float]] = defaultdict(deque)
 _swept = 0.0
+_global_day: str = ""
+_global_count: int = 0
 
 
 def _sweep(now: float) -> None:
@@ -26,6 +32,36 @@ def _sweep(now: float) -> None:
     _swept = now
     for key in [k for k, w in _windows.items() if not w or now - w[-1] > _WINDOW_SECONDS]:
         del _windows[key]
+
+
+def _check_global_daily_limit() -> None:
+    global _global_day, _global_count
+    ceiling = settings.ai_global_daily_limit
+    if ceiling <= 0:
+        return
+    today = datetime.now(timezone.utc).date().isoformat()
+    if _global_day != today:
+        _global_day = today
+        _global_count = 0
+    if _global_count >= ceiling:
+        from app.common import slack
+
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(
+                slack.post(
+                    f":warning: TransferX AI global daily limit reached ({ceiling} calls on {today}).",
+                    key=f"ai-daily-cap-{today}",
+                    every_seconds=86400,
+                )
+            )
+        except RuntimeError:
+            pass
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily AI usage limit reached. Please try again tomorrow.",
+        )
+    _global_count += 1
 
 
 def check_rate_limit(user_id: uuid.UUID, bucket: str = "default") -> None:
@@ -41,6 +77,7 @@ def check_rate_limit(user_id: uuid.UUID, bucket: str = "default") -> None:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"AI rate limit reached: {limit} requests per hour.",
         )
+    _check_global_daily_limit()
     window.append(now)
 
 
@@ -52,3 +89,11 @@ def get_rate_limit_status(user_id: uuid.UUID) -> dict:
         window.popleft()
     used = len(window)
     return {"used": used, "limit": _MAX_REQUESTS, "remaining": max(0, _MAX_REQUESTS - used)}
+
+
+def reset_rate_limits() -> None:
+    """For tests."""
+    global _global_day, _global_count
+    _windows.clear()
+    _global_day = ""
+    _global_count = 0

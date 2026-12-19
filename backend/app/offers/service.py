@@ -525,6 +525,19 @@ async def create_offer(
     if to_club_id and to_club_id == from_club_id:
         raise ValueError("Cannot make an offer to your own club")
 
+    from app.players import service as players_service
+
+    player = await players_service.get_player_by_id(db, player_id)
+    if player is None:
+        raise ValueError("Player not found")
+    owning_club_id = await players_service.get_owning_club_id(db, player)
+    if owning_club_id is not None:
+        if to_club_id is not None and to_club_id != owning_club_id:
+            raise ValueError("The offer must be addressed to the club that owns the player")
+        to_club_id = owning_club_id
+        if to_club_id == from_club_id:
+            raise ValueError("Cannot make an offer to your own club")
+
     await check_new_offer(
         db,
         player_id=player_id,
@@ -799,6 +812,14 @@ async def counter_offer(
         recall_allowed=bool(_merged("recall_allowed")),
         obligation_conditions=_merged("obligation_conditions") or None,
     )
+
+    # D2: Selling clubs negotiate transfer terms, not the player's new contract.
+    if (
+        actor_club_id != offer.from_club_id
+        and offer.deal_type == DealType.PERMANENT
+        and any(v is not None for v in (wage_weekly, contract_years, contract_end_date))
+    ):
+        raise ValueError("Personal terms (wage and contract length) are agreed with the player in the deal room, not between clubs")
 
     # If from_club counters (buyer raises their offer), adjust reservation.
     # Item 3: add_ons now counts toward the reservation too, so recompute
@@ -1457,17 +1478,32 @@ def loan_summary_parts(active_offers: list[Offer]) -> list[str]:
     return [f"{loans} loan {'approach' if loans == 1 else 'approaches'}"] if loans else []
 
 
+def is_serious_permanent_bid(fee: Decimal | None, reference_price: Decimal | None) -> bool:
+    """Reject tiny lowball probes (e.g. £1 or <25% of asking/top bid) from
+    unlocking rival price bands in the buyer order book."""
+    if fee is None or fee <= 0:
+        return False
+    if reference_price is not None and reference_price > 0:
+        return fee >= (reference_price * Decimal("0.25"))
+    return True
+
+
 async def competition_positions(db: AsyncSession, player_id: uuid.UUID) -> dict[str, tuple[str, int | None, int]]:
     """{offer_id: (buyer_club_id, rank, of)} for every open offer on a player,
     ranked as the buyer's order book ranks them (`get_offer_competition`): by
-    fee, highest first, equal fees sharing a place; an offer with no fee has
-    no place. `of` counts every open offer."""
+    permanent transfer fee, highest first, equal fees sharing a place; loans or
+    offers with no fee have no rank. `of` counts every open permanent offer."""
     active = list((await db.execute(select(Offer).where(
         Offer.player_id == player_id, Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED]),
     ))).scalars())
-    amounts = sorted((o.fee_amount for o in active if o.fee_amount is not None), reverse=True)
+    perm_active = [o for o in active if o.deal_type != DealType.LOAN]
+    amounts = sorted((o.fee_amount for o in perm_active if o.fee_amount is not None), reverse=True)
     return {
-        str(o.id): (str(o.from_club_id), amounts.index(o.fee_amount) + 1 if o.fee_amount is not None else None, len(active))
+        str(o.id): (
+            str(o.from_club_id),
+            amounts.index(o.fee_amount) + 1 if (o.deal_type != DealType.LOAN and o.fee_amount is not None) else None,
+            len(perm_active),
+        )
         for o in active
     }
 
@@ -1571,16 +1607,42 @@ async def get_offer_competition(
         if my_offer is None:
             return OrderBookResponse(role="buyer", active_count=active_count)
 
-        active_amounts = [o.fee_amount for o in active_offers if o.fee_amount is not None]
+        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
+        # Loans do not rank against permanent transfer fees.
+        if my_offer.deal_type == DealType.LOAN or my_offer.fee_amount is None:
+            return OrderBookResponse(
+                role="buyer",
+                active_count=active_count,
+                tiers=[],
+                your_rank=None,
+                is_leading=False,
+                your_entry=my_entry,
+            )
+
+        perm_active = [
+            o for o in active_offers
+            if o.deal_type != DealType.LOAN and o.fee_amount is not None
+        ]
+        active_amounts = [o.fee_amount for o in perm_active]
         sorted_amounts = sorted(active_amounts, reverse=True)
+        top_amount = sorted_amounts[0] if sorted_amounts else None
+        if not is_serious_permanent_bid(my_offer.fee_amount, top_amount):
+            return OrderBookResponse(
+                role="buyer",
+                active_count=active_count,
+                tiers=[],
+                your_rank=None,
+                is_leading=False,
+                your_entry=my_entry,
+            )
+
         my_rank = (sorted_amounts.index(my_offer.fee_amount) + 1) if my_offer.fee_amount in sorted_amounts else None
         band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
         other_amounts = [
-            o.fee_amount for o in active_offers
-            if str(o.from_club_id) != str(my_club_id) and o.fee_amount is not None
+            o.fee_amount for o in perm_active
+            if str(o.from_club_id) != str(my_club_id)
         ]
         tiers = _compute_tiers(other_amounts, my_offer.fee_amount, band)
-        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
         return OrderBookResponse(
             role="buyer",
             active_count=active_count,

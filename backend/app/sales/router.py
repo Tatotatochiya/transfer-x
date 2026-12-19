@@ -98,6 +98,9 @@ async def list_sales(
     current_user: User | None = Depends(get_optional_user),
 ):
     viewer_club_id, is_staff = await _resolve_viewer(db, current_user)
+    viewer_club = None
+    if not is_staff and viewer_club_id is not None:
+        viewer_club = await clubs_service.get_club_by_id(db, viewer_club_id)
     sales, total = await service.list_sales(
         db,
         status=status,
@@ -108,6 +111,7 @@ async def list_sales(
         page=page,
         page_size=page_size,
         available_for=available_for,
+        viewer_club=viewer_club,
     )
     return Paginated(
         items=[
