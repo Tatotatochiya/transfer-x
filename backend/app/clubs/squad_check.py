@@ -136,6 +136,9 @@ async def confirm(
     if start_date and start_date > end_date:
         raise ValueError("The contract starts after it ends")
 
+    from app.clubs import service as clubs_service
+
+    old_wage = (contract.wage_weekly or Decimal("0")) if contract is not None else Decimal("0")
     changes: dict = {}
     if contract is None:
         contract = await players_service.create_contract(
@@ -152,5 +155,13 @@ async def confirm(
             setattr(contract, field, value)
     contract.confirmed_at = datetime.now(timezone.utc)
     contract.confirmed_by_user_id = user_id
+
+    # Keep ClubFinance.wage_reserved_weekly in sync with confirmed squad payroll.
+    wage_delta = (wage_weekly or Decimal("0")) - old_wage
+    if wage_delta != 0:
+        fin = await clubs_service.get_finance_for_update(db, club_id)
+        if fin is not None:
+            fin.wage_reserved_weekly = max(Decimal("0"), fin.wage_reserved_weekly + wage_delta)
+
     await db.flush()
     return contract, changes

@@ -160,43 +160,11 @@ async def _check_valuation_change(db: AsyncSession, mandate: Mandate, player) ->
 
 
 async def _check_club_interest(db: AsyncSession, mandate: Mandate, player) -> int:
-    if not mandate.alert_club_interest_enabled:
-        return 0
-
-    from app.clubs.models import Club
-    from app.scouting.models import PlayerInterest, Shortlist, ShortlistItem
-
-    interest_result = await db.execute(select(PlayerInterest.club_id).where(PlayerInterest.player_id == player.id))
-    interested_club_ids = {row[0] for row in interest_result.all()}
-
-    shortlist_result = await db.execute(
-        select(Shortlist.club_id)
-        .join(ShortlistItem, ShortlistItem.shortlist_id == Shortlist.id)
-        .where(ShortlistItem.player_id == player.id)
-    )
-    interested_club_ids |= {row[0] for row in shortlist_result.all()}
-
-    already_seen = {uuid.UUID(str(cid)) for cid in mandate.last_seen_interest_club_ids}
-    all_seen_ids = {uuid.UUID(str(cid)) for cid in interested_club_ids}
-    new_club_ids = all_seen_ids - already_seen
-    if not new_club_ids:
-        return 0
-
-    clubs_result = await db.execute(select(Club).where(Club.id.in_(new_club_ids)))
-    clubs = list(clubs_result.scalars())
-
-    for club in clubs:
-        await _create_alert(
-            db, mandate,
-            alert_type=AlertType.CLUB_INTEREST,
-            severity=AlertSeverity.GREEN,
-            message=f"{club.name} has shown interest in {player.name}",
-            context={"club_id": str(club.id), "club_name": club.name},
-        )
-
-    mandate.last_seen_interest_club_ids = [str(cid) for cid in (already_seen | new_club_ids)]
-    await db.flush()
-    return len(clubs)
+    """Private club shortlists and scouting interest are strictly confidential
+    to the scouting club and must never be disclosed to agents (especially by
+    club name). Keep this hook as a no-op until an explicit, club-consented
+    interest signal exists."""
+    return 0
 
 
 async def check_and_create_alerts(db: AsyncSession) -> int:

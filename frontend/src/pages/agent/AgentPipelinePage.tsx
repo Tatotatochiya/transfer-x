@@ -122,10 +122,11 @@ const COMMISSION_STATUS_COLORS: Record<CommissionStatus, string> = {
   CONFIRMED: "bg-surface-inset text-text-secondary",
   INVOICED:  "bg-warning-bg text-warning-text",
   PAID:      "bg-success-bg text-success-text",
+  CANCELLED: "bg-danger-bg text-danger-text",
 };
 
 const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
-  PENDING: "Pending", CONFIRMED: "Confirmed", INVOICED: "Invoiced", PAID: "Paid",
+  PENDING: "Pending", CONFIRMED: "Confirmed", INVOICED: "Invoiced", PAID: "Paid", CANCELLED: "Cancelled",
 };
 
 const NEXT_STATUS: Partial<Record<CommissionStatus, CommissionStatus>> = {

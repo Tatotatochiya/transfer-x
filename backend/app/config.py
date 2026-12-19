@@ -161,6 +161,14 @@ class Settings(BaseSettings):
     # Players join by invitation from their club (a player account can accept
     # personal terms). The test suite turns this on to register players directly.
     allow_player_self_registration: bool = False
+    # Agents join by invitation/vetting too: an agent can claim mandates and
+    # negotiate commission and personal terms. Off in real environments; the
+    # test suite turns this on for its fixtures.
+    allow_agent_self_registration: bool = False
+    # Mandates require confirmation by the player (or their club / staff) before
+    # activating (TRA-144). On in real environments; legacy test fixtures turn
+    # it off while dedicated mandate-confirmation tests cover the default.
+    mandate_requires_confirmation: bool = True
     # Lite mode's default for club members who have never chosen
     # (docs/feature_spec/lite-mode, decision 1). On since 2026-10-13: Lite is
     # every club member's home until they switch to the full app (product

@@ -214,10 +214,16 @@ async def nl_player_search(
 ) -> NLSearchResponse:
     """Parse a natural language query into filters and return matching players."""
     from app.ai.service import nl_player_search as _search
+    from app.clubs import service as clubs_service
+
     _require_llm_key()
     check_rate_limit(current_user.id)
+    club = await clubs_service.get_club_for_user(db, current_user.id)
     try:
-        return await _search(db, body.query, user_id=current_user.id, buyable=body.buyable)
+        return await _search(
+            db, body.query, user_id=current_user.id, buyable=body.buyable,
+            viewer_club_id=club.id if club else None,
+        )
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
 

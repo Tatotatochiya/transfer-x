@@ -278,7 +278,40 @@ async def create_comment(
     return comment
 
 
-async def notify_comment(db: AsyncSession, deal: Deal, author, recipients: set, text: str) -> None:
+async def filter_recipients_for_audience(
+    db: AsyncSession, deal: Deal, recipients: set, audience: CommentAudience
+) -> set:
+    """Keep only users who are participants on `deal` (or superusers) and are
+    allowed to read `audience`. Prevents private BUYER_ONLY / SELLER_ONLY
+    comment bodies from leaking via push/in-app notifications to the other side
+    or to arbitrary non-participant user IDs."""
+    from app.auth.models import User
+
+    if not recipients:
+        return set()
+    users = (await db.execute(select(User).where(User.id.in_(recipients)))).scalars().all()
+    allowed: set = set()
+    for user in users:
+        if user.is_superuser:
+            allowed.add(user.id)
+            continue
+        if not await is_deal_participant(db, deal, user):
+            continue
+        viewer_club_id = await get_viewer_club_id(db, deal, user)
+        if audience in visible_audiences(deal, viewer_club_id, False):
+            allowed.add(user.id)
+    return allowed
+
+
+async def notify_comment(
+    db: AsyncSession,
+    deal: Deal,
+    author,
+    recipients: set,
+    text: str,
+    *,
+    audience: CommentAudience = CommentAudience.SHARED,
+) -> None:
     """Tell the people mentioned in (or replied to by) a deal comment."""
     from app.agents.negotiation_messages import sender_label
     from app.notifications import copy as push_copy
@@ -286,6 +319,7 @@ async def notify_comment(db: AsyncSession, deal: Deal, author, recipients: set, 
     from app.notifications.models import NotificationType
 
     recipients = {r for r in recipients if r != author.id}
+    recipients = await filter_recipients_for_audience(db, deal, recipients, audience)
     if not recipients:
         return
     who, _, name = (await sender_label(db, author)).partition(" — ")

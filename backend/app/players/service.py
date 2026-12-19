@@ -748,28 +748,45 @@ def compute_wage_fit(
 
 # ── Contract confidentiality ────────────────────────────────────────────────
 
-# A contract's private terms: what the club pays him, when it signed him, its
-# own valuation of him and its notes. Release clause and end date are not
-# private: a buyer needs the clause to trigger it, and the end date drives
-# the market.
-PRIVATE_CONTRACT_FIELDS = ("wage_weekly", "start_date", "club_valuation", "notes")
+# A contract's private terms split into two tiers:
+# - Employment terms (`wage_weekly`, `start_date`): holding club, staff, the
+#   player himself, and his mandated agent.
+# - Club-internal terms (`club_valuation`, `notes`): holding club and staff
+#   ONLY — never rival clubs, agents, or the player.
+# Release clause and end date are not private: a buyer needs the clause to
+# trigger it, and the end date drives the market.
+CONTRACT_PRIVATE_FIELDS = ("wage_weekly", "start_date")
+CLUB_INTERNAL_CONTRACT_FIELDS = ("club_valuation", "notes")
+PRIVATE_CONTRACT_FIELDS = CONTRACT_PRIVATE_FIELDS + CLUB_INTERNAL_CONTRACT_FIELDS
 
 
-async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
-    """Whether `user` may see a contract's private terms: the club that holds
-    it (any of its members), TransferX staff, the player himself, or his agent
-    under an active mandate. Never a rival club."""
+async def can_see_club_internal_contract_terms(db: AsyncSession, user, contract) -> bool:
+    """Whether `user` may see the holding club's internal valuation and notes
+    on a contract: the holding club (any member) or TransferX staff only."""
     if user is None or contract is None:
         return False
     if user.is_superuser:
+        return True
+    from app.clubs.service import get_club_for_user
+
+    club = await get_club_for_user(db, user.id)
+    return club is not None and club.id == contract.club_id
+
+
+async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
+    """Whether `user` may see a contract's employment terms (wage, start date):
+    the club that holds it (any of its members), TransferX staff, the player
+    himself, or his agent under an active mandate. Never a rival club."""
+    if user is None or contract is None:
+        return False
+    if await can_see_club_internal_contract_terms(db, user, contract):
         return True
     from app.auth.models import AgentProfile, PlayerProfile
     from app.clubs.service import get_club_for_user
     from app.mandates.models import Mandate, MandateStatus
 
-    club = await get_club_for_user(db, user.id)
-    if club is not None:
-        return club.id == contract.club_id
+    if await get_club_for_user(db, user.id) is not None:
+        return False
     if (await db.execute(select(PlayerProfile.id).where(
             PlayerProfile.user_id == user.id, PlayerProfile.player_id == contract.player_id))).first():
         return True
@@ -781,15 +798,19 @@ async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
 
 
 async def contract_for_viewer(db: AsyncSession, user, contract):
-    """The contract as `user` may see it: private terms blanked unless
-    `can_see_contract_terms`. None for a signed-out visitor."""
+    """The contract as `user` may see it: club-internal fields blanked outside
+    the holding club/staff; employment terms blanked unless `can_see_contract_terms`.
+    None for a signed-out visitor."""
     from app.players.schemas import ContractResponse
 
     if contract is None or user is None:
         return None
     data = ContractResponse.model_validate(contract)
+    if not await can_see_club_internal_contract_terms(db, user, contract):
+        for field in CLUB_INTERNAL_CONTRACT_FIELDS:
+            setattr(data, field, None)
     if not await can_see_contract_terms(db, user, contract):
-        for field in PRIVATE_CONTRACT_FIELDS:
+        for field in CONTRACT_PRIVATE_FIELDS:
             setattr(data, field, None)
     return data
 

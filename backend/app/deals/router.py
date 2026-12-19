@@ -154,11 +154,18 @@ async def _build_deal_response(
     viewer_club_id: uuid.UUID | None = None,
 ) -> DealResponse:
     """TRA-137: field-scoped like `_build_neg_response` — commission terms (what
-    the club pays the agent) are hidden from the player. Everything else here is
-    either already gated to real participants by the caller, or legitimately
-    shared across all of them (e.g. personal terms, medical check).
+    the buying club pays the agent) are hidden from the player and from the
+    selling club, matching `term_proposals`. Everything else here is already
+    gated to real participants by the caller.
     """
     is_player = caller_user_type == "PLAYER"
+    is_seller_only = (
+        viewer_club_id is not None
+        and deal.seller_club_id is not None
+        and viewer_club_id == deal.seller_club_id
+        and viewer_club_id != deal.buyer_club_id
+    )
+    hide_commission = is_player or is_seller_only
     personal_terms = None
     if deal.personal_terms is not None:
         personal_terms = await _build_personal_terms_response(db, deal.personal_terms, deal)
@@ -193,10 +200,10 @@ async def _build_deal_response(
         sell_on_pct=deal.sell_on_pct,
         clauses=deal.clauses,
         instalments=deal.instalments,
-        agent_commission_pct=None if is_player else deal.agent_commission_pct,
-        agent_commission_amount=None if is_player else deal.agent_commission_amount,
-        commission_payer=None if is_player else deal.commission_payer,
-        commission_agent_id=None if is_player else deal.commission_agent_id,
+        agent_commission_pct=None if hide_commission else deal.agent_commission_pct,
+        agent_commission_amount=None if hide_commission else deal.agent_commission_amount,
+        commission_payer=None if hide_commission else deal.commission_payer,
+        commission_agent_id=None if hide_commission else deal.commission_agent_id,
         personal_terms=personal_terms,
         medical_check=deal.medical_check,
         notes=deal.notes,
@@ -1037,8 +1044,37 @@ async def get_agent_negotiation(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.agents.models import AgentDealInvitation
+    from app.auth.models import AgentProfile, UserType
+
     deal = await _get_deal_or_404(db, deal_id)
     neg = await service.get_agent_negotiation(db, deal.id)
+
+    allowed = bool(current_user.is_superuser)
+    if not allowed and current_user.user_type == UserType.CLUB:
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        allowed = club is not None and club.id == deal.buyer_club_id
+    elif not allowed and current_user.user_type == UserType.AGENT:
+        profile = (await db.execute(
+            select(AgentProfile).where(AgentProfile.user_id == current_user.id)
+        )).scalar_one_or_none()
+        if profile is not None:
+            if neg is not None and neg.agent_id == profile.id:
+                allowed = True
+            else:
+                inv = (await db.execute(
+                    select(AgentDealInvitation.id).where(
+                        AgentDealInvitation.deal_id == deal.id,
+                        AgentDealInvitation.agent_id == profile.id,
+                    )
+                )).first()
+                allowed = inv is not None
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the buying club, the mandated agent, or staff may view agent commission terms",
+        )
     if neg is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No negotiation found")
     return _build_neg_response(neg, caller_user_type=current_user.user_type.value)

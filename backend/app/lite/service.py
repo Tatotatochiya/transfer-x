@@ -548,13 +548,14 @@ async def _can_market(db: AsyncSession, user, role: str | None) -> bool:
 async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
     """What a new bid's card starts from: the player, the club that would
     answer, a starting fee (the asking price, else the fee model, as the buy
-    results show it) rounded to £0.5m, his current wage, and a usual contract
-    length. `disabled_reason` says why the club can't send it now, if so."""
+    results show it) rounded to £0.5m, his public wage estimate (if any), and
+    a usual contract length. `disabled_reason` says why the club can't send it
+    now, if so."""
     from app.clubs.models import Club
     from app.clubs.service import get_club_and_role_for_user
     from app.deals.service import get_active_deal_for_player
     from app.offers.service import get_active_offer_for_buyer
-    from app.players.models import Contract, PlayerStatus
+    from app.players.models import PlayerStatus
     from app.players.service import get_owning_club_id, get_player_by_id
 
     club, role = await get_club_and_role_for_user(db, user.id)
@@ -577,9 +578,10 @@ async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
 
     prices = await _prices(db, [player], owned={player.id})
     price, basis, sale = prices.get(player.id, (None, None, None))
-    wage = (await db.execute(
-        select(Contract.wage_weekly).where(Contract.player_id == player.id, Contract.is_active.is_(True))
-    )).scalars().first()
+    # Never read the rival club's confidential Contract.wage_weekly here
+    # (players.service.PRIVATE_CONTRACT_FIELDS); use only the public estimate
+    # on Player if one exists, otherwise leave unset ("Agreed with him later").
+    wage = player.wage_weekly
     seller_name = (await db.execute(select(Club.name).where(Club.id == owner))).scalar_one_or_none()
 
     disabled = None

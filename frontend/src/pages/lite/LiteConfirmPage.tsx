@@ -104,9 +104,13 @@ export default function LiteConfirmPage() {
                   See it in TransferX
                 </Link>
               </div>
-            ) : view.needs_sign_in && !signedIn ? (
+            ) : view.needs_sign_in && !view.signed_in_as_recipient ? (
               <div className="mt-6">
-                <p className="text-lite-body text-text-secondary">To answer, sign in with the account this email was sent to.</p>
+                <p className="text-lite-body text-text-secondary">
+                  {signedIn
+                    ? "This link was sent to a different account. Sign in with the account this email was sent to."
+                    : "To answer, sign in with the account this email was sent to."}
+                </p>
                 <Link to={signIn} className="mt-3 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-[14px] bg-accent text-lite-body font-bold text-on-accent no-underline">
                   Sign in to {view.label.toLowerCase()}
                 </Link>

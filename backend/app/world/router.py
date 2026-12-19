@@ -50,44 +50,8 @@ async def get_world_team_by_vendor(
     db: AsyncSession = Depends(get_db),
 ):
     team = await service.get_world_team_by_vendor_id(db, vendor=vendor, vendor_id=vendor_id)
-    if team is not None:
-        return WorldTeamResponse.model_validate(team)
-
-    # Not yet in world_teams — try to bootstrap it from cached fixture data
-    try:
-        int_vendor_id = int(vendor_id)
-    except ValueError:
+    if team is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
-
-    result = await db.execute(
-        select(Fixture).where(
-            or_(
-                Fixture.home_team_vendor_id == int_vendor_id,
-                Fixture.away_team_vendor_id == int_vendor_id,
-            )
-        ).limit(1)
-    )
-    fixture = result.scalar_one_or_none()
-    if fixture is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
-
-    if fixture.home_team_vendor_id == int_vendor_id:
-        name = fixture.home_team_name
-        crest_url = fixture.home_team_crest_url
-    else:
-        name = fixture.away_team_name
-        crest_url = fixture.away_team_crest_url
-
-    team = await service.upsert_world_team(
-        db,
-        vendor=VENDOR,
-        vendor_id=vendor_id,
-        name=name,
-        crest_url=crest_url,
-        league_name=fixture.league_name,
-    )
-    await db.commit()
-    await db.refresh(team)
     return WorldTeamResponse.model_validate(team)
 
 

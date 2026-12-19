@@ -66,16 +66,18 @@ async def create_mandate(
     end_date: date | None = None,
     territory: str | None = None,
 ) -> Mandate:
-    # Prevent duplicate active mandates for the same agent+player (double-submit, re-import).
+    from app.config import settings
+
+    # Prevent duplicate live/pending mandates for the same agent+player.
     existing = await db.execute(
         select(Mandate).where(
             Mandate.agent_id == agent_profile_id,
             Mandate.player_id == player_id,
-            Mandate.status == MandateStatus.ACTIVE,
+            Mandate.status.in_([MandateStatus.ACTIVE, MandateStatus.PENDING]),
         )
     )
     if existing.scalar_one_or_none() is not None:
-        raise ValueError("You already represent this player")
+        raise ValueError("You already have an active or pending mandate for this player")
 
     if exclusive:
         result = await db.execute(
@@ -88,6 +90,9 @@ async def create_mandate(
         if result.scalar_one_or_none() is not None:
             raise ValueError("Player already has an active exclusive mandate")
 
+    initial_status = (
+        MandateStatus.PENDING if settings.mandate_requires_confirmation else MandateStatus.ACTIVE
+    )
     mandate = Mandate(
         agent_id=agent_profile_id,
         player_id=player_id,
@@ -95,15 +100,56 @@ async def create_mandate(
         start_date=start_date,
         end_date=end_date,
         territory=territory,
+        status=initial_status,
     )
     db.add(mandate)
     await db.flush()
 
-    if exclusive:
+    if exclusive and initial_status == MandateStatus.ACTIVE:
         await db.execute(
             sa_update(Player)
             .where(Player.id == player_id)
             .values(agent_id=agent_profile_id)
+        )
+
+    return mandate
+
+
+async def confirm_mandate(
+    db: AsyncSession,
+    mandate_id: uuid.UUID,
+    player_id: uuid.UUID,
+) -> Mandate:
+    """Confirm a PENDING mandate (by the player, their club, or TransferX staff),
+    activating representation and setting Player.agent_id when exclusive."""
+    mandate = await db.get(Mandate, mandate_id)
+    if mandate is None:
+        raise ValueError("Mandate not found")
+    if mandate.player_id != player_id:
+        raise ValueError("Not your mandate")
+    if mandate.status != MandateStatus.PENDING:
+        raise ValueError("Mandate is not pending confirmation")
+
+    if mandate.exclusive:
+        conflict = await db.execute(
+            select(Mandate).where(
+                Mandate.player_id == player_id,
+                Mandate.exclusive.is_(True),
+                Mandate.status == MandateStatus.ACTIVE,
+                Mandate.id != mandate.id,
+            )
+        )
+        if conflict.scalar_one_or_none() is not None:
+            raise ValueError("Player already has an active exclusive mandate")
+
+    mandate.status = MandateStatus.ACTIVE
+    await db.flush()
+
+    if mandate.exclusive:
+        await db.execute(
+            sa_update(Player)
+            .where(Player.id == player_id)
+            .values(agent_id=mandate.agent_id)
         )
 
     return mandate
@@ -119,8 +165,8 @@ async def revoke_mandate_as_player(
         raise ValueError("Mandate not found")
     if mandate.player_id != player_id:
         raise ValueError("Not your mandate")
-    if mandate.status != MandateStatus.ACTIVE:
-        raise ValueError("Mandate is not active")
+    if mandate.status not in (MandateStatus.ACTIVE, MandateStatus.PENDING):
+        raise ValueError("Mandate is not active or pending")
 
     mandate.status = MandateStatus.REVOKED
     await db.flush()
@@ -188,8 +234,8 @@ async def revoke_mandate(
         raise ValueError("Mandate not found")
     if mandate.agent_id != agent_profile_id:
         raise ValueError("Not your mandate")
-    if mandate.status != MandateStatus.ACTIVE:
-        raise ValueError("Mandate is not active")
+    if mandate.status not in (MandateStatus.ACTIVE, MandateStatus.PENDING):
+        raise ValueError("Mandate is not active or pending")
 
     mandate.status = MandateStatus.REVOKED
     await db.flush()

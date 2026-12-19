@@ -113,10 +113,13 @@ export default function DealDetailPage() {
     staleTime: 300_000,
   });
   // The commission negotiation, while the deal is at that stage (TRA-128/129).
+  // Commission is the buying club's, agent's, and staff's business — never fire
+  // the request for the selling club or the player (server returns 403).
+  const canViewCommission = isStaff || isAgent || (!!myClub && !!deal && myClub.id === deal.buyer_club_id);
   const { data: negotiation } = useQuery<AgentNegotiation>({
     queryKey: ["deals", id, "agent-negotiation"],
     queryFn: () => api.get<AgentNegotiation>(`/deals/${id}/agent-negotiation`).then((r) => r.data),
-    enabled: !!id && !!deal && deal.stage === "AGENT_NEGOTIATION",
+    enabled: !!id && !!deal && deal.stage === "AGENT_NEGOTIATION" && canViewCommission,
     retry: false,
   });
   const isActive = deal?.status === "IN_PROGRESS" || deal?.status === "PENDING_COMPLETION";

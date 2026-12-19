@@ -268,7 +268,8 @@ async def create_offer(db: AsyncSession, user: User, club, body: OfferCreateRequ
             db, offer, recipient_club_id=offer.to_club_id, ntype=NotificationType.OFFER_RECEIVED,
             message="You have received a new offer", push=await push_copy.offer_received(db, offer),
         )
-        await _notify_player_of_offer(db, offer)
+        # Do not auto-notify the player on an unsolicited club-to-club offer:
+        # clubs agree a fee first, and the player is notified when personal terms open.
         if body.ai_assisted:
             await audit_ai_used(db, entity_type="OFFER", entity_id=offer.id, user=user,
                                 feature="ask_proposal", description="Offer started from the assistant's suggestion",
@@ -289,6 +290,56 @@ async def create_offer(db: AsyncSession, user: User, club, body: OfferCreateRequ
 async def counter_offer(db: AsyncSession, user: User, club, offer, body: OfferCounterRequest) -> ActionResult:
     previous = push_copy.offer_amount(offer)[0]
     before = await service.competition_positions(db, offer.player_id)
+
+    # Buyer countering at/above approval threshold must go through spending approvals.
+    if str(club.id) == str(offer.from_club_id):
+        effective_fee = body.fee_amount if body.fee_amount is not None else offer.fee_amount
+        effective_loan_fee = body.loan_fee if body.loan_fee is not None else offer.loan_fee
+        remove_opt = "option_to_buy" in body.model_fields_set and body.option_to_buy is None
+        effective_opt = None if remove_opt else (body.option_to_buy if body.option_to_buy is not None else offer.option_to_buy)
+        effective_obl = body.obligation_to_buy if body.obligation_to_buy is not None else offer.obligation_to_buy
+        effective_clauses = body.clauses if body.clauses is not None else offer.clauses
+        terms = dict(
+            deal_type=offer.deal_type,
+            fee_amount=effective_fee,
+            loan_fee=effective_loan_fee,
+            option_to_buy=effective_opt,
+            obligation_to_buy=bool(effective_obl),
+        )
+        approval = await approvals_service.maybe_capture(
+            db,
+            current_user=user,
+            club=club,
+            action_type=ApprovalActionType.COUNTER_OFFER,
+            amount=service.approval_amount(**terms, clauses=effective_clauses),
+            payload={
+                "offer_id": str(offer.id),
+                "fee_amount": str(body.fee_amount) if body.fee_amount is not None else None,
+                "wage_weekly": str(body.wage_weekly) if body.wage_weekly is not None else None,
+                "contract_years": body.contract_years,
+                "contract_end_date": body.contract_end_date.isoformat() if body.contract_end_date else None,
+                "add_ons": body.add_ons,
+                "expires_at": body.expires_at.isoformat() if body.expires_at else None,
+                "loan_start": body.loan_start.isoformat() if body.loan_start else None,
+                "loan_end": body.loan_end.isoformat() if body.loan_end else None,
+                "loan_fee": str(body.loan_fee) if body.loan_fee is not None else None,
+                "wage_split_pct": str(body.wage_split_pct) if body.wage_split_pct is not None else None,
+                "option_to_buy": str(body.option_to_buy) if body.option_to_buy is not None else None,
+                "obligation_to_buy": body.obligation_to_buy,
+                "recall_allowed": body.recall_allowed,
+                "obligation_conditions": body.obligation_conditions,
+                "remove_option_to_buy": remove_opt,
+                "instalments": [i.model_dump(mode="json") for i in body.instalments] if body.instalments is not None else None,
+                "clauses": [c.model_dump(mode="json") for c in body.clauses] if body.clauses is not None else None,
+                "sell_on_pct": str(body.sell_on_pct) if body.sell_on_pct is not None else None,
+                "remove_sell_on": "sell_on_pct" in body.model_fields_set and body.sell_on_pct is None,
+            },
+            summary=f"Counter offer for {await _player_name(db, offer.player_id)} — {terms_summary(**terms)}",
+        )
+        if approval is not None:
+            await db.commit()
+            return ActionResult(approval=approval)
+
     try:
         await service.counter_offer(
             db, offer, actor_club_id=club.id, fee_amount=body.fee_amount, wage_weekly=body.wage_weekly,
@@ -332,6 +383,36 @@ async def improve_offer(db: AsyncSession, user: User, club, offer, body: OfferIm
     """Item 2: the buyer raises their own pending offer without waiting for a reply."""
     previous = push_copy.offer_amount(offer)[0]
     before = await service.competition_positions(db, offer.player_id)
+
+    # Raising an offer at/above approval threshold must go through spending approvals.
+    effective_fee = body.fee_amount if body.fee_amount is not None else offer.fee_amount
+    effective_loan_fee = body.loan_fee if body.loan_fee is not None else offer.loan_fee
+    terms = dict(
+        deal_type=offer.deal_type,
+        fee_amount=effective_fee,
+        loan_fee=effective_loan_fee,
+        option_to_buy=offer.option_to_buy,
+        obligation_to_buy=bool(offer.obligation_to_buy),
+    )
+    approval = await approvals_service.maybe_capture(
+        db,
+        current_user=user,
+        club=club,
+        action_type=ApprovalActionType.IMPROVE_OFFER,
+        amount=service.approval_amount(**terms, clauses=offer.clauses),
+        payload={
+            "offer_id": str(offer.id),
+            "fee_amount": str(body.fee_amount) if body.fee_amount is not None else None,
+            "wage_weekly": str(body.wage_weekly) if body.wage_weekly is not None else None,
+            "add_ons": body.add_ons,
+            "loan_fee": str(body.loan_fee) if body.loan_fee is not None else None,
+        },
+        summary=f"Raise offer for {await _player_name(db, offer.player_id)} — {terms_summary(**terms)}",
+    )
+    if approval is not None:
+        await db.commit()
+        return ActionResult(approval=approval)
+
     try:
         await service.improve_own_offer(
             db, offer, actor_club_id=club.id, fee_amount=body.fee_amount, wage_weekly=body.wage_weekly,
@@ -385,8 +466,9 @@ async def accept_offer(db: AsyncSession, user: User, club, offer, *, ai_assisted
 
     try:
         deal = await service.accept_offer(db, offer, actor_club_id=club.id)
+        other_club_id = offer.to_club_id if str(club.id) == str(offer.from_club_id) else offer.from_club_id
         await notify_offer(
-            db, offer, recipient_club_id=offer.from_club_id, ntype=NotificationType.OFFER_ACCEPTED,
+            db, offer, recipient_club_id=other_club_id, ntype=NotificationType.OFFER_ACCEPTED,
             message="Your offer has been accepted",
         )
         if ai_assisted:
@@ -407,8 +489,9 @@ async def reject_offer(db: AsyncSession, user: User, club, offer, *, ai_assisted
     offer_id = offer.id
     try:
         await service.reject_offer(db, offer, actor_club_id=club.id)
+        other_club_id = offer.to_club_id if str(club.id) == str(offer.from_club_id) else offer.from_club_id
         await notify_offer(
-            db, offer, recipient_club_id=offer.from_club_id, ntype=NotificationType.OFFER_REJECTED,
+            db, offer, recipient_club_id=other_club_id, ntype=NotificationType.OFFER_REJECTED,
             message="Your offer has been rejected",
         )
         if ai_assisted:

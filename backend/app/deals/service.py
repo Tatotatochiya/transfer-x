@@ -363,6 +363,26 @@ async def get_active_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> 
     return result.scalar_one_or_none()
 
 
+async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, current_user):
+    """Return an ActiveDealStub scoped to `current_user`.
+
+    Completed deals are public history. For an in-progress deal, only deal
+    participants and TransferX staff see the buyer, seller, stage, and agreed
+    fee; rival clubs and signed-out visitors get only `{id, status}` so the UI
+    can pause new offers without leaking confidential negotiations.
+    """
+    from app.deals import room_service
+    from app.players.schemas import ActiveDealStub
+
+    if deal is None:
+        return None
+    if deal.status == DealStatus.COMPLETED:
+        return ActiveDealStub.model_validate(deal)
+    if current_user is not None and await room_service.is_deal_participant(db, deal, current_user):
+        return ActiveDealStub.model_validate(deal)
+    return ActiveDealStub(id=deal.id, status=deal.status.value)
+
+
 async def get_active_deals_for_players(
     db: AsyncSession, player_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, Deal]:
@@ -1015,6 +1035,17 @@ async def collapse_deal(
             finance.wage_committed_weekly = max(Decimal("0"), finance.wage_committed_weekly - wage)
 
     deal.status = DealStatus.COLLAPSED
+    # CR #18: cancel any PENDING agent commission so collapsed deals never
+    # inflate the agent's pipeline total.
+    from app.agents.models import AgentCommission, CommissionStatus
+    await db.execute(
+        update(AgentCommission)
+        .where(
+            AgentCommission.deal_id == deal.id,
+            AgentCommission.status == CommissionStatus.PENDING,
+        )
+        .values(status=CommissionStatus.CANCELLED)
+    )
     reason = (reason or "").strip() or None
     await audit_service.emit(
         db,
@@ -1228,7 +1259,9 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
     )
     bonus = deal.signing_bonus or Decimal("0")
 
-    # Buyer: fee committed → spent (skipped when instalments drive spending); wage committed → reserved.
+    # Buyer: fee committed → spent (when instalments exist, unpaid instalments
+    # stay held in transfer_committed until mark_instalment_paid moves each
+    # payment to transfer_spent — CR #11); wage committed → reserved.
     if buyer_fin:
         if addons > 0:
             buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - addons)
@@ -1236,10 +1269,9 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
         if bonus > 0:
             buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - bonus)
             buyer_fin.transfer_spent += bonus
-        if fee > 0:
+        if fee > 0 and not has_instalments:
             buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - fee)
-            if not has_instalments:
-                buyer_fin.transfer_spent += fee
+            buyer_fin.transfer_spent += fee
         if new_wage > 0:
             buyer_fin.wage_committed_weekly = max(
                 Decimal("0"), buyer_fin.wage_committed_weekly - new_wage
@@ -1271,7 +1303,8 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
             .values(is_active=False)
         )
 
-    # TRA-57: surface sell-on obligation if a prior completed deal had sell_on_pct.
+    # TRA-57 / CR #13: surface sell-on obligation only when the club that
+    # originally bought the player with a sell-on clause is the one reselling him.
     if deal.seller_club_id and fee > 0:
         prior_result = await db.execute(
             select(Deal)
@@ -1279,6 +1312,7 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
                 Deal.player_id == deal.player_id,
                 Deal.id != deal.id,
                 Deal.status == DealStatus.COMPLETED,
+                Deal.buyer_club_id == deal.seller_club_id,
                 Deal.sell_on_pct.is_not(None),
                 Deal.seller_club_id.is_not(None),
             )
@@ -1287,28 +1321,22 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
         )
         prior_deal = prior_result.scalar_one_or_none()
         if prior_deal and prior_deal.sell_on_pct and prior_deal.sell_on_pct > 0:
-            from app.clubs.models import Club
             from app.notifications import service as notif_service
             from app.notifications.models import NotificationType
 
-            club_result = await db.execute(
-                select(Club).where(Club.id == prior_deal.seller_club_id)
+            pct = float(prior_deal.sell_on_pct) * 100
+            obligation = fee * prior_deal.sell_on_pct
+            await notif_service.notify_club(
+                db,
+                uuid.UUID(str(prior_deal.seller_club_id)),
+                type=NotificationType.DEAL_SELL_ON,
+                message=(
+                    f"Sell-on clause triggered: {player.name} has been resold. "
+                    f"You are owed {pct:.1f}% (≈£{obligation:,.0f})"
+                ),
+                link="/club/finance",
+                related_player_id=deal.player_id,
             )
-            original_seller = club_result.scalar_one_or_none()
-            if original_seller:
-                pct = float(prior_deal.sell_on_pct) * 100
-                obligation = fee * prior_deal.sell_on_pct
-                await notif_service.create_notification(
-                    db,
-                    recipient_user_id=original_seller.user_id,
-                    type=NotificationType.DEAL_SELL_ON,
-                    message=(
-                        f"Sell-on clause triggered: {player.name} has been resold. "
-                        f"You are owed {pct:.1f}% (≈£{obligation:,.0f})"
-                    ),
-                    link=f"/deals/{deal.id}",
-                    related_player_id=deal.player_id,
-                )
 
     # Clear open_to_offers — the flag belongs to the seller's context; new owner decides fresh
     player.open_to_offers = False
@@ -2077,6 +2105,13 @@ async def add_clause(
     raise ValueError(_STRUCTURE_AGREED_ON_THE_OFFER)
 
 
+_ALLOWED_CLAUSE_TRANSITIONS: dict[ClauseStatus, frozenset[ClauseStatus]] = {
+    ClauseStatus.PENDING: frozenset({ClauseStatus.TRIGGERED, ClauseStatus.PAID}),
+    ClauseStatus.TRIGGERED: frozenset({ClauseStatus.PAID}),
+    ClauseStatus.PAID: frozenset(),
+}
+
+
 async def update_clause_status(
     db: AsyncSession,
     deal: Deal,
@@ -2088,12 +2123,16 @@ async def update_clause_status(
     actor_user_id: uuid.UUID | None = None,
 ) -> DealClause:
     _require_party(deal, actor_club_id, is_staff)
+    if deal.status != DealStatus.COMPLETED:
+        raise ValueError("Clause status can only be updated on completed deals")
     result = await db.execute(
         select(DealClause).where(DealClause.id == clause_id, DealClause.deal_id == deal.id)
     )
     clause = result.scalar_one_or_none()
     if clause is None:
         raise ValueError("Clause not found")
+    if new_status not in _ALLOWED_CLAUSE_TRANSITIONS.get(clause.status, frozenset()):
+        raise ValueError(f"Cannot move clause from {clause.status.value} to {new_status.value}")
     clause.status = new_status
     await db.flush()
     await audit_service.emit(
@@ -2136,8 +2175,11 @@ async def mark_instalment_paid(
     is_staff: bool = False,
     actor_user_id: uuid.UUID | None = None,
 ) -> DealInstalment:
-    """Mark one instalment as paid; increments buyer's transfer_spent."""
+    """Mark one instalment as paid on a COMPLETED deal; moves inst.amount from
+    buyer's transfer_committed → transfer_spent and credits the seller."""
     _require_party(deal, actor_club_id, is_staff)
+    if deal.status != DealStatus.COMPLETED:
+        raise ValueError("Instalments can only be marked paid on completed deals")
     result = await db.execute(
         select(DealInstalment).where(
             DealInstalment.id == instalment_id,
@@ -2156,6 +2198,7 @@ async def mark_instalment_paid(
 
     buyer_fin = await clubs_module.service.get_finance_for_update(db, deal.buyer_club_id)
     if buyer_fin:
+        buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - inst.amount)
         buyer_fin.transfer_spent += inst.amount
 
     # Item 7: seller is credited as each instalment actually lands, not the

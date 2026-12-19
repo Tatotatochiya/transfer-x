@@ -151,7 +151,7 @@ async def get_player(ctx: Ctx, name: str) -> ToolResult:
     """One player by name: his club, contract, listing and fee model, as any
     club may see them. Several matches come back as candidates."""
     from app.ai.assist import _player_facts, mentioned_players
-    from app.players.models import Player
+    from app.players.models import Player, PlayerVisibility
 
     found = await mentioned_players(ctx.db, name, ctx.club)
     if not found:
@@ -162,6 +162,8 @@ async def get_player(ctx: Ctx, name: str) -> ToolResult:
     for m in found[:5]:
         player = await ctx.db.get(Player, uuid.UUID(m["player_id"]))
         if player is None:
+            continue
+        if player.visibility == PlayerVisibility.PRIVATE and player.current_club_id != ctx.club.id:
             continue
         facts = await _player_facts(ctx.db, player.id, ctx.club.id)
         out.append({

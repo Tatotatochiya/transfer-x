@@ -388,6 +388,8 @@ async def accept_club_invitation(db: AsyncSession, raw_token: str, *, password: 
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.CLUB)
     club = await create_club(db, user_id=user.id, name=inv.club_name)
+    # Clubs invited directly by TransferX staff are already vetted and verified.
+    club.verified = True
     await create_club_finance(db, club_id=club.id)
     inv.accepted_at = datetime.now(timezone.utc)
     inv.club_id = club.id
@@ -556,9 +558,16 @@ async def accept_player_invitation(db: AsyncSession, raw_token: str, *, password
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.PLAYER)
     await auth_service.create_player_profile(db, user_id=user.id, player_id=inv.player_id)
-    # The club vouched for this address, so the link is verified.
+    # Vouched when invited by the holding club, by TransferX staff, or by a
+    # verified agent — never auto-verified when an unverified agent invites a
+    # free agent.
+    vouched = inv.club_id is not None or inv.agent_id is None
+    if not vouched and inv.agent_id is not None:
+        from app.auth.models import AgentProfile
+        inviting_agent = await db.get(AgentProfile, inv.agent_id)
+        vouched = bool(inviting_agent and inviting_agent.verified)
     profile = (await db.execute(select(PlayerProfile).where(PlayerProfile.user_id == user.id))).scalar_one()
-    profile.verified = True
+    profile.verified = vouched
     inv.accepted_at = datetime.now(timezone.utc)
     await db.flush()
     return user
@@ -884,8 +893,8 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
             kind="offer",
             id=o.id,
             player_name=o.player.name if o.player else None,
-            transfer_amount=o.fee_amount or Decimal("0"),
-            wage_weekly_amount=o.wage_weekly,
+            transfer_amount=o.reserved_transfer_amount or Decimal("0"),
+            wage_weekly_amount=o.reserved_wage_weekly if o.reserved_wage_weekly else None,
             status="reserved",
             releases_when="Offer withdrawn, rejected, or resolved",
             link=f"/offers/{o.id}",
@@ -893,10 +902,24 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
 
     deals, _ = await deals_service.list_deals(db, club_id=club_id, page=1, page_size=200)
     for d in deals:
-        if d.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
-            continue
         if d.buyer_club_id != club_id:
             continue  # committed budget is a buyer-side concept
+        if d.status == DealStatus.COMPLETED:
+            unpaid = sum((i.amount for i in (d.instalments or []) if not i.paid), Decimal("0"))
+            if unpaid > 0:
+                items.append(CommitmentItem(
+                    kind="deal",
+                    id=d.id,
+                    player_name=d.player.name if d.player else None,
+                    transfer_amount=unpaid,
+                    wage_weekly_amount=None,
+                    status="committed",
+                    releases_when="Remaining instalments are paid",
+                    link=f"/deals/{d.id}",
+                ))
+            continue
+        if d.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
+            continue
         paid = sum((i.amount for i in (d.instalments or []) if i.paid), Decimal("0"))
         # Add-ons and a signing bonus are held alongside the fee until the
         # deal completes or collapses (deals/service._complete_deal,

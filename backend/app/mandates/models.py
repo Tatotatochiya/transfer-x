@@ -11,6 +11,7 @@ from app.database import Base
 
 
 class MandateStatus(str, enum.Enum):
+    PENDING = "PENDING"
     ACTIVE = "ACTIVE"
     EXPIRED = "EXPIRED"
     REVOKED = "REVOKED"

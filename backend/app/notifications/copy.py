@@ -243,9 +243,12 @@ async def approval_requested(db: AsyncSession, approval, club) -> dict:
     title = {
         A.PLACE_BID: f"Approve a {amount} bid{of}?",
         A.CREATE_OFFER: f"Approve a {amount} offer{of}?",
+        A.COUNTER_OFFER: f"Approve countering at {amount}{of}?",
+        A.IMPROVE_OFFER: f"Approve raising the offer to {amount}{of}?",
         A.ACCEPT_OFFER: f"Approve accepting {amount}{of}?",
         A.ACCEPT_BID: f"Approve accepting a {amount} bid{of}?",
         A.EXERCISE_OPTION: f"Approve exercising the option{of} ({amount})?",
+        A.TRIGGER_RELEASE_CLAUSE: f"Approve triggering the {amount} release clause{of}?",
     }.get(approval.action_type, approval.summary or "An approval needs you")
 
     requester = await db.get(User, approval.requested_by_user_id)
@@ -254,7 +257,7 @@ async def approval_requested(db: AsyncSession, approval, club) -> dict:
     ))).scalar_one_or_none()
     who = (requester.full_name or requester.email.split("@")[0]) if requester else "Someone"
     parts = [f"{who}, {role.value.replace('_', ' ').title()}" if role else who]
-    if approval.action_type in (A.PLACE_BID, A.CREATE_OFFER, A.EXERCISE_OPTION):
+    if approval.action_type in (A.PLACE_BID, A.CREATE_OFFER, A.EXERCISE_OPTION, A.TRIGGER_RELEASE_CLAUSE):
         finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == club.id))).scalar_one_or_none()
         if finance is not None:
             parts.append(f"budget after {money(max(Decimal(0), finance.transfer_remaining - Decimal(approval.amount)))}")

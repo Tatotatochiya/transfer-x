@@ -314,10 +314,11 @@ async def nl_player_search(
     query: str,
     user_id: uuid.UUID | None = None,
     buyable: bool = True,
+    viewer_club_id: uuid.UUID | None = None,
 ) -> NLSearchResponse:
     """Parse a natural language query into filters, then execute a DB search."""
     from app.clubs.models import Club
-    from app.players.models import Player, PlayerPosition
+    from app.players.models import Player, PlayerPosition, PlayerVisibility
     from app.stats.models import PlayerForm
 
     # Step 1: LLM parses the query into structured filters
@@ -354,6 +355,11 @@ async def nl_player_search(
         .outerjoin(Club, Club.id == Player.current_club_id)
         .outerjoin(WorldTeam, WorldTeam.id == Player.world_team_id)
     )
+    if viewer_club_id is not None:
+        from sqlalchemy import or_ as _or
+        stmt = stmt.where(_or(Player.visibility != PlayerVisibility.PRIVATE, Player.current_club_id == viewer_club_id))
+    else:
+        stmt = stmt.where(Player.visibility != PlayerVisibility.PRIVATE)
 
     if parsed.position:
         try:
@@ -408,10 +414,15 @@ async def nl_player_search(
     pool = [p for p, *_ in rows]
     prices = await player_prices(db, pool)
     ends = await _contract_ends(db, pool)
-    wages = dict((await db.execute(
+    # Confidential Contract.wage_weekly is readable only for the caller's own
+    # club; rival clubs' players use only the public estimate on Player.wage_weekly.
+    own_wages = dict((await db.execute(
         select(Contract.player_id, Contract.wage_weekly).where(
-            Contract.player_id.in_([p.id for p in pool]), Contract.is_active.is_(True))
-    )).all()) if pool else {}
+            Contract.player_id.in_([p.id for p in pool]),
+            Contract.is_active.is_(True),
+            Contract.club_id == viewer_club_id,
+        )
+    )).all()) if pool and viewer_club_id is not None else {}
     horizon = (date.today() + timedelta(days=30 * parsed.contract_ends_within_months)
                if parsed.contract_ends_within_months is not None else None)
 
@@ -422,7 +433,8 @@ async def nl_player_search(
     for p, form, club, team in rows:
         price, basis, _ = prices.get(p.id, (None, None, None))
         end = ends.get(p.id) or p.contract_expiry
-        wage = float(wages[p.id]) if wages.get(p.id) is not None else None
+        raw_wage = own_wages.get(p.id) if p.id in own_wages else p.wage_weekly
+        wage = float(raw_wage) if raw_wage is not None else None
         if parsed.min_value is not None and (price is None or price < parsed.min_value):
             continue
         if parsed.max_value is not None and (price is None or price > parsed.max_value):
@@ -482,7 +494,13 @@ async def review_shortlist(
     user_id: uuid.UUID | None = None,
     force_refresh: bool = False,
 ) -> ShortlistReviewResponse:
-    cache_key = str(shortlist_id)
+    from app.scouting.models import Shortlist
+
+    shortlist = await db.get(Shortlist, shortlist_id)
+    if shortlist is None or shortlist.club_id != club_id:
+        raise ValueError(f"Shortlist {shortlist_id} not found")
+
+    cache_key = f"{club_id}:{shortlist_id}"
     if not force_refresh:
         cached = _shortlist_cache.get(cache_key)
         if cached and time.monotonic() - cached[0] < _SHORTLIST_CACHE_TTL:
@@ -491,7 +509,7 @@ async def review_shortlist(
             return result
 
     shortlist_data, squad_data = await asyncio.gather(
-        build_shortlist_context(db, shortlist_id),
+        build_shortlist_context(db, shortlist_id, club_id=club_id),
         build_squad_context(db, club_id),
     )
     if not shortlist_data:

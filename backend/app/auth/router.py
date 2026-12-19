@@ -60,6 +60,15 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
             detail="Players join TransferX by invitation from their club.",
         )
 
+    # Agents join by invitation/vetting too: an agent can claim mandates and
+    # act in deals on a player's behalf, so public self-signup is off in real
+    # environments.
+    if body.user_type == UserType.AGENT and not settings.allow_agent_self_registration:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Agents join TransferX by invitation. Contact TransferX to be invited.",
+        )
+
     try:
         user = await auth_service.create_user(
             db, email=body.email, password=body.password, user_type=body.user_type

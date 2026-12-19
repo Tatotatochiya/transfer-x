@@ -131,14 +131,31 @@ async def _offer_page(db: AsyncSession, offers, viewer_club_id: uuid.UUID) -> li
 async def get_offer_competition(
     player_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ) -> OrderBookResponse:
-    """Player-scoped order book — works for both sale-linked and standalone offers."""
-    my_club_id = None
-    if current_user:
-        club = await clubs_service.get_club_for_user(db, current_user.id)
-        if club:
-            my_club_id = club.id
+    """Player-scoped order book — requires sign-in. For unlisted players, only
+    the owning club, a club with an active offer, or staff see competition."""
+    from sqlalchemy import select
+    from app.players import service as players_service
+    from app.sales.models import Sale, SaleStatus
+
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    my_club_id = club.id if club else None
+
+    if not current_user.is_superuser:
+        has_open_sale = (await db.execute(
+            select(Sale.id).where(Sale.player_id == player_id, Sale.status == SaleStatus.OPEN).limit(1)
+        )).first() is not None
+        if not has_open_sale:
+            player = await players_service.get_player_by_id(db, player_id)
+            owner_id = await players_service.get_owning_club_id(db, player) if player is not None else None
+            is_owner = my_club_id is not None and owner_id == my_club_id
+            has_own_offer = (
+                my_club_id is not None
+                and await service.get_active_offer_for_buyer(db, player_id, my_club_id) is not None
+            )
+            if not (is_owner or has_own_offer):
+                return OrderBookResponse(sale_id=None, role="buyer", active_count=0)
     return await service.get_offer_competition(db, player_id, my_club_id)
 
 
@@ -287,6 +304,8 @@ async def counter_offer(
         result = await actions.counter_offer(db, current_user, club, offer, body)
     except actions.OfferActionError as exc:
         raise _http(exc)
+    if result.approval is not None:
+        return _pending(result)
     return _offer_response(result.offer, club.id)
 
 
@@ -305,6 +324,8 @@ async def improve_offer(
         result = await actions.improve_offer(db, current_user, club, offer, body)
     except actions.OfferActionError as exc:
         raise _http(exc)
+    if result.approval is not None:
+        return _pending(result)
     return _offer_response(result.offer, club.id)
 
 

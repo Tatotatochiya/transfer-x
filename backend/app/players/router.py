@@ -127,6 +127,35 @@ async def player_market(
     )
 
 
+async def _require_player_visible(db: AsyncSession, player, current_user: User | None) -> None:
+    """Enforce Player.visibility across player detail, transfer history,
+    injuries, and ledger endpoints."""
+    from sqlalchemy import select
+    from app.auth.models import PlayerProfile
+    from app.clubs import service as clubs_service
+    from app.players.models import PlayerVisibility
+
+    if player.visibility == PlayerVisibility.PRIVATE:
+        if current_user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+        if current_user.is_superuser or player.created_by_user_id == current_user.id:
+            return
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if club is not None and club.id == player.current_club_id:
+            return
+        pp = (await db.execute(
+            select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player.id,
+            )
+        )).first()
+        if pp is not None:
+            return
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    elif player.visibility == PlayerVisibility.CLUBS_ONLY and current_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+
+
 @router.get("/market/{player_id}", response_model=PlayerDetailResponse)
 async def player_market_detail(
     player_id: uuid.UUID,
@@ -137,13 +166,7 @@ async def player_market_detail(
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
 
-    from app.players.models import PlayerVisibility
-    if player.visibility == PlayerVisibility.PRIVATE:
-        # Private: only owner can see
-        if current_user is None or player.created_by_user_id != current_user.id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    elif player.visibility == PlayerVisibility.CLUBS_ONLY and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+    await _require_player_visible(db, player, current_user)
 
     from app.deals import service as deals_service
 
@@ -155,7 +178,7 @@ async def player_market_detail(
 
     deal = await deals_service.get_active_deal_for_player(db, player_id)
     if deal:
-        data.active_deal = ActiveDealStub.model_validate(deal)
+        data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
 
     # A loan is public knowledge, and practically necessary here: during one
     # `current_club` is the loanee, so a club that addressed an approach there
@@ -238,7 +261,30 @@ async def trigger_release_clause(
     consent — that's the clause's whole point. No fee is taken from the
     request body; the amount is always the contract's own release_clause
     figure."""
+    from fastapi.responses import JSONResponse
+    from app.approvals import service as approvals_service
+    from app.approvals.models import ApprovalActionType
+
     club, player = await _resolve_direct_signing_context(db, player_id, current_user)
+
+    active_contract = next((c for c in (player.contracts or []) if c.is_active), None)
+    clause_amount = active_contract.release_clause if active_contract else None
+    if clause_amount is not None and clause_amount > 0:
+        approval = await approvals_service.maybe_capture(
+            db,
+            current_user=current_user,
+            club=club,
+            action_type=ApprovalActionType.TRIGGER_RELEASE_CLAUSE,
+            amount=clause_amount,
+            payload={"player_id": str(player.id)},
+            summary=f"Trigger £{clause_amount:,.0f} release clause for {player.name}",
+        )
+        if approval is not None:
+            await db.commit()
+            return JSONResponse(
+                status_code=status.HTTP_202_ACCEPTED,
+                content={"status": "PENDING_APPROVAL", "approval_id": str(approval.id)},
+            )
 
     try:
         deal = await players_service.trigger_release_clause(db, player, buyer_club_id=club.id)
@@ -523,6 +569,7 @@ async def get_player_transfers(
     player = await players_service.get_player_by_id(db, player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_player_visible(db, player, current_user)
 
     # Check cache freshness against the vendor's rows only: a just-added
     # staff-entered fee (vendor="manual") must not suppress the refresh.
@@ -570,6 +617,7 @@ async def get_player_injuries(
     player = await players_service.get_player_by_id(db, player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_player_visible(db, player, current_user)
 
     cutoff = datetime.now(timezone.utc) - timedelta(hours=CAREER_CACHE_HOURS)
     newest_q = await db.execute(
@@ -641,24 +689,114 @@ async def get_player_representation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list:
-    """His active mandates, each naming its agent and saying whether it is
-    the caller's, so an agent can tell their own representation from
-    another agent's (and only revoke their own)."""
+    """His active mandates (plus pending ones visible to the player, holding
+    club, proposing agent, or staff), each naming its agent and saying whether
+    it is the caller's."""
     from sqlalchemy import select as sa_select
-    from app.auth.models import AgentProfile
+    from app.auth.models import AgentProfile, PlayerProfile
+    from app.clubs import service as clubs_service
     from app.mandates.models import Mandate, MandateStatus
     from app.mandates.schemas import MandateResponse
+
+    can_see_all_pending = bool(current_user.is_superuser)
+    if not can_see_all_pending:
+        pp = (await db.execute(
+            sa_select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player_id,
+            )
+        )).first()
+        if pp is not None:
+            can_see_all_pending = True
+    if not can_see_all_pending:
+        player = await players_service.get_player_by_id(db, player_id)
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if player is not None and club is not None:
+            owner_id = await players_service.get_owning_club_id(db, player)
+            if owner_id == club.id:
+                can_see_all_pending = True
+
     rows = (await db.execute(
         sa_select(Mandate, AgentProfile).join(AgentProfile, AgentProfile.id == Mandate.agent_id).where(
             Mandate.player_id == player_id,
-            Mandate.status == MandateStatus.ACTIVE,
+            Mandate.status.in_([MandateStatus.ACTIVE, MandateStatus.PENDING]),
         )
     )).all()
-    return [
-        {**MandateResponse.model_validate(m).model_dump(mode="json"),
-         "agent_name": a.display_name, "agency_name": a.agency_name, "is_mine": a.user_id == current_user.id}
-        for m, a in rows
-    ]
+    out = []
+    for m, a in rows:
+        if m.status == MandateStatus.PENDING and not can_see_all_pending and a.user_id != current_user.id:
+            continue
+        out.append({
+            **MandateResponse.model_validate(m).model_dump(mode="json"),
+            "agent_name": a.display_name,
+            "agency_name": a.agency_name,
+            "is_mine": a.user_id == current_user.id,
+        })
+    return out
+
+
+@router.post("/{player_id}/representation/{mandate_id}/confirm")
+async def confirm_player_representation(
+    player_id: uuid.UUID,
+    mandate_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Confirm a PENDING representation mandate. Allowed for the player himself,
+    the player's holding club (CLUB_ADMIN), or TransferX staff."""
+    from sqlalchemy import select as sa_select
+
+    from app.auth.models import AgentProfile, PlayerProfile
+    from app.clubs import service as clubs_service
+    from app.clubs.capabilities import Capability, ensure_club_capability
+    from app.mandates.schemas import MandateResponse
+    from app.mandates.service import confirm_mandate
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
+
+    allowed = bool(current_user.is_superuser)
+    if not allowed:
+        pp = (await db.execute(
+            sa_select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player_id,
+            )
+        )).first()
+        if pp is not None:
+            allowed = True
+    if not allowed:
+        player = await players_service.get_player_by_id(db, player_id)
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if player is not None and club is not None:
+            owner_id = await players_service.get_owning_club_id(db, player)
+            if owner_id == club.id:
+                await ensure_club_capability(db, current_user, Capability.CLUB_ADMIN)
+                allowed = True
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the player, their club admin, or TransferX staff can confirm a mandate",
+        )
+    try:
+        mandate = await confirm_mandate(db, mandate_id=mandate_id, player_id=player_id)
+        agent = (await db.execute(
+            sa_select(AgentProfile).where(AgentProfile.id == mandate.agent_id)
+        )).scalar_one_or_none()
+        if agent is not None:
+            await notif_service.create_notification(
+                db,
+                recipient_user_id=agent.user_id,
+                type=NotificationType.REPRESENTATION_STARTED,
+                message="Your representation mandate has been confirmed",
+                link=f"/agent/clients/{mandate.id}",
+                related_player_id=player_id,
+            )
+        await db.commit()
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    return MandateResponse.model_validate(mandate)
 
 
 @router.post("/{player_id}/representation/{mandate_id}/revoke")

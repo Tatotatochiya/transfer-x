@@ -1,6 +1,6 @@
 ---
 title: "Session Handover"
-last_updated: 2026-11-11
+last_updated: 2026-12-19
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -22,56 +22,38 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 ## Latest Session Summary
 
-## Session Summary — 2026-11-14 (adopting a deal into a demo; the Transfers board on phones)
+## Session Summary — 2026-12-19 (full codebase audit & P0 hardening: confidentiality, mandates, public leaks, money/approvals)
 
 **Completed work:**
-- Merged today: #73 (reminder colours), #74 (counters and confirmed declines, ADR 0012), #75 (whose move from `proposed_by`), #76 (the deal page updates live during a negotiation).
-- Branch `demo-adopt`: a deal outside any demo (a seeded scenario deal, say) can be added to your open demo from its page ("Add to my demo"). TransferX then plays its agent and player, "Make them move now" and reminders work, and Reset puts it back. Done as a journal `adopt` entry (`journal.RUN_ROW_OPS`), no migration. Checked on the stack: adopted a Chelsea–Arsenal deal, the house agent proposed, Reset restored it.
-- Branch `transfers-board-mobile` (from `README_TRANSFERS.md`, 14 Nov): below 1280px the board is a list grouped by whose move it is, with stage bars, stage chips (`?stage=`), a ⋯ menu; from 1280px empty columns collapse and a "Waiting on you" strip sits above the lanes; the name banner shows on the Dashboard only. First row at 297px on a 390 phone; nothing under 13px. Spec filed under `docs/feature_spec/transfers-board-mobile/` with its deviations.
-- `README_TRANSFER.md` (9 Nov, Browse Players) was already built (PRs #65, #66).
-- Tests: `demo-adopt` backend 970 passed, frontend 503; `transfers-board-mobile` frontend 519.
+- Completed a full product, architecture, security, finance, and UI audit across backend and frontend, producing a prioritised fix plan (P0–P4) plus five product decisions (D1–D5).
+- Implemented and committed all four P0 hardening slices on branch `p0-confidentiality-leaks`:
+  - **P0.1 (`52ee551`) — Confidentiality leaks:** removed rival shortlist interest leaks to agents; stopped Lite and AI tools/search/context from exposing rival private `Contract.wage_weekly` and `PRIVATE` players; scoped AI shortlist review + cache keys to caller's club; split `club_valuation`/`notes` to holding club & staff only; hid buyer–agent negotiation & commission terms from selling clubs; filtered `BUYER_ONLY`/`SELLER_ONLY` deal-room comment notifications.
+  - **P0.2 (`f007042`) — Agent onboarding, mandate confirmation & verification:** disabled public `AGENT` self-registration by default (`allow_agent_self_registration=False`); added `MandateStatus.PENDING` (migration `0122`) and `POST /players/{id}/representation/{mandate_id}/confirm` (player, holding club admin, or staff) with confirm/decline UI on `PlayerProfilePage`; marked invitation-onboarded clubs verified; gated player auto-verification to clubs, staff, or verified agents; fixed verification audit log fields; blocked unverified agents from creating players via CSV import; removed false Excel claim from `AgentRosterImportPage`.
+  - **P0.3 (`f3686b9`) — Public & unauthenticated leaks:** redacted in-progress `active_deal` payloads to `{id, status}` for non-participants (and hid "View the deal →" on `SaleDetailPage`); required auth on `GET /offers/competition/{player_id}` and gated unlisted player bid counts; redacted used/expired Lite email links for non-recipients; enforced visibility on player transfers and injuries; made `GET /world/teams/by-vendor/{vendor_id}` strictly read-only; stopped notifying players on unsolicited club-to-club offers.
+  - **P0.4 (`9e80553`) — Approval bypasses & transfer money reconciliation:** added `COUNTER_OFFER`, `IMPROVE_OFFER`, `TRIGGER_RELEASE_CLAUSE` approval action types and `CommissionStatus.CANCELLED` (migration `0123`); locked and savepoint-wrapped `approve_and_execute`; kept unpaid instalments in `transfer_committed` until paid; gated instalment/clause updates to `COMPLETED` deals with forward-only clause transitions; blocked fee changes on instalment offers via `/improve`; enforced loan-conversion affordability before committing budget; scoped sell-on payouts to direct resales; cancelled pending commissions on deal collapse; synced `wage_reserved_weekly` in squad check; fixed counter-offer accept/reject notification recipients.
+- Updated `docs/CHANGELOG.md`, `docs/security-and-compliance/permissions-model.md`, `docs/IMPLEMENTATION_STATUS.md`, and `docs/PRODUCT_SPEC.md`.
+- Tests: all new P0 suites (`test_p0_confidentiality.py` 8 passed, `test_p0_agent_mandates.py` + mandate/invitation suites 47 passed, `test_p0_public_leaks.py` 6 passed + 101 related passed, `test_p0_money_approvals.py` 7 passed + 148 related passed) and frontend `tsc -b` (0 errors) + Vitest (including `designSystem.test.ts` with 0 allowlist files) passed.
 
 **Important decisions:**
-- An adopted deal is played only on its agent's and player's side (and a house club's, if one is party), never a club people use.
+- `allow_agent_self_registration` defaults to `False` and `mandate_requires_confirmation` defaults to `True` in production config (`conftest.py` keeps legacy defaults for existing fixtures while `test_p0_agent_mandates.py` exercises the production defaults explicitly).
+- Five product decisions remain open before implementing P1–P4:
+  - **D1:** Public vs members-only market/listings/transfers + undisclosed fee toggle.
+  - **D2:** Remove `wage_weekly`/`contract_years` from club-to-club offers.
+  - **D3:** Block unilateral collapse at `CONFIRMED` (`PENDING_COMPLETION`).
+  - **D4:** Skip vestigial `AGREEMENT` stage for non-mandated deals.
+  - **D5:** Rename `"Manager"` staff role and add `FINANCE` / `LEGAL` roles.
 
 **Outstanding work:**
-- Both branches open as PRs; they touch different code (docs overlap in CHANGELOG only).
-- Whether Railway's email is real or caught: a reminder escalated to a seeded agent (`james.mitchell@elitesports.com`) may have gone to a real domain.
+- Open PR from `p0-confidentiality-leaks` → `main` and merge after review.
+- Run Alembic migrations (`0122`, `0123`) on local DB (`docker compose exec -T api alembic upgrade head`) and verify Railway deploy runs them cleanly.
+- Execute P1–P4 from the audit fix plan once D1–D5 are confirmed (registration/paperwork realism, deal workflow fixes, permission & capability tightening, Lite/UI/mobile & AI guardrails).
 
 **Risks:**
-- A deal adopted into a demo is refused to anyone outside that demo until it's reset (as every demo row is).
+- `0122` and `0123` use `ALTER TYPE ... ADD VALUE IF NOT EXISTS`, which cannot be reversed in PostgreSQL downgrade (standard for enum additions here).
+- Existing tests that register agents or rely on instant mandates use `conftest.py` overrides; any new tests checking production onboarding/mandate rules must monkeypatch `settings.allow_agent_self_registration = False` / `settings.mandate_requires_confirmation = True`.
 
 **Recommended next task:**
-- The registration checklist.
-
-## Session Summary — 2026-11-14 (counters and confirmed declines)
-
-**Completed work:**
-- PR #73 (reminder colour coding and the Board's red "your move", missed from #71) opened, with `MOVE_STALLED` moved to migration `0112` because `0111` had shipped.
-- Branch `counters` (on top of #73): [product ADR 0012](./product/decisions/0012-commission-and-personal-terms-are-negotiated.md).
-  - The buying club counters the agent's commission; the agent accepts or proposes again.
-  - Personal terms go back and forth between the buying club and the player's side; the agent's terms are now the club's to answer (before, the agent proposed and agreed them himself).
-  - Every round is kept (`term_proposals`, migration `0113`) and shown as "The negotiation so far".
-  - Every answer that ends a transfer goes through `EndTransferDialog` (reason, "Counter instead"); `src/test/endTransfer.test.ts` guards it.
-  - The card no longer says "the agent can send a new proposal" after a decline that had collapsed the deal.
-  - The demo house agent and player negotiate counters.
-- Checked on the running stack in a demo (Chelsea for I. Maatsen): the commission card, decline dialog, phone counter form, a 2% counter answered at 3.5% with the history, the agent's terms card and its decline dialog.
-- Tests: backend 965 passed, frontend 498 passed, `tsc -b` clean.
-
-**Important decisions:**
-- ADR 0012. `player_consent` AGREED now means both sides agreed the terms. Old rows without `proposed_by` keep the old meaning.
-
-**Outstanding work:**
-- Merge #73 before this branch (it carries #73's commits until then).
-- Branch `whose-move` (on top of #74): whose move follows `proposed_by` on the Board, the Dashboard and deal lists; the Dashboard reads the server's `whose_move`, and the frontend copy of the deal rule is gone. Merge order: #73, #74, then this.
-- Branch `negotiation-live`: the deal page updates live on every negotiation action and house move (`deals/live.py`); a round counts as movement (the demo journal now skips `deals.updated_at`, like `users.last_active_at`).
-- The local frontend container serves a built bundle: `docker compose build frontend` after frontend changes.
-
-**Risks:**
-- In-flight production deals whose agent proposed terms before this change: `proposed_by` is null, read as the club's terms, so the agent can still agree them as before.
-
-**Recommended next task:**
-- The registration checklist.
+- Review and merge the `p0-confidentiality-leaks` PR, confirm product decisions D1–D5, and start P1 (deal workflow realism & money/paperwork completion).
 
 ## Related documents
 
