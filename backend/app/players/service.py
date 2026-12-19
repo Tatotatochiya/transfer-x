@@ -138,18 +138,16 @@ async def get_active_release_clause(db: AsyncSession, player_id: uuid.UUID) -> D
 
 
 async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club_id: uuid.UUID):
-    """Item 14: a buyer meeting the release clause bypasses seller consent
+    """Item 14 / P1.2: a buyer meeting the release clause bypasses seller consent
     entirely — that's the clause's whole point, per real FIFA release-clause
-    rules. Reserves+commits the buyer's budget for the exact clause amount and
-    creates the Deal directly, skipping the offer/accept negotiation.
-
-    Scope note: this only tidies up rival OFFERS for the player (mirroring
-    item 1). A simultaneous open listing for the same player is left
-    untouched — that overlap is rare enough that it deserves its own explicit
-    product decision rather than folding it in here.
-    """
+    rules. Reserves+commits the buyer's budget for the exact clause amount,
+    closes any open listing, invites the player's mandated agent if any, and
+    creates the Deal with `is_release_clause=True` so the seller cannot veto
+    or unilaterally collapse it."""
     from app.deals.models import Deal, DealStage, DealStatus
-    from app.offers.service import reject_offers_for_player
+    from app.offers.service import maybe_invite_agent_for_deal, reject_offers_for_player
+    from app.sales import service as sales_service
+    from app.sales.models import SaleStatus
 
     release_clause = await get_active_release_clause(db, player.id)
     if release_clause is None or release_clause <= 0:
@@ -169,11 +167,19 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
     await clubs_module.service.reserve_budget(db, club_id=buyer_club_id, transfer_amount=release_clause)
     await clubs_module.service.commit_budget(db, club_id=buyer_club_id, transfer_amount=release_clause)
 
+    open_sale = await sales_service.get_open_sale_for_player(db, player.id)
+    if open_sale is not None:
+        open_sale.status = SaleStatus.CLOSED
+        await db.flush()
+        await sales_service.sync_listed_flag(db, player.id)
+
     deal = Deal(
+        sale_id=open_sale.id if open_sale is not None else None,
         buyer_club_id=buyer_club_id,
         seller_club_id=owning_club_id,
         player_id=player.id,
         agreed_fee=release_clause,
+        is_release_clause=True,
         status=DealStatus.IN_PROGRESS,
         stage=DealStage.AGREEMENT,
     )
@@ -183,6 +189,7 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
     await db.flush()
 
     await reject_offers_for_player(db, player.id)
+    await maybe_invite_agent_for_deal(db, deal)
 
     from app.audit import service as audit_service
     await audit_service.emit(
@@ -209,17 +216,22 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
     return deal
 
 
-# Item 13: FIFA/Bosman — pre-contract agreements are only legal in the final
-# six months of a contract.
+# Item 13 / P1.2: FIFA/Bosman — cross-border pre-contracts are legal in the
+# final 6 months (180 days); domestic English clubs are restricted to the final
+# month (30 days) under FA rules.
 _PRE_CONTRACT_WINDOW_DAYS = 180
+_DOMESTIC_ENGLAND_PRE_CONTRACT_DAYS = 30
 
 
 async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club_id: uuid.UUID):
-    """Item 13: sign a free agent directly — no seller, no fee, no offer/bid
-    negotiation pipeline. Downstream (personal terms, paperwork, completion)
-    is identical to any other deal."""
+    """Item 13 / P1.2: approach a free agent directly — no seller, no fee.
+    Multiple clubs may approach a free agent concurrently; rival approaches and
+    offers are only closed once the player actually consents to personal terms."""
+    from app.clubs.service import check_playable
     from app.deals.models import Deal, DealStage, DealStatus, DealType
-    from app.offers.service import maybe_invite_agent_for_deal, reject_offers_for_player
+    from app.offers.service import maybe_invite_agent_for_deal
+
+    await check_playable(db, buyer_club_id)
 
     # Defence in depth (ADR 0003): the status check alone is what let ~7.8k
     # vendor-imported professionals be signed for nothing, because they were
@@ -245,7 +257,6 @@ async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club
     db.add(deal)
     await db.flush()
 
-    await reject_offers_for_player(db, player.id)
     await maybe_invite_agent_for_deal(db, deal)
 
     from app.audit import service as audit_service
@@ -259,23 +270,31 @@ async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club
 
 
 async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_club_id: uuid.UUID):
-    """Item 13: a pre-contract (Bosman) agreement — sign now, join for free
-    once the current contract expires. Only legal in the contract's final six
-    months.
+    """Item 13 / P1.2: a pre-contract (Bosman) agreement — sign now, join for
+    free once the current contract expires (`effective_date`).
 
-    Scope note: the deal still runs through the normal AGREEMENT → ... →
-    COMPLETED pipeline; completion is not auto-deferred to the actual expiry
-    date (that needs its own scheduling mechanism — deliberately out of scope
-    here). Staff/clubs decide when to execute it, same as any other deal.
+    Enforces domestic English (30-day) vs. cross-border (180-day) windows,
+    checks club playability and listing exclusions, emits FIFA Art. 18.3
+    written notice to the current club without giving it a veto, leaves rival
+    paid offers live until the player consents, and defers completion until
+    `effective_date` without transfer-window expiry.
     """
+    from app.clubs import service as clubs_service
     from app.deals.models import Deal, DealStage, DealStatus, DealType
-    from app.offers.service import maybe_invite_agent_for_deal, reject_offers_for_player
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
+    from app.offers.service import maybe_invite_agent_for_deal
+    from app.sales import service as sales_service
 
     current_club_id = await get_owning_club_id(db, player)
     if current_club_id is None:
         raise ValueError("This player has no current club — use free-agent signing instead")
     if current_club_id == buyer_club_id:
         raise ValueError("Cannot pre-contract your own player")
+
+    await clubs_service.check_playable(db, current_club_id, theirs=True)
+    await clubs_service.check_playable(db, buyer_club_id)
+    await sales_service.check_buyer_not_excluded(db, player.id, buyer_club_id)
 
     result = await db.execute(
         select(Contract.end_date).where(
@@ -287,7 +306,20 @@ async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_cl
         raise ValueError("This player's contract has no end date on record")
     if end_date < date.today():
         raise ValueError("This player's contract has already expired — use free-agent signing instead")
-    if end_date - date.today() > timedelta(days=_PRE_CONTRACT_WINDOW_DAYS):
+
+    buyer_club = await clubs_service.get_club_by_id(db, buyer_club_id)
+    current_club = await clubs_service.get_club_by_id(db, current_club_id)
+    buyer_country = (buyer_club.country or "").strip().casefold() if buyer_club else ""
+    current_country = (current_club.country or "").strip().casefold() if current_club else ""
+    is_domestic_england = buyer_country == "england" and current_country == "england"
+    max_days = _DOMESTIC_ENGLAND_PRE_CONTRACT_DAYS if is_domestic_england else _PRE_CONTRACT_WINDOW_DAYS
+
+    if end_date - date.today() > timedelta(days=max_days):
+        if is_domestic_england:
+            raise ValueError(
+                f"Domestic English pre-contract agreements are only permitted in the final "
+                f"{_DOMESTIC_ENGLAND_PRE_CONTRACT_DAYS} days of a contract"
+            )
         raise ValueError(
             f"Pre-contract agreements are only permitted in the final "
             f"{_PRE_CONTRACT_WINDOW_DAYS} days of a contract"
@@ -299,23 +331,38 @@ async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_cl
         player_id=player.id,
         agreed_fee=Decimal("0"),
         deal_type=DealType.PRE_CONTRACT,
+        effective_date=end_date,
         status=DealStatus.IN_PROGRESS,
         stage=DealStage.AGREEMENT,
     )
     db.add(deal)
-    from app.deals.service import set_window_expiry
-    await set_window_expiry(db, deal)  # collapses at the window's close (ADR 0014)
     await db.flush()
 
-    await reject_offers_for_player(db, player.id)
     await maybe_invite_agent_for_deal(db, deal)
+
+    # FIFA RSTP Art. 18.3: written notice to the player's current club before
+    # negotiating a pre-contract; current club has no veto or signature step.
+    buyer_name = buyer_club.name if buyer_club else "A club"
+    await notif_service.notify_club(
+        db,
+        current_club_id,
+        type=NotificationType.OFFER_RECEIVED,
+        message=(
+            f"FIFA Art. 18.3 written notice: {buyer_name} has opened pre-contract talks "
+            f"with {player.name} ahead of his contract expiry on {end_date.isoformat()}"
+        ),
+        link=f"/deals/{deal.id}",
+        related_player_id=player.id,
+        related_club_id=buyer_club_id,
+    )
 
     from app.audit import service as audit_service
     await audit_service.emit(
         db,
         entity_type="DEAL", entity_id=deal.id,
         action="PRE_CONTRACT_STARTED",
-        description=f"Pre-contract agreement started for {player.name} — deal {deal.id} created",
+        payload={"effective_date": end_date.isoformat(), "domestic_england": is_domestic_england},
+        description=f"Pre-contract agreement started for {player.name} (effective {end_date.isoformat()}) — Art. 18.3 notice sent",
     )
     return deal
 

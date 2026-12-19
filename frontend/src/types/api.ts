@@ -905,6 +905,8 @@ export interface Deal {
   stage: DealStage;
   // TRA-56
   deal_type: DealType;
+  is_release_clause?: boolean;
+  effective_date?: string | null;
   loan_start: string | null;
   loan_end: string | null;
   loan_fee: number | null;

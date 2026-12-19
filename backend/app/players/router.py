@@ -224,13 +224,25 @@ async def player_market_detail(
 # ── Direct-signing pathways (items 13 & 14) ───────────────────────────────────
 
 
-async def _resolve_direct_signing_context(db: AsyncSession, player_id: uuid.UUID, current_user: User):
+async def _resolve_direct_signing_context(
+    db: AsyncSession,
+    player_id: uuid.UUID,
+    current_user: User,
+    *,
+    allow_parallel_approaches: bool = False,
+):
     """Shared preamble for direct-signing endpoints that bypass the normal
     offer/bid pipeline: resolve the buyer's club, fetch the player, and block
-    if a deal is already in progress. The transfer window doesn't stop a
-    signing: it holds completion (transfer_window/service.completion_hold)."""
+    if a conflicting deal is already in progress.
+
+    For free agents and pre-contracts (`allow_parallel_approaches=True`),
+    multiple clubs may open talks concurrently until the player actually
+    consents to personal terms with one club (advancing to PAPERWORK/CONFIRMED).
+    """
+    from sqlalchemy import select as sa_select
     from app.clubs import service as clubs_service
     from app.deals import service as deals_service
+    from app.deals.models import Deal, DealStage, DealStatus, DealType
 
     club = await clubs_service.get_club_for_user(db, current_user.id)
     if club is None:
@@ -240,12 +252,35 @@ async def _resolve_direct_signing_context(db: AsyncSession, player_id: uuid.UUID
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
 
-    active_deal = await deals_service.get_active_deal_for_player(db, player_id)
-    if deals_service.is_open(active_deal):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This player already has a transfer deal in progress.",
-        )
+    if allow_parallel_approaches:
+        open_deals = list((await db.execute(
+            sa_select(Deal).where(
+                Deal.player_id == player_id,
+                Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
+            )
+        )).scalars())
+        for d in open_deals:
+            if d.buyer_club_id == club.id:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Your club already has a signing in progress for this player.",
+                )
+            # Another club's permanent/loan transfer or a signed free-agent/pre-contract
+            # (already past personal terms) blocks new approaches.
+            if d.deal_type not in (DealType.FREE_TRANSFER, DealType.PRE_CONTRACT) or d.stage in (
+                DealStage.PAPERWORK, DealStage.CONFIRMED, DealStage.COMPLETED,
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This player already has a transfer deal in progress.",
+                )
+    else:
+        active_deal = await deals_service.get_active_deal_for_player(db, player_id)
+        if deals_service.is_open(active_deal):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This player already has a transfer deal in progress.",
+            )
 
     return club, player
 
@@ -306,7 +341,9 @@ async def sign_free_agent(
 ):
     """Item 13: sign a FREE_AGENT player directly — no seller, no fee, no
     offer/bid negotiation pipeline."""
-    club, player = await _resolve_direct_signing_context(db, player_id, current_user)
+    club, player = await _resolve_direct_signing_context(
+        db, player_id, current_user, allow_parallel_approaches=True
+    )
 
     try:
         deal = await players_service.create_free_agent_deal(db, player, buyer_club_id=club.id)
@@ -328,7 +365,9 @@ async def sign_pre_contract(
 ):
     """Item 13: a Bosman pre-contract agreement — sign now, join for free once
     the current contract expires. Only legal in the contract's final six months."""
-    club, player = await _resolve_direct_signing_context(db, player_id, current_user)
+    club, player = await _resolve_direct_signing_context(
+        db, player_id, current_user, allow_parallel_approaches=True
+    )
 
     try:
         deal = await players_service.create_pre_contract_deal(db, player, buyer_club_id=club.id)

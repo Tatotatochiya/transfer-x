@@ -216,11 +216,8 @@ async def test_cannot_pre_contract_own_player(client: AsyncClient, seller: dict,
 
 
 async def test_pre_contract_rejects_rival_offers(client: AsyncClient, buyer: dict, seller: dict, db):
-    from sqlalchemy import select
-
-    from app.auth.models import User
-    from app.notifications.models import Notification, NotificationType
-
+    """P1.2: opening pre-contract talks does NOT reject rival paid offers until
+    the player actually consents to personal terms."""
     sel_headers, buy_headers = _auth_headers(seller), _auth_headers(buyer)
     player = await _create_contracted_player(client, sel_headers, date.today() + timedelta(days=90))
     seller_club_id = (await client.get("/clubs/me", headers=sel_headers)).json()["id"]
@@ -238,5 +235,6 @@ async def test_pre_contract_rejects_rival_offers(client: AsyncClient, buyer: dic
     resp = await client.post(f"/players/{player['id']}/pre-contract", headers=buy_headers)
     assert resp.status_code == 200, resp.text
 
+    # Rival paid offer stays live while pre-contract is only in talks
     rival_offer_after = await client.get(f"/offers/{rival_offer.json()['id']}", headers=rival_headers)
-    assert rival_offer_after.json()["status"] == "REJECTED"
+    assert rival_offer_after.json()["status"] == "SENT"

@@ -183,6 +183,8 @@ async def _build_deal_response(
         status=deal.status,
         stage=deal.stage,
         deal_type=deal.deal_type,
+        is_release_clause=bool(deal.is_release_clause),
+        effective_date=deal.effective_date,
         loan_start=deal.loan_start,
         loan_end=deal.loan_end,
         loan_fee=deal.loan_fee,
@@ -448,6 +450,9 @@ async def collapse_deal(
             message=f"Deal for {player_name} has collapsed",
         )
         await db.commit()
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
@@ -532,6 +537,9 @@ async def staff_collapse_deal(
             message=f"Deal for {player_name} has collapsed",
         )
         await db.commit()
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

@@ -173,6 +173,18 @@ async def _monitoring_retention_job() -> None:
         logger.info("Monitoring retention: %s", counts)
 
 
+async def _execute_due_pre_contracts_job() -> None:
+    """P1.2: complete CONFIRMED Bosman pre-contracts once their effective_date arrives."""
+    from app.database import AsyncSessionLocal
+    from app.deals.service import execute_due_pre_contracts
+
+    async with AsyncSessionLocal() as db:
+        n = await execute_due_pre_contracts(db)
+        await db.commit()
+    if n:
+        logger.info("Auto-completed %d due pre-contract deal(s)", n)
+
+
 async def _purge_contact_requests_job() -> None:
     """Delete website contact requests older than a year (marketing-page D8)."""
     from app.database import AsyncSessionLocal
@@ -471,6 +483,10 @@ async def lifespan(app: FastAPI):
     _scheduler.add_job(
         _deal_sla_job, "interval", hours=24, id="deal_sla",
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=10),
+    )
+    _scheduler.add_job(
+        _execute_due_pre_contracts_job, "interval", hours=24, id="execute_due_pre_contracts",
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=25),
     )
     _scheduler.add_job(
         _loan_lifecycle_job, "interval", hours=24, id="loan_lifecycle",

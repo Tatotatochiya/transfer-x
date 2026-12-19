@@ -312,6 +312,8 @@ class DealResponse(BaseModel):
     stage: DealStage
     # TRA-56
     deal_type: DealType = DealType.PERMANENT
+    is_release_clause: bool = False
+    effective_date: date | None = None
     loan_start: date | None = None
     loan_end: date | None = None
     loan_fee: Decimal | None = None

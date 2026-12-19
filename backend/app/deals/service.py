@@ -73,9 +73,21 @@ PAPERWORK_STEP_LABELS = {
 }
 
 
+def _seller_has_no_veto(deal: Deal) -> bool:
+    """True when the current/selling club has no transfer-agreement signature
+    or unilateral collapse veto: free agents (no seller), Bosman pre-contracts,
+    and binding release-clause buyouts."""
+    return (
+        deal.seller_club_id is None
+        or deal.deal_type == DealType.PRE_CONTRACT
+        or bool(getattr(deal, "is_release_clause", False))
+    )
+
+
 def paperwork_steps(deal: Deal) -> list[dict]:
     """The checklist for this deal, in order: key, owning side, done or not.
-    A deal with no selling club (a free-agent signing) has no seller step."""
+    Free-agent signings, Bosman pre-contracts, and binding release-clause
+    buyouts have no seller-signature step."""
     medical = deal.medical_check
     steps = [
         ("agreement_buyer", "buyer", deal.agreement_signed_by_buyer_at is not None),
@@ -83,10 +95,11 @@ def paperwork_steps(deal: Deal) -> list[dict]:
         ("medical", "buyer", medical is not None and medical.status == MedicalStatus.PASSED),
         ("registration", "buyer", deal.registration_submitted_at is not None),
     ]
+    skip_seller = _seller_has_no_veto(deal)
     return [
         {"key": key, "owner": owner, "label": PAPERWORK_STEP_LABELS[key], "done": done}
         for key, owner, done in steps
-        if not (owner == "seller" and deal.seller_club_id is None)
+        if not (owner == "seller" and skip_seller)
     ]
 
 
@@ -164,6 +177,8 @@ async def complete_paperwork_step(
                 raise ValueError("Your club has already signed the transfer agreement")
             deal.agreement_signed_by_buyer_at = now
         else:
+            if _seller_has_no_veto(deal):
+                raise PermissionError("The selling club does not sign the agreement on this transfer")
             if deal.agreement_signed_by_seller_at is not None:
                 raise ValueError("Your club has already signed the transfer agreement")
             deal.agreement_signed_by_seller_at = now
@@ -822,6 +837,29 @@ async def advance_deal(
             raise ValueError("Player has not consented to the personal terms")
         await _apply_consented_terms(db, deal, pt, actor_user_id=actor_user_id)
         deal.stage = DealStage.PAPERWORK
+        # P1.2: for free agents and pre-contracts, rival offers and parallel
+        # approaches stay open until the player consents to personal terms;
+        # once consented, reject open offers and collapse competing deals.
+        if deal.deal_type in (DealType.FREE_TRANSFER, DealType.PRE_CONTRACT):
+            from app.offers.service import reject_offers_for_player
+
+            await reject_offers_for_player(db, deal.player_id)
+            competing = list((await db.execute(
+                select(Deal).where(
+                    Deal.player_id == deal.player_id,
+                    Deal.id != deal.id,
+                    Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
+                )
+            )).scalars())
+            for other in competing:
+                await collapse_deal(
+                    db,
+                    other,
+                    actor_club_id=other.buyer_club_id,
+                    is_staff=True,
+                    by_club=False,
+                    reason="Player agreed personal terms with another club",
+                )
 
     elif stage == DealStage.PAPERWORK:
         # The clubs complete the checklist, and its last step moves the deal
@@ -841,6 +879,18 @@ async def advance_deal(
         _enter_confirmed(deal)
 
     elif stage == DealStage.CONFIRMED:
+        # P1.2: Bosman pre-contracts take effect on the existing contract's
+        # expiry date (`effective_date`), never moving the player mid-season.
+        if (
+            deal.deal_type == DealType.PRE_CONTRACT
+            and deal.effective_date is not None
+            and deal.effective_date > date.today()
+            and not is_staff
+        ):
+            raise ValueError(
+                f"Pre-contract transfer cannot complete before {deal.effective_date.isoformat()} — "
+                "it completes automatically when the current contract expires"
+            )
         # A player API-Football has at another club (not the buyer) waits on
         # staff: the seller may not hold his registration. The staff Complete
         # tool overrides this, with a reason (players/real_world.py).
@@ -1011,6 +1061,13 @@ async def collapse_deal(
         raise ValueError(f"This deal is already {deal.status.value.lower()}")
 
     _require_party(deal, actor_club_id, is_staff)
+    if (
+        not is_staff
+        and deal.seller_club_id is not None
+        and actor_club_id == deal.seller_club_id
+        and _seller_has_no_veto(deal)
+    ):
+        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
 
     # Release everything the buyer has committed to this deal: the fee, any
     # add-ons held with it, a signing bonus committed at personal terms, and
@@ -1061,6 +1118,37 @@ async def collapse_deal(
 
     await db.flush()
     return deal
+
+
+async def execute_due_pre_contracts(db: AsyncSession) -> int:
+    """Daily job (P1.2): auto-complete CONFIRMED/PENDING_COMPLETION pre-contract
+    deals whose effective_date (previous contract expiry) has arrived."""
+    today = date.today()
+    due = list((await db.execute(
+        select(Deal).where(
+            Deal.deal_type == DealType.PRE_CONTRACT,
+            Deal.status == DealStatus.PENDING_COMPLETION,
+            Deal.stage == DealStage.CONFIRMED,
+            Deal.effective_date.is_not(None),
+            Deal.effective_date <= today,
+        )
+    )).scalars())
+    completed = 0
+    for deal in due:
+        await _lock(db, deal, "status", "stage")
+        if deal.status != DealStatus.PENDING_COMPLETION or deal.stage != DealStage.CONFIRMED:
+            continue
+        deal.stage = DealStage.COMPLETED
+        await _complete_deal(db, deal)
+        await audit_service.emit(
+            db,
+            entity_type="DEAL",
+            entity_id=deal.id,
+            action="DEAL_COMPLETED",
+            description="Pre-contract effective date reached — player transferred automatically",
+        )
+        completed += 1
+    return completed
 
 
 async def collapse_details(db: AsyncSession, deal: Deal) -> tuple[str | None, uuid.UUID | None]:
@@ -2049,6 +2137,13 @@ async def update_deal(
     if deal.stage != DealStage.AGREEMENT:
         raise ValueError("Deal terms can only be updated at AGREEMENT stage")
     _require_party(deal, actor_club_id, is_staff)
+    if (
+        not is_staff
+        and deal.seller_club_id is not None
+        and actor_club_id == deal.seller_club_id
+        and _seller_has_no_veto(deal)
+    ):
+        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
 
     locked = sorted(set(updates) & _TERMS_AGREED_ON_THE_OFFER)
     if locked:
@@ -2123,6 +2218,13 @@ async def update_clause_status(
     actor_user_id: uuid.UUID | None = None,
 ) -> DealClause:
     _require_party(deal, actor_club_id, is_staff)
+    if (
+        not is_staff
+        and deal.seller_club_id is not None
+        and actor_club_id == deal.seller_club_id
+        and _seller_has_no_veto(deal)
+    ):
+        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
     if deal.status != DealStatus.COMPLETED:
         raise ValueError("Clause status can only be updated on completed deals")
     result = await db.execute(
@@ -2178,6 +2280,13 @@ async def mark_instalment_paid(
     """Mark one instalment as paid on a COMPLETED deal; moves inst.amount from
     buyer's transfer_committed → transfer_spent and credits the seller."""
     _require_party(deal, actor_club_id, is_staff)
+    if (
+        not is_staff
+        and deal.seller_club_id is not None
+        and actor_club_id == deal.seller_club_id
+        and _seller_has_no_veto(deal)
+    ):
+        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
     if deal.status != DealStatus.COMPLETED:
         raise ValueError("Instalments can only be marked paid on completed deals")
     result = await db.execute(
