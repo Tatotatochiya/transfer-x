@@ -93,3 +93,10 @@ async def test_undisclosed_fee_toggle_masks_feed_and_excludes_from_analytics(cli
     assert Decimal(str(comp["avg_fee"])) == Decimal("10000000")
     assert comp["highest_fee_deal"]["id"] == deal_public["id"]
     assert [t["id"] for t in comp["top_transfers"]] == [deal_public["id"]]
+    # P4.2: real deal_type breakdown & filter replace retired Auction/Offer split
+    assert comp["by_deal_type"].get("PERMANENT") == 2
+    assert by_id[deal_public["id"]]["deal_type"] == "PERMANENT"
+    perm_feed = (await client.get("/transfers", params={"deal_type": "PERMANENT"}, headers=_auth_headers(outsider))).json()
+    loan_feed = (await client.get("/transfers", params={"deal_type": "LOAN"}, headers=_auth_headers(outsider))).json()
+    assert perm_feed["total"] == 2
+    assert loan_feed["total"] == 0

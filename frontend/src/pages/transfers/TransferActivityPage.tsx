@@ -17,6 +17,20 @@ const PAGE_SIZE = 30;
 
 const POSITIONS = ["GK", "DEF", "MID", "FWD"];
 
+const DEAL_TYPE_LABELS: Record<string, string> = {
+  PERMANENT: "Permanent",
+  LOAN: "Loan",
+  FREE_TRANSFER: "Free transfer",
+  PRE_CONTRACT: "Pre-contract",
+};
+
+const DEAL_TYPE_OPTIONS = [
+  { value: "PERMANENT", label: "Permanent" },
+  { value: "LOAN", label: "Loan" },
+  { value: "FREE_TRANSFER", label: "Free transfer" },
+  { value: "PRE_CONTRACT", label: "Pre-contract" },
+];
+
 // ── Shared tab nav ────────────────────────────────────────────────────────────
 
 type Tab = "feed" | "analytics";
@@ -90,8 +104,8 @@ function TransferRow({ t }: { t: TransferActivity }) {
           : formatCompact(t.agreed_fee)}
       </td>
       <td className="px-4 py-3">
-        <Badge variant={t.is_auction_deal ? "warning" : "neutral"}>
-          {t.is_auction_deal ? "Auction" : "Offer"}
+        <Badge variant={t.deal_type === "LOAN" ? "info" : "neutral"}>
+          {DEAL_TYPE_LABELS[t.deal_type ?? "PERMANENT"] ?? "Permanent"}
         </Badge>
       </td>
       <td className="px-4 py-3 text-small text-text-muted">
@@ -104,9 +118,7 @@ function TransferRow({ t }: { t: TransferActivity }) {
 function FeedTab() {
   const [page, setPage]           = useState(1);
   const [position, setPosition]   = useState("");
-  const [dealType, setDealType]   = useState("");   // "" | "auction" | "offer"
-
-  const isAuction = dealType === "auction" ? true : dealType === "offer" ? false : undefined;
+  const [dealType, setDealType]   = useState("");
 
   const { data, isLoading, isError } = useQuery<Paginated<TransferActivity>>({
     queryKey: ["transfers", { page, position, dealType }],
@@ -117,7 +129,7 @@ function FeedTab() {
             page,
             page_size: PAGE_SIZE,
             ...(position && { position }),
-            ...(isAuction !== undefined && { is_auction: isAuction }),
+            ...(dealType && { deal_type: dealType }),
           },
         })
         .then((r) => r.data),
@@ -146,8 +158,9 @@ function FeedTab() {
           className="rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
         >
           <option value="">All types</option>
-          <option value="offer">Direct offer</option>
-          <option value="auction">Auction</option>
+          {DEAL_TYPE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
         </select>
         {(position || dealType) && (
           <button
@@ -273,13 +286,17 @@ function PositionBar({ position, count, total, spend }: { position: string; coun
 }
 
 const STAGE_LABELS: Record<string, string> = {
-  AGREEMENT: "Agreement",
+  AGREEMENT: "Fee agreed",
+  AGENT_NEGOTIATION: "Agent negotiation",
+  PERSONAL_TERMS: "Personal terms",
   PAPERWORK: "Paperwork",
-  CONFIRMED: "Ready to Execute",
+  CONFIRMED: "Ready to execute",
 };
 
 const STAGE_COLOR: Record<string, string> = {
   AGREEMENT: "text-warning-text bg-warning-bg ring-warning-ring",
+  AGENT_NEGOTIATION: "text-warning-text bg-warning-bg ring-warning-ring",
+  PERSONAL_TERMS: "text-warning-text bg-warning-bg ring-warning-ring",
   PAPERWORK: "text-accent bg-accent-bg ring-accent-ring",
   CONFIRMED: "text-success-text bg-success-bg ring-success-ring",
 };
@@ -352,13 +369,17 @@ function AnalyticsTab() {
             <p className="text-caption font-semibold text-text-secondary mb-3">Deal types</p>
             <div className="space-y-2">
               {[
-                { label: "Direct Offer", count: c.offer_count, color: "bg-accent" },
-                { label: "Auction",      count: c.auction_count, color: "bg-warning-fill" },
-              ].map(({ label, count, color }) => {
-                const total = c.offer_count + c.auction_count;
+                { key: "PERMANENT", label: "Permanent", color: "bg-accent" },
+                { key: "LOAN", label: "Loan", color: "bg-pos-mid-text" },
+                { key: "FREE_TRANSFER", label: "Free transfer", color: "bg-pos-def-text" },
+                { key: "PRE_CONTRACT", label: "Pre-contract", color: "bg-warning-fill" },
+              ].map(({ key, label, color }) => {
+                const counts = c.by_deal_type ?? {};
+                const count = counts[key] ?? 0;
+                const total = Object.values(counts).reduce((s, n) => s + n, 0) || c.total_count;
                 const pct = total > 0 ? Math.round((count / total) * 100) : 0;
                 return (
-                  <div key={label}>
+                  <div key={key}>
                     <div className="flex justify-between text-caption mb-1">
                       <span className="text-text-secondary">{label}</span>
                       <span className="text-text-muted tabular-nums">{count} ({pct}%)</span>
@@ -438,17 +459,6 @@ function AnalyticsTab() {
               </div>
             ))
           )}
-        </div>
-      </section>
-
-      {/* ── Transfer Rumors ── */}
-      <section>
-        <SectionHeading>Transfer Rumors</SectionHeading>
-        <div className="rounded-xl bg-surface-inset px-6 py-8 ring-1 ring-border ring-dashed text-center">
-          <p className="text-body font-medium text-text-muted">Rumors coming soon</p>
-          <p className="mt-1 text-small text-text-muted">
-            Unconfirmed transfer links and market speculation will appear here.
-          </p>
         </div>
       </section>
 

@@ -237,8 +237,9 @@ export default function SaleDetailPage() {
         </div>
       )}
 
-      {/* OPEN_TO_OFFERS: Make offer (buyer) */}
-      {sale.sale_type === "OPEN_TO_OFFERS" && isBuyer && canMarketWrite && (
+      {/* Make offer (buyer) on open listings — playable clubs only. Asking price is shown once in the figure card above. */}
+      {(sale.sale_type === "OPEN_TO_OFFERS" || sale.sale_type === "FIXED_PRICE") &&
+        isOpen && isBuyer && canMarketWrite && myClub?.playable !== false && (
         <div className="border-t border-rule pt-3">
           <Button variant="primary" onClick={() => navigate(`/offers/new?player_id=${sale.player_id}&sale_id=${sale.id}`)}>
             {sale.availability === "LOAN" ? "Make a loan offer" : "Make Offer"}
@@ -246,25 +247,9 @@ export default function SaleDetailPage() {
         </div>
       )}
 
-      {sale.sale_type === "OPEN_TO_OFFERS" && isSeller && (
+      {sale.sale_type === "OPEN_TO_OFFERS" && isOpen && isSeller && (
         <div className="border-t border-rule pt-3">
           <p className="text-small text-text-muted">Select an offer from the order book to view details.</p>
-        </div>
-      )}
-
-      {/* FIXED_PRICE: the price, and Make Offer for a buying club while it's
-          open, as on an open-to-offers listing. Never the seller's own button;
-          signed out, the sign-in line below asks once. */}
-      {sale.sale_type === "FIXED_PRICE" && (
-        <div className="border-t border-rule pt-3">
-          {sale.asking_price != null && (
-            <p className="text-headline sm:text-title font-bold text-text mb-3"><Money value={sale.asking_price} stacked /></p>
-          )}
-          {isOpen && isBuyer && canMarketWrite && (
-            <Button variant="primary" onClick={() => navigate(`/offers/new?player_id=${sale.player_id}&sale_id=${sale.id}`)}>
-              {sale.availability === "LOAN" ? "Make a loan offer" : "Make Offer"}
-            </Button>
-          )}
         </div>
       )}
 

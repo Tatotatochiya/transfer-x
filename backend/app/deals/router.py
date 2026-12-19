@@ -12,7 +12,7 @@ from app.clubs import service as clubs_service
 from app.common.schemas import Paginated
 from app.database import get_db
 from app.deals import room_service, service
-from app.deals.models import ClauseStatus, DealStage, DealStatus
+from app.deals.models import ClauseStatus, DealStage, DealStatus, DealType
 from app.deals.schemas import (
     DealCollapseRequest,
     AgentNegotiationResponse,
@@ -283,6 +283,7 @@ async def get_transfer_analytics(
             most_active_buyer=_to_club_stat(c["most_active_buyer"]),
             most_active_seller=_to_club_stat(c["most_active_seller"]),
             by_position=[PositionBreakdown(**p) for p in c["by_position"]],
+            by_deal_type=c.get("by_deal_type", {}),
             auction_count=c["auction_count"],
             offer_count=c["offer_count"],
             recent_30d_count=c["recent_30d_count"],
@@ -301,6 +302,7 @@ async def list_transfers(
     page: int = 1,
     page_size: int = 30,
     position: str | None = None,
+    deal_type: DealType | None = None,
     is_auction: bool | None = None,
     club_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
@@ -309,7 +311,7 @@ async def list_transfers(
     """D1: members-only feed of completed transfers (undisclosed fees masked as null)."""
     deals, total = await service.list_transfer_activity(
         db, page=page, page_size=page_size,
-        position=position, is_auction=is_auction, club_id=club_id,
+        position=position, deal_type=deal_type, is_auction=is_auction, club_id=club_id,
     )
     items = [_to_transfer_activity_item(d) for d in deals]
     return Paginated(items=items, total=total, page=page, page_size=page_size)

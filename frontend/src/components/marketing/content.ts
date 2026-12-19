@@ -51,13 +51,12 @@ export const PLATFORM = {
 };
 
 export const FEATURES: { title: string; text: string; icon: IconName; ai?: boolean }[] = [
-  { title: "Live player market", text: "Browse players with model values, form and contracts. List your own at a fixed price or open to offers, with a reserve.", icon: "search" },
+  { title: "Live player market", text: "Browse players with model values, form and contracts. List your own as open to offers, with an optional asking price and club exclusions.", icon: "search" },
   { title: "Order book", text: "Every bid on a player ranked best first. Buyers can stay anonymous until you accept.", icon: "ranked" },
   { title: "Offer room", text: "Offers, counters and messages in one thread, with deadlines and whose move it is always clear.", icon: "chat" },
   { title: "Deal room", text: "From fee agreed to agent commission, personal terms, medical and registration, step by step.", icon: "clipboard" },
   { title: "Transfers board", text: "Every transfer by stage, buying and selling, with what's waiting on you at the top.", icon: "board" },
   { title: "Budgets and wages", text: "Transfer budget and wage room update as you bid, so the board always sees what's left.", icon: "wallet" },
-  // §16 #3: there's no Finance role yet
   { title: "Team roles and approvals", text: "Owners, directors, scouts and finance each see what they need. Big offers go through approval first.", icon: "approval" },
   { title: "Ask TransferEx", text: "AI scout reports, a daily briefing and search in plain words: \"left-back under £3M, contract ending 2027\".", icon: "sparkle", ai: true },
   { title: "TransferEx Lite", text: "A phone-first view for directors: approve, answer and sign off from anywhere.", icon: "phone" },
