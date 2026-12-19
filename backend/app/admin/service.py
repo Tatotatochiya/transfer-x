@@ -448,16 +448,12 @@ async def update_staff_role(db: AsyncSession, staff, role: str):
 
 
 async def delete_staff(db: AsyncSession, staff) -> None:
-    """Delete both the staff record and the linked user account."""
-    from app.auth.models import User
+    """P2.3: detach the staff membership and deactivate the user (revoking live
+    sessions) instead of hard-deleting the User row, preserving audit history
+    and career mobility."""
+    from app.clubs import service as clubs_service
 
-    user_id = staff.user_id
-    await db.delete(staff)
-    await db.flush()
-    user = await db.get(User, user_id)
-    if user:
-        await db.delete(user)
-        await db.flush()
+    await clubs_service.remove_club_staff(db, staff)
 
 
 # ── Players (admin — no visibility filter) ────────────────────────────────────
@@ -689,15 +685,22 @@ async def import_world_team_squad(
 
 
 async def get_deals_by_stage(db: AsyncSession) -> dict:
-    """Return count of active deals grouped by stage."""
+    """Return count of active deals grouped by stage (including AGENT_NEGOTIATION and PERSONAL_TERMS)."""
     from app.deals.models import Deal, DealStage, DealStatus
 
     rows = await db.execute(
         select(Deal.stage, func.count().label("cnt"))
-        .where(Deal.status == DealStatus.IN_PROGRESS)
+        .where(Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]))
         .group_by(Deal.stage)
     )
-    result = {stage.value: 0 for stage in (DealStage.AGREEMENT, DealStage.PAPERWORK, DealStage.CONFIRMED)}
+    stages = (
+        DealStage.AGREEMENT,
+        DealStage.AGENT_NEGOTIATION,
+        DealStage.PERSONAL_TERMS,
+        DealStage.PAPERWORK,
+        DealStage.CONFIRMED,
+    )
+    result = {stage.value: 0 for stage in stages}
     for stage, cnt in rows:
         result[stage.value] = cnt
     return result
@@ -810,14 +813,14 @@ async def get_health_report(db: AsyncSession) -> dict:
     now = datetime.now(timezone.utc)
     issues = []
 
-    # 1. Deals stuck in AGREEMENT for >3 days
+    # 1. Deals stuck in early stages (AGREEMENT, AGENT_NEGOTIATION, PERSONAL_TERMS) for >3 days
     stale_agreement_cutoff = now - timedelta(days=3)
     stale_agreement = (await db.execute(
         select(Deal)
         .options(selectinload(Deal.player), selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
         .where(
             Deal.status == DealStatus.IN_PROGRESS,
-            Deal.stage == DealStage.AGREEMENT,
+            Deal.stage.in_([DealStage.AGREEMENT, DealStage.AGENT_NEGOTIATION, DealStage.PERSONAL_TERMS]),
             Deal.updated_at < stale_agreement_cutoff,
         )
     )).scalars().all()
@@ -825,12 +828,12 @@ async def get_health_report(db: AsyncSession) -> dict:
         issues.append({
             "severity": "warning",
             "category": "deals",
-            "message": f"{len(stale_agreement)} deal(s) stuck in Agreement for >3 days",
+            "message": f"{len(stale_agreement)} deal(s) stuck in early negotiation stages for >3 days",
             "count": len(stale_agreement),
             "details": [
                 {
                     "id": str(d.id),
-                    "label": f"{d.player.name if d.player else '?'} — {d.buyer_club.name if d.buyer_club else '?'} vs {d.seller_club.name if d.seller_club else '?'}",
+                    "label": f"{d.player.name if d.player else '?'} — {d.buyer_club.name if d.buyer_club else '?'} vs {d.seller_club.name if d.seller_club else '?'} ({d.stage.value})",
                 }
                 for d in stale_agreement
             ],
@@ -842,7 +845,7 @@ async def get_health_report(db: AsyncSession) -> dict:
         select(Deal)
         .options(selectinload(Deal.player), selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
         .where(
-            Deal.status == DealStatus.IN_PROGRESS,
+            Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
             Deal.stage.in_([DealStage.PAPERWORK, DealStage.CONFIRMED]),
             Deal.updated_at < stale_late_cutoff,
         )

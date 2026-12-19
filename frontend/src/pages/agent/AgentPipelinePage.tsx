@@ -129,14 +129,14 @@ const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
   PENDING: "Pending", CONFIRMED: "Confirmed", INVOICED: "Invoiced", PAID: "Paid", CANCELLED: "Cancelled",
 };
 
+// P2.3: agents can invoice a confirmed commission, but only the paying club or
+// TransferX staff may confirm receipt as PAID.
 const NEXT_STATUS: Partial<Record<CommissionStatus, CommissionStatus>> = {
   CONFIRMED: "INVOICED",
-  INVOICED:  "PAID",
 };
 
 const NEXT_STATUS_LABEL: Partial<Record<CommissionStatus, string>> = {
-  CONFIRMED: "Mark Invoiced",
-  INVOICED:  "Mark Paid",
+  CONFIRMED: "Mark invoiced",
 };
 
 // ── Commission row ─────────────────────────────────────────────────────────────
@@ -155,8 +155,13 @@ function CommissionRow({
     <tr className="border-t border-rule-faint hover:bg-surface-inset">
       <td className="px-4 py-3">
         <Link to={`/deals/${commission.deal_id}`} className="text-body font-medium text-text hover:text-accent transition-colors">
-          {commission.deal_id.slice(0, 8)}…
+          {commission.player_name ?? `Deal ${commission.deal_id.slice(0, 8)}`}
         </Link>
+        {(commission.seller_club_name || commission.buyer_club_name) && (
+          <p className="text-small text-text-muted">
+            {[commission.seller_club_name, commission.buyer_club_name].filter(Boolean).join(" → ")}
+          </p>
+        )}
       </td>
       <td className="px-4 py-3 text-right text-small font-semibold text-text tabular-nums">
         {formatCompact(commission.amount)}
@@ -176,7 +181,7 @@ function CommissionRow({
         </span>
       </td>
       <td className="px-4 py-3 text-right">
-        {next && (
+        {next ? (
           <button
             onClick={() => onAdvance(commission.id, next)}
             disabled={advancing}
@@ -184,7 +189,9 @@ function CommissionRow({
           >
             {NEXT_STATUS_LABEL[commission.status]}
           </button>
-        )}
+        ) : commission.status === "INVOICED" ? (
+          <span className="text-small text-text-muted">Awaiting club payment</span>
+        ) : null}
       </td>
     </tr>
   );

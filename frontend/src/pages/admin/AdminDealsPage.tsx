@@ -141,9 +141,10 @@ function PipelineCard({
 // ── Pipeline view ─────────────────────────────────────────────────────────────
 
 const PIPELINE_STAGES = [
-  { key: "AGREEMENT", label: "Agreement",          color: "text-warning-text", border: "border-warning-ring" },
-  { key: "PAPERWORK", label: "Paperwork",          color: "text-accent",       border: "border-accent-ring"       },
-  { key: "CONFIRMED", label: "Ready to Execute",   color: "text-success-text", border: "border-success-ring"      },
+  { key: "AGENT_NEGOTIATION", label: "Agent negotiation", color: "text-warning-text", border: "border-warning-ring" },
+  { key: "PERSONAL_TERMS",    label: "Personal terms",    color: "text-warning-text", border: "border-warning-ring" },
+  { key: "PAPERWORK",         label: "Paperwork",         color: "text-accent",       border: "border-accent-ring"  },
+  { key: "CONFIRMED",         label: "Ready to execute",  color: "text-success-text", border: "border-success-ring" },
 ];
 
 function PipelineView({
@@ -158,19 +159,27 @@ function PipelineView({
     queryKey: ["admin", "deals", "pipeline"],
     queryFn: () =>
       api
-        .get<Paginated<AdminDeal>>("/admin/deals", { params: { status: "IN_PROGRESS", page: 1, page_size: 200 } })
+        .get<Paginated<AdminDeal>>("/admin/deals", { params: { page: 1, page_size: 200 } })
         .then((r) => r.data),
   });
 
   if (isLoading) return <div className="flex justify-center py-12"><Spinner size="lg" /></div>;
 
-  const byStage: Record<string, AdminDeal[]> = { AGREEMENT: [], PAPERWORK: [], CONFIRMED: [] };
+  const byStage: Record<string, AdminDeal[]> = {
+    AGENT_NEGOTIATION: [],
+    PERSONAL_TERMS: [],
+    PAPERWORK: [],
+    CONFIRMED: [],
+  };
   for (const d of data?.items ?? []) {
-    if (d.stage in byStage) byStage[d.stage].push(d);
+    if (d.status !== "IN_PROGRESS" && d.status !== "PENDING_COMPLETION") continue;
+    // Map legacy AGREEMENT rows into PERSONAL_TERMS column so they stay visible.
+    const bucket = d.stage === "AGREEMENT" ? "PERSONAL_TERMS" : d.stage;
+    if (bucket in byStage) byStage[bucket].push(d);
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-4">
       {PIPELINE_STAGES.map(({ key, label, color, border }) => (
         <div key={key} className={`rounded-xl bg-surface ring-1 ring-border overflow-hidden`}>
           <div className={`border-b ${border} px-4 py-3 flex items-center justify-between`}>

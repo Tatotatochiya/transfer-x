@@ -67,6 +67,10 @@ jobs:
             tests/test_p1_3_agent_negotiation.py \
             tests/test_p1_4_stages_reminders_deadline.py \
             tests/test_p1_5_finance_approvals.py \
+            tests/test_d1_members_only_and_undisclosed.py \
+            tests/test_p2_1_player_portal.py \
+            tests/test_p2_2_roles_governance.py \
+            tests/test_p2_3_admin_agent_cleanup.py \
             tests/test_auth.py \
             tests/test_approvals.py \
             tests/test_capabilities.py

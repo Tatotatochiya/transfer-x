@@ -1913,7 +1913,13 @@ async def upsert_negotiation_terms(
 ) -> "AgentNegotiation":  # type: ignore[name-defined]
     """Agent creates or updates commission terms proposed to the buying club:
     his first proposal, or his answer to the club's counter (ADR 0012)."""
-    from app.agents.models import AgentDealInvitation, AgentNegotiation, AgreementStatus, NegotiationStatus
+    from app.agents.models import (
+        AgentDealInvitation,
+        AgentNegotiation,
+        AgreementStatus,
+        InvitationStatus,
+        NegotiationStatus,
+    )
 
     if deal.stage != DealStage.AGENT_NEGOTIATION:
         raise ValueError("Deal is not in AGENT_NEGOTIATION stage")
@@ -1930,8 +1936,12 @@ async def upsert_negotiation_terms(
                 AgentDealInvitation.agent_id == agent_profile_id,
             )
         )
-        if invitation_result.scalar_one_or_none() is None:
+        invitation = invitation_result.scalar_one_or_none()
+        if invitation is None:
             raise ValueError("Only the agent invited to this deal may start the negotiation")
+        # P2.3: auto-resolve the pending invitation on first negotiation action.
+        if invitation.status == InvitationStatus.PENDING:
+            invitation.status = InvitationStatus.ACCEPTED
         neg = AgentNegotiation(deal_id=deal.id, agent_id=agent_profile_id)
         db.add(neg)
     elif neg.agent_id != agent_profile_id:

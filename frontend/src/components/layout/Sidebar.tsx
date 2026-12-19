@@ -80,8 +80,10 @@ const STAFF_GROUPS: NavGroup[] = [
     title: "Operations",
     authRequired: true,
     items: [
-      { label: "Verification",     to: "/admin/verification", icon: "check" },
-      { label: "Transfer windows", to: "/admin/windows",      icon: "gavel" },
+      { label: "Verification",     to: "/admin/verification",     icon: "check" },
+      { label: "Bring them in",    to: "/admin/bring-in",         icon: "user-plus" },
+      { label: "Contact requests", to: "/admin/contact-requests", icon: "inbox" },
+      { label: "Transfer windows", to: "/admin/windows",          icon: "gavel" },
       { label: "Health",           to: "/admin/health",       icon: "bolt" },
       { label: "Jobs",             to: "/admin/jobs",         icon: "columns" },
       { label: "Errors",           to: "/admin/errors",       icon: "bell" },

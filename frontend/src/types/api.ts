@@ -1733,6 +1733,9 @@ export interface AgentCommission {
   agent_id: string;
   window_id: string | null;
   window_label: string | null;
+  player_name?: string | null;
+  buyer_club_name?: string | null;
+  seller_club_name?: string | null;
   amount: number;
   pct: number | null;
   payer: CommissionPayer | null;

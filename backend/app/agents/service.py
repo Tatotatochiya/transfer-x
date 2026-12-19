@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, or_, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.agents.models import AgentCommission, CommissionStatus
 from app.agents.schemas import (
@@ -429,8 +430,11 @@ async def update_commission_status(
     commission: AgentCommission,
     *,
     new_status: CommissionStatus,
+    allow_mark_paid: bool = False,
 ) -> AgentCommission:
-    """Agent-driven lifecycle advance: CONFIRMED → INVOICED → PAID."""
+    """Lifecycle advance: CONFIRMED → INVOICED (agent), INVOICED → PAID (paying club or staff only)."""
+    if new_status == CommissionStatus.PAID and not allow_mark_paid:
+        raise PermissionError("Only the paying club or TransferX staff can mark a commission paid")
     valid_transitions = {
         CommissionStatus.CONFIRMED: CommissionStatus.INVOICED,
         CommissionStatus.INVOICED: CommissionStatus.PAID,
@@ -454,13 +458,29 @@ async def get_agent_commissions(
     db: AsyncSession,
     agent_id: uuid.UUID,
 ) -> dict:
-    """Return all commissions for an agent with summary aggregates."""
+    """Return all commissions for an agent with summary aggregates and deal context."""
+    from app.deals.models import Deal
+
     result = await db.execute(
         select(AgentCommission)
         .where(AgentCommission.agent_id == agent_id)
         .order_by(AgentCommission.created_at.desc())
     )
     commissions = list(result.scalars().all())
+
+    deal_ids = list({c.deal_id for c in commissions})
+    deal_map: dict[uuid.UUID, Deal] = {}
+    if deal_ids:
+        deals_res = await db.execute(
+            select(Deal)
+            .options(
+                selectinload(Deal.player),
+                selectinload(Deal.buyer_club),
+                selectinload(Deal.seller_club),
+            )
+            .where(Deal.id.in_(deal_ids))
+        )
+        deal_map = {d.id: d for d in deals_res.scalars().all()}
 
     earned = sum(c.amount for c in commissions if c.status == CommissionStatus.PAID)
     pipeline = sum(c.amount for c in commissions if c.status in (
@@ -476,4 +496,5 @@ async def get_agent_commissions(
             "total": len(commissions),
         },
         "commissions": commissions,
+        "deals": deal_map,
     }

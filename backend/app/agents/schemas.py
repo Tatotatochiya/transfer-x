@@ -158,6 +158,9 @@ class AgentCommissionResponse(BaseModel):
     agent_id: uuid.UUID
     window_id: uuid.UUID | None
     window_label: str | None
+    player_name: str | None = None
+    buyer_club_name: str | None = None
+    seller_club_name: str | None = None
     amount: Decimal
     pct: Decimal | None
     payer: str | None

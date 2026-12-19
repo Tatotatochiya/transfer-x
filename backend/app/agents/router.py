@@ -20,9 +20,9 @@ from app.agents.schemas import (
     RosterImportResult,
     RosterPreviewResponse,
 )
-from app.auth.models import AgentProfile
+from app.auth.models import AgentProfile, User
 from app.database import get_db
-from app.deps import get_current_agent_profile
+from app.deps import get_current_agent_profile, get_current_user
 from app.mandates import alerts_service
 from app.mandates.schemas import ClientAlertResponse
 from app.clubs.schemas import PlayerAccountStatusResponse, PlayerInvitationCreateRequest, PlayerInvitationResponse
@@ -142,15 +142,25 @@ async def list_invitations(
 
 # ── TRA-132: Commission endpoints ─────────────────────────────────────────────
 
+def _commission_response(commission: AgentCommission, deal=None) -> AgentCommissionResponse:
+    resp = AgentCommissionResponse.model_validate(commission)
+    if deal is not None:
+        resp.player_name = deal.player.name if deal.player else None
+        resp.buyer_club_name = deal.buyer_club.name if deal.buyer_club else None
+        resp.seller_club_name = deal.seller_club.name if deal.seller_club else None
+    return resp
+
+
 @router.get("/me/commissions", response_model=AgentCommissionsResponse)
 async def get_commissions(
     profile: AgentProfile = Depends(get_current_agent_profile),
     db: AsyncSession = Depends(get_db),
 ) -> AgentCommissionsResponse:
     data = await service.get_agent_commissions(db, profile.id)
+    deals = data.get("deals", {})
     return AgentCommissionsResponse(
         summary=data["summary"],
-        commissions=[AgentCommissionResponse.model_validate(c) for c in data["commissions"]],
+        commissions=[_commission_response(c, deals.get(c.deal_id)) for c in data["commissions"]],
     )
 
 
@@ -171,11 +181,62 @@ async def update_commission_status(
     if not commission:
         raise HTTPException(status_code=404, detail="Commission not found")
     try:
-        commission = await service.update_commission_status(db, commission, new_status=body.status)
+        commission = await service.update_commission_status(
+            db, commission, new_status=body.status, allow_mark_paid=False
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     await db.commit()
-    return AgentCommissionResponse.model_validate(commission)
+    return _commission_response(commission)
+
+
+@router.patch("/commissions/{commission_id}/paid", response_model=AgentCommissionResponse)
+async def mark_commission_paid(
+    commission_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> AgentCommissionResponse:
+    """P2.3: only the paying club (DEAL_WRITE or FINANCE_WRITE) or TransferX
+    staff can confirm an invoiced agent commission as PAID."""
+    from app.agents.models import CommissionStatus
+    from app.audit import service as audit_service
+    from app.clubs import service as clubs_service
+    from app.clubs.capabilities import Capability, ensure_any_club_capability
+    from app.deals import service as deals_service
+
+    commission = await db.get(AgentCommission, commission_id)
+    if commission is None:
+        raise HTTPException(status_code=404, detail="Commission not found")
+    deal = await deals_service.get_deal_by_id(db, commission.deal_id)
+    if deal is None:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    if not current_user.is_superuser:
+        await ensure_any_club_capability(db, current_user, (Capability.DEAL_WRITE, Capability.FINANCE_WRITE))
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if club is None or club.id != deal.buyer_club_id:
+            raise HTTPException(status_code=403, detail="Only the paying club can mark this commission paid")
+
+    try:
+        commission = await service.update_commission_status(
+            db, commission, new_status=CommissionStatus.PAID, allow_mark_paid=True
+        )
+        await audit_service.emit(
+            db,
+            entity_type="DEAL",
+            entity_id=deal.id,
+            action="AGENT_COMMISSION_PAID",
+            actor_user_id=current_user.id,
+            payload={"commission_id": str(commission.id), "amount": str(commission.amount)},
+            description="Agent commission marked paid",
+        )
+        await db.commit()
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc))
+    return _commission_response(commission, deal)
 
 
 # ── TRA-134: client-roster alerts ─────────────────────────────────────────────
