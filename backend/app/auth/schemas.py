@@ -1,14 +1,29 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 from app.auth.models import UserType
+
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_BYTES = 72
+
+
+def validate_password(v: str) -> str:
+    if len(v) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Use at least {MIN_PASSWORD_LENGTH} characters")
+    if len(v.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Use at most {MAX_PASSWORD_BYTES} bytes")
+    return v
+
+
+PasswordStr = Annotated[str, AfterValidator(validate_password)]
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: PasswordStr
     user_type: UserType = UserType.CLUB
     club_name: str = ""  # Defaults to email prefix if empty (CLUB only)
     # Agent fields
@@ -76,4 +91,8 @@ class UpdateMeRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
-    new_password: str
+    new_password: PasswordStr
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr

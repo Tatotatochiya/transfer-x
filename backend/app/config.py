@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
     deepseek_api_key: str | None = None
+    # Global daily AI call ceiling across all users (0 disables).
+    ai_global_daily_limit: int = 2000
 
     # Feature flags
     transferx_enable_anti_sniping: bool = False

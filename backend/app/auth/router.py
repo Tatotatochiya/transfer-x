@@ -1,4 +1,7 @@
+import asyncio
+import time
 import uuid
+from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -11,13 +14,17 @@ from app.auth.dependencies import get_current_user
 from app.auth.models import User
 from app.auth.schemas import (
     ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
+    PasswordStr,
     RefreshRequest,
     RegisterRequest,
     TokenResponse,
     UpdateMeRequest,
     UserResponse,
 )
+from app.common.client_ip import client_ip
+from app.ws.manager import manager
 from app.clubs import service as clubs_service
 from app.clubs.schemas import (
     ClubInvitationPreviewResponse,
@@ -159,8 +166,11 @@ async def refresh(body: RefreshRequest, request: Request, db: AsyncSession = Dep
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(body: RefreshRequest, db: AsyncSession = Depends(get_db)) -> None:
-    await auth_service.revoke_refresh_token(db, body.refresh_token)
+    revoked = await auth_service.revoke_refresh_token(db, body.refresh_token)
     await db.commit()
+    if revoked is not None:
+        user_id, sid = revoked
+        await manager.close_user_sessions(user_id, only_sid=sid)
 
 
 # ── Staff invitation acceptance (TRA-86, D6) ─────────────────────────────────
@@ -197,7 +207,61 @@ class PasswordResetPreview(BaseModel):
 
 class PasswordResetRequest(BaseModel):
     token: str = Field(min_length=10, max_length=200)
-    new_password: str = Field(min_length=8, max_length=200)
+    new_password: PasswordStr
+
+
+_RESET_WINDOW_SECONDS = 900  # 15 minutes
+_RESET_MAX_PER_KEY = 5
+_reset_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_reset_rate_limit(key: str) -> bool:
+    now = time.monotonic()
+    if len(_reset_hits) > 2000:
+        for k in [k for k, w in _reset_hits.items() if not w or now - w[-1] > _RESET_WINDOW_SECONDS]:
+            del _reset_hits[k]
+    win = _reset_hits[key]
+    while win and now - win[0] > _RESET_WINDOW_SECONDS:
+        win.popleft()
+    if len(win) >= _RESET_MAX_PER_KEY:
+        return False
+    win.append(now)
+    return True
+
+
+@router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)
+async def request_password_reset(
+    body: ForgotPasswordRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Self-service password reset request. Always returns 202 with a neutral
+    message so callers cannot enumerate registered accounts."""
+    from app.audit import service as audit_service
+    from app.notifications.email import send_password_reset_email
+
+    email_norm = body.email.strip().lower()
+    ip = client_ip(request) or "unknown"
+    neutral = {"detail": "If that email matches an active account, a reset link has been sent."}
+    if not _check_reset_rate_limit(f"ip:{ip}") or not _check_reset_rate_limit(f"email:{email_norm}"):
+        return neutral
+
+    user = await auth_service.get_user_by_login(db, email_norm)
+    if user is not None and user.is_active:
+        raw, _expires_at = await auth_service.create_password_reset(db, user, created_by_user_id=None)
+        await audit_service.emit(
+            db,
+            entity_type="user",
+            entity_id=user.id,
+            action="password_reset_requested",
+            actor_user_id=user.id,
+            description="Self-service password reset requested",
+        )
+        await db.commit()
+        if settings.smtp_host:
+            url = f"{settings.frontend_base_url}/reset-password?token={raw}"
+            asyncio.create_task(send_password_reset_email(user.email, url))
+    return neutral
 
 
 @router.get("/password-reset/{token}", response_model=PasswordResetPreview)
@@ -228,6 +292,7 @@ async def complete_password_reset(body: PasswordResetRequest, db: AsyncSession =
         description="Password changed with a reset link; signed out everywhere",
     )
     await db.commit()
+    await manager.close_user_sessions(user.id)
 
 
 @router.get("/club-invitations/{token}", response_model=ClubInvitationPreviewResponse)
@@ -248,8 +313,6 @@ async def accept_club_invitation(
     finance, and signs the owner straight in."""
     from app.audit import service as audit_service
 
-    if len(body.password) < 8:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Use at least 8 characters")
     try:
         user = await clubs_service.accept_club_invitation(db, token, password=body.password)
     except ValueError as exc:
@@ -295,8 +358,6 @@ async def accept_player_invitation(
     from app.notifications import service as notif_service
     from app.notifications.models import NotificationType
 
-    if len(body.password) < 8:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Use at least 8 characters")
     inv = await clubs_service.get_live_player_invitation(db, token)
     try:
         user = await clubs_service.accept_player_invitation(db, token, password=body.password)
@@ -428,12 +489,16 @@ async def update_me(
 @router.patch("/me/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
     body: ChangePasswordRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     try:
         await auth_service.change_password(db, current_user, body.current_password, body.new_password)
+        keep_sid = _current_sid(request)
+        await _end_sessions(db, current_user, keep=keep_sid)
         await db.commit()
+        await manager.close_user_sessions(current_user.id, keep_sid=keep_sid)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
@@ -521,6 +586,7 @@ async def sign_out_session(
     if not await _end_sessions(db, current_user, only=session_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="That device is already signed out")
     await db.commit()
+    await manager.close_user_sessions(current_user.id, only_sid=str(session_id))
 
 
 @router.post("/sessions/sign-out-others")
@@ -530,8 +596,10 @@ async def sign_out_other_sessions(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Sign out everywhere except this device."""
-    ended = await _end_sessions(db, current_user, keep=_current_sid(request))
+    keep_sid = _current_sid(request)
+    ended = await _end_sessions(db, current_user, keep=keep_sid)
     await db.commit()
+    await manager.close_user_sessions(current_user.id, keep_sid=keep_sid)
     return {"signed_out": ended}
 
 
@@ -609,3 +677,4 @@ async def close_my_account(
         actor_user_id=current_user.id, description="Closed their account and erased their personal details",
     )
     await db.commit()
+    await manager.close_user_sessions(current_user.id)

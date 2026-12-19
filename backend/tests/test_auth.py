@@ -36,7 +36,7 @@ async def test_register_returns_tokens(client: AsyncClient):
 async def test_register_duplicate_email(client: AsyncClient):
     await register(client, "dup@example.com", "password123")
     resp = await client.post(
-        "/auth/register", json={"email": "dup@example.com", "password": "other"}
+        "/auth/register", json={"email": "dup@example.com", "password": "otherpass123"}
     )
     assert resp.status_code == 409
     assert "already registered" in resp.json()["detail"]

@@ -2,8 +2,9 @@
  * Connects to the backend WebSocket endpoint and invalidates TanStack Query
  * cache keys when the server pushes an event.
  *
- * Auth: access token is passed as ?token=<jwt> query param (WS doesn't support
- * custom headers in the browser).
+ * Auth: access token is sent as the first JSON frame after open
+ * (`{"type":"auth","token":...}`), never in the URL query string so tokens
+ * never land in proxy or access logs.
  *
  * Reconnect: exponential backoff capped at 30s.
  */
@@ -15,18 +16,18 @@ import { useAuthStore } from "../store/auth";
 const BASE_URL = import.meta.env.VITE_WS_URL ?? "";  // falls back to same host
 const MAX_BACKOFF_MS = 30_000;
 
-function wsUrl(token: string): string {
+function wsUrl(): string {
   if (BASE_URL) {
-    return `${BASE_URL}/ws?token=${token}`;
+    return `${BASE_URL}/ws`;
   }
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
   if (import.meta.env.DEV) {
     // Vite dev server proxies /api/* (incl. websockets) to the backend.
-    return `${proto}://${window.location.host}/api/ws?token=${token}`;
+    return `${proto}://${window.location.host}/api/ws`;
   }
   // Built bundle (Docker's `serve -s dist`) has no proxy — hit the backend
   // directly on whatever host served this page, same as lib/api.ts.
-  return `${proto}://${window.location.hostname}:8001/ws?token=${token}`;
+  return `${proto}://${window.location.hostname}:8001/ws`;
 }
 
 type WsEvent =
@@ -52,11 +53,12 @@ export function useWebSocket(): void {
     function connect() {
       if (unmountedRef.current) return;
 
-      const ws = new WebSocket(wsUrl(accessToken!));
+      const ws = new WebSocket(wsUrl());
       socketRef.current = ws;
 
       ws.onopen = () => {
         backoffRef.current = 1_000; // reset backoff on successful connect
+        ws.send(JSON.stringify({ type: "auth", token: accessToken! }));
       };
 
       ws.onmessage = (event) => {

@@ -157,13 +157,16 @@ async def rotate_refresh_token(
     return new_token_str, user, sid
 
 
-async def revoke_refresh_token(db: AsyncSession, token_str: str) -> None:
+async def revoke_refresh_token(db: AsyncSession, token_str: str) -> tuple[uuid.UUID, str] | None:
     result = await db.execute(
         select(RefreshToken).where(RefreshToken.token == _hash_token(token_str))
     )
     rt = result.scalar_one_or_none()
     if rt:
+        info = (rt.user_id, str(rt.session_id))
         await db.delete(rt)
+        return info
+    return None
 
 
 # ── User queries ──────────────────────────────────────────────────────────────

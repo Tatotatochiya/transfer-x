@@ -438,6 +438,9 @@ async def update_user(
             description=f"{user.email}: {', '.join(what)}", reason=reason or None, details={"changes": changed},
         )
     await db.commit()
+    if deactivating:
+        from app.ws.manager import manager
+        await manager.close_user_sessions(user.id)
     await db.refresh(user)
     return AdminUserResponse.model_validate(user)
 
