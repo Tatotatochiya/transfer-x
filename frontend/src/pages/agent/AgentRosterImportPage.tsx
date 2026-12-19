@@ -45,7 +45,7 @@ function UploadStep({ onPreview }: { onPreview: (rows: RosterPreviewRow[]) => vo
     <Card>
       <p className="mb-1 text-body font-semibold text-text">Upload your client roster</p>
       <p className="mb-6 text-small text-text-muted">
-        Upload a CSV or Excel file. Required column: <code className="rounded bg-surface-inset px-1 text-caption">Name</code>.
+        Upload a CSV file. Required column: <code className="rounded bg-surface-inset px-1 text-caption">Name</code>.
         Optional: DOB, Nationality, Position, Current Club, Contract Expiry.
       </p>
 

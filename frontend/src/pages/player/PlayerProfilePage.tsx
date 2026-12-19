@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { MandateResponse, PersonalTerms, PlayerDetail } from "../../types/api";
+import type { PersonalTerms, PlayerDetail, PlayerRepresentation } from "../../types/api";
 import type { AgreementStatus, PlayerVisibility } from "../../types/enums";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
@@ -55,34 +55,55 @@ function VisibilitySelector({
 function MandateRow({
   mandate,
   playerId,
-  onRevoked,
+  onChanged,
 }: {
-  mandate: MandateResponse;
+  mandate: PlayerRepresentation;
   playerId: string;
-  onRevoked: () => void;
+  onChanged: () => void;
 }) {
-  const [revoking, setRevoking] = useState(false);
+  const [busy, setBusy] = useState<"confirm" | "revoke" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  async function handleConfirm() {
+    setBusy("confirm");
+    setError(null);
+    try {
+      await api.post(`/players/${playerId}/representation/${mandate.id}/confirm`);
+      onChanged();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(typeof msg === "string" ? msg : "Failed to confirm mandate.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handleRevoke() {
-    setRevoking(true);
+    setBusy("revoke");
     setError(null);
     try {
       await api.post(`/players/${playerId}/representation/${mandate.id}/revoke`);
-      onRevoked();
+      onChanged();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       setError(typeof msg === "string" ? msg : "Failed to revoke mandate.");
     } finally {
-      setRevoking(false);
+      setBusy(null);
     }
   }
+
+  const label = mandate.agent_name
+    ? mandate.agency_name
+      ? `${mandate.agent_name} · ${mandate.agency_name}`
+      : mandate.agent_name
+    : "Agent representation";
 
   return (
     <div className="flex items-start justify-between gap-4 py-3 border-b border-rule-faint last:border-0">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-body font-medium text-text">Agent representation</span>
+          <span className="text-body font-medium text-text">{label}</span>
+          {mandate.status === "PENDING" && <Badge variant="warning">Pending your confirmation</Badge>}
           {mandate.exclusive && <Badge variant="success">Exclusive</Badge>}
         </div>
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-small text-text-muted">
@@ -93,13 +114,24 @@ function MandateRow({
         </div>
         {error && <p className="mt-1 text-small text-danger-text">{error}</p>}
       </div>
-      <button
-        onClick={handleRevoke}
-        disabled={revoking}
-        className="shrink-0 rounded-lg bg-danger-bg px-3 py-1.5 text-caption font-medium text-danger-text ring-1 ring-danger-ring hover:brightness-95 transition-colors disabled:opacity-50"
-      >
-        {revoking ? "Revoking…" : "Revoke"}
-      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        {mandate.status === "PENDING" && (
+          <button
+            onClick={handleConfirm}
+            disabled={busy !== null}
+            className="rounded-lg bg-accent px-3 py-1.5 text-caption font-medium text-on-accent hover:brightness-95 transition-colors disabled:opacity-50"
+          >
+            {busy === "confirm" ? "Confirming…" : "Confirm"}
+          </button>
+        )}
+        <button
+          onClick={handleRevoke}
+          disabled={busy !== null}
+          className="rounded-lg bg-danger-bg px-3 py-1.5 text-caption font-medium text-danger-text ring-1 ring-danger-ring hover:brightness-95 transition-colors disabled:opacity-50"
+        >
+          {busy === "revoke" ? "Revoking…" : mandate.status === "PENDING" ? "Decline" : "Revoke"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -114,10 +146,10 @@ export default function PlayerProfilePage() {
     queryFn: () => api.get<PlayerDetail>("/players/me").then((r) => r.data),
   });
 
-  const { data: mandates = [], refetch: refetchMandates } = useQuery<MandateResponse[]>({
+  const { data: mandates = [], refetch: refetchMandates } = useQuery<PlayerRepresentation[]>({
     queryKey: ["players", player?.id, "representation"],
     queryFn: () =>
-      api.get<MandateResponse[]>(`/players/${player!.id}/representation`).then((r) => r.data),
+      api.get<PlayerRepresentation[]>(`/players/${player!.id}/representation`).then((r) => r.data),
     enabled: !!player?.id,
   });
 
@@ -391,7 +423,7 @@ export default function PlayerProfilePage() {
                   key={m.id}
                   mandate={m}
                   playerId={player.id}
-                  onRevoked={() => refetchMandates()}
+                  onChanged={() => refetchMandates()}
                 />
               ))}
             </div>

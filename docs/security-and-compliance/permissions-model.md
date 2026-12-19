@@ -54,12 +54,13 @@ Out of scope: implementation mechanism (see [`../architecture/authentication-and
 
 ## Known gaps
 
-Verified 2026-10-11.
-- **Agent mandates don't require player confirmation.** A mandate is `ACTIVE` as soon as it's created; there is no pending state (Linear TRA-144).
-- **Verification gates nothing.** A verified club, agent or player gets a badge, but no action requires being verified.
+Verified 2026-12-19.
+- **Verification gates few actions.** Staff-invited clubs are auto-verified and only verified agents can create new global players via roster import or vouch for free-agent verification, but most market/deal actions still do not require verification.
 - **Two-factor sign-in isn't built,** including for people who can approve or complete deals.
 
 ## Resolved gaps
+
+- **2026-12-19 — Agent mandates now require confirmation (`TRA-144`, migration `0122`) and agent self-registration is off by default (`ALLOW_AGENT_SELF_REGISTRATION=false`).** Mandates created when `MANDATE_REQUIRES_CONFIRMATION` is on start `PENDING` until confirmed by the player, their club admin, or TransferX staff.
 
 - **2026-09-28 — Player identity claims weren't attested** (TRA-143). Anyone could register as a player by picking a record. Players now join only by their club's invitation, and self-registration is refused (product ADR 0007).
 - **2026-09-27 — Medical and paperwork were staff-only.** Clubs now run the paperwork checklist, and the buyer records the medical.

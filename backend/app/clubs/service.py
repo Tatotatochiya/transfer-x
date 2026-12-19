@@ -388,6 +388,8 @@ async def accept_club_invitation(db: AsyncSession, raw_token: str, *, password: 
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.CLUB)
     club = await create_club(db, user_id=user.id, name=inv.club_name)
+    # Clubs invited directly by TransferX staff are already vetted and verified.
+    club.verified = True
     await create_club_finance(db, club_id=club.id)
     inv.accepted_at = datetime.now(timezone.utc)
     inv.club_id = club.id
@@ -556,9 +558,16 @@ async def accept_player_invitation(db: AsyncSession, raw_token: str, *, password
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.PLAYER)
     await auth_service.create_player_profile(db, user_id=user.id, player_id=inv.player_id)
-    # The club vouched for this address, so the link is verified.
+    # Vouched when invited by the holding club, by TransferX staff, or by a
+    # verified agent — never auto-verified when an unverified agent invites a
+    # free agent.
+    vouched = inv.club_id is not None or inv.agent_id is None
+    if not vouched and inv.agent_id is not None:
+        from app.auth.models import AgentProfile
+        inviting_agent = await db.get(AgentProfile, inv.agent_id)
+        vouched = bool(inviting_agent and inviting_agent.verified)
     profile = (await db.execute(select(PlayerProfile).where(PlayerProfile.user_id == user.id))).scalar_one()
-    profile.verified = True
+    profile.verified = vouched
     inv.accepted_at = datetime.now(timezone.utc)
     await db.flush()
     return user

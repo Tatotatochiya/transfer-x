@@ -151,7 +151,8 @@ async def approve_verification_request(
         from app.admin.audit import record
 
         await record(db, admin, "verification.approved", entity_type="verification_request", entity_id=req.id,
-                     description="Approved a verification request", details={"club_id": getattr(req, "club_id", None)})
+                     description="Approved a verification request",
+                     details={"entity_type": req.entity_type.value, "entity_id": str(req.entity_id)})
         await db.commit()
         await db.refresh(req)
     except ValueError as exc:
@@ -178,7 +179,7 @@ async def reject_verification_request(
 
         await record(db, admin, "verification.rejected", entity_type="verification_request", entity_id=req.id,
                      description="Rejected a verification request", reason=body.review_notes,
-                     details={"club_id": getattr(req, "club_id", None)})
+                     details={"entity_type": req.entity_type.value, "entity_id": str(req.entity_id)})
         await db.commit()
         await db.refresh(req)
     except ValueError as exc:

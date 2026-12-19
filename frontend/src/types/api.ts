@@ -103,7 +103,7 @@ export interface RepresentedPlayerItem {
   exclusive: boolean;
   start_date: string | null;
   end_date: string | null;
-  status: "ACTIVE" | "EXPIRED" | "REVOKED";
+  status: "PENDING" | "ACTIVE" | "EXPIRED" | "REVOKED";
   client_status: ClientStatus;
 }
 
@@ -115,7 +115,7 @@ export interface MandateResponse {
   end_date: string | null;
   exclusive: boolean;
   territory: string | null;
-  status: "ACTIVE" | "EXPIRED" | "REVOKED";
+  status: "PENDING" | "ACTIVE" | "EXPIRED" | "REVOKED";
   created_at: string;
 }
 

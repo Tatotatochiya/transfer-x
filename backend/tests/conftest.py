@@ -11,8 +11,12 @@ from app.main import app
 # environments are invitation-only (settings.allow_club_self_registration
 # defaults to False); the invitation flow has its own tests.
 settings.allow_club_self_registration = True
-# Likewise players: real environments invite them from their club.
+# Likewise players and agents: real environments invite/vet them.
 settings.allow_player_self_registration = True
+settings.allow_agent_self_registration = True
+# Existing mandate fixtures assume immediate activation; dedicated tests cover
+# the production default (mandate_requires_confirmation=True).
+settings.mandate_requires_confirmation = False
 # No phone pushes from tests: a commit would start a real send, in its own
 # session on the real database. tests/test_push.py turns them on for itself.
 settings.vapid_public_key = settings.vapid_private_key = settings.vapid_subject = None

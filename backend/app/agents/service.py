@@ -310,7 +310,11 @@ async def import_roster(
     agent_profile_id: uuid.UUID,
     request: RosterImportRequest,
 ) -> RosterImportResult:
+    from app.auth.models import AgentProfile
     from app.mandates.service import create_mandate
+
+    agent = await db.get(AgentProfile, agent_profile_id)
+    can_create_players = bool(agent and agent.verified)
 
     created = 0
     linked = 0
@@ -336,6 +340,10 @@ async def import_roster(
                 continue
 
         else:  # create
+            if not can_create_players:
+                errors.append(f"{label}: only verified agents can add new players to TransferX")
+                skipped += 1
+                continue
             if not row.name:
                 errors.append("create action requires name")
                 continue

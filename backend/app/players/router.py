@@ -641,24 +641,114 @@ async def get_player_representation(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list:
-    """His active mandates, each naming its agent and saying whether it is
-    the caller's, so an agent can tell their own representation from
-    another agent's (and only revoke their own)."""
+    """His active mandates (plus pending ones visible to the player, holding
+    club, proposing agent, or staff), each naming its agent and saying whether
+    it is the caller's."""
     from sqlalchemy import select as sa_select
-    from app.auth.models import AgentProfile
+    from app.auth.models import AgentProfile, PlayerProfile
+    from app.clubs import service as clubs_service
     from app.mandates.models import Mandate, MandateStatus
     from app.mandates.schemas import MandateResponse
+
+    can_see_all_pending = bool(current_user.is_superuser)
+    if not can_see_all_pending:
+        pp = (await db.execute(
+            sa_select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player_id,
+            )
+        )).first()
+        if pp is not None:
+            can_see_all_pending = True
+    if not can_see_all_pending:
+        player = await players_service.get_player_by_id(db, player_id)
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if player is not None and club is not None:
+            owner_id = await players_service.get_owning_club_id(db, player)
+            if owner_id == club.id:
+                can_see_all_pending = True
+
     rows = (await db.execute(
         sa_select(Mandate, AgentProfile).join(AgentProfile, AgentProfile.id == Mandate.agent_id).where(
             Mandate.player_id == player_id,
-            Mandate.status == MandateStatus.ACTIVE,
+            Mandate.status.in_([MandateStatus.ACTIVE, MandateStatus.PENDING]),
         )
     )).all()
-    return [
-        {**MandateResponse.model_validate(m).model_dump(mode="json"),
-         "agent_name": a.display_name, "agency_name": a.agency_name, "is_mine": a.user_id == current_user.id}
-        for m, a in rows
-    ]
+    out = []
+    for m, a in rows:
+        if m.status == MandateStatus.PENDING and not can_see_all_pending and a.user_id != current_user.id:
+            continue
+        out.append({
+            **MandateResponse.model_validate(m).model_dump(mode="json"),
+            "agent_name": a.display_name,
+            "agency_name": a.agency_name,
+            "is_mine": a.user_id == current_user.id,
+        })
+    return out
+
+
+@router.post("/{player_id}/representation/{mandate_id}/confirm")
+async def confirm_player_representation(
+    player_id: uuid.UUID,
+    mandate_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Confirm a PENDING representation mandate. Allowed for the player himself,
+    the player's holding club (CLUB_ADMIN), or TransferX staff."""
+    from sqlalchemy import select as sa_select
+
+    from app.auth.models import AgentProfile, PlayerProfile
+    from app.clubs import service as clubs_service
+    from app.clubs.capabilities import Capability, ensure_club_capability
+    from app.mandates.schemas import MandateResponse
+    from app.mandates.service import confirm_mandate
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
+
+    allowed = bool(current_user.is_superuser)
+    if not allowed:
+        pp = (await db.execute(
+            sa_select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player_id,
+            )
+        )).first()
+        if pp is not None:
+            allowed = True
+    if not allowed:
+        player = await players_service.get_player_by_id(db, player_id)
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if player is not None and club is not None:
+            owner_id = await players_service.get_owning_club_id(db, player)
+            if owner_id == club.id:
+                await ensure_club_capability(db, current_user, Capability.CLUB_ADMIN)
+                allowed = True
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the player, their club admin, or TransferX staff can confirm a mandate",
+        )
+    try:
+        mandate = await confirm_mandate(db, mandate_id=mandate_id, player_id=player_id)
+        agent = (await db.execute(
+            sa_select(AgentProfile).where(AgentProfile.id == mandate.agent_id)
+        )).scalar_one_or_none()
+        if agent is not None:
+            await notif_service.create_notification(
+                db,
+                recipient_user_id=agent.user_id,
+                type=NotificationType.REPRESENTATION_STARTED,
+                message="Your representation mandate has been confirmed",
+                link=f"/agent/clients/{mandate.id}",
+                related_player_id=player_id,
+            )
+        await db.commit()
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    return MandateResponse.model_validate(mandate)
 
 
 @router.post("/{player_id}/representation/{mandate_id}/revoke")
