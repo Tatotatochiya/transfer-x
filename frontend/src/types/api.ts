@@ -1701,7 +1701,7 @@ export interface NLSearchResponse {
 }
 
 // TRA-132/133: Commission tracking
-export type CommissionStatus = "PENDING" | "CONFIRMED" | "INVOICED" | "PAID";
+export type CommissionStatus = "PENDING" | "CONFIRMED" | "INVOICED" | "PAID" | "CANCELLED";
 
 export interface AgentCommission {
   id: string;

@@ -22,9 +22,12 @@ class ApprovalActionType(str, enum.Enum):
     # (ADR 0011); the values stay so past approvals still read.
     PLACE_BID = "PLACE_BID"
     CREATE_OFFER = "CREATE_OFFER"
+    COUNTER_OFFER = "COUNTER_OFFER"
+    IMPROVE_OFFER = "IMPROVE_OFFER"
     ACCEPT_OFFER = "ACCEPT_OFFER"
     ACCEPT_BID = "ACCEPT_BID"
     EXERCISE_OPTION = "EXERCISE_OPTION"
+    TRIGGER_RELEASE_CLAUSE = "TRIGGER_RELEASE_CLAUSE"
 
 
 class ApprovalStatus(str, enum.Enum):

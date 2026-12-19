@@ -940,6 +940,10 @@ async def improve_own_offer(
         new_fee = None
     else:
         new_fee = fee_amount if fee_amount is not None else (offer.fee_amount or Decimal("0"))
+        if offer.instalments and new_fee != (offer.fee_amount or Decimal("0")):
+            raise ValueError(
+                "This offer has an instalment schedule — counter with updated instalments to change the fee"
+            )
     # A raise that leaves the wage alone keeps it as it was: falling back to 0
     # turned an offer with no wage into one proposing £0 a week.
     new_wage = wage_weekly if wage_weekly is not None else offer.wage_weekly

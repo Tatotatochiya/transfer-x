@@ -893,8 +893,8 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
             kind="offer",
             id=o.id,
             player_name=o.player.name if o.player else None,
-            transfer_amount=o.fee_amount or Decimal("0"),
-            wage_weekly_amount=o.wage_weekly,
+            transfer_amount=o.reserved_transfer_amount or Decimal("0"),
+            wage_weekly_amount=o.reserved_wage_weekly if o.reserved_wage_weekly else None,
             status="reserved",
             releases_when="Offer withdrawn, rejected, or resolved",
             link=f"/offers/{o.id}",
@@ -902,10 +902,24 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
 
     deals, _ = await deals_service.list_deals(db, club_id=club_id, page=1, page_size=200)
     for d in deals:
-        if d.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
-            continue
         if d.buyer_club_id != club_id:
             continue  # committed budget is a buyer-side concept
+        if d.status == DealStatus.COMPLETED:
+            unpaid = sum((i.amount for i in (d.instalments or []) if not i.paid), Decimal("0"))
+            if unpaid > 0:
+                items.append(CommitmentItem(
+                    kind="deal",
+                    id=d.id,
+                    player_name=d.player.name if d.player else None,
+                    transfer_amount=unpaid,
+                    wage_weekly_amount=None,
+                    status="committed",
+                    releases_when="Remaining instalments are paid",
+                    link=f"/deals/{d.id}",
+                ))
+            continue
+        if d.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
+            continue
         paid = sum((i.amount for i in (d.instalments or []) if i.paid), Decimal("0"))
         # Add-ons and a signing bonus are held alongside the fee until the
         # deal completes or collapses (deals/service._complete_deal,

@@ -123,6 +123,7 @@ class CommissionStatus(str, enum.Enum):
     CONFIRMED = "CONFIRMED"  # Deal completed; commission due
     INVOICED  = "INVOICED"   # Agent has raised invoice
     PAID      = "PAID"       # Commission paid
+    CANCELLED = "CANCELLED"  # Deal collapsed before completion
 
 
 class AgentCommission(Base):

@@ -261,7 +261,30 @@ async def trigger_release_clause(
     consent — that's the clause's whole point. No fee is taken from the
     request body; the amount is always the contract's own release_clause
     figure."""
+    from fastapi.responses import JSONResponse
+    from app.approvals import service as approvals_service
+    from app.approvals.models import ApprovalActionType
+
     club, player = await _resolve_direct_signing_context(db, player_id, current_user)
+
+    active_contract = next((c for c in (player.contracts or []) if c.is_active), None)
+    clause_amount = active_contract.release_clause if active_contract else None
+    if clause_amount is not None and clause_amount > 0:
+        approval = await approvals_service.maybe_capture(
+            db,
+            current_user=current_user,
+            club=club,
+            action_type=ApprovalActionType.TRIGGER_RELEASE_CLAUSE,
+            amount=clause_amount,
+            payload={"player_id": str(player.id)},
+            summary=f"Trigger £{clause_amount:,.0f} release clause for {player.name}",
+        )
+        if approval is not None:
+            await db.commit()
+            return JSONResponse(
+                status_code=status.HTTP_202_ACCEPTED,
+                content={"status": "PENDING_APPROVAL", "approval_id": str(approval.id)},
+            )
 
     try:
         deal = await players_service.trigger_release_clause(db, player, buyer_club_id=club.id)

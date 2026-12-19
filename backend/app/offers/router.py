@@ -304,6 +304,8 @@ async def counter_offer(
         result = await actions.counter_offer(db, current_user, club, offer, body)
     except actions.OfferActionError as exc:
         raise _http(exc)
+    if result.approval is not None:
+        return _pending(result)
     return _offer_response(result.offer, club.id)
 
 
@@ -322,6 +324,8 @@ async def improve_offer(
         result = await actions.improve_offer(db, current_user, club, offer, body)
     except actions.OfferActionError as exc:
         raise _http(exc)
+    if result.approval is not None:
+        return _pending(result)
     return _offer_response(result.offer, club.id)
 
 

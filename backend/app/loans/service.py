@@ -326,10 +326,13 @@ async def _start_conversion(db: AsyncSession, loan: PlayerLoan, *, player: Playe
     await set_window_expiry(db, deal)  # collapses at the window's close (ADR 0014)
     await db.flush()
 
-    # Reserve the fee against the buyer, exactly as accepting an offer would.
-    # Deliberately not silent on failure: an obligation the club cannot fund is
-    # a real event both sides need to see, not something to swallow.
+    # Reserve (checking affordability) then commit the fee against the buyer,
+    # exactly as accepting an offer would. Calling commit_budget directly would
+    # skip the affordability check and deduct unrelated offers' reservations.
     if fee > 0:
+        await clubs_module.service.reserve_budget(
+            db, club_id=loan.loanee_club_id, transfer_amount=fee
+        )
         await clubs_module.service.commit_budget(
             db, club_id=loan.loanee_club_id, transfer_amount=fee
         )

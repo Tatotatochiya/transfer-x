@@ -216,12 +216,17 @@ async def approve_and_execute(
     the reason recorded and both parties notified. Never raises for domain
     failures; raises PermissionError only for status-machine violations.
     """
+    # Lock the approval row so two approvers cannot execute the same approval
+    # concurrently, and wrap replay in a savepoint so a mid-execution domain
+    # failure rolls back partial mutations before recording APPROVED_FAILED.
+    await db.refresh(approval, attribute_names=["status", "decided_at"], with_for_update=True)
     _require_pending(approval)
     approval.decided_by_user_id = uuid.UUID(str(decided_by.id))
     approval.decided_at = datetime.now(timezone.utc)
 
     try:
-        await _execute(db, approval)
+        async with db.begin_nested():
+            await _execute(db, approval)
     except ValueError as exc:
         approval.status = ApprovalStatus.APPROVED_FAILED
         approval.failure_reason = str(exc)
@@ -335,15 +340,126 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
         if offer is None:
             raise ValueError("The offer no longer exists")
         await offers_service.accept_offer(db, offer, actor_club_id=club_id)
-        if offer.from_club_id:
+        other_club_id = offer.to_club_id if str(club_id) == str(offer.from_club_id) else offer.from_club_id
+        if other_club_id:
             await notify_club(
                 db,
-                uuid.UUID(str(offer.from_club_id)),
+                uuid.UUID(str(other_club_id)),
                 type=NotificationType.OFFER_ACCEPTED,
                 message="Your offer has been accepted",
                 link=f"/offers/{offer.id}",
                 related_player_id=offer.player_id,
             )
+
+    elif approval.action_type == ApprovalActionType.COUNTER_OFFER:
+        from app.notifications import copy as push_copy
+        from app.notifications.service import notify_club
+        from app.offers import service as offers_service
+
+        offer = await offers_service.get_offer_by_id(db, uuid.UUID(payload["offer_id"]))
+        if offer is None:
+            raise ValueError("The offer no longer exists")
+        previous = push_copy.offer_amount(offer)[0]
+        before = await offers_service.competition_positions(db, offer.player_id)
+
+        def _dec(key: str) -> Decimal | None:
+            v = payload.get(key)
+            return Decimal(v) if v not in (None, "None") else None
+
+        def _day(key: str):
+            v = payload.get(key)
+            return datetime.fromisoformat(v).date() if v else None
+
+        await offers_service.counter_offer(
+            db,
+            offer,
+            actor_club_id=club_id,
+            fee_amount=_dec("fee_amount"),
+            wage_weekly=_dec("wage_weekly"),
+            contract_years=payload.get("contract_years"),
+            contract_end_date=_day("contract_end_date"),
+            add_ons=payload.get("add_ons"),
+            expires_at=datetime.fromisoformat(payload["expires_at"]) if payload.get("expires_at") else None,
+            loan_start=_day("loan_start"),
+            loan_end=_day("loan_end"),
+            loan_fee=_dec("loan_fee"),
+            wage_split_pct=_dec("wage_split_pct"),
+            option_to_buy=_dec("option_to_buy"),
+            obligation_to_buy=payload.get("obligation_to_buy"),
+            recall_allowed=payload.get("recall_allowed"),
+            obligation_conditions=payload.get("obligation_conditions"),
+            remove_option_to_buy=bool(payload.get("remove_option_to_buy")),
+            instalments=payload.get("instalments"),
+            clauses=payload.get("clauses"),
+            sell_on_pct=_dec("sell_on_pct"),
+            remove_sell_on=bool(payload.get("remove_sell_on")),
+        )
+        if str(club_id) == str(offer.from_club_id):
+            await db.flush()
+            await offers_service.notify_competition(db, offer.player_id, before, actor_club_id=club_id)
+        other_club_id = offer.to_club_id if str(club_id) == str(offer.from_club_id) else offer.from_club_id
+        if other_club_id:
+            await notify_club(
+                db,
+                uuid.UUID(str(other_club_id)),
+                type=NotificationType.OFFER_COUNTERED,
+                message="A counter offer has been submitted",
+                link=f"/offers/{offer.id}",
+                related_player_id=offer.player_id,
+                **await push_copy.offer_countered(db, offer, recipient_club_id=other_club_id, previous=previous),
+            )
+
+    elif approval.action_type == ApprovalActionType.IMPROVE_OFFER:
+        from app.notifications import copy as push_copy
+        from app.notifications.service import notify_club
+        from app.offers import service as offers_service
+
+        offer = await offers_service.get_offer_by_id(db, uuid.UUID(payload["offer_id"]))
+        if offer is None:
+            raise ValueError("The offer no longer exists")
+        previous = push_copy.offer_amount(offer)[0]
+        before = await offers_service.competition_positions(db, offer.player_id)
+
+        def _dec(key: str) -> Decimal | None:
+            v = payload.get(key)
+            return Decimal(v) if v not in (None, "None") else None
+
+        await offers_service.improve_own_offer(
+            db,
+            offer,
+            actor_club_id=club_id,
+            fee_amount=_dec("fee_amount"),
+            wage_weekly=_dec("wage_weekly"),
+            add_ons=payload.get("add_ons"),
+            loan_fee=_dec("loan_fee"),
+        )
+        await db.flush()
+        await offers_service.notify_competition(db, offer.player_id, before, actor_club_id=club_id)
+        if offer.to_club_id:
+            await notify_club(
+                db,
+                uuid.UUID(str(offer.to_club_id)),
+                type=NotificationType.OFFER_COUNTERED,
+                message="The buyer has raised their offer",
+                link=f"/offers/{offer.id}",
+                related_player_id=offer.player_id,
+                **await push_copy.offer_countered(
+                    db, offer, recipient_club_id=offer.to_club_id, previous=previous, raised=True,
+                ),
+            )
+
+    elif approval.action_type == ApprovalActionType.TRIGGER_RELEASE_CLAUSE:
+        from app.deals import service as deals_service
+        from app.players import service as players_service
+
+        player_id = uuid.UUID(payload["player_id"])
+        player = await players_service.get_player_by_id(db, player_id)
+        if player is None:
+            raise ValueError("Player no longer exists")
+        active_deal = await deals_service.get_active_deal_for_player(db, player_id)
+        if deals_service.is_open(active_deal):
+            raise ValueError("This player already has a transfer deal in progress")
+        await players_service.trigger_release_clause(db, player, buyer_club_id=club_id)
 
     elif approval.action_type == ApprovalActionType.EXERCISE_OPTION:
         from app.loans import service as loans_service

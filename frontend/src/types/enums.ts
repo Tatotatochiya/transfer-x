@@ -123,7 +123,15 @@ export type ClubCapability =
   | "APPROVE_ACTIONS";
 
 // Phase 5 — spending-authority approvals
-export type ApprovalActionType = "PLACE_BID" | "CREATE_OFFER" | "ACCEPT_OFFER" | "ACCEPT_BID" | "EXERCISE_OPTION";
+export type ApprovalActionType =
+  | "PLACE_BID"
+  | "CREATE_OFFER"
+  | "COUNTER_OFFER"
+  | "IMPROVE_OFFER"
+  | "ACCEPT_OFFER"
+  | "ACCEPT_BID"
+  | "EXERCISE_OPTION"
+  | "TRIGGER_RELEASE_CLAUSE";
 export type ApprovalStatus =
   | "PENDING"
   | "APPROVED_EXECUTED"
