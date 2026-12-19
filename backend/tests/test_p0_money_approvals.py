@@ -287,13 +287,13 @@ async def test_sell_on_only_triggers_for_direct_resale(client: AsyncClient, db):
     player = await _create_player_for_seller(client, _auth_headers(club_a))
     player_id = uuid.UUID(player["id"])
 
-    # Historical completed deal A -> B with 20% sell-on
+    # Historical completed deal A -> B with 20% sell-on (stored as fraction 0.20 in NUMERIC(5, 4))
     db.add(Deal(
         buyer_club_id=b_id,
         seller_club_id=a_id,
         player_id=player_id,
         agreed_fee=Decimal("5000000"),
-        sell_on_pct=Decimal("20"),
+        sell_on_pct=Decimal("0.20"),
         deal_type=DealType.PERMANENT,
         status=DealStatus.COMPLETED,
         stage=DealStage.COMPLETED,
