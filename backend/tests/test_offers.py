@@ -330,11 +330,30 @@ async def test_cannot_accept_offer_for_player_not_owned_by_receiving_club(
     third_headers = _auth_headers(third_club)
 
     player = await _create_player(client, sel_headers)  # registered to `seller`, not `third_club`
+    seller_club_id = await _get_seller_club_id(client, sel_headers)
     third_club_id = await _get_seller_club_id(client, third_headers)
 
-    offer = await _make_offer(client, buy_headers, player["id"], third_club_id)
+    # P1.1: addressing a new offer to a non-owning club is rejected upfront
+    bad = await client.post(
+        "/offers",
+        json={"player_id": player["id"], "to_club_id": third_club_id, "fee_amount": 5_000_000},
+        headers=buy_headers,
+    )
+    assert bad.status_code == 400
+    assert "own" in bad.json()["detail"].lower()
 
-    resp = await client.post(f"/offers/{offer['id']}/accept", headers=third_headers)
+    # And if ownership changes after the offer is created, accept still refuses it
+    offer = await _make_offer(client, buy_headers, player["id"], seller_club_id)
+    from sqlalchemy import update as sa_update
+    from app.players.models import Player
+    import uuid as _uuid
+
+    await db.execute(
+        sa_update(Player).where(Player.id == _uuid.UUID(player["id"])).values(current_club_id=_uuid.UUID(third_club_id))
+    )
+    await db.commit()
+
+    resp = await client.post(f"/offers/{offer['id']}/accept", headers=sel_headers)
     assert resp.status_code == 400
     assert "own" in resp.json()["detail"].lower()
 

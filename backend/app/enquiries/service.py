@@ -112,6 +112,9 @@ async def create_enquiry(
 
     await clubs_service.check_playable(db, owner, theirs=True)
     await clubs_service.check_playable(db, from_club_id)
+    from app.sales import service as sales_service
+
+    await sales_service.check_buyer_not_excluded(db, player_id, from_club_id)
     existing = (await db.execute(
         select(Enquiry).where(
             Enquiry.player_id == player_id,

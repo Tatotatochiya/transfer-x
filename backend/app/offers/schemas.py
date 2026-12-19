@@ -60,7 +60,7 @@ class OfferCreateRequest(BaseModel):
     to_club_id: uuid.UUID | None = None
     fee_amount: Decimal | None = None
     wage_weekly: Decimal | None = None
-    contract_years: int | None = None
+    contract_years: int | None = Field(default=None, ge=1, le=5)
     contract_end_date: date | None = None
     add_ons: dict = {}
     expires_at: datetime | None = None
@@ -109,7 +109,7 @@ class OfferCreateRequest(BaseModel):
 class OfferCounterRequest(BaseModel):
     fee_amount: Decimal | None = None
     wage_weekly: Decimal | None = None
-    contract_years: int | None = None
+    contract_years: int | None = Field(default=None, ge=1, le=5)
     contract_end_date: date | None = None
     add_ons: dict | None = None
     expires_at: datetime | None = None

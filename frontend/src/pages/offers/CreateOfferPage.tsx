@@ -47,10 +47,7 @@ export default function CreateOfferPage() {
   const [obligation, setObligation] = useState(false);
   const [conditions, setConditions] = useState("");
   const [recallAllowed, setRecallAllowed] = useState(false);
-  const [wage, setWage]       = useState("");
-  const [years, setYears]     = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(() => searchParams.get("is_anonymous") === "true");
   const [error, setError]     = useState<string | null>(null);
 
   // Load player info for display
@@ -117,10 +114,8 @@ export default function CreateOfferPage() {
     dealType === "LOAN"
       ? { player_id: playerId, deal_type: "LOAN", loan_fee: parseFloat(loanFee) || null,
           wage_split_pct: (parseFloat(wageSplit) || 0) / 100, loan_start: loanStart || null, loan_end: loanEnd || null,
-          option_to_buy: parseFloat(optionToBuy) || null, obligation_to_buy: obligation, obligation_conditions: conditions,
-          wage_weekly: parseFloat(wage) || null }
+          option_to_buy: parseFloat(optionToBuy) || null, obligation_to_buy: obligation, obligation_conditions: conditions }
       : { player_id: playerId, deal_type: "PERMANENT", fee_amount: fee === "" ? null : parseFloat(fee),
-          wage_weekly: parseFloat(wage) || null, contract_years: parseInt(years) || null,
           ...structureBody(structure) },
   );
   const [debouncedDraft, setDebouncedDraft] = useState(draftJson);
@@ -210,14 +205,6 @@ export default function CreateOfferPage() {
         return;
       }
       Object.assign(body, structureBody(structure));
-
-      // His new contract with you. A loan has none of these: he stays on his
-      // own contract, and the loan's wage is read from it.
-      const parsedWage = parseFloat(wage);
-      if (wage && !isNaN(parsedWage)) body.wage_weekly = parsedWage;
-      const parsedYears = parseInt(years);
-      if (years && !isNaN(parsedYears)) body.contract_years = parsedYears;
-      if (endDate) body.contract_end_date = endDate;
     }
     if (anonymous) body.is_anonymous = true;
 
@@ -533,57 +520,14 @@ export default function CreateOfferPage() {
             </div>
           )}
 
-          {dealType === "PERMANENT" && (<>
-          <DealStructureFields value={structure} onChange={setStructure} fee={parsedFeeValue} />
-
-          {/* Weekly wage */}
-          <div>
-            <label className="mb-1.5 block text-small font-semibold text-text-secondary">
-              Weekly wage <span className="text-text-muted font-normal">(optional)</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-small text-text-muted">
-                £
-              </span>
-              <CurrencyInput
-                value={wage}
-                onChange={setWage}
-                placeholder="e.g. 100,000"
-                className="w-full rounded-lg bg-surface pl-7 pr-3 py-2.5 text-input lg:text-body text-text placeholder-text-muted ring-1 ring-input-border focus:outline-none focus:ring-accent transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Contract years */}
-          <div>
-            <label className="mb-1.5 block text-small font-semibold text-text-secondary">
-              Contract length <span className="text-text-muted font-normal">(optional)</span>
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="10"
-              step="1"
-              value={years}
-              onChange={(e) => setYears(e.target.value)}
-              placeholder="Years"
-              className="w-full rounded-lg bg-surface px-3 py-2.5 text-input lg:text-body text-text placeholder-text-muted ring-1 ring-input-border focus:outline-none focus:ring-accent transition-colors"
-            />
-          </div>
-
-          {/* Contract end date */}
-          <div>
-            <label className="mb-1.5 block text-small font-semibold text-text-secondary">
-              Contract end date <span className="text-text-muted font-normal">(optional)</span>
-            </label>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg bg-surface px-3 py-2.5 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent transition-colors"
-            />
-          </div>
-          </>)}
+          {dealType === "PERMANENT" && (
+            <>
+              <DealStructureFields value={structure} onChange={setStructure} fee={parsedFeeValue} />
+              <p className="text-small text-text-muted">
+                Personal terms (wages and contract length) are agreed with the player once the clubs agree a fee.
+              </p>
+            </>
+          )}
 
           {/* Approach anonymously. Deliberately spells out when the reveal
               happens — a buyer choosing this needs to know it isn't permanent,

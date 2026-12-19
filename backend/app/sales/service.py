@@ -67,7 +67,7 @@ def check_offer_matches_listing(sale: Sale, *, is_loan: bool) -> None:
 MAX_EXCLUDED_CLUBS = 50
 MAX_EXCLUDED_LEAGUES = 20
 # Neutral on purpose: an excluded club isn't told it was excluded, or why.
-NOT_TAKING_OFFERS = "His club isn't taking offers from your club for him."
+NOT_TAKING_OFFERS = "His club isn't taking offers for him right now."
 
 
 def _league_key(name: str | None) -> str:
@@ -232,6 +232,7 @@ async def list_sales(
     page: int = 1,
     page_size: int = 30,
     available_for: ListingAvailability | None = None,
+    viewer_club=None,
 ) -> tuple[list[Sale], int]:
     """`available_for=LOAN` means "a club could loan him" — loan-only listings
     and those open to either. Likewise TRANSFER. EITHER matches EITHER only."""
@@ -252,6 +253,15 @@ async def list_sales(
     if seller_club_id:
         q = q.where(Sale.seller_club_id == seller_club_id)
     q = apply_date_range(q, Sale.created_at, date_from, date_to)
+
+    if viewer_club is not None:
+        all_rows = list((await db.execute(q.order_by(Sale.created_at.desc()))).scalars())
+        visible = [
+            s for s in all_rows
+            if s.seller_club_id == viewer_club.id or not excludes(s, viewer_club)
+        ]
+        start = (page - 1) * page_size
+        return visible[start : start + page_size], len(visible)
 
     total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
@@ -509,16 +519,44 @@ async def get_order_book(
         )
         if my_offer is None:
             return OrderBookResponse(sale_id=sale.id, role="buyer", active_count=active_count)
-        active_amounts = [o.fee_amount for o in active_offers if o.fee_amount is not None]
+        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
+        # Loans do not rank against permanent transfer fees.
+        if my_offer.deal_type == DealType.LOAN or my_offer.fee_amount is None:
+            return OrderBookResponse(
+                sale_id=sale.id,
+                role="buyer",
+                active_count=active_count,
+                tiers=[],
+                your_rank=None,
+                is_leading=False,
+                your_entry=my_entry,
+            )
+
+        perm_active = [
+            o for o in active_offers
+            if o.deal_type != DealType.LOAN and o.fee_amount is not None
+        ]
+        active_amounts = [o.fee_amount for o in perm_active]
         sorted_amounts = sorted(active_amounts, reverse=True)
+        reference = sale.asking_price or (sorted_amounts[0] if sorted_amounts else None)
+        if not offers_svc.is_serious_permanent_bid(my_offer.fee_amount, reference):
+            return OrderBookResponse(
+                sale_id=sale.id,
+                role="buyer",
+                active_count=active_count,
+                tiers=[],
+                your_rank=None,
+                is_leading=False,
+                your_entry=my_entry,
+            )
+
         my_rank = (sorted_amounts.index(my_offer.fee_amount) + 1) if my_offer.fee_amount in sorted_amounts else None
         band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
         other_amounts = [
-            o.fee_amount for o in active_offers
-            if str(o.from_club_id) != str(my_club_id) and o.fee_amount is not None
+            o.fee_amount for o in perm_active
+            if str(o.from_club_id) != str(my_club_id)
         ]
         tiers = _compute_tiers(other_amounts, my_offer.fee_amount, band)
-        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
         return OrderBookResponse(
             sale_id=sale.id,
             role="buyer",

@@ -111,6 +111,21 @@ def _offer_response(offer, viewer_club_id: uuid.UUID, deal=None) -> OfferRespons
         from app.players.schemas import ActiveDealStub
 
         resp.deal = ActiveDealStub.model_validate(deal)
+    # D2: Personal terms (wage & contract length) are negotiated with the player
+    # in the deal room, not between clubs. Any internal buyer wage estimate on a
+    # permanent offer stays buyer-private and is never disclosed to the seller.
+    from app.deals.models import DealType
+
+    if offer.deal_type != DealType.LOAN and str(viewer_club_id) != str(offer.from_club_id):
+        resp.wage_weekly = None
+        resp.contract_years = None
+        resp.contract_end_date = None
+        for ev in resp.events:
+            if isinstance(ev.payload, dict):
+                ev.payload = {
+                    k: v for k, v in ev.payload.items()
+                    if k not in ("wage_weekly", "contract_years", "contract_end_date")
+                }
     if _buyer_is_masked(offer, viewer_club_id):
         resp = _mask_buyer(resp, offer)
     return resp

@@ -10,7 +10,7 @@ import Spinner from "../../components/ui/Spinner";
 import { useOfferCheck } from "../../hooks/useAssistant";
 import { useLiteOfferDraft } from "../../hooks/useLite";
 import api from "../../lib/api";
-import { liteMoney, liteWage } from "../../lib/liteMoney";
+import { liteMoney } from "../../lib/liteMoney";
 import { holdAndOpen } from "./LiteSentPage";
 import { getApiError } from "../../lib/utils";
 
@@ -46,8 +46,6 @@ export default function LiteBidPage() {
     to_club_id: draft.to_club_id,
     sale_id: draft.sale_id,
     fee_amount: fee,
-    wage_weekly: draft.wage_weekly,
-    contract_years: draft.contract_years,
   } : null, [draft, fee]);
   const settled = useDebounced(terms);
   const check = useOfferCheck(settled ? { terms: settled } : null);
@@ -109,8 +107,7 @@ export default function LiteBidPage() {
             {liteMoney(fee)}
             {draft.asking_price != null && <span className="block text-lite-caption font-normal text-text-muted">They ask {liteMoney(draft.asking_price)}</span>}
           </FactRow>
-          <FactRow label="Wages offered">{draft.wage_weekly != null ? liteWage(draft.wage_weekly) : "Agreed with him later"}</FactRow>
-          <FactRow label="Contract">{draft.contract_years} years</FactRow>
+          <FactRow label="Personal terms">Agreed with him once the clubs agree a fee</FactRow>
         </div>
         {editing && <FeeStepper value={fee} onChange={setFee} label="Fee in millions of pounds" />}
         <Notes warnings={check.data?.warnings} />

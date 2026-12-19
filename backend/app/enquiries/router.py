@@ -82,9 +82,17 @@ async def get_enquiry(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.sales import service as sales_service
+
     club = await _club(db, current_user)
     enquiry = await _enquiry_for(db, enquiry_id, club.id)
-    return service.to_response(enquiry, club.id, with_messages=True)
+    resp = service.to_response(enquiry, club.id, with_messages=True)
+    open_sale = await sales_service.get_open_sale_for_player(db, enquiry.player_id)
+    if open_sale is not None and (
+        open_sale.seller_club_id == club.id or not sales_service.excludes(open_sale, club)
+    ):
+        resp.open_sale_id = open_sale.id
+    return resp
 
 
 @router.post("/enquiries/{enquiry_id}/messages", response_model=EnquiryResponse)

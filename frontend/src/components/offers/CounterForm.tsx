@@ -96,8 +96,6 @@ export default function CounterForm({
   const pick = (suggested: number | undefined, current: number | string | null | undefined) =>
     suggested != null ? String(suggested) : current != null ? String(Number(current)) : "";
   const [fee, setFee] = useState(prefill ? pick(prefill.fee_amount, offer.fee_amount) : startFee ?? pick(undefined, offer.fee_amount));
-  const [wage, setWage] = useState(pick(prefill?.wage_weekly, offer.wage_weekly));
-  const [years, setYears] = useState(String(prefill?.contract_years ?? offer.contract_years ?? ""));
   const [structure, setStructure] = useState(() => {
     const base = structureFromOffer(offer);
     return prefill?.sell_on_pct != null ? { ...base, sellOn: String(Math.round(prefill.sell_on_pct * 100)) } : base;
@@ -118,7 +116,7 @@ export default function CounterForm({
   const [structureOpen, setStructureOpen] = useState(false);
 
   // For the discard check: what the form opened with.
-  const snapshot = JSON.stringify([fee, wage, years, structure, loanFee, split, loanStart, loanEnd, option, obligation, conditions, recall]);
+  const snapshot = JSON.stringify([fee, structure, loanFee, split, loanStart, loanEnd, option, obligation, conditions, recall]);
   const opening = useRef(snapshot);
   const dirty = snapshot !== opening.current;
 
@@ -128,10 +126,10 @@ export default function CounterForm({
     ? { deal_type: "LOAN", loan_fee: parseFloat(loanFee) || null, wage_split_pct: (parseFloat(split) || 0) / 100,
         loan_start: loanStart || null, loan_end: loanEnd || null, option_to_buy: parseFloat(option) || null,
         obligation_to_buy: obligation, obligation_conditions: conditions }
-    : { deal_type: "PERMANENT", fee_amount: parseFloat(fee) || null, wage_weekly: parseFloat(wage) || null,
-        contract_years: parseInt(years) || null, sell_on_pct: structureBody(structure).sell_on_pct,
+    : { deal_type: "PERMANENT", fee_amount: parseFloat(fee) || null,
+        sell_on_pct: structureBody(structure).sell_on_pct,
         instalments: structureBody(structure).instalments, clauses: structureBody(structure).clauses },
-  [loan, loanFee, split, loanStart, loanEnd, option, obligation, conditions, fee, wage, years, structure]);
+  [loan, loanFee, split, loanStart, loanEnd, option, obligation, conditions, fee, structure]);
 
   // Rule checks on the draft as it is edited (no AI model involved).
   // Debounced as a string: an object would be a new value every render.
@@ -177,11 +175,6 @@ export default function CounterForm({
     } else {
       const parsedFee = parseFloat(fee);
       if (fee && !isNaN(parsedFee)) body.fee_amount = parsedFee;
-      // A loan's wage is his contract wage, not a term to counter.
-      const parsedWage = parseFloat(wage);
-      if (wage && !isNaN(parsedWage)) body.wage_weekly = parsedWage;
-      const parsedYears = parseInt(years);
-      if (years && !isNaN(parsedYears)) body.contract_years = parsedYears;
 
       // Structure: send only what moved. A schedule tied to the old fee has
       // to move with a new one, and the server refuses it otherwise.
@@ -248,27 +241,11 @@ export default function CounterForm({
   const inline = layout === "inline";
   const id = (k: string) => `${formId}-${k}`;
 
-  const wageYears = (
-    <div className={inline ? "contents" : "grid grid-cols-2 gap-3"}>
-      <div>
-        <label htmlFor={id("wage")} className={LABEL}>Wage a week</label>
-        <CurrencyInput id={id("wage")} value={wage} onChange={setWage} placeholder="Weekly wage" className={INPUT} />
-      </div>
-      <div>
-        <label htmlFor={id("years")} className={LABEL}>Contract years</label>
-        <input id={id("years")} type="number" min="1" max="10" step="1" value={years} onChange={(e) => setYears(e.target.value)} placeholder="Years" className={INPUT} />
-      </div>
-    </div>
-  );
-
   const permanentFields = (
     <>
-      <div className={inline ? "grid grid-cols-[2fr_1fr_1fr] gap-3" : ""}>
-        <div>
-          <label htmlFor={id("fee")} className={LABEL}>{side === "seller" ? "Fee you'll accept" : "Fee you'll pay"}</label>
-          <CurrencyInput id={id("fee")} data-autofocus value={fee} onChange={setFee} placeholder="Transfer fee" className={BIG} />
-        </div>
-        {inline && wageYears}
+      <div>
+        <label htmlFor={id("fee")} className={LABEL}>{side === "seller" ? "Fee you'll accept" : "Fee you'll pay"}</label>
+        <CurrencyInput id={id("fee")} data-autofocus value={fee} onChange={setFee} placeholder="Transfer fee" className={BIG} />
       </div>
       {amounts.length > 0 && (
         <div className={inline ? "mt-2 flex flex-wrap gap-2" : "mt-2 space-y-2"} role="group" aria-label="Amounts to use">
@@ -292,7 +269,6 @@ export default function CounterForm({
           })}
         </div>
       )}
-      {!inline && <div className="mt-4">{wageYears}</div>}
       <div className="mt-4 rounded-lg ring-1 ring-border">
         <button
           type="button"

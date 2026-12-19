@@ -11,7 +11,6 @@ import { formatCurrency, getApiError } from "../../lib/utils";
 import { cap } from "./offerStatus";
 
 const LABEL = "mb-1 block text-body font-semibold text-text";
-const INPUT = "w-full min-h-12 lg:min-h-10 rounded-lg bg-surface px-3 py-2 text-body text-text placeholder-text-muted ring-1 ring-input-border focus:outline-none focus:ring-accent";
 const BIG = "w-full min-h-14 lg:min-h-12 rounded-lg bg-surface px-3 py-2 text-headline sm:text-title font-bold text-text ring-2 ring-accent focus:outline-none";
 
 /**
@@ -32,12 +31,10 @@ export default function RaiseOfferForm({ offer, other, layout, improve, onDone, 
   const { addToast } = useToast();
   const loan = isLoan(offer);
   const current = Number((loan ? offer.loan_fee : offer.fee_amount) ?? 0);
-  const currentWage = offer.wage_weekly != null ? Number(offer.wage_weekly) : null;
   const [amount, setAmount] = useState(String(current || ""));
-  const [wage, setWage] = useState(currentWage != null ? String(currentWage) : "");
   const [error, setError] = useState<string | null>(null);
-  const opening = useRef(JSON.stringify([amount, wage]));
-  const dirty = JSON.stringify([amount, wage]) !== opening.current;
+  const opening = useRef(amount);
+  const dirty = amount !== opening.current;
 
   async function close() {
     if (dirty && !(await confirm({ title: "Discard this raise?", message: "Your offer stays as it is.", confirmLabel: "Discard", variant: "danger" }))) return;
@@ -48,14 +45,12 @@ export default function RaiseOfferForm({ offer, other, layout, improve, onDone, 
     e.preventDefault();
     setError(null);
     const next = parseFloat(amount);
-    const nextWage = parseFloat(wage);
     const body: ImproveBody = {};
     if (!isNaN(next) && next !== current) {
       if (loan) body.loan_fee = next; else body.fee_amount = next;
     }
-    if (!loan && wage && !isNaN(nextWage) && nextWage !== currentWage) body.wage_weekly = nextWage;
     // Only upward: the server refuses anything that lowers the offer, too.
-    if (isNaN(next) || next < current || (body.fee_amount == null && body.loan_fee == null && body.wage_weekly == null)) {
+    if (isNaN(next) || next <= current || (body.fee_amount == null && body.loan_fee == null)) {
       setError(`Your new offer must be higher than ${offerHeadline(offer)}.`);
       return;
     }
@@ -83,12 +78,6 @@ export default function RaiseOfferForm({ offer, other, layout, improve, onDone, 
         <CurrencyInput id={`${formId}-amount`} data-autofocus value={amount} onChange={setAmount} className={BIG} />
         <p className="mt-1 text-small text-text-muted">Now {offerHeadline(offer)}.</p>
       </div>
-      {!loan && (
-        <div className="max-w-xs">
-          <label htmlFor={`${formId}-wage`} className={LABEL}>Wage a week <span className="font-normal text-text-muted">(optional)</span></label>
-          <CurrencyInput id={`${formId}-wage`} value={wage} onChange={setWage} className={INPUT} />
-        </div>
-      )}
       {error && <p role="alert" className="text-body text-danger-text">{error}</p>}
     </form>
   );

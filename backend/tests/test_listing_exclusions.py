@@ -57,7 +57,7 @@ async def test_an_excluded_club_cannot_offer_with_or_without_the_listing(client:
     for via in (sale_id, None):
         r = await _offer(client, _auth_headers(m["rival"]), m["player"], m["seller_id"], via)
         assert r.status_code == 400
-        assert r.json()["detail"] == "His club isn't taking offers from your club for him."
+        assert r.json()["detail"] == "His club isn't taking offers for him right now."
     r = await _offer(client, _auth_headers(m["other"]), m["player"], m["seller_id"], sale_id)
     assert r.status_code == 201, r.text
 

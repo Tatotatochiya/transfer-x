@@ -51,3 +51,4 @@ class EnquiryResponse(BaseModel):
     updated_at: datetime
     last_message: str | None = None
     messages: list[EnquiryMessageResponse] = []
+    open_sale_id: uuid.UUID | None = None

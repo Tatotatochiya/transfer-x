@@ -1452,6 +1452,7 @@ export interface Enquiry {
   updated_at: string;
   last_message: string | null;
   messages: { id: string; body: string; created_at: string; side: "mine" | "theirs" }[];
+  open_sale_id?: string | null;
 }
 
 export interface DashboardItem {
