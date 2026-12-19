@@ -1140,6 +1140,9 @@ async def club_respond_to_negotiation(
         await db.commit()
         await db.refresh(neg)
         await _notify_deal_parties(db, deal.id)
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
@@ -1171,13 +1174,23 @@ async def club_counter_commission(
     deal = await _get_deal_or_404(db, deal_id)
     try:
         neg = await service.club_counter_commission(
-            db, deal, club.id, commission_pct=body.commission_pct, commission_payer=body.commission_payer,
-            note=body.note, actor_user_id=current_user.id)
+            db,
+            deal,
+            club.id,
+            commission_pct=body.commission_pct,
+            commission_amount=body.commission_amount,
+            commission_payer=body.commission_payer,
+            note=body.note,
+            actor_user_id=current_user.id,
+        )
         player_name = deal.player.name if deal.player else "your client"
         await _notify_agent(db, neg.agent_id, deal, f"{club.name} countered your commission for {player_name}")
         await db.commit()
         await db.refresh(neg)
         await _notify_deal_parties(db, deal.id)
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

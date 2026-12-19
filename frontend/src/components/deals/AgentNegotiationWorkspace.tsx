@@ -44,7 +44,7 @@ export default function AgentNegotiationWorkspace({
     commission_pct: string; commission_amount: string; commission_payer: string;
     additional_conditions: string;
   }>({
-    commission_pct:        negotiation?.commission_pct        != null ? String(negotiation.commission_pct)        : "",
+    commission_pct:        negotiation?.commission_pct        != null ? String(+(negotiation.commission_pct * 100).toFixed(2)) : "",
     commission_amount:     negotiation?.commission_amount     != null ? String(negotiation.commission_amount)     : "",
     commission_payer:      negotiation?.commission_payer === "PLAYER" ? "PLAYER" : "BUYER",
     additional_conditions: negotiation?.additional_conditions ?? "",
@@ -63,7 +63,7 @@ export default function AgentNegotiationWorkspace({
 
   function handleSave() {
     const payload: Record<string, unknown> = {};
-    if (draft.commission_pct !== "")        payload.commission_pct        = Number(draft.commission_pct);
+    if (draft.commission_pct !== "")        payload.commission_pct        = Number(draft.commission_pct) / 100;
     if (draft.commission_amount !== "")     payload.commission_amount     = Number(draft.commission_amount);
     if (draft.commission_payer)             payload.commission_payer      = draft.commission_payer;
     if (draft.additional_conditions !== "") payload.additional_conditions = draft.additional_conditions;
@@ -87,9 +87,9 @@ export default function AgentNegotiationWorkspace({
         </p>
         {editing ? (
           <div className="space-y-2">
-            <label className="block text-caption text-text-muted">Commission % <span className="text-text-muted/70">(decimal, e.g. 0.05 = 5%)</span></label>
+            <label className="block text-caption text-text-muted">Commission % <span className="text-text-muted/70">(e.g. 5 for 5%)</span></label>
             <input
-              type="number" step="0.001"
+              type="number" min={0} max={99} step="0.5"
               value={draft.commission_pct}
               onChange={(e) => setDraft((d) => ({ ...d, commission_pct: e.target.value }))}
               className="w-full rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
@@ -168,7 +168,7 @@ export default function AgentNegotiationWorkspace({
           ) : (
             <Button variant="secondary" size="sm" onClick={() => {
               setDraft({
-                commission_pct:        negotiation?.commission_pct        != null ? String(negotiation.commission_pct)        : "",
+                commission_pct:        negotiation?.commission_pct        != null ? String(+(negotiation.commission_pct * 100).toFixed(2)) : "",
                 commission_amount:     negotiation?.commission_amount     != null ? String(negotiation.commission_amount)     : "",
                 commission_payer:      negotiation?.commission_payer === "PLAYER" ? "PLAYER" : "BUYER",
                 additional_conditions: negotiation?.additional_conditions ?? "",

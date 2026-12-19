@@ -1988,7 +1988,8 @@ async def club_respond_to_negotiation(
     ends the transfer (the club counters with `club_counter_commission`)."""
     from app.agents.models import AgreementStatus, NegotiationStatus
 
-    _require_party(deal, club_id)
+    if club_id != deal.buyer_club_id:
+        raise PermissionError("Only the buying club negotiates the agent's commission")
     neg = await _open_negotiation(db, deal)
     if agreement == AgreementStatus.AGREED and neg.proposed_by == "BUYER":
         raise ValueError("That's your counter: the agent answers it")
@@ -2019,29 +2020,40 @@ async def club_counter_commission(
     deal: Deal,
     club_id: uuid.UUID,
     *,
-    commission_pct: Decimal,
+    commission_pct: Decimal | None = None,
+    commission_amount: Decimal | None = None,
     commission_payer: "CommissionPayer",  # type: ignore[name-defined]
     note: str | None = None,
     actor_user_id: uuid.UUID | None = None,
 ) -> "AgentNegotiation":  # type: ignore[name-defined]
     """The buying club counters the agent's commission (ADR 0012): its terms go
-    on the table and the agent accepts them or proposes again."""
+    on the table and the agent accepts them or proposes again. Supports either a
+    percentage of agreed_fee or a flat commission_amount (for £0 deals)."""
     from app.agents.models import AgreementStatus
 
     if club_id != deal.buyer_club_id:
-        raise ValueError("Only the buying club negotiates the agent's commission")
+        raise PermissionError("Only the buying club negotiates the agent's commission")
     neg = await _open_negotiation(db, deal)
     if neg.commission_pct is None and neg.commission_amount is None:
         raise ValueError("The agent hasn't proposed his commission yet")
     if neg.club_agreement != AgreementStatus.PENDING:
         raise ValueError("The commission is already agreed")
-    if not (Decimal(0) <= commission_pct < Decimal(1)):
+    if commission_pct is None and commission_amount is None:
+        raise ValueError("Provide either a commission percentage or a flat commission amount")
+    if commission_pct is not None and not (Decimal(0) <= commission_pct < Decimal(1)):
         raise ValueError("Commission must be between 0% and 100%")
+    if commission_amount is not None and commission_amount < Decimal(0):
+        raise ValueError("Commission amount must be non-negative")
     _check_payer(commission_payer)
 
     neg.commission_pct = commission_pct
     neg.commission_payer = commission_payer
-    neg.commission_amount = (commission_pct * deal.agreed_fee).quantize(Decimal("0.01")) if deal.agreed_fee else None
+    if commission_amount is not None:
+        neg.commission_amount = commission_amount.quantize(Decimal("0.01"))
+    elif commission_pct is not None and deal.agreed_fee:
+        neg.commission_amount = (commission_pct * deal.agreed_fee).quantize(Decimal("0.01"))
+    else:
+        neg.commission_amount = None
     neg.proposed_by = "BUYER"
     neg.club_agreement = AgreementStatus.PENDING
     await db.flush()
@@ -2051,7 +2063,12 @@ async def club_counter_commission(
         entity_type="DEAL", entity_id=deal.id,
         action="NEGOTIATION_COUNTERED",
         actor_user_id=actor_user_id,
-        payload={"commission_pct": str(commission_pct), "commission_payer": _plain(commission_payer), "note": note},
+        payload={
+            "commission_pct": str(commission_pct) if commission_pct is not None else None,
+            "commission_amount": str(neg.commission_amount) if neg.commission_amount is not None else None,
+            "commission_payer": _plain(commission_payer),
+            "note": note,
+        },
         description="Buying club countered the agent's commission",
     )
     return neg

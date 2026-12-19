@@ -177,6 +177,8 @@ async def test_club_cannot_post_to_player_side(client: AsyncClient, db: AsyncSes
 
 
 async def test_seller_club_is_also_a_club_side_party(client: AsyncClient, db: AsyncSession):
+    """P1.3: buyer-agent commission threads are confidential to the buying club
+    and mandated agent — the selling club must not read or post to CLUB_SIDE."""
     ctx = await _setup_negotiation(client, db)
     neg_id = ctx["negotiation_id"]
 
@@ -185,7 +187,7 @@ async def test_seller_club_is_also_a_club_side_party(client: AsyncClient, db: As
         json={"thread": "CLUB_SIDE", "body": "Seller checking in"},
         headers=_headers(ctx["seller"]),
     )
-    assert resp.status_code == 201, resp.text
+    assert resp.status_code == 403, resp.text
 
 
 async def test_non_party_club_rejected_entirely(client: AsyncClient, db: AsyncSession):

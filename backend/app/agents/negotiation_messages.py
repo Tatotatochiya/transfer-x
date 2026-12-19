@@ -51,11 +51,10 @@ async def resolve_allowed_threads(
 
     if current_user.user_type == UserType.CLUB:
         from app.clubs import service as clubs_service
-        club = await clubs_service.get_club_by_user_id(db, current_user.id)
-        parties = {deal.buyer_club_id}
-        if deal.seller_club_id:
-            parties.add(deal.seller_club_id)
-        if club is not None and club.id in parties:
+        # P1.3: use get_club_for_user so buying-club staff (SD/Manager) are not
+        # locked out, and restrict CLUB_SIDE to the buying club only (never seller).
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if club is not None and club.id == deal.buyer_club_id:
             return {NegotiationThread.CLUB_SIDE}
         return set()
 
@@ -114,7 +113,7 @@ async def sender_label(db: AsyncSession, current_user: User) -> str:
         return f"Agent — {agent.display_name}" if agent else "Agent"
     if current_user.user_type == UserType.CLUB:
         from app.clubs import service as clubs_service
-        club = await clubs_service.get_club_by_user_id(db, current_user.id)
+        club = await clubs_service.get_club_for_user(db, current_user.id)
         return f"Club — {club.name}" if club else "Club"
     if current_user.user_type == UserType.PLAYER:
         return "Player"
@@ -147,13 +146,12 @@ async def notify_counterparty(
 
     if sender.user_type == UserType.AGENT:
         if thread == NegotiationThread.CLUB_SIDE:
-            # TRA-152: role-routed — deal-working staff see negotiation traffic.
-            for club_id in {deal.buyer_club_id, deal.seller_club_id} - {None}:
-                await notif_service.notify_club(
-                    db, uuid.UUID(str(club_id)),
-                    type=NotificationType.NEGOTIATION_MESSAGE, message=message, link=link,
-                    related_player_id=deal.player_id, **push,
-                )
+            # Buyer club only: seller never sees agent-commission negotiation traffic.
+            await notif_service.notify_club(
+                db, uuid.UUID(str(deal.buyer_club_id)),
+                type=NotificationType.NEGOTIATION_MESSAGE, message=message, link=link,
+                related_player_id=deal.player_id, **push,
+            )
         else:
             from app.auth.models import PlayerProfile
             result = await db.execute(select(PlayerProfile).where(PlayerProfile.player_id == deal.player_id))
