@@ -167,11 +167,10 @@ async def get_sale(
     # offer was accepted, it expired, or it was withdrawn.
     if sale.status != SaleStatus.OPEN:
         from app.deals import service as deals_service
-        from app.players.schemas import ActiveDealStub
 
         deal = await deals_service.get_active_deal_for_player(db, sale.player_id)
         if deal is not None:
-            resp.active_deal = ActiveDealStub.model_validate(deal)
+            resp.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
     return resp
 
 

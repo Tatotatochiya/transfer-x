@@ -526,7 +526,7 @@ async def get_club_squad(
         data.active_contract = await players_service.contract_for_viewer(db, current_user, active)
         deal = deal_map.get(uuid.UUID(str(player.id)))
         if deal:
-            data.active_deal = ActiveDealStub.model_validate(deal)
+            data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
         items.append(data)
 
     return Paginated(items=items, total=total, page=page, page_size=page_size)

@@ -363,6 +363,26 @@ async def get_active_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> 
     return result.scalar_one_or_none()
 
 
+async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, current_user):
+    """Return an ActiveDealStub scoped to `current_user`.
+
+    Completed deals are public history. For an in-progress deal, only deal
+    participants and TransferX staff see the buyer, seller, stage, and agreed
+    fee; rival clubs and signed-out visitors get only `{id, status}` so the UI
+    can pause new offers without leaking confidential negotiations.
+    """
+    from app.deals import room_service
+    from app.players.schemas import ActiveDealStub
+
+    if deal is None:
+        return None
+    if deal.status == DealStatus.COMPLETED:
+        return ActiveDealStub.model_validate(deal)
+    if current_user is not None and await room_service.is_deal_participant(db, deal, current_user):
+        return ActiveDealStub.model_validate(deal)
+    return ActiveDealStub(id=deal.id, status=deal.status.value)
+
+
 async def get_active_deals_for_players(
     db: AsyncSession, player_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, Deal]:

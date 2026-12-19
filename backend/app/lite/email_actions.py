@@ -140,7 +140,12 @@ async def view(db: AsyncSession, raw: str, action: str, amount: Decimal | None, 
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That isn't one of this email's choices.")
     card = await lite_service.offer_card(db, user, offer_id=offer.id)
     recipient = current_user is not None and current_user.id == user.id
-    if action == "counter":
+    # A used or expired link opened by anyone other than the signed-in recipient
+    # must not act as a permanent live tracker of subsequent counter-offers.
+    redacted_stale = (not recipient) and state in ("used", "expired")
+    if redacted_stale:
+        amount = None
+    elif action == "counter":
         # The amount in the link is the one the email showed. The card's own
         # suggestion can be the club's valuation, so it's for the recipient only.
         suggestion = card.get("counter_suggestion") if recipient else None
@@ -149,6 +154,20 @@ async def view(db: AsyncSession, raw: str, action: str, amount: Decimal | None, 
         amount = Decimal(str(card["fee"])) if card.get("fee") is not None else None
     else:
         amount = None
+    if recipient:
+        card_out = card
+    elif redacted_stale:
+        card_out = {
+            "offer_id": card.get("offer_id"),
+            "status": None,
+            "player_name": card.get("player_name"),
+            "other_club": None,
+            "deal_type": card.get("deal_type"),
+            "fee": None,
+            "expires_at": None,
+        }
+    else:
+        card_out = {k: card.get(k) for k in PUBLIC_CARD}
     return {
         "state": state,
         "action": action,
@@ -158,7 +177,7 @@ async def view(db: AsyncSession, raw: str, action: str, amount: Decimal | None, 
         # Whether whoever opened it is signed in as the recipient. Never the
         # recipient's address: the link may have been forwarded.
         "signed_in_as_recipient": recipient,
-        "card": card if recipient else {k: card.get(k) for k in PUBLIC_CARD},
+        "card": card_out,
     }
 
 

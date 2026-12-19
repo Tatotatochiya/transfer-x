@@ -70,7 +70,7 @@ function ResolutionNote({ sale, onOpenDeal }: { sale: Sale; onOpenDeal: (dealId:
   return (
     <div className="rounded-xl bg-surface-quiet px-4 py-3 ring-1 ring-border">
       <p className="text-body text-text-secondary">{body}</p>
-      {deal && (
+      {deal && (deal.buyer_club || deal.seller_club) && (
         <button
           onClick={() => onOpenDeal(deal.id)}
           className="mt-1 text-small font-semibold text-accent hover:underline"

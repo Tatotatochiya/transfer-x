@@ -127,6 +127,35 @@ async def player_market(
     )
 
 
+async def _require_player_visible(db: AsyncSession, player, current_user: User | None) -> None:
+    """Enforce Player.visibility across player detail, transfer history,
+    injuries, and ledger endpoints."""
+    from sqlalchemy import select
+    from app.auth.models import PlayerProfile
+    from app.clubs import service as clubs_service
+    from app.players.models import PlayerVisibility
+
+    if player.visibility == PlayerVisibility.PRIVATE:
+        if current_user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+        if current_user.is_superuser or player.created_by_user_id == current_user.id:
+            return
+        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if club is not None and club.id == player.current_club_id:
+            return
+        pp = (await db.execute(
+            select(PlayerProfile.id).where(
+                PlayerProfile.user_id == current_user.id,
+                PlayerProfile.player_id == player.id,
+            )
+        )).first()
+        if pp is not None:
+            return
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    elif player.visibility == PlayerVisibility.CLUBS_ONLY and current_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+
+
 @router.get("/market/{player_id}", response_model=PlayerDetailResponse)
 async def player_market_detail(
     player_id: uuid.UUID,
@@ -137,13 +166,7 @@ async def player_market_detail(
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
 
-    from app.players.models import PlayerVisibility
-    if player.visibility == PlayerVisibility.PRIVATE:
-        # Private: only owner can see
-        if current_user is None or player.created_by_user_id != current_user.id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    elif player.visibility == PlayerVisibility.CLUBS_ONLY and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+    await _require_player_visible(db, player, current_user)
 
     from app.deals import service as deals_service
 
@@ -155,7 +178,7 @@ async def player_market_detail(
 
     deal = await deals_service.get_active_deal_for_player(db, player_id)
     if deal:
-        data.active_deal = ActiveDealStub.model_validate(deal)
+        data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
 
     # A loan is public knowledge, and practically necessary here: during one
     # `current_club` is the loanee, so a club that addressed an approach there
@@ -523,6 +546,7 @@ async def get_player_transfers(
     player = await players_service.get_player_by_id(db, player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_player_visible(db, player, current_user)
 
     # Check cache freshness against the vendor's rows only: a just-added
     # staff-entered fee (vendor="manual") must not suppress the refresh.
@@ -570,6 +594,7 @@ async def get_player_injuries(
     player = await players_service.get_player_by_id(db, player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
+    await _require_player_visible(db, player, current_user)
 
     cutoff = datetime.now(timezone.utc) - timedelta(hours=CAREER_CACHE_HOURS)
     newest_q = await db.execute(

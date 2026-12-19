@@ -268,7 +268,8 @@ async def create_offer(db: AsyncSession, user: User, club, body: OfferCreateRequ
             db, offer, recipient_club_id=offer.to_club_id, ntype=NotificationType.OFFER_RECEIVED,
             message="You have received a new offer", push=await push_copy.offer_received(db, offer),
         )
-        await _notify_player_of_offer(db, offer)
+        # Do not auto-notify the player on an unsolicited club-to-club offer:
+        # clubs agree a fee first, and the player is notified when personal terms open.
         if body.ai_assisted:
             await audit_ai_used(db, entity_type="OFFER", entity_id=offer.id, user=user,
                                 feature="ask_proposal", description="Offer started from the assistant's suggestion",
