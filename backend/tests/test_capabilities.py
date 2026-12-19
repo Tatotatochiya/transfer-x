@@ -108,7 +108,7 @@ async def test_membership_owner_has_all_capabilities(client: AsyncClient, club_a
     assert data["role"] == "OWNER"
     assert data["club"]["name"] == "Cap Club A"
     assert set(data["capabilities"]) == {
-        "APPROVE_ACTIONS", "CLUB_ADMIN", "DEAL_WRITE",
+        "APPROVE_ACTIONS", "CLUB_ADMIN", "DEAL_WRITE", "FINANCE_WRITE",
         "MARKET_WRITE", "SCOUTING_WRITE", "TEAM_MANAGE",
     }
 
@@ -119,9 +119,10 @@ async def test_membership_owner_has_all_capabilities(client: AsyncClient, club_a
     [
         (
             "SPORTING_DIRECTOR",
-            {"SCOUTING_WRITE", "MARKET_WRITE", "DEAL_WRITE", "CLUB_ADMIN", "APPROVE_ACTIONS"},
+            {"SCOUTING_WRITE", "MARKET_WRITE", "DEAL_WRITE", "FINANCE_WRITE", "CLUB_ADMIN", "APPROVE_ACTIONS"},
         ),
         ("MANAGER", {"SCOUTING_WRITE", "MARKET_WRITE", "DEAL_WRITE"}),
+        ("FINANCE", {"CLUB_ADMIN", "APPROVE_ACTIONS", "FINANCE_WRITE"}),
         ("SCOUT", {"SCOUTING_WRITE"}),
         ("READONLY", set()),
     ],

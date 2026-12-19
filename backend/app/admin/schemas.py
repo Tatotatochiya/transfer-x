@@ -101,6 +101,11 @@ class AdminClubUpdateRequest(BaseModel):
     country: str | None = None
 
 
+class AdminTransferClubOwnerRequest(AdminReasonRequest):
+    new_owner_user_id: uuid.UUID
+    demote_previous_role: str | None = "SPORTING_DIRECTOR"
+
+
 class AdminCreateClubRequest(BaseModel):
     user_id: uuid.UUID
     name: str

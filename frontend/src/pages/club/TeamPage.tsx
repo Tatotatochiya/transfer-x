@@ -24,13 +24,18 @@ const ROLE_INFO: Record<StaffRole, { label: string; description: string; badge: 
     badge: "success",
   },
   MANAGER: {
-    label: "Manager",
-    description: "Runs the market and deals day to day: listings, bids, offers, deal-room actions. Large spends can require approval.",
+    label: "Transfer Manager",
+    description: "Runs the market and deals day to day: listings, offers, deal-room actions. Large spends can require approval.",
     badge: "info",
+  },
+  FINANCE: {
+    label: "Finance",
+    description: "Manages club budgets, decides spending approvals, and settles post-completion instalments and add-ons. Cannot bid or make offers.",
+    badge: "success",
   },
   SCOUT: {
     label: "Scout",
-    description: "Scouting only: shortlists, player interest, and market views. Cannot bid, offer, or touch deals.",
+    description: "Scouting only: shortlists, player interest, and saved search views. Cannot bid, offer, or touch deals.",
     badge: "warning",
   },
   READONLY: {
@@ -40,7 +45,7 @@ const ROLE_INFO: Record<StaffRole, { label: string; description: string; badge: 
   },
 };
 
-const ROLE_ORDER: StaffRole[] = ["SPORTING_DIRECTOR", "MANAGER", "SCOUT", "READONLY"];
+const ROLE_ORDER: StaffRole[] = ["SPORTING_DIRECTOR", "MANAGER", "FINANCE", "SCOUT", "READONLY"];
 
 export default function TeamPage() {
   const navigate = useNavigate();

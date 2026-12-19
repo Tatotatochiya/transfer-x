@@ -204,8 +204,8 @@ export default function ApprovalsPage() {
       {can("TEAM_MANAGE") && (
         <p className="mb-5 text-small text-text-secondary">
           {policy?.approval_threshold != null
-            ? <>Manager actions at or above <span className="font-semibold text-text">{formatCurrency(policy.approval_threshold)}</span> require your approval. Change this on the Finance page.</>
-            : "No approval threshold is set — manager actions execute directly. Set one on the Finance page."}
+            ? <>Transfer manager actions at or above <span className="font-semibold text-text">{formatCurrency(policy.approval_threshold)}</span> require approval. Change this on the Finance page.</>
+            : "No approval threshold is set — transfer manager actions execute directly. Set one on the Finance page."}
         </p>
       )}
 

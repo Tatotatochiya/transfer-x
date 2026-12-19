@@ -112,12 +112,13 @@ export type NotificationType =
 
 // TRA-151 — club roles & capabilities (server matrix is the only truth; the
 // UI only ever consumes the capability list from GET /clubs/me/membership)
-export type StaffRole = "SPORTING_DIRECTOR" | "MANAGER" | "SCOUT" | "READONLY";
+export type StaffRole = "SPORTING_DIRECTOR" | "MANAGER" | "FINANCE" | "SCOUT" | "READONLY";
 export type ClubMemberRole = "OWNER" | StaffRole;
 export type ClubCapability =
   | "SCOUTING_WRITE"
   | "MARKET_WRITE"
   | "DEAL_WRITE"
+  | "FINANCE_WRITE"
   | "CLUB_ADMIN"
   | "TEAM_MANAGE"
   | "APPROVE_ACTIONS";

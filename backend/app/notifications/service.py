@@ -269,12 +269,31 @@ _SCOUT_INCLUSIVE_TYPES: set[NotificationType] = {
     NotificationType.PLAYER_AVAILABLE,
 }
 
+# P2.2 (D5): Finance staff receive finance, approval, instalment, clause, and deal outcome notices.
+_FINANCE_INCLUSIVE_TYPES: set[NotificationType] = {
+    NotificationType.APPROVAL_REQUESTED,
+    NotificationType.APPROVAL_DECIDED,
+    NotificationType.INSTALMENT_DUE,
+    NotificationType.DEAL_CLAUSE_TRIGGERED,
+    NotificationType.DEAL_SELL_ON,
+    NotificationType.DEAL_COMPLETED,
+    NotificationType.DEAL_COLLAPSED,
+}
+
+# P2.2: READONLY board members receive high-level completion/outcome summaries
+# (per-user notification preferences still let them mute any type).
+_READONLY_INCLUSIVE_TYPES: set[NotificationType] = {
+    NotificationType.DEAL_COMPLETED,
+    NotificationType.DEAL_COLLAPSED,
+    NotificationType.DEAL_SELL_ON,
+}
+
 
 async def club_recipient_user_ids(
     db: AsyncSession, club_id: uuid.UUID, notification_type: NotificationType
 ) -> list[uuid.UUID]:
     """Resolve a club-directed notification to every member who should get it —
-    the owner plus staff filtered by the D5 role mapping. Per-user preference
+    the owner plus staff filtered by the role mapping. Per-user preference
     opt-outs still apply downstream in create_notification."""
     from app.clubs.models import Club, ClubStaff, StaffRole
 
@@ -287,6 +306,10 @@ async def club_recipient_user_ids(
     roles = {StaffRole.SPORTING_DIRECTOR, StaffRole.MANAGER}
     if notification_type in _SCOUT_INCLUSIVE_TYPES:
         roles.add(StaffRole.SCOUT)
+    if notification_type in _FINANCE_INCLUSIVE_TYPES:
+        roles.add(StaffRole.FINANCE)
+    if notification_type in _READONLY_INCLUSIVE_TYPES:
+        roles.add(StaffRole.READONLY)
 
     staff_result = await db.execute(
         select(ClubStaff.user_id).where(ClubStaff.club_id == club_id, ClubStaff.role.in_(roles))

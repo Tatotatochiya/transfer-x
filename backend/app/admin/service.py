@@ -120,6 +120,80 @@ async def update_club(
     return club
 
 
+async def transfer_club_owner(
+    db: AsyncSession,
+    club,
+    *,
+    new_owner_user_id: uuid.UUID,
+    demote_previous_role: str | None = "SPORTING_DIRECTOR",
+    actor_user_id: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, uuid.UUID]:
+    """Reassign Club.user_id to `new_owner_user_id` (P2.2 club handover).
+
+    `new_owner_user_id` must be an active CLUB user who does not already own
+    another club (and, if attached to a club as staff, must belong to *this*
+    club). The previous owner is either demoted to `demote_previous_role` on
+    this club or detached (deactivated + sessions revoked) when None.
+    Returns (old_owner_user_id, new_owner_user_id).
+    """
+    from sqlalchemy import delete as sa_delete
+    from app.auth.models import RefreshToken, User, UserType
+    from app.clubs.models import Club, ClubStaff, StaffRole
+    from app.ws.manager import manager as ws_manager
+
+    old_owner_id = uuid.UUID(str(club.user_id))
+    new_owner_id = uuid.UUID(str(new_owner_user_id))
+    if old_owner_id == new_owner_id:
+        raise ValueError("This user is already the club owner")
+
+    new_owner = await db.get(User, new_owner_id)
+    if new_owner is None or not new_owner.is_active:
+        raise ValueError("New owner must be an active user account")
+    if new_owner.user_type != UserType.CLUB:
+        raise ValueError("New owner must be a club user account")
+
+    owns_other = (await db.execute(select(Club.id).where(Club.user_id == new_owner_id))).first()
+    if owns_other is not None:
+        raise ValueError("Target user already owns another club")
+
+    existing_staff = (await db.execute(
+        select(ClubStaff).where(ClubStaff.user_id == new_owner_id)
+    )).scalar_one_or_none()
+    if existing_staff is not None:
+        if uuid.UUID(str(existing_staff.club_id)) != uuid.UUID(str(club.id)):
+            raise ValueError("Target user is currently staff at another club")
+        await db.delete(existing_staff)
+        await db.flush()
+
+    demote_enum: StaffRole | None = None
+    if demote_previous_role is not None:
+        try:
+            demote_enum = StaffRole(demote_previous_role)
+        except ValueError as exc:
+            raise ValueError(f"Invalid staff role: {demote_previous_role}") from exc
+
+    club.user_id = new_owner_id
+    await db.flush()
+
+    if demote_enum is not None:
+        db.add(
+            ClubStaff(
+                club_id=club.id,
+                user_id=old_owner_id,
+                role=demote_enum,
+                created_by_user_id=actor_user_id,
+            )
+        )
+    else:
+        old_owner = await db.get(User, old_owner_id)
+        if old_owner is not None:
+            old_owner.is_active = False
+            await db.execute(sa_delete(RefreshToken).where(RefreshToken.user_id == old_owner.id))
+            await ws_manager.close_user_sessions(old_owner.id)
+    await db.flush()
+    return old_owner_id, new_owner_id
+
+
 async def delete_club(db: AsyncSession, club) -> None:
     await db.delete(club)
     await db.flush()

@@ -21,7 +21,8 @@ class StaffRole(str, enum.Enum):
     """Staff roles — capabilities per role live in app/clubs/capabilities.py.
     The club OWNER is the club's primary User account, not a ClubStaff row."""
     SPORTING_DIRECTOR = "SPORTING_DIRECTOR"  # Deal authority + club admin + approvals
-    MANAGER = "MANAGER"    # Market + deal writes (threshold-gated from Phase 5)
+    MANAGER = "MANAGER"    # Transfer Manager: market + deal writes (threshold-gated)
+    FINANCE = "FINANCE"    # Finance: budgets, instalments/clauses, approvals — no bidding
     SCOUT = "SCOUT"        # Scouting writes only
     READONLY = "READONLY"  # View-only access
 

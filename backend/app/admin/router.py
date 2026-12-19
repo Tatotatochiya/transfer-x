@@ -19,6 +19,7 @@ from app.admin.schemas import (
     AdminClubResponse,
     AdminClubUpdateRequest,
     AdminCreateClubRequest,
+    AdminTransferClubOwnerRequest,
     AdminDealResponse,
     AdminFinancesUpdateRequest,
     AdminPlayerUpdateRequest,
@@ -596,6 +597,47 @@ async def delete_club(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot delete: club has active sales, deals, or contracted players. Remove those first.",
         )
+
+
+@router.post("/clubs/{club_id}/transfer-owner", response_model=AdminClubResponse)
+async def transfer_club_owner(
+    club_id: uuid.UUID,
+    body: AdminTransferClubOwnerRequest,
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> AdminClubResponse:
+    """P2.2: audited ownership handover to a new primary club user."""
+    club = await admin_service.get_club_by_id(db, club_id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club not found")
+    try:
+        old_owner_id, new_owner_id = await admin_service.transfer_club_owner(
+            db,
+            club,
+            new_owner_user_id=body.new_owner_user_id,
+            demote_previous_role=body.demote_previous_role,
+            actor_user_id=current_user.id,
+        )
+        await admin_audit.record(
+            db,
+            current_user,
+            "club.owner_transferred",
+            entity_type="club",
+            entity_id=club.id,
+            description=f"Transferred ownership of {club.name}",
+            reason=body.reason,
+            details={
+                "old_owner_user_id": str(old_owner_id),
+                "new_owner_user_id": str(new_owner_id),
+                "demote_previous_role": body.demote_previous_role,
+            },
+        )
+        await db.commit()
+        await db.refresh(club)
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    return AdminClubResponse.model_validate(club)
 
 
 @router.patch("/clubs/{club_id}", response_model=AdminClubResponse)

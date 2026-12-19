@@ -13,7 +13,8 @@ import FallbackImage from "../../components/ui/FallbackImage";
 
 const ROLE_LABELS: Record<string, string> = {
   SPORTING_DIRECTOR: "Sporting Director",
-  MANAGER: "Manager",
+  MANAGER: "Transfer Manager",
+  FINANCE: "Finance",
   SCOUT: "Scout",
   READONLY: "Read-only",
 };

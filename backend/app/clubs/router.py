@@ -440,11 +440,15 @@ async def list_search_views(
     return [PlayerSearchViewResponse.model_validate(v) for v in views]
 
 
+_scouting_write = require_club_capability(Capability.SCOUTING_WRITE)
+
+
 @router.post("/me/search-views", response_model=PlayerSearchViewResponse, status_code=status.HTTP_201_CREATED)
 async def create_search_view(
     body: PlayerSearchViewCreateRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> PlayerSearchViewResponse:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:
@@ -463,6 +467,7 @@ async def update_search_view(
     body: PlayerSearchViewUpdateRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> PlayerSearchViewResponse:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:
@@ -483,6 +488,7 @@ async def delete_search_view(
     view_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    _write: User = Depends(_scouting_write),
 ) -> None:
     club, _ = await clubs_service.get_club_and_role_for_user(db, current_user.id)
     if club is None:

@@ -43,7 +43,13 @@ from app.deals.schemas import (
     UpdateNegotiationTermsRequest,
     UpsertMedicalCheckRequest,
 )
-from app.clubs.capabilities import Capability, ensure_club_capability, require_club_capability
+from app.clubs.capabilities import (
+    Capability,
+    ensure_any_club_capability,
+    ensure_club_capability,
+    require_any_club_capability,
+    require_club_capability,
+)
 from app.deps import get_current_user
 from app.notifications import service as notif_service
 from app.notifications.models import NotificationType
@@ -54,6 +60,7 @@ router = APIRouter(tags=["deals"])
 # TRA-151: deal lifecycle writes — MANAGER and above; SCOUT/READONLY get 403.
 # Mixed-caller endpoints (advance, personal terms) check inside their club branch.
 _deal_write = require_club_capability(Capability.DEAL_WRITE)
+_deal_or_finance_write = require_any_club_capability(Capability.DEAL_WRITE, Capability.FINANCE_WRITE)
 
 
 async def _get_club_or_403(db: AsyncSession, user: User):
@@ -651,7 +658,7 @@ async def update_clause_status(
     body: UpdateClauseStatusRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    _write: User = Depends(_deal_write),
+    _write: User = Depends(_deal_or_finance_write),
 ):
     club = await _get_club_or_403(db, current_user)
     deal = await _get_deal_or_404(db, deal_id)
@@ -1307,7 +1314,7 @@ async def set_deal_fee_visibility(
     deal = await _get_deal_or_404(db, deal_id)
     club = None
     if not current_user.is_superuser:
-        await ensure_club_capability(db, current_user, Capability.DEAL_WRITE)
+        await ensure_any_club_capability(db, current_user, (Capability.DEAL_WRITE, Capability.FINANCE_WRITE))
         club = await _get_club_or_403(db, current_user)
     try:
         await service.set_fee_visibility(
@@ -1336,7 +1343,7 @@ async def mark_instalment_paid(
     instalment_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    _write: User = Depends(_deal_write),
+    _write: User = Depends(_deal_or_finance_write),
 ):
     club = await _get_club_or_403(db, current_user)
     deal = await _get_deal_or_404(db, deal_id)
