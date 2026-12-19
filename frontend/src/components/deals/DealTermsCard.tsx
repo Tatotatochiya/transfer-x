@@ -90,7 +90,13 @@ export default function DealTermsCard({
           label={loan ? "Loan fee" : "Fee"}
           value={<Money value={deal.agreed_fee} />}
           note={<>
-            {!isPlayer && fairValue && <FairValueBadge signal={fairValue} referenceLabel="Agreed fee" />}
+            {!isPlayer && fairValue && (
+              <FairValueBadge
+                signal={fairValue}
+                referenceLabel="Agreed fee"
+                side={isBuyer ? "buyer" : "seller"}
+              />
+            )}
             {deal.fee_undisclosed && (
               <span className="block text-text-secondary">Undisclosed on transfer feed</span>
             )}

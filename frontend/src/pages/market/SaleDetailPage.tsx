@@ -192,7 +192,7 @@ export default function SaleDetailPage() {
       {isAuthenticated && !isPlayerAccount && (
         sale.fair_value_signal ? (
           <div className="rounded-lg bg-surface-inset px-3 py-2">
-            <FairValueBadge signal={sale.fair_value_signal} />
+            <FairValueBadge signal={sale.fair_value_signal} side={isSeller ? "seller" : "buyer"} />
           </div>
         ) : (
           <p className="text-small text-text-muted">No model valuation — insufficient recent data.</p>

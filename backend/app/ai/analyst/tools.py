@@ -447,10 +447,47 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
 ]}
 
 
+# P3.2: capability gating for sensitive analyst tools — a caller must hold at
+# least one of the listed club capabilities (superusers always pass). Tools not
+# listed here are readable by any club member.
+TOOL_CAPABILITIES: dict[str, tuple[str, ...]] = {
+    "team_activity": ("CLUB_ADMIN", "TEAM_MANAGE"),
+    "money": ("CLUB_ADMIN", "FINANCE_WRITE", "MARKET_WRITE"),
+    "conversation": ("DEAL_WRITE", "MARKET_WRITE"),
+}
+
+
+async def allowed_tool_names(db: AsyncSession, user) -> set[str]:
+    """Return the subset of TOOLS this user's club role may invoke."""
+    if getattr(user, "is_superuser", False):
+        return set(TOOLS)
+    from app.clubs.capabilities import ROLE_CAPABILITIES
+    from app.clubs.service import get_club_membership_role
+
+    role = await get_club_membership_role(db, uuid.UUID(str(user.id)))
+    granted = {c.value for c in ROLE_CAPABILITIES.get(role or "", frozenset())}
+    allowed: set[str] = set()
+    for name in TOOLS:
+        req = TOOL_CAPABILITIES.get(name)
+        if req is None or any(c in granted for c in req):
+            allowed.add(name)
+    return allowed
+
+
 async def run_tool(ctx: Ctx, name: str, args: dict) -> ToolResult:
     tool = TOOLS.get(name)
     if tool is None:
         raise ValueError(f"Unknown tool {name}")
+    permitted = await allowed_tool_names(ctx.db, ctx.user)
+    if name not in permitted:
+        return ToolResult(
+            kind=name,
+            rows=[],
+            total=0,
+            filters={},
+            columns=[],
+            note="Your club role does not have access to this data.",
+        )
     allowed = set(tool.parameters.get("properties", {}))
     clean = {k: v for k, v in (args or {}).items() if k in allowed and v is not None}
     return await tool.run(ctx, **clean)

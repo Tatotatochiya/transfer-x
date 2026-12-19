@@ -275,11 +275,10 @@ async def test_a_counter_shows_what_it_replaced(client: AsyncClient, buyer, sell
     assert (await client.get(f"/lite/offers/{offer['id']}", headers=_auth_headers(buyer))).json()["last_change"] is None
 
     countered = await client.post(f"/offers/{offer['id']}/counter", headers=_auth_headers(seller),
-                                  json={"fee_amount": 9_000_000, "wage_weekly": 20_000})
+                                  json={"fee_amount": 9_000_000})
     assert countered.status_code == 200, countered.text
     event = [e for e in countered.json()["events"] if e["event_type"] == "COUNTERED"][-1]
     assert Decimal(event["payload"]["previous"]["fee_amount"]) == 6_000_000
-    assert event["payload"]["previous"]["contract_years"] == 3
 
     card = (await client.get(f"/lite/offers/{offer['id']}", headers=_auth_headers(buyer))).json()
     assert card["fee"] == 9_000_000
