@@ -71,7 +71,7 @@ async def test_sign_free_agent_creates_deal(client: AsyncClient, buyer: dict, db
     assert resp.status_code == 200, resp.text
     deal = resp.json()
     assert deal["status"] == "IN_PROGRESS"
-    assert deal["stage"] == "AGREEMENT"
+    assert deal["stage"] == "PERSONAL_TERMS"
     assert deal["seller_club_id"] is None
     assert float(deal["agreed_fee"]) == 0
 

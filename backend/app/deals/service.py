@@ -1061,6 +1061,14 @@ async def collapse_deal(
         raise ValueError(f"This deal is already {deal.status.value.lower()}")
 
     _require_party(deal, actor_club_id, is_staff)
+    # D3: once a transfer reaches CONFIRMED (PENDING_COMPLETION), clubs cannot
+    # unilaterally collapse it — requires mutual cancellation via TransferX staff.
+    if not is_staff and (
+        deal.status == DealStatus.PENDING_COMPLETION or deal.stage == DealStage.CONFIRMED
+    ):
+        raise PermissionError(
+            "This transfer is confirmed and awaiting completion — contact TransferX staff with a reason to cancel it"
+        )
     if (
         not is_staff
         and deal.seller_club_id is not None
@@ -1115,6 +1123,17 @@ async def collapse_deal(
 
     if deal.sale_id:
         await _reopen_sale_after_collapse(db, deal)
+
+    # P1.4: if this was a loan-conversion deal (option/obligation), clear
+    # conversion_deal_id on the loan so the loan isn't stranded pointing at a
+    # collapsed deal.
+    from app.loans.models import PlayerLoan
+
+    await db.execute(
+        update(PlayerLoan)
+        .where(PlayerLoan.conversion_deal_id == deal.id)
+        .values(conversion_deal_id=None)
+    )
 
     await db.flush()
     return deal
@@ -2151,16 +2170,7 @@ async def update_deal(
     """
     if deal.status != DealStatus.IN_PROGRESS:
         raise ValueError("Only IN_PROGRESS deals can be updated")
-    if deal.stage != DealStage.AGREEMENT:
-        raise ValueError("Deal terms can only be updated at AGREEMENT stage")
     _require_party(deal, actor_club_id, is_staff)
-    if (
-        not is_staff
-        and deal.seller_club_id is not None
-        and actor_club_id == deal.seller_club_id
-        and _seller_has_no_veto(deal)
-    ):
-        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
 
     locked = sorted(set(updates) & _TERMS_AGREED_ON_THE_OFFER)
     if locked:
@@ -2168,6 +2178,8 @@ async def update_deal(
             f"{', '.join(locked)} {'was' if len(locked) == 1 else 'were'} agreed on the offer "
             "and cannot be changed on the deal — collapse it and re-approach to change them"
         )
+    if deal.stage not in (DealStage.AGREEMENT, DealStage.PERSONAL_TERMS):
+        raise ValueError("Deal terms can only be updated before PAPERWORK stage")
     if "sell_on_pct" in updates and deal.deal_type == DealType.LOAN:
         raise ValueError("A loan pays no sell-on — the player is not being sold")
 
@@ -2235,13 +2247,6 @@ async def update_clause_status(
     actor_user_id: uuid.UUID | None = None,
 ) -> DealClause:
     _require_party(deal, actor_club_id, is_staff)
-    if (
-        not is_staff
-        and deal.seller_club_id is not None
-        and actor_club_id == deal.seller_club_id
-        and _seller_has_no_veto(deal)
-    ):
-        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
     if deal.status != DealStatus.COMPLETED:
         raise ValueError("Clause status can only be updated on completed deals")
     result = await db.execute(
@@ -2297,13 +2302,6 @@ async def mark_instalment_paid(
     """Mark one instalment as paid on a COMPLETED deal; moves inst.amount from
     buyer's transfer_committed → transfer_spent and credits the seller."""
     _require_party(deal, actor_club_id, is_staff)
-    if (
-        not is_staff
-        and deal.seller_club_id is not None
-        and actor_club_id == deal.seller_club_id
-        and _seller_has_no_veto(deal)
-    ):
-        raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
     if deal.status != DealStatus.COMPLETED:
         raise ValueError("Instalments can only be marked paid on completed deals")
     result = await db.execute(

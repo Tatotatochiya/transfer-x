@@ -128,8 +128,7 @@ async def test_free_agent_allows_parallel_approaches_until_player_consents(clien
     dup = await client.post(f"/players/{player['id']}/sign-free-agent", headers=_auth_headers(b1))
     assert dup.status_code == 409
 
-    # Buyer 1 advances to PERSONAL_TERMS, proposes terms, uploads signed terms, records consent, advances to PAPERWORK
-    await client.post(f"/deals/{d1_id}/advance", headers=_auth_headers(b1))
+    # Buyer 1 proposes terms (deal already starts at PERSONAL_TERMS per D4), uploads signed terms, records consent, advances to PAPERWORK
     await client.put(
         f"/deals/{d1_id}/personal-terms",
         json={"wage_weekly": 25_000, "length_years": 3},

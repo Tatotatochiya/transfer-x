@@ -1104,7 +1104,9 @@ async def accept_offer(
         ) or Decimal("0"),
         agreed_wage_weekly=offer.wage_weekly,
         status=DealStatus.IN_PROGRESS,
-        stage=DealStage.AGREEMENT,
+        # D4: skip vestigial AGREEMENT stage; mandated deals move to
+        # AGENT_NEGOTIATION in maybe_invite_agent_for_deal below.
+        stage=DealStage.PERSONAL_TERMS,
         deal_type=offer.deal_type,
         loan_start=offer.loan_start,
         loan_end=offer.loan_end,

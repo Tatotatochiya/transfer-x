@@ -181,7 +181,7 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
         agreed_fee=release_clause,
         is_release_clause=True,
         status=DealStatus.IN_PROGRESS,
-        stage=DealStage.AGREEMENT,
+        stage=DealStage.PERSONAL_TERMS,
     )
     db.add(deal)
     from app.deals.service import set_window_expiry
@@ -252,7 +252,7 @@ async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club
         agreed_fee=Decimal("0"),
         deal_type=DealType.FREE_TRANSFER,
         status=DealStatus.IN_PROGRESS,
-        stage=DealStage.AGREEMENT,
+        stage=DealStage.PERSONAL_TERMS,
     )
     db.add(deal)
     await db.flush()
@@ -333,7 +333,7 @@ async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_cl
         deal_type=DealType.PRE_CONTRACT,
         effective_date=end_date,
         status=DealStatus.IN_PROGRESS,
-        stage=DealStage.AGREEMENT,
+        stage=DealStage.PERSONAL_TERMS,
     )
     db.add(deal)
     await db.flush()

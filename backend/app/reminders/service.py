@@ -137,11 +137,22 @@ async def load_subject(db: AsyncSession, subject_type: str, subject_id: uuid.UUI
         )).scalar_one_or_none()
         if d is None:
             return None
+        from app.agents.models import AgentDealInvitation
         from app.deals import service as deals_service
 
         neg = await deals_service.get_agent_negotiation(db, d.id)
-        agents = {a for a in (d.commission_agent_id, neg.agent_id if neg else None,
-                              d.personal_terms.agent_id if d.personal_terms else None) if a}
+        inv_agents = list((await db.execute(
+            select(AgentDealInvitation.agent_id).where(AgentDealInvitation.deal_id == d.id)
+        )).scalars())
+        agents = {
+            a for a in (
+                d.commission_agent_id,
+                neg.agent_id if neg else None,
+                d.personal_terms.agent_id if d.personal_terms else None,
+                *inv_agents,
+            )
+            if a
+        }
         fee = d.agreed_fee if d.agreed_fee and Decimal(d.agreed_fee) > 0 else getattr(d, "loan_fee", None)
         return Subject(
             "deal", d, d.player.name if d.player else "the player",
@@ -239,8 +250,16 @@ async def holders(db: AsyncSession, s: Subject) -> list[Holder]:
         return out
 
     if d.stage == DealStage.AGENT_NEGOTIATION:
+        from app.agents.models import AgentDealInvitation
+
         neg = await deals_service.get_agent_negotiation(db, d.id)
         agent_id = neg.agent_id if neg else d.commission_agent_id
+        if agent_id is None:
+            agent_id = (await db.execute(
+                select(AgentDealInvitation.agent_id)
+                .where(AgentDealInvitation.deal_id == d.id)
+                .limit(1)
+            )).scalar_one_or_none()
         proposed = neg is not None and (neg.commission_pct is not None or neg.commission_amount is not None)
         if agent_id and not proposed:
             h = await _agent_holder(db, agent_id, "deal:AGENT_NEGOTIATION:propose-commission",

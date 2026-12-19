@@ -64,7 +64,7 @@ async def test_trigger_release_clause_creates_deal_without_seller_consent(
     assert resp.status_code == 200, resp.text
     deal = resp.json()
     assert deal["status"] == "IN_PROGRESS"
-    assert deal["stage"] == "AGREEMENT"
+    assert deal["stage"] == "PERSONAL_TERMS"
     assert float(deal["agreed_fee"]) == 20_000_000
 
 
