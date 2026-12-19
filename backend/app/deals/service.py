@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select, update, func, or_
+from sqlalchemy import case, select, update, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -531,11 +531,15 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
     shared = await shared_deals(db)
 
     # ── Completed aggregates ───────────────────────────────────────────────────
+    # D1: undisclosed deals still count in volume, but their fee is excluded from
+    # spend totals, averages, and top-transfer leaderboards so fees cannot be inferred.
+    disclosed_fee = case((Deal.fee_undisclosed == False, Deal.agreed_fee), else_=None)  # noqa: E712
+    disclosed_fee_zero = case((Deal.fee_undisclosed == False, Deal.agreed_fee), else_=0)  # noqa: E712
     agg = await db.execute(
         select(
             func.count().label("total_count"),
-            func.coalesce(func.sum(Deal.agreed_fee), 0).label("total_spend"),
-            func.avg(Deal.agreed_fee).label("avg_fee"),
+            func.coalesce(func.sum(disclosed_fee_zero), 0).label("total_spend"),
+            func.avg(disclosed_fee).label("avg_fee"),
         ).where(Deal.status == DealStatus.COMPLETED, shared)
     )
     agg_row = agg.one()
@@ -544,7 +548,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
     recent = await db.execute(
         select(
             func.count().label("cnt"),
-            func.coalesce(func.sum(Deal.agreed_fee), 0).label("spend"),
+            func.coalesce(func.sum(disclosed_fee_zero), 0).label("spend"),
         ).where(
             Deal.status == DealStatus.COMPLETED, shared,
             Deal.completed_at >= cutoff_30d,
@@ -552,19 +556,19 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
     )
     recent_row = recent.one()
 
-    # Highest fee deal
+    # Highest fee deal (disclosed only)
     highest_result = await db.execute(
         select(Deal).options(*load_opts)
-        .where(Deal.status == DealStatus.COMPLETED, shared)
+        .where(Deal.status == DealStatus.COMPLETED, Deal.fee_undisclosed == False, shared)  # noqa: E712
         .order_by(Deal.agreed_fee.desc())
         .limit(1)
     )
     highest_deal = highest_result.scalar_one_or_none()
 
-    # Top 5 transfers
+    # Top 5 transfers (disclosed only)
     top_result = await db.execute(
         select(Deal).options(*load_opts)
-        .where(Deal.status == DealStatus.COMPLETED, shared)
+        .where(Deal.status == DealStatus.COMPLETED, Deal.fee_undisclosed == False, shared)  # noqa: E712
         .order_by(Deal.agreed_fee.desc())
         .limit(5)
     )
@@ -572,7 +576,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
 
     # Most active buyer
     buyer_result = await db.execute(
-        select(Deal.buyer_club_id, func.count().label("cnt"), func.sum(Deal.agreed_fee).label("spend"))
+        select(Deal.buyer_club_id, func.count().label("cnt"), func.sum(disclosed_fee_zero).label("spend"))
         .where(Deal.status == DealStatus.COMPLETED, shared)
         .group_by(Deal.buyer_club_id)
         .order_by(func.count().desc())
@@ -588,7 +592,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
 
     # Most active seller
     seller_result = await db.execute(
-        select(Deal.seller_club_id, func.count().label("cnt"), func.sum(Deal.agreed_fee).label("spend"))
+        select(Deal.seller_club_id, func.count().label("cnt"), func.sum(disclosed_fee_zero).label("spend"))
         .where(Deal.status == DealStatus.COMPLETED, shared, Deal.seller_club_id.is_not(None))
         .group_by(Deal.seller_club_id)
         .order_by(func.count().desc())
@@ -604,7 +608,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
 
     # By position
     pos_result = await db.execute(
-        select(Player.position, func.count().label("cnt"), func.coalesce(func.sum(Deal.agreed_fee), 0).label("spend"))
+        select(Player.position, func.count().label("cnt"), func.coalesce(func.sum(disclosed_fee_zero), 0).label("spend"))
         .join(Player, Deal.player_id == Player.id)
         .where(Deal.status == DealStatus.COMPLETED, shared)
         .group_by(Player.position)
@@ -639,7 +643,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
     ongoing_agg = await db.execute(
         select(
             func.count().label("total"),
-            func.coalesce(func.sum(Deal.agreed_fee), 0).label("fees"),
+            func.coalesce(func.sum(disclosed_fee_zero), 0).label("fees"),
         ).where(Deal.status == DealStatus.IN_PROGRESS, shared)
     )
     ongoing_row = ongoing_agg.one()
@@ -2146,6 +2150,37 @@ _STRUCTURE_AGREED_ON_THE_OFFER = (
     "The payment schedule, add-ons and sell-on are agreed on the offer and "
     "cannot be changed on the deal — collapse it and re-approach to change them"
 )
+
+
+async def set_fee_visibility(
+    db: AsyncSession,
+    deal: Deal,
+    *,
+    actor_club_id: uuid.UUID | None,
+    is_staff: bool = False,
+    fee_undisclosed: bool,
+    actor_user_id: uuid.UUID | None = None,
+) -> Deal:
+    """D1: toggle whether this deal's fee is hidden ("Undisclosed") on the
+    members' transfer feed and excluded from transfer-analytics totals."""
+    if deal.status == DealStatus.COLLAPSED:
+        raise ValueError("Fee visibility cannot be changed on a collapsed deal")
+    if not is_staff:
+        parties = {p for p in (deal.buyer_club_id, deal.seller_club_id) if p is not None}
+        if actor_club_id is None or actor_club_id not in parties:
+            raise PermissionError("Not a party to this deal")
+    deal.fee_undisclosed = bool(fee_undisclosed)
+    await db.flush()
+    await audit_service.emit(
+        db,
+        entity_type="DEAL",
+        entity_id=deal.id,
+        action="DEAL_FEE_VISIBILITY_UPDATED",
+        actor_user_id=actor_user_id,
+        payload={"fee_undisclosed": deal.fee_undisclosed},
+        description="Transfer fee marked undisclosed" if deal.fee_undisclosed else "Transfer fee marked disclosed",
+    )
+    return deal
 
 
 async def update_deal(

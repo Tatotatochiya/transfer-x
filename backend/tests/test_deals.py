@@ -646,7 +646,7 @@ async def test_collapse_reopens_originating_sale_and_notifies_rivals(
     accept_resp = await client.post(f"/offers/{offers['buyer']}/accept", headers=sel_headers)
     assert accept_resp.status_code == 200, accept_resp.text
     deal_id = accept_resp.json()["id"]
-    assert (await client.get(f"/sales/{sale_id}")).json()["status"] == "CLOSED"
+    assert (await client.get(f"/sales/{sale_id}", headers=sel_headers)).json()["status"] == "CLOSED"
 
     # As if it had been listed as an auction before they were retired.
     (await db.get(Sale, uuid.UUID(sale_id))).sale_type = SaleType.AUCTION
@@ -655,7 +655,7 @@ async def test_collapse_reopens_originating_sale_and_notifies_rivals(
     collapse_resp = await client.post(f"/deals/{deal_id}/collapse", headers=_auth_headers(buyer))
     assert collapse_resp.status_code == 200
 
-    sale_after = (await client.get(f"/sales/{sale_id}")).json()
+    sale_after = (await client.get(f"/sales/{sale_id}", headers=sel_headers)).json()
     assert sale_after["status"] == "OPEN" and sale_after["sale_type"] == "OPEN_TO_OFFERS"
 
     await db.rollback()

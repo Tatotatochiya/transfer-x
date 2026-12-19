@@ -43,6 +43,7 @@ export default function DealTermsCard({
   deal, isPlayer, isBuyer, fairValue, canRecordMedical, onRecordMedical, scheduleOpen, onToggleSchedule,
   canManagePostCompletion = false, onMarkInstalmentPaid, onUpdateClauseStatus,
   instalmentPending = false, clausePending = false,
+  canToggleFeeVisibility = false, onToggleFeeVisibility, feeVisibilityPending = false,
 }: {
   deal: Deal;
   isPlayer: boolean;
@@ -57,6 +58,9 @@ export default function DealTermsCard({
   onUpdateClauseStatus?: (clauseId: string, status: "TRIGGERED" | "PAID") => void;
   instalmentPending?: boolean;
   clausePending?: boolean;
+  canToggleFeeVisibility?: boolean;
+  onToggleFeeVisibility?: (feeUndisclosed: boolean) => void;
+  feeVisibilityPending?: boolean;
 }) {
   const confirm = useConfirm();
   const [addonsOpen, setAddonsOpen] = useState(false);
@@ -85,7 +89,22 @@ export default function DealTermsCard({
         <Row
           label={loan ? "Loan fee" : "Fee"}
           value={<Money value={deal.agreed_fee} />}
-          note={!isPlayer && fairValue ? <FairValueBadge signal={fairValue} referenceLabel="Agreed fee" /> : undefined}
+          note={<>
+            {!isPlayer && fairValue && <FairValueBadge signal={fairValue} referenceLabel="Agreed fee" />}
+            {deal.fee_undisclosed && (
+              <span className="block text-text-secondary">Undisclosed on transfer feed</span>
+            )}
+            {canToggleFeeVisibility && onToggleFeeVisibility && (
+              <button
+                type="button"
+                disabled={feeVisibilityPending}
+                onClick={() => onToggleFeeVisibility(!deal.fee_undisclosed)}
+                className="block min-h-11 w-full text-right font-semibold text-accent hover:underline disabled:opacity-50 lg:min-h-0"
+              >
+                {deal.fee_undisclosed ? "Disclose fee" : "Mark fee undisclosed"}
+              </button>
+            )}
+          </>}
         />
 
         {loan && (

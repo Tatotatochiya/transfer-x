@@ -95,7 +95,7 @@ async def list_sales(
     page: int = 1,
     page_size: int = 30,
     db: AsyncSession = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
     viewer_club_id, is_staff = await _resolve_viewer(db, current_user)
     viewer_club = None
@@ -128,7 +128,7 @@ async def list_sales(
 async def get_sale(
     sale_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
     sale = await service.get_sale_by_id(db, sale_id)
     if sale is None:
@@ -181,7 +181,7 @@ async def get_sale(
 @router.get("/sales/{sale_id}/order-book", response_model=OrderBookResponse)
 async def get_sale_order_book(
     sale_id: uuid.UUID,
-    current_user: User | None = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> OrderBookResponse:
     """Order book for a sale. Seller sees full info; buyer sees anonymised tiers (requires own offer)."""

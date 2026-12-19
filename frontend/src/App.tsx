@@ -268,12 +268,12 @@ export default function App() {
           {/* The Transfers board replaced these list pages (product ADR 0008). */}
           <Route path="/sales/mine"         element={<Navigate to="/board?side=SELLING" replace />} />
           <Route path="/sales/new"          element={<ClubRoute><CreateSalePage /></ClubRoute>} />
-          <Route path="/sales"              element={<PublicRoute><SaleListPage /></PublicRoute>} />
-          <Route path="/sales/:id"          element={<PublicRoute><SaleDetailPage /></PublicRoute>} />
+          <Route path="/sales"              element={<ProtectedRoute><SaleListPage /></ProtectedRoute>} />
+          <Route path="/sales/:id"          element={<ProtectedRoute><SaleDetailPage /></ProtectedRoute>} />
           <Route path="/clubs"              element={<PublicRoute><ClubListPage /></PublicRoute>} />
           <Route path="/clubs/:id"          element={<PublicRoute><ClubDetailPage /></PublicRoute>} />
           <Route path="/world/teams/:id"    element={<PublicRoute><WorldTeamDetailPage /></PublicRoute>} />
-          <Route path="/transfers"          element={<PublicRoute><TransferActivityPage /></PublicRoute>} />
+          <Route path="/transfers"          element={<ProtectedRoute><TransferActivityPage /></ProtectedRoute>} />
           <Route path="/compare"            element={<PublicRoute><PlayerComparePage /></PublicRoute>} />
 
           {/* ── Offers (club-only) ── */}

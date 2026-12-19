@@ -83,7 +83,7 @@ async def test_auctions_are_no_longer_offered(client: AsyncClient, seller: dict)
     )
     assert resp.status_code == 400
     assert "open to offers" in resp.json()["detail"]
-    assert (await client.get("/sales", params={"status": "OPEN"})).json()["total"] == 0
+    assert (await client.get("/sales", params={"status": "OPEN"}, headers=headers)).json()["total"] == 0
 
 
 @pytest.mark.asyncio
@@ -130,12 +130,13 @@ async def test_create_sale_requires_auth(client: AsyncClient, seller: dict):
 
 
 @pytest.mark.asyncio
-async def test_list_sales_public(client: AsyncClient, seller: dict):
+async def test_list_sales_members_only(client: AsyncClient, seller: dict):
     headers = _auth_headers(seller)
     player = await _create_player(client, headers)
     await _create_sale(client, headers, player["id"])
 
-    resp = await client.get("/sales")
+    assert (await client.get("/sales")).status_code == 401
+    resp = await client.get("/sales", headers=headers)
     assert resp.status_code == 200
     data = resp.json()
     assert data["total"] >= 1
@@ -148,14 +149,15 @@ async def test_get_sale_by_id(client: AsyncClient, seller: dict):
     player = await _create_player(client, headers)
     sale = await _create_sale(client, headers, player["id"])
 
-    resp = await client.get(f"/sales/{sale['id']}")
+    assert (await client.get(f"/sales/{sale['id']}")).status_code == 401
+    resp = await client.get(f"/sales/{sale['id']}", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["id"] == sale["id"]
 
 
 @pytest.mark.asyncio
-async def test_get_sale_not_found(client: AsyncClient):
-    resp = await client.get("/sales/00000000-0000-0000-0000-000000000000")
+async def test_get_sale_not_found(client: AsyncClient, seller: dict):
+    resp = await client.get("/sales/00000000-0000-0000-0000-000000000000", headers=_auth_headers(seller))
     assert resp.status_code == 404
 
 
@@ -252,7 +254,7 @@ async def test_close_expired_sales_expires_a_listing_past_its_date(client: Async
 
     assert await close_expired_sales(db) == 1
     await db.commit()
-    assert (await client.get(f"/sales/{sale['id']}")).json()["status"] == "EXPIRED"
+    assert (await client.get(f"/sales/{sale['id']}", headers=sel_headers)).json()["status"] == "EXPIRED"
 
 
 # ── TRA-139: reserve price scoping ────────────────────────────────────────────
@@ -276,8 +278,7 @@ async def test_reserve_price_hidden_from_non_seller(client: AsyncClient, seller:
     sale_id = resp.json()["id"]
     assert float(resp.json()["reserve_price"]) == 7_000_000  # seller sees it on create
 
-    anon_data = (await client.get(f"/sales/{sale_id}")).json()
-    assert anon_data["reserve_price"] is None
+    assert (await client.get(f"/sales/{sale_id}")).status_code == 401
 
     buyer_data = (await client.get(f"/sales/{sale_id}", headers=_auth_headers(buyer))).json()
     assert buyer_data["reserve_price"] is None
@@ -461,8 +462,7 @@ async def test_sale_embed_null_for_player_account_and_anonymous(
     data = (await client.get(f"/sales/{sale['id']}", headers=player_headers)).json()
     assert data["fair_value_signal"] is None
 
-    anon = (await client.get(f"/sales/{sale['id']}")).json()
-    assert anon["fair_value_signal"] is None
+    assert (await client.get(f"/sales/{sale['id']}")).status_code == 401
 
 
 @pytest.mark.asyncio

@@ -224,6 +224,9 @@ export default function DealDetailPage() {
         onUpdateClauseStatus={(clauseId, status) => actions.updateClauseStatus.mutate({ clauseId, status })}
         instalmentPending={actions.markInstalmentPaid.isPending}
         clausePending={actions.updateClauseStatus.isPending}
+        canToggleFeeVisibility={deal.status !== "COLLAPSED" && ((isParty && canDealWrite) || isStaff)}
+        onToggleFeeVisibility={(undisclosed) => actions.setFeeVisibility.mutate(undisclosed)}
+        feeVisibilityPending={actions.setFeeVisibility.isPending}
       />
       {isStaff && <DealStaffTools deal={deal} />}
       {!isDesktop && (
