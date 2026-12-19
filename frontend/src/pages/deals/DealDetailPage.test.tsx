@@ -6,7 +6,7 @@ import { renderWithProviders } from "../../test/utils";
 import { useAuthStore } from "../../store/auth";
 import DealDetailPage from "./DealDetailPage";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), defaults: { baseURL: "" } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), defaults: { baseURL: "" } }));
 vi.mock("../../lib/api", () => ({ default: api }));
 const confirm = vi.hoisted(() => vi.fn());
 vi.mock("../../context/ConfirmContext", () => ({ useConfirm: () => confirm, useAskReason: () => vi.fn() }));
@@ -79,6 +79,7 @@ describe("DealDetailPage, answer first", () => {
     desktop(false);
     api.get.mockReset().mockImplementation((url: string) => Promise.resolve(serve(url)));
     api.post.mockReset().mockResolvedValue({ data: current });
+    api.patch.mockReset().mockResolvedValue({ data: {} });
     confirm.mockReset().mockResolvedValue(true);
     useAuthStore.setState({ accessToken: "t", user: { id: "u", email: "sd@meridian.test", user_type: "CLUB", is_superuser: false } as never });
   });
@@ -159,5 +160,27 @@ describe("DealDetailPage, answer first", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/valuation/"))).toBe(false);
+  });
+
+  it("lets a writing club party mark instalments paid and update add-on clauses on a completed deal", async () => {
+    current = deal({
+      stage: "COMPLETED",
+      status: "COMPLETED",
+      instalments: [
+        { id: "i1", due_date: "2027-07-01", amount: 2_700_000, paid: false, paid_at: null },
+        { id: "i2", due_date: "2028-07-01", amount: 2_700_000, paid: true, paid_at: "2027-01-01T00:00:00Z" },
+      ],
+      clauses: [
+        { id: "c1", clause_type: "APPEARANCES", trigger_description: "25 games", amount: 500_000, cap: null, status: "PENDING" },
+      ],
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: /2 instalments/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Mark paid" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/deals/d1/instalments/i1/paid"));
+
+    await userEvent.click(screen.getByRole("button", { name: /1 add-on/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Mark triggered" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/deals/d1/clauses/c1/status", { status: "TRIGGERED" }));
   });
 });

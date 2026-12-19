@@ -170,9 +170,35 @@ export function useDealActions(dealId: string | undefined, opts: { onDone?: () =
     onError: (err: unknown) => addToast(getApiError(err, "Could not record the agreement."), "error"),
   });
 
+  const markInstalmentPaid = useMutation({
+    mutationFn: (instalmentId: string) =>
+      api.patch(`/deals/${dealId}/instalments/${instalmentId}/paid`).then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["deals", dealId] });
+      queryClient.invalidateQueries({ queryKey: ["deals"] });
+      queryClient.invalidateQueries({ queryKey: ["clubs", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      addToast("Instalment marked as paid.", "success");
+      done();
+    },
+    onError: (err: unknown) => addToast(getApiError(err, "Failed to mark instalment paid."), "error"),
+  });
+
+  const updateClauseStatus = useMutation({
+    mutationFn: ({ clauseId, status }: { clauseId: string; status: "TRIGGERED" | "PAID" }) =>
+      api.patch(`/deals/${dealId}/clauses/${clauseId}/status`, { status }).then((r) => r.data),
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ["deals", dealId] });
+      queryClient.invalidateQueries({ queryKey: ["deals"] });
+      addToast(status === "PAID" ? "Add-on marked as paid." : "Add-on marked as triggered.", "success");
+      done();
+    },
+    onError: (err: unknown) => addToast(getApiError(err, "Failed to update add-on status."), "error"),
+  });
+
   return {
     advance, collapse, paperwork, recordMedical, commissionRespond, commissionCounter, agentAccept,
-    setPersonalTerms, termsRespond, playerConsent, recordAgreement,
+    setPersonalTerms, termsRespond, playerConsent, recordAgreement, markInstalmentPaid, updateClauseStatus,
   };
 }
 

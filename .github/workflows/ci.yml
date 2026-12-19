@@ -63,6 +63,10 @@ jobs:
             tests/test_p0_money_approvals.py \
             tests/test_p05_security_baseline.py \
             tests/test_p1_1_offers_exclusions.py \
+            tests/test_p1_2_direct_signings.py \
+            tests/test_p1_3_agent_negotiation.py \
+            tests/test_p1_4_stages_reminders_deadline.py \
+            tests/test_p1_5_finance_approvals.py \
             tests/test_auth.py \
             tests/test_approvals.py \
             tests/test_capabilities.py

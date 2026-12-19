@@ -256,6 +256,25 @@ export interface ClubFinance {
   updated_at: string;
 }
 
+export interface CommitmentItem {
+  kind: "offer" | "deal";
+  id: string;
+  player_name: string | null;
+  transfer_amount: number | string;
+  wage_weekly_amount: number | string | null;
+  status: "reserved" | "committed";
+  releases_when: string;
+  link: string;
+}
+
+export interface CommitmentsResponse {
+  items: CommitmentItem[];
+  total_transfer_reserved: number | string;
+  total_wage_reserved_weekly: number | string;
+  total_transfer_committed: number | string;
+  total_wage_committed_weekly: number | string;
+}
+
 export interface Club {
   id: string;
   name: string;
@@ -351,7 +370,7 @@ export interface PendingApproval {
   created_at: string;
   expires_at: string;
   summary: string | null;
-  /** The approval's player (every row); budget_after on the single view only. */
+  /** The approval's player (every row); budget_after on pending outgoing spends. */
   player_id?: string | null;
   player_name?: string | null;
   player_photo_url?: string | null;

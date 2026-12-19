@@ -5,13 +5,14 @@ requester may cancel their own pending request; the threshold policy is
 TEAM_MANAGE (owner only).
 """
 import uuid
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.approvals import service
-from app.approvals.models import ApprovalStatus, PendingApproval
+from app.approvals.models import ApprovalActionType, ApprovalStatus, PendingApproval
 from app.approvals.schemas import (
     ApprovalPolicyResponse,
     ApprovalPolicyUpdateRequest,
@@ -21,6 +22,7 @@ from app.approvals.schemas import (
 from app.auth.models import User
 from app.clubs import service as clubs_service
 from app.clubs.capabilities import Capability, ensure_club_capability, require_club_capability
+from app.clubs.models import ClubFinance
 from app.database import get_db
 from app.deps import get_current_user
 
@@ -37,7 +39,65 @@ async def _get_club_or_403(db: AsyncSession, user: User):
     return club
 
 
-async def _to_response(db: AsyncSession, approval: PendingApproval) -> PendingApprovalResponse:
+async def _compute_budget_after(
+    db: AsyncSession,
+    club_id: uuid.UUID,
+    approval: PendingApproval,
+    finance: ClubFinance | None,
+) -> Decimal | None:
+    """Compute remaining transfer budget if this pending approval executes.
+
+    - Outright new spends (CREATE_OFFER, EXERCISE_OPTION, TRIGGER_RELEASE_CLAUSE)
+      subtract the full approval amount.
+    - Offer revisions (IMPROVE_OFFER, buyer COUNTER_OFFER) and buyer ACCEPT_OFFER
+      subtract only the incremental delta above what the offer already reserved,
+      avoiding double-counting.
+    - Seller-side ACCEPT_OFFER / COUNTER_OFFER bring cash in rather than spending
+      transfer budget, so budget_after is None.
+    """
+    if finance is None or approval.status != ApprovalStatus.PENDING:
+        return None
+
+    action = approval.action_type
+    if action in (
+        ApprovalActionType.CREATE_OFFER,
+        ApprovalActionType.EXERCISE_OPTION,
+        ApprovalActionType.TRIGGER_RELEASE_CLAUSE,
+    ):
+        return max(finance.transfer_remaining - approval.amount, Decimal("0"))
+
+    if action in (
+        ApprovalActionType.IMPROVE_OFFER,
+        ApprovalActionType.COUNTER_OFFER,
+        ApprovalActionType.ACCEPT_OFFER,
+    ):
+        raw_offer_id = (approval.payload_json or {}).get("offer_id")
+        if not raw_offer_id:
+            return None
+        from app.offers import service as offers_service
+
+        try:
+            offer = await offers_service.get_offer_by_id(db, uuid.UUID(str(raw_offer_id)))
+        except ValueError:
+            return None
+        if offer is None:
+            return None
+        # Only the buying club spends transfer budget; selling club receives funds.
+        if str(offer.from_club_id) != str(club_id):
+            return None
+        already_reserved = offer.reserved_transfer_amount or Decimal("0")
+        delta = max(approval.amount - already_reserved, Decimal("0"))
+        return max(finance.transfer_remaining - delta, Decimal("0"))
+
+    return None
+
+
+async def _to_response(
+    db: AsyncSession,
+    approval: PendingApproval,
+    *,
+    finance: ClubFinance | None = None,
+) -> PendingApprovalResponse:
     resp = PendingApprovalResponse.model_validate(approval)
     requester = await db.get(User, approval.requested_by_user_id) if approval.requested_by_user_id else None
     resp.requested_by_email = requester.email if requester else None
@@ -46,6 +106,7 @@ async def _to_response(db: AsyncSession, approval: PendingApproval) -> PendingAp
     from app.notifications.copy import approval_player
 
     resp.player_id, resp.player_name, resp.player_photo_url = await approval_player(db, approval)
+    resp.budget_after = await _compute_budget_after(db, approval.club_id, approval, finance)
     return resp
 
 
@@ -66,7 +127,8 @@ async def list_approvals(
     approvals = await service.list_approvals(
         db, club.id, status=approval_status, requested_by_user_id=requester_filter
     )
-    return [await _to_response(db, a) for a in approvals]
+    finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == club.id))).scalar_one_or_none()
+    return [await _to_response(db, a, finance=finance) for a in approvals]
 
 
 @router.get("/clubs/me/approvals/{approval_id}", response_model=PendingApprovalResponse)
@@ -77,9 +139,6 @@ async def get_approval(
 ):
     """One approval, for its decision sheet: the player and the budget after.
     Deciders see any of the club's; others only their own requests."""
-    from app.approvals.models import ApprovalActionType as A
-    from app.clubs.models import ClubFinance
-
     club = await _get_club_or_403(db, current_user)
     approval = await service.get_approval(db, approval_id, club.id)
     if approval is None:
@@ -89,12 +148,8 @@ async def get_approval(
     except HTTPException:
         if approval.requested_by_user_id != current_user.id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Approval not found")
-    resp = await _to_response(db, approval)
-    if approval.action_type in (A.CREATE_OFFER, A.EXERCISE_OPTION, A.TRIGGER_RELEASE_CLAUSE):
-        finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == club.id))).scalar_one_or_none()
-        if finance is not None:
-            resp.budget_after = max(finance.transfer_remaining - approval.amount, 0)
-    return resp
+    finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == club.id))).scalar_one_or_none()
+    return await _to_response(db, approval, finance=finance)
 
 
 @router.post("/clubs/me/approvals/{approval_id}/approve", response_model=PendingApprovalResponse)

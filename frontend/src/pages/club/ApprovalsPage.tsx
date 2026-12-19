@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
-import type { ApprovalPolicy, Club, PendingApproval } from "../../types/api";
+import type { ApprovalPolicy, PendingApproval } from "../../types/api";
 import type { ApprovalStatus } from "../../types/enums";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -36,10 +36,9 @@ function elapsed(iso: string): string {
 // ── Tier 1 — waiting on your decision ─────────────────────────────────────────
 
 function DecisionRow({
-  approval, transferRemaining, onApprove, onReject, approving, isRejectPending,
+  approval, onApprove, onReject, approving, isRejectPending,
 }: {
   approval: PendingApproval;
-  transferRemaining: number | null;
   onApprove: () => void;
   onReject: (reason: string | null) => void;
   approving: boolean;
@@ -47,7 +46,9 @@ function DecisionRow({
 }) {
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [reason, setReason] = useState("");
-  const budgetAfter = transferRemaining != null ? transferRemaining - approval.amount : null;
+  // Server computes budget_after only for outgoing spends (delta-adjusted on
+  // offer revisions/counters; omitted for seller acceptances that bring cash in).
+  const budgetAfter = approval.budget_after != null ? Number(approval.budget_after) : null;
 
   return (
     <div className="border-b border-rule px-5 py-[18px] last:border-b-0">
@@ -119,12 +120,6 @@ export default function ApprovalsPage() {
 
   const canDecide = can("APPROVE_ACTIONS");
 
-  const { data: club } = useQuery<Club>({
-    queryKey: ["clubs", "me"],
-    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
-    staleTime: 60_000,
-  });
-
   const { data: approvals, isLoading } = useQuery<PendingApproval[]>({
     queryKey: ["clubs", "me", "approvals", filter],
     queryFn: () =>
@@ -143,6 +138,8 @@ export default function ApprovalsPage() {
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ["clubs", "me", "approvals"] });
+    queryClient.invalidateQueries({ queryKey: ["clubs", "me"] });
+    queryClient.invalidateQueries({ queryKey: ["finance"] });
   }
 
   const approveMutation = useMutation({
@@ -186,7 +183,6 @@ export default function ApprovalsPage() {
   const rows = approvals ?? [];
   const pending = rows.filter((a) => a.status === "PENDING");
   const decided = rows.filter((a) => a.status !== "PENDING");
-  const transferRemaining = club?.finance ? Number(club.finance.transfer_remaining) : null;
 
   const decidedColumns: ResponsiveColumn<PendingApproval>[] = [
     { key: "request", header: "Request", priority: 1, render: (a) => (
@@ -255,7 +251,6 @@ export default function ApprovalsPage() {
                   >
                   <DecisionRow
                     approval={a}
-                    transferRemaining={transferRemaining}
                     onApprove={() => { setDecidingId(a.id); approveMutation.mutate(a.id); }}
                     onReject={(reason) => { setDecidingId(a.id); rejectMutation.mutate({ id: a.id, reason }); }}
                     approving={decidingId === a.id && approveMutation.isPending}
