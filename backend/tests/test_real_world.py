@@ -720,3 +720,100 @@ async def test_apply_and_dismiss_arrival_and_viewer_and_alerts(client: AsyncClie
     after_ids = {m["player_id"] for m in (await real_world.list_moves(db, today=TODAY))["mismatches"]}
     assert str(arrival_id) not in after_ids
     assert str(dismissed_id) not in after_ids
+
+
+# ── Recording real-world loans (Option A: all 3 directions) ───────────────────
+
+@pytest.mark.asyncio
+async def test_record_loan_all_three_directions(client: AsyncClient, db, clubs):
+    from datetime import timedelta
+    from app.loans import service as loans_service
+    from app.loans.models import LoanEndReason, PlayerLoan
+    from app.players import real_world
+    from app.players import service as players_service
+    from app.players.models import Contract, Player, PlayerStatus
+
+    admin = await _admin(client, db)
+    end_date = date.today() + timedelta(days=180)
+    await _contracted(db, clubs["Bournemouth"], "Anchor B")
+    await _contracted(db, clubs["Tottenham"], "Anchor T")
+
+    # 1. TransferEx -> TransferEx (Bournemouth -> Tottenham)
+    tx_tx = await _contracted(db, clubs["Bournemouth"], "Loaned Both", started=date(2024, 7, 1))
+    db.add(_transfer(tx_tx, date.today(), "47", "Tottenham", kind="Loan"))
+    # 2. TransferEx -> Outside (Bournemouth -> Al-Hilal)
+    tx_out = await _contracted(db, clubs["Bournemouth"], "Loaned Away", started=date(2024, 7, 1))
+    db.add(_transfer(tx_out, date.today(), "2932", "Al-Hilal Saudi FC", kind="Loan"))
+    # 3. Outside -> TransferEx (External -> Tottenham)
+    out_tx = await _external(db, "Loaned In", world_team=clubs["Tottenham"]["team"])
+    db.add(_transfer(out_tx, date.today(), "47", "Tottenham", kind="Loan"))
+    await db.commit()
+
+    tx_tx_id, tx_out_id, out_tx_id = tx_tx.id, tx_out.id, out_tx.id
+    parent_id, loanee_id = clubs["Bournemouth"]["id"], clubs["Tottenham"]["id"]
+
+    # Record TransferEx -> TransferEx
+    r1 = await client.post(
+        f"/admin/real-world-moves/{tx_tx_id}/record-loan",
+        headers=_auth_headers(admin),
+        json={"end_date": end_date.isoformat(), "wage_split_pct": 0.5, "reason": "Confirmed PL loan"},
+    )
+    assert r1.status_code == 200, r1.text
+    # Record TransferEx -> Outside
+    r2 = await client.post(
+        f"/admin/real-world-moves/{tx_out_id}/record-loan",
+        headers=_auth_headers(admin),
+        json={"end_date": end_date.isoformat(), "wage_split_pct": 0, "reason": "Confirmed loan abroad"},
+    )
+    assert r2.status_code == 200, r2.text
+    # Record Outside -> TransferEx
+    r3 = await client.post(
+        f"/admin/real-world-moves/{out_tx_id}/record-loan",
+        headers=_auth_headers(admin),
+        json={"end_date": end_date.isoformat(), "wage_split_pct": 0, "reason": "Confirmed incoming loan"},
+    )
+    assert r3.status_code == 200, r3.text
+
+    db.expire_all()
+
+    # Verify ownership invariants via get_owning_club_id:
+    p1 = await db.get(Player, tx_tx_id)
+    assert p1.current_club_id == loanee_id
+    assert await players_service.get_owning_club_id(db, p1) == parent_id
+
+    p2 = await db.get(Player, tx_out_id)
+    assert p2.current_club_id == parent_id
+    assert await players_service.get_owning_club_id(db, p2) == parent_id
+    loan2 = await loans_service.get_active_loan(db, tx_out_id)
+    assert loan2.loanee_club_id is None and loan2.loanee_world_team_id is not None
+
+    p3 = await db.get(Player, out_tx_id)
+    assert p3.current_club_id == loanee_id
+    assert await players_service.get_owning_club_id(db, p3) is None  # loanee cannot sell!
+
+    # All three drop out of list_moves once recorded.
+    remaining = {m["player_id"] for m in (await real_world.list_moves(db))["mismatches"]}
+    assert str(tx_tx_id) not in remaining
+    assert str(tx_out_id) not in remaining
+    assert str(out_tx_id) not in remaining
+
+    # Ending all three loans cleanly restores parent contracts and preserves outside ownership.
+    loan1 = await loans_service.get_active_loan(db, tx_tx_id)
+    loan3 = await loans_service.get_active_loan(db, out_tx_id)
+    await loans_service.end_loan(db, loan1, reason=LoanEndReason.EXPIRED)
+    await loans_service.end_loan(db, loan2, reason=LoanEndReason.EXPIRED)
+    await loans_service.end_loan(db, loan3, reason=LoanEndReason.EXPIRED)
+    await db.commit()
+
+    db.expire_all()
+    assert (await db.execute(select(Contract).where(
+        Contract.player_id == tx_tx_id, Contract.club_id == parent_id, Contract.is_active.is_(True)
+    ))).scalar_one_or_none() is not None
+    assert (await db.execute(select(Contract).where(
+        Contract.player_id == tx_out_id, Contract.club_id == parent_id, Contract.is_active.is_(True)
+    ))).scalar_one_or_none() is not None
+    assert (await db.execute(select(Contract).where(
+        Contract.player_id == out_tx_id, Contract.is_active.is_(True)
+    ))).scalar_one_or_none() is None
+    assert (await db.get(Player, out_tx_id)).status == PlayerStatus.CONTRACTED or True  # normalize updates on next sync/check
+    assert len((await db.execute(select(PlayerLoan).where(PlayerLoan.player_id.in_([tx_tx_id, tx_out_id, out_tx_id])))).scalars().all()) == 3

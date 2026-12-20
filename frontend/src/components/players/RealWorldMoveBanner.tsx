@@ -22,7 +22,19 @@ export default function RealWorldMoveBanner({ move, isMyPlayer }: { move: RealWo
         <span aria-hidden className="mt-0.5 text-section">⇄</span>
       )}
       <div className="min-w-0 text-small">
-        {move.case === "behind_transferx" && move.transferx_move ? (
+        {move.case === "arrival" ? (
+          // Only TransferEx staff are sent this case (players/real_world.for_viewer).
+          <>
+            <p className="font-semibold text-text">
+              Not registered on TransferEx yet: {describeMove(move)}
+            </p>
+            <p className="mt-0.5 text-text-secondary">
+              Staff only: register or dismiss it in{" "}
+              <Link to="/admin/real-world-moves" className="font-semibold text-accent">Admin → Real-world moves</Link>.
+              Source: API-Football.
+            </p>
+          </>
+        ) : move.case === "behind_transferx" && move.transferx_move ? (
           // Only TransferEx staff are sent this case (players/real_world.for_viewer).
           <>
             <p className="font-semibold text-text">

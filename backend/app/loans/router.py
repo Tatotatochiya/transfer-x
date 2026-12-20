@@ -35,6 +35,8 @@ _LOAN_OPTS = [
     selectinload(PlayerLoan.player),
     selectinload(PlayerLoan.parent_club),
     selectinload(PlayerLoan.loanee_club),
+    selectinload(PlayerLoan.parent_world_team),
+    selectinload(PlayerLoan.loanee_world_team),
 ]
 
 

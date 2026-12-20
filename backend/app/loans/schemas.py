@@ -22,12 +22,21 @@ class LoanPlayerSummary(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class LoanWorldTeamSummary(BaseModel):
+    id: uuid.UUID
+    name: str
+    crest_url: str | None = None
+    model_config = {"from_attributes": True}
+
+
 class LoanResponse(BaseModel):
     id: uuid.UUID
     player_id: uuid.UUID
-    deal_id: uuid.UUID
-    parent_club_id: uuid.UUID
-    loanee_club_id: uuid.UUID
+    deal_id: uuid.UUID | None = None
+    parent_club_id: uuid.UUID | None = None
+    loanee_club_id: uuid.UUID | None = None
+    parent_world_team_id: uuid.UUID | None = None
+    loanee_world_team_id: uuid.UUID | None = None
     start_date: date
     end_date: date
     loan_fee: Decimal | None = None
@@ -52,6 +61,8 @@ class LoanResponse(BaseModel):
     player: LoanPlayerSummary | None = None
     parent_club: LoanClubSummary | None = None
     loanee_club: LoanClubSummary | None = None
+    parent_world_team: LoanWorldTeamSummary | None = None
+    loanee_world_team: LoanWorldTeamSummary | None = None
 
     # Which side the *caller* is on. The same row means different things to the
     # two clubs — one is missing a player, the other has borrowed one — and

@@ -3,6 +3,7 @@
 import asyncio
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -255,6 +256,72 @@ async def collapse_and_apply_real_world_move(
 
     try:
         result = await real_world.collapse_and_apply(db, current_user, player_id, reason=body.reason)
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    await db.commit()
+    return result
+
+
+class RealWorldRecordLoanRequest(AdminReasonRequest):
+    end_date: date
+    wage_split_pct: Decimal = Field(default=Decimal("0"), ge=0, le=1)
+
+
+class RealWorldBulkRecordLoanRequest(RealWorldRecordLoanRequest):
+    player_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+@router.post("/real-world-moves/record-loans")
+async def bulk_record_real_world_loans(
+    body: RealWorldBulkRecordLoanRequest,
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Record multiple real-world loans in one batch, skipping any that fail."""
+    from app.players import real_world
+
+    recorded, skipped = [], []
+    for player_id in dict.fromkeys(body.player_ids):
+        try:
+            async with db.begin_nested():
+                recorded.append(
+                    await real_world.record_loan(
+                        db,
+                        current_user,
+                        player_id,
+                        reason=body.reason,
+                        end_date=body.end_date,
+                        wage_split_pct=body.wage_split_pct,
+                    )
+                )
+        except (ValueError, LookupError) as exc:
+            skipped.append({"player_id": str(player_id), "reason": str(exc)})
+    await db.commit()
+    return {"recorded": recorded, "skipped": skipped}
+
+
+@router.post("/real-world-moves/{player_id}/record-loan")
+async def record_real_world_loan(
+    player_id: uuid.UUID,
+    body: RealWorldRecordLoanRequest,
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Record a real-world loan on player_loans without transferring ownership."""
+    from app.players import real_world
+
+    try:
+        result = await real_world.record_loan(
+            db,
+            current_user,
+            player_id,
+            reason=body.reason,
+            end_date=body.end_date,
+            wage_split_pct=body.wage_split_pct,
+        )
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except ValueError as exc:

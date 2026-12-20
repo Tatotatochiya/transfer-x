@@ -534,6 +534,26 @@ async def get_club_squad(
     player_ids = [p.id for p in players]
     deal_map = await deals_service.get_active_deals_for_players(db, player_ids)
 
+    from app.loans.models import LoanStatus, PlayerLoan
+    from app.players.schemas import ActiveLoanStub
+    from sqlalchemy.orm import selectinload
+
+    loan_map = {}
+    if player_ids:
+        loan_rows = (
+            await db.execute(
+                select(PlayerLoan)
+                .where(PlayerLoan.player_id.in_(player_ids), PlayerLoan.status == LoanStatus.ACTIVE)
+                .options(
+                    selectinload(PlayerLoan.parent_club),
+                    selectinload(PlayerLoan.loanee_club),
+                    selectinload(PlayerLoan.parent_world_team),
+                    selectinload(PlayerLoan.loanee_world_team),
+                )
+            )
+        ).scalars().all()
+        loan_map = {ln.player_id: ln for ln in loan_rows}
+
     items = []
     for player in players:
         data = PlayerDetailResponse.model_validate(player)
@@ -542,6 +562,9 @@ async def get_club_squad(
         deal = deal_map.get(uuid.UUID(str(player.id)))
         if deal:
             data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
+        loan = loan_map.get(uuid.UUID(str(player.id)))
+        if loan:
+            data.active_loan = ActiveLoanStub.model_validate(loan)
         items.append(data)
 
     return Paginated(items=items, total=total, page=page, page_size=page_size)

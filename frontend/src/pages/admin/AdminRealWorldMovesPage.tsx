@@ -50,6 +50,16 @@ const KIND_VARIANT: Record<RealWorldMove["kind"], "info" | "warning" | "neutral"
   squad: "neutral",
 };
 
+function defaultLoanEndDate(): string {
+  const now = new Date();
+  const year = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+  return `${year}-06-30`;
+}
+
+function canRecordLoan(m: MoveRow): boolean {
+  return m.kind === "loan" && m.case !== "behind_transferx" && !m.open_deal;
+}
+
 /**
  * Contracted players whose club in API-Football's data isn't the one
  * TransferEx has them registered to: real-world moves TransferEx doesn't have
@@ -70,6 +80,10 @@ export default function AdminRealWorldMovesPage() {
   const [club, setClub] = useState("");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [loanRows, setLoanRows] = useState<MoveRow[]>([]);
+  const [loanEndDate, setLoanEndDate] = useState(defaultLoanEndDate);
+  const [loanWagePct, setLoanWagePct] = useState("0");
+  const [loanReason, setLoanReason] = useState("");
   const queryClient = useQueryClient();
   const askReason = useAskReason();
   const { addToast } = useToast();
@@ -96,7 +110,10 @@ export default function AdminRealWorldMovesPage() {
     && (!q.trim() || m.name.toLowerCase().includes(q.trim().toLowerCase())),
   );
   const applicable = rows.filter((m) => !m.apply_blocked);
-  const chosen = applicable.filter((m) => selected.has(m.player_id));
+  const selectable = rows.filter((m) => !m.apply_blocked || canRecordLoan(m));
+  const chosenApply = applicable.filter((m) => selected.has(m.player_id));
+  const chosenLoans = rows.filter((m) => canRecordLoan(m) && selected.has(m.player_id));
+  const chosen = selectable.filter((m) => selected.has(m.player_id));
 
   const refresh = () => {
     setSelected(new Set());
@@ -128,6 +145,30 @@ export default function AdminRealWorldMovesPage() {
       api.post(`/admin/real-world-moves/${id}/dismiss`, { reason }),
     onSuccess: () => { refresh(); addToast("Registration confirmed. It won't be reported again unless he moves somewhere else.", "success"); },
     onError: (err) => addToast(getApiError(err, "Couldn't dismiss it."), "error"),
+  });
+  const recordLoan = useMutation({
+    mutationFn: ({ ids, end_date, wage_split_pct, reason }: { ids: string[]; end_date: string; wage_split_pct: number; reason: string }) => {
+      if (ids.length === 1) {
+        return api.post(`/admin/real-world-moves/${ids[0]}/record-loan`, { end_date, wage_split_pct, reason })
+          .then((r) => ({ recorded: [r.data], skipped: [] as { player_id: string; reason: string }[] }));
+      }
+      return api.post<{ recorded: { player_id: string; name: string }[]; skipped: { player_id: string; reason: string }[] }>(
+        "/admin/real-world-moves/record-loans",
+        { player_ids: ids, end_date, wage_split_pct, reason },
+      ).then((r) => r.data);
+    },
+    onSuccess: (r) => {
+      setLoanRows([]);
+      setLoanReason("");
+      setLoanWagePct("0");
+      refresh();
+      const done = `${r.recorded.length} loan${r.recorded.length === 1 ? "" : "s"} recorded. Ownership stays with each parent club.`;
+      addToast(
+        r.skipped.length ? `${done} ${r.skipped.length} skipped: ${r.skipped[0].reason}` : done,
+        r.skipped.length ? "warning" : "success",
+      );
+    },
+    onError: (err) => addToast(getApiError(err, "Couldn't record the loan."), "error"),
   });
 
   async function applyMoves(moves: MoveRow[]) {
@@ -270,16 +311,32 @@ export default function AdminRealWorldMovesPage() {
               aria-label="Search players"
               className="rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border placeholder:text-text-muted"
             />
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={chosen.length === 0}
-              loading={apply.isPending}
-              onClick={() => applyMoves(chosen)}
-              className="sm:ml-auto"
-            >
-              {chosen.length ? `Apply ${chosen.length} selected` : "Apply selected"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              {chosenLoans.length > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={recordLoan.isPending}
+                  onClick={() => {
+                    setLoanRows(chosenLoans);
+                    setLoanEndDate(defaultLoanEndDate());
+                    setLoanWagePct("0");
+                    setLoanReason("");
+                  }}
+                >
+                  Record {chosenLoans.length} loan{chosenLoans.length === 1 ? "" : "s"}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={chosenApply.length === 0}
+                loading={apply.isPending}
+                onClick={() => applyMoves(chosenApply)}
+              >
+                {chosenApply.length ? `Apply ${chosenApply.length} selected` : "Apply selected"}
+              </Button>
+            </div>
           </div>
 
           {rows.length === 0 ? (
@@ -295,10 +352,10 @@ export default function AdminRealWorldMovesPage() {
                     <th className="w-10 px-4 py-3">
                       <input
                         type="checkbox"
-                        aria-label="Select every move that can be applied"
-                        checked={applicable.length > 0 && chosen.length === applicable.length}
-                        disabled={applicable.length === 0}
-                        onChange={(e) => setSelected(e.target.checked ? new Set(applicable.map((m) => m.player_id)) : new Set())}
+                        aria-label="Select every move that can be applied or recorded"
+                        checked={selectable.length > 0 && chosen.length === selectable.length}
+                        disabled={selectable.length === 0}
+                        onChange={(e) => setSelected(e.target.checked ? new Set(selectable.map((m) => m.player_id)) : new Set())}
                       />
                     </th>
                     <th className="px-4 py-3">Player</th>
@@ -317,7 +374,7 @@ export default function AdminRealWorldMovesPage() {
                           type="checkbox"
                           aria-label={`Select ${m.name}`}
                           checked={selected.has(m.player_id)}
-                          disabled={!!m.apply_blocked}
+                          disabled={!!m.apply_blocked && !canRecordLoan(m)}
                           onChange={() => toggle(m.player_id)}
                         />
                       </td>
@@ -364,6 +421,21 @@ export default function AdminRealWorldMovesPage() {
                           {!m.apply_blocked && (
                             <Button variant="secondary" size="sm" disabled={apply.isPending} onClick={() => applyMoves([m])}>Apply</Button>
                           )}
+                          {canRecordLoan(m) && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={recordLoan.isPending}
+                              onClick={() => {
+                                setLoanRows([m]);
+                                setLoanEndDate(defaultLoanEndDate());
+                                setLoanWagePct("0");
+                                setLoanReason("");
+                              }}
+                            >
+                              Record loan
+                            </Button>
+                          )}
                           {m.open_deal && m.case === "moved" && m.kind !== "loan" && (
                             <Button variant="secondary" size="sm" disabled={collapseAndApply.isPending} onClick={() => collapseThenApply(m)}>
                               Collapse deal and apply
@@ -383,6 +455,101 @@ export default function AdminRealWorldMovesPage() {
           )}
         </>
       )}
+
+      {loanRows.length > 0 && (() => {
+        const single = loanRows.length === 1 ? loanRows[0] : null;
+        const showWageSplit = loanRows.some((r) => r.real_club_on_transferx_id && r.case !== "arrival");
+        return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={single ? `Record loan for ${single.name}` : `Record ${loanRows.length} loans`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-surface p-5 ring-1 ring-border shadow-xl">
+            <h2 className="text-section font-bold text-text">
+              {single ? `Record loan for ${single.name}` : `Record ${loanRows.length} loans`}
+            </h2>
+            <p className="mt-1 text-small text-text-secondary">
+              {single
+                ? single.case === "arrival"
+                  ? `Adds ${single.name} to ${single.real_club ?? "the club"}'s squad on loan. They will not own or be able to sell him.`
+                  : single.real_club_on_transferx_id
+                    ? `Suspends ${single.registered_club ?? "the parent club"}'s contract and registers him at ${single.real_club ?? "the loanee club"} until the end date. ${single.registered_club ?? "The parent club"} still owns him.`
+                    : `Keeps ${single.name} owned by ${single.registered_club ?? "his club"} and records his loan to ${single.real_club ?? "the outside club"}.`
+                : `Records all ${loanRows.length} selected loans with the same end date and reason. Ownership stays with each parent club.`}
+            </p>
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!loanReason.trim()) return;
+                const pct = Math.min(100, Math.max(0, Number(loanWagePct) || 0)) / 100;
+                recordLoan.mutate({
+                  ids: loanRows.map((r) => r.player_id),
+                  end_date: loanEndDate,
+                  wage_split_pct: pct,
+                  reason: loanReason.trim(),
+                });
+              }}
+            >
+              <div>
+                <label htmlFor="loan-end-date" className="mb-1 block text-caption font-medium text-text-secondary">
+                  Loan end date
+                </label>
+                <input
+                  id="loan-end-date"
+                  type="date"
+                  required
+                  value={loanEndDate}
+                  onChange={(e) => setLoanEndDate(e.target.value)}
+                  className="w-full rounded-lg bg-surface-inset px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+                />
+              </div>
+              {showWageSplit && (
+                <div>
+                  <label htmlFor="loan-wage-pct" className="mb-1 block text-caption font-medium text-text-secondary">
+                    Loanee wage share (%)
+                  </label>
+                  <input
+                    id="loan-wage-pct"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={loanWagePct}
+                    onChange={(e) => setLoanWagePct(e.target.value)}
+                    className="w-full rounded-lg bg-surface-inset px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+                  />
+                </div>
+              )}
+              <div>
+                <label htmlFor="loan-reason" className="mb-1 block text-caption font-medium text-text-secondary">
+                  Reason
+                </label>
+                <input
+                  id="loan-reason"
+                  type="text"
+                  required
+                  value={loanReason}
+                  onChange={(e) => setLoanReason(e.target.value)}
+                  placeholder="e.g. Season-long loan confirmed"
+                  className="w-full rounded-lg bg-surface-inset px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border placeholder:text-text-muted focus:outline-none focus:ring-accent"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setLoanRows([])}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="sm" loading={recordLoan.isPending} disabled={!loanReason.trim()}>
+                  {single ? "Record loan" : `Record ${loanRows.length} loans`}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+        );
+      })()}
     </div>
   );
 }

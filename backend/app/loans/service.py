@@ -34,10 +34,11 @@ async def _notify_both_clubs(
     message: str,
 ) -> None:
     """Both sides of a loan care about every event in its life."""
+    club_ids = [cid for cid in (loan.parent_club_id, loan.loanee_club_id) if cid is not None]
+    if not club_ids:
+        return
     clubs = (
-        await db.execute(
-            select(Club).where(Club.id.in_([loan.parent_club_id, loan.loanee_club_id]))
-        )
+        await db.execute(select(Club).where(Club.id.in_(club_ids)))
     ).scalars().all()
     for club in clubs:
         if club.user_id is None:
@@ -136,6 +137,107 @@ async def start_loan(
     return loan
 
 
+async def start_real_world_loan(
+    db: AsyncSession,
+    *,
+    player: Player,
+    start_date,
+    end_date,
+    wage_split_pct: Decimal = Decimal("0"),
+    parent_club_id: uuid.UUID | None = None,
+    loanee_club_id: uuid.UUID | None = None,
+    parent_world_team_id: uuid.UUID | None = None,
+    loanee_world_team_id: uuid.UUID | None = None,
+) -> PlayerLoan:
+    """Record a real-world loan (no TransferEx deal).
+
+    Supports all three directions:
+      - TransferEx -> TransferEx: suspends parent contract, creates active loanee contract.
+      - TransferEx -> Outside: keeps parent contract active (parent still owns & can sell).
+      - Outside -> TransferEx: creates active loanee contract with parent_club_id=None
+        so the loanee has him in their squad without ownership or sell rights.
+    """
+    from app.players.models import PlayerStatus
+
+    parent_contract: Contract | None = None
+    loanee_contract: Contract | None = None
+    loanee_wage_share = Decimal("0")
+
+    active_contract = (
+        await db.execute(
+            select(Contract).where(Contract.player_id == player.id, Contract.is_active.is_(True))
+        )
+    ).scalars().first()
+
+    if parent_club_id is not None and loanee_club_id is not None:
+        # TransferEx -> TransferEx
+        parent_contract = active_contract
+        if parent_contract is not None:
+            parent_contract.is_active = False
+            if parent_contract.wage_weekly and wage_split_pct > 0:
+                loanee_wage_share = (parent_contract.wage_weekly * wage_split_pct).quantize(Decimal("0.01"))
+                parent_fin = await clubs_module.service.get_finance_for_update(db, parent_club_id)
+                if parent_fin:
+                    parent_fin.wage_reserved_weekly = max(
+                        Decimal("0"), parent_fin.wage_reserved_weekly - loanee_wage_share
+                    )
+        loanee_contract = Contract(
+            player_id=player.id,
+            club_id=loanee_club_id,
+            is_active=True,
+            start_date=start_date,
+            end_date=end_date,
+            wage_weekly=loanee_wage_share if loanee_wage_share > 0 else None,
+            notes="Loan registration from real-world move; terms to confirm.",
+        )
+        db.add(loanee_contract)
+        await db.flush()
+        if loanee_wage_share > 0:
+            loanee_fin = await clubs_module.service.get_finance_for_update(db, loanee_club_id)
+            if loanee_fin:
+                loanee_fin.wage_reserved_weekly += loanee_wage_share
+        player.current_club_id = loanee_club_id
+        player.status = PlayerStatus.CONTRACTED
+    elif parent_club_id is not None and loanee_club_id is None:
+        # TransferEx -> Outside: parent keeps active contract & ownership.
+        parent_contract = active_contract
+    elif parent_club_id is None and loanee_club_id is not None:
+        # Outside -> TransferEx: loanee gets squad registration, zero ownership.
+        loanee_contract = Contract(
+            player_id=player.id,
+            club_id=loanee_club_id,
+            is_active=True,
+            start_date=start_date,
+            end_date=end_date,
+            notes="Incoming loan from outside club; not owned by this club.",
+        )
+        db.add(loanee_contract)
+        await db.flush()
+        player.current_club_id = loanee_club_id
+        player.status = PlayerStatus.CONTRACTED
+    else:
+        raise ValueError("A loan must involve at least one TransferEx club.")
+
+    loan = PlayerLoan(
+        player_id=player.id,
+        deal_id=None,
+        parent_club_id=parent_club_id,
+        loanee_club_id=loanee_club_id,
+        parent_world_team_id=parent_world_team_id,
+        loanee_world_team_id=loanee_world_team_id,
+        parent_contract_id=parent_contract.id if parent_contract else None,
+        loanee_contract_id=loanee_contract.id if loanee_contract else None,
+        start_date=start_date,
+        end_date=end_date,
+        wage_split_pct=wage_split_pct if wage_split_pct > 0 else None,
+        loanee_wage_share=loanee_wage_share,
+        status=LoanStatus.ACTIVE,
+    )
+    db.add(loan)
+    await db.flush()
+    return loan
+
+
 async def end_loan(
     db: AsyncSession,
     loan: PlayerLoan,
@@ -167,11 +269,12 @@ async def end_loan(
     ).scalar_one()
 
     # Loanee: stop paying their share and give up the registration.
-    loanee_fin = await clubs_module.service.get_finance_for_update(db, loan.loanee_club_id)
-    if loanee_fin and loan.loanee_wage_share > 0:
-        loanee_fin.wage_reserved_weekly = max(
-            Decimal("0"), loanee_fin.wage_reserved_weekly - loan.loanee_wage_share
-        )
+    if loan.loanee_club_id is not None:
+        loanee_fin = await clubs_module.service.get_finance_for_update(db, loan.loanee_club_id)
+        if loanee_fin and loan.loanee_wage_share > 0:
+            loanee_fin.wage_reserved_weekly = max(
+                Decimal("0"), loanee_fin.wage_reserved_weekly - loan.loanee_wage_share
+            )
     if loan.loanee_contract_id is not None:
         await db.execute(
             update(Contract)
@@ -185,13 +288,15 @@ async def end_loan(
             await db.execute(select(Contract).where(Contract.id == loan.parent_contract_id))
         ).scalar_one_or_none()
 
-    if restore_parent:
+    # For a TransferEx -> Outside loan, loanee_contract_id is None and the parent
+    # contract stayed active throughout, so only restore when it was suspended.
+    if restore_parent and loan.parent_club_id is not None:
         expired = (
             parent_contract is not None
             and parent_contract.end_date is not None
             and parent_contract.end_date < today
         )
-        if parent_contract is not None and not expired:
+        if parent_contract is not None and not expired and not parent_contract.is_active:
             parent_contract.is_active = True
             # The parent picks the share back up. Their finance kept only the
             # portion they were paying during the loan, so this restores the
@@ -201,7 +306,7 @@ async def end_loan(
             )
             if parent_fin and loan.loanee_wage_share > 0:
                 parent_fin.wage_reserved_weekly += loan.loanee_wage_share
-    else:
+    elif not restore_parent and loan.parent_club_id is not None:
         # Not going home: release whatever the parent was still carrying, since
         # the permanent transfer about to run reads the seller's *active*
         # contract for that figure and will find none.

@@ -695,10 +695,10 @@ export default function PlayerMarketDetailPage() {
                 the parent club owns him and is the one who can sell. */}
             {player.active_loan && (
               <p className="text-small text-accent">
-                On loan at {player.active_loan.loanee_club?.name ?? "another club"} until{" "}
+                On loan at {player.active_loan.loanee_club?.name ?? player.active_loan.loanee_world_team?.name ?? "another club"} until{" "}
                 {new Date(player.active_loan.end_date).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-                {player.active_loan.parent_club?.name && (
-                  <span className="text-text-muted"> · owned by {player.active_loan.parent_club.name}</span>
+                {(player.active_loan.parent_club?.name ?? player.active_loan.parent_world_team?.name) && (
+                  <span className="text-text-muted"> · owned by {player.active_loan.parent_club?.name ?? player.active_loan.parent_world_team?.name}</span>
                 )}
               </p>
             )}
