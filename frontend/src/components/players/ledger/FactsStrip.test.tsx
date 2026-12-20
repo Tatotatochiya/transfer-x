@@ -41,4 +41,23 @@ describe("FactsStrip last transfer", () => {
     expect(cell).toHaveTextContent("Free transfer likely");
     expect(cell).not.toHaveTextContent("Range");
   });
+
+  it("clamps the Bid label inside the card when the offer sits near the low end", () => {
+    const fairValue = { fair_value: 47_400_000, fair_value_low: 29_900_000, fair_value_high: 65_000_000, free_transfer_likely: false } as unknown as FairValueSignal;
+    renderWithProviders(
+      <FactsStrip
+        player={player}
+        fairValue={fairValue}
+        form={{ score: 43, trend: null }}
+        isMyPlayer={false}
+        valuationPending={false}
+        onSaveValuation={vi.fn()}
+        myOffer={{ id: "o1", feeAmount: 30_000_000, isLoan: false }}
+      />,
+    );
+    const bidLabel = screen.getByText("Bid £30M");
+    expect(bidLabel.className).toContain("text-left");
+    expect(bidLabel.className).not.toContain("-translate-x-1/2");
+    expect(bidLabel).toHaveStyle({ left: "0px" });
+  });
 });

@@ -87,19 +87,26 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
 
   return (
     <div role="img" aria-label={label} className="relative mx-2 h-[112px]">
-      {/* Model anchor chip + dashed vertical line */}
-      {modelMid != null && (
-        <div
-          aria-hidden
-          className="absolute top-0 z-10 flex -translate-x-1/2 flex-col items-center"
-          style={{ left: `${pos(modelMid)}%` }}
-        >
-          <span className="rounded bg-text px-2 py-0.5 text-caption font-bold text-surface tabular-nums whitespace-nowrap">
-            Model {formatCompactCurrency(modelMid)}
-          </span>
-          <span className="mt-0.5 h-6 w-px border-l border-dashed border-text-muted" />
-        </div>
-      )}
+      {/* Model anchor chip + dashed vertical line (edge-safe on narrow viewports) */}
+      {modelMid != null && (() => {
+        const mp = pos(modelMid);
+        const chipAlign = mp < 18 ? "left-0" : mp > 82 ? "right-0" : "-translate-x-1/2";
+        const chipStyle = mp < 18 || mp > 82 ? undefined : { left: `${mp}%` };
+        return (
+          <div aria-hidden>
+            <span
+              className={`absolute top-0 z-10 rounded bg-text px-2 py-0.5 text-caption font-bold text-surface tabular-nums whitespace-nowrap ${chipAlign}`}
+              style={chipStyle}
+            >
+              Model {formatCompactCurrency(modelMid)}
+            </span>
+            <span
+              className="absolute top-[26px] z-0 h-6 w-px -translate-x-1/2 border-l border-dashed border-text-muted"
+              style={{ left: `${mp}%` }}
+            />
+          </div>
+        );
+      })()}
 
       {/* Base track */}
       <div className="absolute inset-x-0 top-[50px] h-2 rounded-full bg-border-quiet" />

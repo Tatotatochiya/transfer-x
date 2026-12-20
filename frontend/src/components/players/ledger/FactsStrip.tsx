@@ -121,7 +121,18 @@ export default function FactsStrip({
     specMax = Math.max(specMax, bid);
   }
   const specSpan = Math.max(specMax - specMin, 1);
-  const specPos = (v: number) => Math.max(2, Math.min(98, ((v - specMin) / specSpan) * 100));
+  const specPos = (v: number) => Math.max(3, Math.min(97, ((v - specMin) / specSpan) * 100));
+  const bidPos = bid != null ? specPos(bid) : null;
+  const bidLabelPos: React.CSSProperties =
+    bidPos == null
+      ? {}
+      : bidPos < 22
+      ? { left: 0 }
+      : bidPos > 78
+      ? { right: 0 }
+      : { left: `${bidPos}%` };
+  const bidLabelAlign =
+    bidPos == null ? "" : bidPos < 22 ? "text-left" : bidPos > 78 ? "text-right" : "-translate-x-1/2 text-center";
 
   const urgencyCls = monthsLeft == null
     ? ""
@@ -154,7 +165,7 @@ export default function FactsStrip({
       {/* 3-module hero band */}
       <div className={`grid grid-cols-1 gap-3 ${heroSlot ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
         {/* Module 1: Model valuation + range spectrum + own-club valuation */}
-        <div className="flex flex-col justify-between rounded-xl bg-surface p-4 ring-1 ring-border shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <div className="min-w-0 flex flex-col justify-between rounded-xl bg-surface p-4 ring-1 ring-border shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
           <div>
             <span className="text-caption font-semibold text-text-secondary">Model value</span>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -226,7 +237,7 @@ export default function FactsStrip({
           </div>
 
           {showSpectrum && fvLow != null && fvHigh != null && fvMid != null && (
-            <div className="mt-5">
+            <div className={bid != null ? "mt-8" : "mt-5"}>
               <div className="relative h-2.5 rounded-full bg-surface-inset ring-1 ring-border">
                 <div
                   className="absolute inset-y-0 rounded-full bg-accent-bg-strong"
@@ -241,12 +252,12 @@ export default function FactsStrip({
                   className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text ring-2 ring-surface"
                   style={{ left: `${specPos(fvMid)}%` }}
                 />
-                {bid != null && (
+                {bid != null && bidPos != null && (
                   <>
                     <span
                       aria-hidden="true"
-                      className="absolute -top-6 -translate-x-1/2 whitespace-nowrap text-caption font-bold text-accent tabular-nums"
-                      style={{ left: `${specPos(bid)}%` }}
+                      className={`absolute -top-6 whitespace-nowrap text-caption font-bold text-accent tabular-nums ${bidLabelAlign}`}
+                      style={bidLabelPos}
                     >
                       Bid {money(bid)}
                     </span>
@@ -254,12 +265,12 @@ export default function FactsStrip({
                       aria-hidden="true"
                       title={`Your offer ${money(bid)}`}
                       className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
-                      style={{ left: `${specPos(bid)}%` }}
+                      style={{ left: `${bidPos}%` }}
                     />
                   </>
                 )}
               </div>
-              <div className="mt-1.5 flex justify-between text-caption text-text-muted tabular-nums">
+              <div className="mt-1.5 flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-caption text-text-muted tabular-nums">
                 <span>{money(fvLow)} low</span>
                 <span>{money(fvMid)} mid</span>
                 <span>{money(fvHigh)} high</span>
@@ -269,8 +280,8 @@ export default function FactsStrip({
         </div>
 
         {/* Module 2: Contract urgency + Form momentum visual */}
-        <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface p-4 ring-1 ring-border shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-          <div className="flex flex-col justify-between border-r border-rule-faint pr-3">
+        <div className="min-w-0 grid grid-cols-2 gap-3 rounded-xl bg-surface p-4 ring-1 ring-border shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+          <div className="min-w-0 flex flex-col justify-between border-r border-rule-faint pr-3">
             <span className="text-caption font-semibold text-text-secondary">Contract</span>
             <div className="mt-2">
               <p className="text-headline font-bold tabular-nums text-text">{end ? monthYear(end) : "—"}</p>
@@ -285,7 +296,7 @@ export default function FactsStrip({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between pl-1">
+          <div className="min-w-0 flex flex-col justify-between pl-1">
             <span className="text-caption font-semibold text-text-secondary">Form (last 5)</span>
             <div className="mt-2">
               <div className="flex items-baseline gap-1.5 tabular-nums">
