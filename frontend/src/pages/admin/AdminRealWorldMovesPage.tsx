@@ -32,17 +32,22 @@ interface MovesResponse {
   season: string;
   checked: number;
   mismatches: MoveRow[];
-  counts: Record<RealWorldMove["kind"] | "to_transferx_club" | "in_deal" | "behind_transferx", number>;
+  counts: Record<
+    RealWorldMove["kind"] | "to_transferx_club" | "in_deal" | "behind_transferx" | "arrivals" | "departures",
+    number
+  >;
 }
 
 type KindFilter = RealWorldMove["kind"] | "ALL";
-const KINDS: KindFilter[] = ["ALL", "transfer", "loan", "loan_return", "playing"];
+type DirectionFilter = "ALL" | "DEPARTURES" | "ARRIVALS";
+const KINDS: KindFilter[] = ["ALL", "transfer", "loan", "loan_return", "playing", "squad"];
 
 const KIND_VARIANT: Record<RealWorldMove["kind"], "info" | "warning" | "neutral" | "success"> = {
   transfer: "info",
   loan: "warning",
   loan_return: "neutral",
   playing: "success",
+  squad: "neutral",
 };
 
 /**
@@ -60,6 +65,7 @@ const KIND_VARIANT: Record<RealWorldMove["kind"], "info" | "warning" | "neutral"
  * paid transfer).
  */
 export default function AdminRealWorldMovesPage() {
+  const [direction, setDirection] = useState<DirectionFilter>("ALL");
   const [kind, setKind] = useState<KindFilter>("ALL");
   const [club, setClub] = useState("");
   const [q, setQ] = useState("");
@@ -74,13 +80,19 @@ export default function AdminRealWorldMovesPage() {
     staleTime: 60_000,
   });
 
-  const clubs = useMemo(
-    () => [...new Set((data?.mismatches ?? []).map((m) => m.registered_club ?? ""))].filter(Boolean).sort(),
-    [data],
-  );
+  const clubs = useMemo(() => {
+    const names = new Set<string>();
+    for (const m of data?.mismatches ?? []) {
+      if (m.registered_club) names.add(m.registered_club);
+      if (m.real_club_on_transferx_id && m.real_club) names.add(m.real_club);
+    }
+    return [...names].sort();
+  }, [data]);
   const rows = (data?.mismatches ?? []).filter((m) =>
-    (kind === "ALL" || m.kind === kind)
-    && (!club || m.registered_club === club)
+    (direction === "ALL"
+      || (direction === "ARRIVALS" ? m.case === "arrival" : m.case !== "arrival"))
+    && (kind === "ALL" || m.kind === kind)
+    && (!club || m.registered_club === club || m.real_club === club)
     && (!q.trim() || m.name.toLowerCase().includes(q.trim().toLowerCase())),
   );
   const applicable = rows.filter((m) => !m.apply_blocked);
@@ -120,20 +132,40 @@ export default function AdminRealWorldMovesPage() {
 
   async function applyMoves(moves: MoveRow[]) {
     const one = moves.length === 1 ? moves[0] : null;
+    const isSingleArrival = one?.case === "arrival";
     const reason = await askReason({
-      title: one ? `Move ${one.name} to ${one.real_club ?? "his new club"}` : `Apply ${moves.length} real-world moves`,
-      message: (one ? `${one.name} comes off ${one.registered_club ?? "his club"}'s squad. ` : "Each player comes off his TransferEx squad. ")
-        + "Open offers, listings and enquiries for him close, and any budget they held is released. "
-        + "A player who joined a TransferEx club gets a contract there for that club to confirm; anyone else becomes an outside player. "
-        + "Both clubs are told. No money moves.",
+      title: isSingleArrival
+        ? `Register ${one.name} at ${one.real_club ?? "his new club"}`
+        : one
+          ? `Move ${one.name} to ${one.real_club ?? "his new club"}`
+          : `Apply ${moves.length} real-world moves`,
+      message: isSingleArrival
+        ? `${one.name} will be added to ${one.real_club ?? "the club"}'s TransferEx squad with an unconfirmed contract for the club to review. The club is told. No money moves.`
+        : (one
+          ? `${one.name} comes off ${one.registered_club ?? "his club"}'s squad. `
+          : "Each player's TransferEx registration is updated to match API-Football. ")
+          + "Open offers, listings and enquiries for departing players close, and any budget they held is released. "
+          + "A player who joined a TransferEx club gets an unconfirmed contract there for that club to review; anyone else becomes an outside player. "
+          + "Affected clubs are told. No money moves.",
       reasonLabel: "Why?",
       placeholder: "e.g. Confirmed summer transfers, 2026/27",
-      confirmLabel: one ? "Apply move" : `Apply ${moves.length} moves`,
+      confirmLabel: isSingleArrival ? "Register player" : one ? "Apply move" : `Apply ${moves.length} moves`,
     });
     if (reason) apply.mutate({ player_ids: moves.map((m) => m.player_id), reason });
   }
 
   async function dismissMove(m: MoveRow) {
+    if (m.case === "arrival") {
+      const reason = await askReason({
+        title: `Keep ${m.name} unregistered on TransferEx`,
+        message: `He stops being reported as an arrival at ${m.real_club ?? "that club"} until API-Football shows him at a different club.`,
+        reasonLabel: "How did you check?",
+        placeholder: "e.g. Not a first-team squad player",
+        confirmLabel: "Dismiss arrival",
+      });
+      if (reason) dismiss.mutate({ id: m.player_id, reason });
+      return;
+    }
     const held = m.open_deal && m.case === "moved" && m.kind !== "loan";
     const reason = await askReason({
       title: `Confirm ${m.name} is ${m.registered_club ?? "his club"}'s player`,
@@ -180,13 +212,33 @@ export default function AdminRealWorldMovesPage() {
       ) : (
         <>
           <p className="mb-4 text-body text-text-secondary">
-            {data.mismatches.length} of {data.checked} contracted players moved in the {data.season}/{String((Number(data.season) + 1) % 100).padStart(2, "0")} season
-            {" · "}{data.counts.to_transferx_club} to another TransferEx club
+            {data.counts.departures ?? 0} departures from {data.checked} contracted players
+            {" · "}{data.counts.arrivals ?? 0} arrivals into TransferEx clubs
+            {" "}({data.season}/{String((Number(data.season) + 1) % 100).padStart(2, "0")})
             {data.counts.in_deal ? ` · ${data.counts.in_deal} holding a deal` : ""}
             {data.counts.behind_transferx ? ` · ${data.counts.behind_transferx} playing on after a TransferEx move` : ""}.
           </p>
 
           <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1" role="group" aria-label="Move direction">
+              {(["ALL", "DEPARTURES", "ARRIVALS"] as DirectionFilter[]).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={direction === d}
+                  onClick={() => setDirection(d)}
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-body font-medium transition-colors ${
+                    direction === d ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                  }`}
+                >
+                  {d === "ALL"
+                    ? `All (${data.mismatches.length})`
+                    : d === "DEPARTURES"
+                      ? `Departures (${data.counts.departures ?? 0})`
+                      : `Arrivals (${data.counts.arrivals ?? 0})`}
+                </button>
+              ))}
+            </div>
             <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1">
               {KINDS.map((k) => (
                 <button
@@ -273,7 +325,11 @@ export default function AdminRealWorldMovesPage() {
                         <Link to={`/players/market/${m.player_id}`} className="font-medium text-text hover:text-accent">{m.name}</Link>
                         {m.position && <span className="ml-2 text-small text-text-muted">{m.position}</span>}
                       </td>
-                      <td className="px-4 py-3 text-text">{m.registered_club ?? "—"}</td>
+                      <td className="px-4 py-3 text-text">
+                        {m.case === "arrival" && !m.registered_club
+                          ? <Badge variant="neutral">External</Badge>
+                          : (m.registered_club ?? "—")}
+                      </td>
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-2 text-text">
                           {m.real_club_logo && <FallbackImage src={m.real_club_logo} name={m.real_club ?? "?"} kind="club" sizeClass="h-5 w-5 text-caption" colorClass="bg-surface-inset text-text-muted" />}

@@ -12,6 +12,8 @@ export function describeMove(m: RealWorldMove): string {
       return `Joined ${club} on loan${on}.`;
     case "loan_return":
       return `Went back to ${club} at the end of his loan${on}.`;
+    case "squad":
+      return `Listed in ${club}'s squad in external data.`;
     default:
       return `Has been playing for ${club} this season${m.last_played ? ` (last game ${formatDate(m.last_played)})` : ""}.`;
   }
@@ -22,4 +24,5 @@ export const MOVE_KIND_LABEL: Record<RealWorldMove["kind"], string> = {
   loan: "Loan",
   loan_return: "Loan ended",
   playing: "Playing there",
+  squad: "In squad",
 };
