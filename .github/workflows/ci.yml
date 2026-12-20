@@ -71,6 +71,10 @@ jobs:
             tests/test_p2_1_player_portal.py \
             tests/test_p2_2_roles_governance.py \
             tests/test_p2_3_admin_agent_cleanup.py \
+            tests/test_p3_1_lite_safety.py \
+            tests/test_p3_2_ai_pricing_and_scoping.py \
+            tests/test_p3_3_notifications_and_demo.py \
+            tests/test_p4_1_board_and_scouting.py \
             tests/test_auth.py \
             tests/test_approvals.py \
             tests/test_capabilities.py

@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 
+import api from "../../lib/api";
+import type { Club } from "../../types/api";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 
@@ -14,7 +17,16 @@ import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 export default function MarketActions({ compact = false, divider = false }: { compact?: boolean; divider?: boolean }) {
   const { isAuthenticated, userType, hasClub, viewedBy } = useAuth();
   const { can } = useClubCapabilities();
-  if (!isAuthenticated || userType !== "CLUB" || !hasClub || viewedBy || !can("MARKET_WRITE")) return null;
+  const eligible = isAuthenticated && userType === "CLUB" && hasClub && !viewedBy && can("MARKET_WRITE");
+  const { data: myClub } = useQuery<Club>({
+    queryKey: ["clubs", "me"],
+    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
+    enabled: eligible,
+    staleTime: 60_000,
+    retry: false,
+  });
+  if (!eligible) return null;
+  const canSell = myClub?.playable !== false;
   const cls = `flex items-center gap-1.5 rounded-lg bg-transparent font-semibold text-text-secondary no-underline hover:bg-surface-inset hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
     compact ? "h-9 px-2.5 text-caption ring-1 ring-input-border" : "h-9 px-3 text-body"
   }`;
@@ -27,13 +39,15 @@ export default function MarketActions({ compact = false, divider = false }: { co
         </svg>
         {compact ? "Players" : "Find players"}
       </Link>
-      <Link to="/sales/new" aria-label={compact ? "Sell a player" : undefined} className={cls}>
-        <svg aria-hidden className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-          <path strokeLinejoin="round" d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" />
-          <circle cx="7.5" cy="7.5" r="1.5" />
-        </svg>
-        {compact ? "Sell" : "Sell a player"}
-      </Link>
+      {canSell && (
+        <Link to="/sales/new" aria-label={compact ? "Sell a player" : undefined} className={cls}>
+          <svg aria-hidden className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <path strokeLinejoin="round" d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" />
+            <circle cx="7.5" cy="7.5" r="1.5" />
+          </svg>
+          {compact ? "Sell" : "Sell a player"}
+        </Link>
+      )}
       {/* Sets them apart from search, in the desktop top bar. */}
       {divider && <div aria-hidden className="ml-1 h-6 w-px bg-border" />}
     </div>

@@ -26,7 +26,7 @@ from app.sales import service as sales_service
 from app.sales.models import SaleStatus, SaleType
 
 COLUMNS = [
-    ("talking", "Listed"),
+    ("talking", "Enquiries & listed"),
     ("offers", "Offers"),
     ("fee_agreed", "Fee agreed"),
     ("terms", "Personal terms"),
@@ -251,7 +251,10 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
     for key, cards in active.items():
         cards.sort(key=lambda c: _Entry(c).sort_key, reverse=True)
         top = cards[0]
-        same = [c for c in cards[1:] if c.column == top.column]
+        # Keep other items in the same stage, plus any open enquiries so a
+        # live enquiry with another club is never silently hidden by an offer
+        # or deal in a further column.
+        same = [c for c in cards[1:] if c.column == top.column or c.kind == "enquiry"]
         top.others = len(same)
         top.other_items = [BoardOther(kind=c.kind, entity_id=c.entity_id, counterparty=c.counterparty,
                                       amount=c.amount, detail=c.detail, whose_move=c.whose_move, link=c.link)
@@ -266,9 +269,12 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
 
     await _mark_chased(db, club_id, shown)
 
+    def _waiting_on_you(c: BoardCard) -> bool:
+        return c.whose_move == WhoseMove.YOUR or any(o.whose_move == WhoseMove.YOUR for o in c.other_items)
+
     def order(c: BoardCard):
         # Your move first, then soonest deadline, then most recent.
-        return (c.whose_move != WhoseMove.YOUR, _aware(c.deadline) or datetime.max.replace(tzinfo=timezone.utc),
+        return (not _waiting_on_you(c), _aware(c.deadline) or datetime.max.replace(tzinfo=timezone.utc),
                 -(_aware(c.updated_at) or now).timestamp())
 
     columns = [
@@ -282,7 +288,7 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
         counts={
             "buying": sum(c.side == "BUYING" for c in shown),
             "selling": sum(c.side == "SELLING" for c in shown),
-            "your_move": sum(c.whose_move == WhoseMove.YOUR for c in shown),
+            "your_move": sum(_waiting_on_you(c) for c in shown),
         },
     )
 

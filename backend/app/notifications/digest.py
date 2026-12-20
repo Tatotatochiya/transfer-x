@@ -65,7 +65,10 @@ async def send_daily_digests(db: AsyncSession, *, now: datetime | None = None) -
     today = now.date()
 
     sent = 0
-    clubs = (await db.execute(select(Club))).scalars().all()
+    # P3.3: skip house clubs and non-playable clubs so demo/relegated accounts don't receive digests.
+    clubs = (
+        await db.execute(select(Club).where(Club.house_club.is_(False), Club.playable.is_(True)))
+    ).scalars().all()
     for club in clubs:
         for user_id in await club_recipient_user_ids(db, club.id, NotificationType.DAILY_DIGEST):
             user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()

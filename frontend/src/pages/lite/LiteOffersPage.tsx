@@ -48,7 +48,13 @@ export default function LiteOffersPage() {
             return (
               <li key={`${item.kind}-${item.id}`}>
                 <Link
-                  to={item.kind === "offer" ? `/lite/offers/${item.id}` : item.link}
+                  to={
+                    item.kind === "offer"
+                      ? `/lite/offers/${item.id}`
+                      : item.kind === "approval"
+                        ? `/lite/approvals/${item.id}`
+                        : item.link
+                  }
                   className="flex flex-wrap items-center gap-4 rounded-3xl bg-surface px-7 py-6 no-underline ring-1 ring-border transition-transform hover:ring-accent active:scale-[0.99]"
                 >
                   {/* His photo; the card it opens links to his profile. */}

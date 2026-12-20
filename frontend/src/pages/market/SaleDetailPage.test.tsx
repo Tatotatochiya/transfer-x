@@ -68,12 +68,25 @@ describe("SaleDetailPage, a fixed-price listing", () => {
     expect(screen.queryByRole("button", { name: "Withdraw listing" })).toBeNull();
   });
 
-  it("a closed listing offers nothing", async () => {
+  it("a closed listing offers nothing, including open-to-offers listings", async () => {
     me = BUYER;
     sale = fixedPrice({ status: "CLOSED" });
+    const { unmount } = renderPage();
+    await screen.findByText("E. Fernández");
+    expect(screen.queryByRole("button", { name: "Make Offer" })).toBeNull();
+    unmount();
+
+    sale = fixedPrice({ sale_type: "OPEN_TO_OFFERS", status: "WITHDRAWN" });
     renderPage();
     await screen.findByText("E. Fernández");
     expect(screen.queryByRole("button", { name: "Make Offer" })).toBeNull();
+  });
+
+  it("shows asking price once on fixed-price listings", async () => {
+    me = BUYER;
+    renderPage();
+    await screen.findByRole("button", { name: "Make Offer" });
+    expect(screen.getAllByText(/£75,000,000|£75M/)).toHaveLength(1);
   });
 
   it("signed out: asked to sign in once", async () => {

@@ -772,7 +772,7 @@ export default function PlayerMarketDetailPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          {isAuthenticated && !isMyPlayer && (
+          {isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer && (
             <PlayerFitCard playerId={player.id} />
           )}
           {isMyPlayer && competition && <OffersPanel book={competition} onOpen={() => navigate("/board?side=SELLING")} />}

@@ -25,7 +25,7 @@ export function boardRows(board: Board): BoardCard[] {
 /** Which group a card belongs to. */
 export function groupOf(c: BoardCard): GroupKey {
   if (c.column === "done") return "done";
-  if (c.whose_move === "your") return "yours";
+  if (c.whose_move === "your" || c.other_items?.some((o) => o.whose_move === "your")) return "yours";
   if (c.kind === "listing") return "listed";
   return "progress";
 }

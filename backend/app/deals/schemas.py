@@ -46,6 +46,7 @@ class TransferActivityItem(BaseModel):
     seller_club: ClubSummary | None = None
     agreed_fee: Decimal | None = None
     fee_undisclosed: bool = False
+    deal_type: DealType = DealType.PERMANENT
     is_auction_deal: bool = False
     completed_at: datetime | None
     created_at: datetime
@@ -87,6 +88,7 @@ class CompletedStats(BaseModel):
     most_active_buyer: ClubTransferStat | None
     most_active_seller: ClubTransferStat | None
     by_position: list[PositionBreakdown]
+    by_deal_type: dict[str, int] = Field(default_factory=dict)
     auction_count: int
     offer_count: int
     recent_30d_count: int

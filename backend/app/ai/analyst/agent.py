@@ -250,7 +250,10 @@ async def answer(db: AsyncSession, club, user, question: str, history: list[dict
             messages += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
     messages.append({"role": "user", "content": question})
 
-    schemas = [t.schema() for t in TOOLS.values()] + [GIVE_ANSWER]
+    from app.ai.analyst.tools import allowed_tool_names
+
+    permitted_tools = await allowed_tool_names(db, user)
+    schemas = [t.schema() for name, t in TOOLS.items() if name in permitted_tools] + [GIVE_ANSWER]
     calls: list[dict] = []        # every data tool call, in order: {"name", "args"}
     results: list[ToolResult] = []
     final: dict | None = None

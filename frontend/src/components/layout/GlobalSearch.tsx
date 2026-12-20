@@ -121,10 +121,16 @@ export default function GlobalSearch() {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                runAsk();
+                if (data?.players.length) {
+                  go(`/players/market/${data.players[0].id}`);
+                } else if (data?.clubs.length) {
+                  go(`/clubs/${data.clubs[0].id}`);
+                } else {
+                  runAsk();
+                }
               }
             }}
-            placeholder={aiStatus?.available && myClub ? "Search, or ask a question and press Enter…" : "Search players and clubs…"}
+            placeholder={aiStatus?.available && myClub ? "Search players and clubs, or ask a question…" : "Search players and clubs…"}
             className="flex-1 bg-transparent text-input lg:text-body text-text placeholder:text-text-muted focus:outline-none"
           />
           {isFetching && (
@@ -149,7 +155,9 @@ export default function GlobalSearch() {
               <span className="min-w-0 flex-1 truncate text-small text-text">
                 {ask.isPending ? "Asking…" : <>Ask TransferX: <span className="font-medium">“{query.trim()}”</span></>}
               </span>
-              <kbd className="rounded bg-surface-inset px-1.5 py-0.5 text-caption font-mono text-text-muted">Enter</kbd>
+              {!hasResults && (
+                <kbd className="rounded bg-surface-inset px-1.5 py-0.5 text-caption font-mono text-text-muted">Enter</kbd>
+              )}
             </button>
           )}
           {ask.isError && (

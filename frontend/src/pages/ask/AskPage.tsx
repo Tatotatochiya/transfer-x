@@ -422,6 +422,9 @@ export default function AskPage() {
           {ask.isPending ? "…" : "Ask"}
         </button>
       </form>
+      <p className="pb-2 text-caption text-text-muted">
+        Answers use an external AI model with your club&rsquo;s transfer data. Figures come from TransferX tools; nothing is sent on your behalf.
+      </p>
     </div>
   );
 }

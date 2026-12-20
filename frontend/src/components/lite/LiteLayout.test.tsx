@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
+import { ToastProvider } from "../../context/ToastContext";
 import { renderWithProviders } from "../../test/utils";
 import LiteLayout from "./LiteLayout";
 
@@ -17,10 +18,12 @@ vi.mock("../../hooks/useIdentity", () => ({ useIdentity: () => ({ name: "Bournem
 describe("LiteLayout", () => {
   it("shows a Switch to full app button that leaves Lite and remembers it", () => {
     renderWithProviders(
-      <Routes>
-        <Route path="/lite" element={<LiteLayout><p>Lite home</p></LiteLayout>} />
-        <Route path="/dashboard" element={<p>Full app dashboard</p>} />
-      </Routes>,
+      <ToastProvider>
+        <Routes>
+          <Route path="/lite" element={<LiteLayout><p>Lite home</p></LiteLayout>} />
+          <Route path="/dashboard" element={<p>Full app dashboard</p>} />
+        </Routes>
+      </ToastProvider>,
       { initialPath: "/lite" },
     );
     const button = screen.getByRole("button", { name: /full app/i });

@@ -136,26 +136,37 @@ export default function ShortlistListPage() {
       {shortlists && shortlists.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shortlists.map((sl) => (
-            <button
+            <div
               key={sl.id}
+              role="button"
+              tabIndex={0}
               onClick={() => navigate(`/scouting/shortlists/${sl.id}`)}
-              className="group rounded-2xl bg-surface px-5 py-4 ring-1 ring-border hover:ring-accent transition-all text-left"
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  navigate(`/scouting/shortlists/${sl.id}`);
+                }
+              }}
+              className="group cursor-pointer rounded-2xl bg-surface px-5 py-4 ring-1 ring-border hover:ring-accent transition-all text-left"
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold text-text group-hover:text-accent transition-colors">
                   {sl.name}
                 </p>
-                <button
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    if (await confirm({ message: `Delete "${sl.name}"?`, confirmLabel: "Delete", variant: "danger" })) {
-                      deleteMutation.mutate(sl.id);
-                    }
-                  }}
-                  className="shrink-0 text-small text-text-muted hover:text-danger-text transition-colors"
-                >
-                  Delete
-                </button>
+                {can("SCOUTING_WRITE") && (
+                  <button
+                    type="button"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      if (await confirm({ message: `Delete "${sl.name}"?`, confirmLabel: "Delete", variant: "danger" })) {
+                        deleteMutation.mutate(sl.id);
+                      }
+                    }}
+                    className="shrink-0 text-small text-text-muted hover:text-danger-text transition-colors"
+                  >
+                    Delete
+                  </button>
+                )}
               </div>
               {sl.description && (
                 <p className="mt-1 text-small text-text-muted line-clamp-2">
@@ -167,7 +178,7 @@ export default function ShortlistListPage() {
                 <span>·</span>
                 <span>{formatDate(sl.updated_at)}</span>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}

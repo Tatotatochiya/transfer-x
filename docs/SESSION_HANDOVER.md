@@ -22,47 +22,42 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 ## Latest Session Summary
 
-## Session Summary — 2026-12-19 (Postgres market-hits fix, D1 & P2.1–P2.3 personas/governance/admin)
+## Session Summary — 2026-12-19 (P3 & P4 — Lite, AI, Notifications, Demo Safety, Board & Cleanup)
 
-**Completed work (branch `p2-personas-governance`, branched from `origin/main` after PR #110):**
-- **Postgres CI `market-hits` fix (`322d3f6`):**
-  - Removed SQL `DISTINCT` over `Sale` in `GET /scouting/market-hits` (which raised Postgres `could not identify an equality operator for type json` on `excluded_club_ids`/`excluded_leagues`) and deduplicated in Python.
-- **D1 — Members-only sales/transfers & undisclosed fee toggle (`b0302b6`, migration `0125`):**
-  - Required authentication on `GET /sales`, `GET /sales/{id}`, `GET /sales/{id}/order-book`, `GET /transfers`, and `GET /transfers/analytics`; switched `/sales`, `/sales/:id`, and `/transfers` to `ProtectedRoute` in `App.tsx`.
-  - Added `deals.fee_undisclosed` + `PATCH /deals/{id}/fee-visibility` and fee toggle in `DealTermsCard`; masked undisclosed fees on `/transfers` ("Undisclosed") and excluded them from `/transfers/analytics` spend totals, averages, and top-transfer leaderboards.
-- **P2.1 — Player Portal & Club Ownership (`94dfe63`):**
-  - Populated `active_contract`, `active_loan`, and `active_deal` on `GET`/`PATCH /players/me`, added `GET /players/me/deals`, and added Current Contract & Active Transfer cards (linking to `/deals/{id}`) on `PlayerProfilePage`.
-  - Blocked `visibility=PRIVATE` for contracted players (UI & API) and ensured a club always sees its own `PRIVATE` players in `list_club_squad`; fixed `update_player`, `add_contract`, and `deactivate_contract` to check club ownership + `MARKET_WRITE` instead of `player.created_by_user_id`.
-- **P2.2 — Club Roles, Governance & Staff Mobility (`888c366`, migration `0126`, D5):**
-  - Added `StaffRole.FINANCE` + `Capability.FINANCE_WRITE` (`CLUB_ADMIN`, `APPROVE_ACTIONS`, `FINANCE_WRITE` — no bidding/market writes); renamed `"Manager"` display labels to **Transfer Manager** across `TeamPage`, `MyClubPage`, `AcceptInvitePage`, `FinancePage`, and `ApprovalsPage`; removed the vestigial `ClubRole` (`BOTH`) badge on `MyClubPage`.
-  - Gated `POST/PATCH/DELETE /clubs/me/search-views` behind `SCOUTING_WRITE`; routed finance/approval/instalment/outcome notifications to `FINANCE` and deal completion/collapse/sell-on summaries to `READONLY`.
-  - Enabled detached-staff career mobility (revoking sessions/WS on removal while allowing another club to invite and reactivate the detached email) and added audited `POST /admin/clubs/{id}/transfer-owner`.
-- **P2.3 — Admin Blind Spots & Agent Cleanup (`089a8e3`):**
-  - Added `/admin/bring-in` and `/admin/contact-requests` to the staff sidebar, added all 5 staff roles to `AdminClubDetailPage`, switched `admin_service.delete_staff` to soft-deactivate + revoke sessions, and added `AGENT_NEGOTIATION` / `PERSONAL_TERMS` to `AdminDealsPage`, `get_deals_by_stage`, and `get_health_report`.
-  - Enriched `GET /agents/me/commissions` with player & club names (replacing raw UUIDs in `AgentPipelinePage`), prevented agents from unilaterally marking commissions `PAID` (`403`) while adding `PATCH /agents/commissions/{id}/paid` for the paying club (`DEAL_WRITE`/`FINANCE_WRITE`) or staff, and auto-resolved pending `AgentDealInvitation` rows on first negotiation proposal.
-  - Added `test_d1_members_only_and_undisclosed.py` and `test_p2_1`–`test_p2_3` suites to `.github/workflows/ci.yml`.
+**Completed work (branch `p3-p4-hardening-and-polish`, branched from `origin/main` after PR #111):**
+- **P3.1 — Lite Mode Defaults, Terms Visibility & Held-Send Safety (`d84b4b9`):**
+  - Role-aware Lite default (`OWNER`, `SPORTING_DIRECTOR`, `MANAGER` of playable clubs only; `SCOUT`, `FINANCE`, `READONLY`, and non-playable clubs default to the full app).
+  - Blocked conflicting concurrent `HELD` sends (`409`), executed immediately when `<60s` remain before expiry, emitted high-priority failure notifications in `_fail()`, and replaced premature green `"Sent"` with honest `"Sending shortly…"` UI on `LiteSentPage`.
+  - Mounted `NotPlayableBanner` and `PushSoftAsk` in `LiteLayout` (fixing `/account` → `/notifications`), added mandatory non-plain terms acknowledgement (`ackNonPlain`) before Accept on `LiteOfferCardPage`, unblocked over-budget actions that route to approval, fixed buyer-side loan wage label, lowered `FeeStepper` floor to £50k, persisted `lite_mode: false` on `"Open the full app"`, and routed approval rows in `LiteOffersPage` to `/lite/approvals/:id`.
+- **P3.2 — AI Pricing Integrity, Valuation Colours & Role Scoping (`6cbd31b`):**
+  - Removed double `0.7` contract discount in Lite pricing, anchored `suggested_counter_fee` on model fair value (returning `None` when ask ≤ model value), and softened `OFFER_ADVISOR_USER` prompt guidance.
+  - Added `TOOL_CAPABILITIES` (`team_activity`, `money`, `conversation`) in `app/ai/analyst/tools.py` & `agent.py`, enforced both in LLM tool schemas and inside `run_tool()`.
+  - Added buyer/seller `side` awareness to `FairValueBadge` (`DealTermsCard`, `SaleDetailPage`), removed 1-second voice `autoSend` on `LiteAskPage`, and added external-LLM disclosure notices on `AskPage` and `LiteAskPage`.
+- **P3.3 — Notification Tiers, Quiet Hours, Timezones & Demo Safety (`25eb459`, migration `0127`):**
+  - Migration `0127_push_hide_amounts_default_true.py`: defaults `user_preferences.push_hide_amounts` to `true` (hiding amounts on lock-screen pushes until opted out).
+  - Promoted `DEAL_AGENT_INVITED` → `YOUR_MOVE` and `DEAL_PAPERWORK`, `PERSONAL_TERMS_DECISION`, `DEAL_COMPLETED`, `APPROVAL_DECIDED` → `HEADS_UP`; allowed `DEADLINE_DAY`, `OFFER_EXPIRING`, and `RELEASE_CLAUSE_TRIGGERED` to break through quiet hours; fixed `role_default` fallback in push delivery.
+  - HTML-escaped notification emails and scrubbed monetary figures from email subjects; skipped `house_club` and non-`playable` clubs in daily digests; added IANA timezone selector to `PushSettingsCard` and filtered `NotificationTypesTable` by `user_type` (removing retired Auction/vendor copy).
+  - Guarded `POST /demo/run/keep` behind `DEMO_ALLOW_KEEP` (`False` by default, `403`), and restricted `adoption()`/`adopt_deal()` to deals whose counterparty is a `house_club`.
+- **P4.1 — Transfers Board, Navigation & Permission Guards (`d8f274e`):**
+  - Renamed board column 1 to `"Enquiries & listed"`, surfaced cross-column open enquiries in `other_items` and `counts.your_move` (matching `boardList.ts` grouping), and blocked clubs from shortlisting their own contracted/owned players (`400`).
+  - Wrapped `/scouting/shortlists` routes in `ClubRoute`, gated `+ New listing` / `"Sell a player"` by `MARKET_WRITE` and `club.playable`, gated shortlist create/add/delete/remove by `SCOUTING_WRITE`, fixed nested `<button>` and `EXTERNAL` status labels on shortlist pages, passed `canAdmin` to `glanceFigures` (`"No budget set"` for non-admins), hid `PlayerFitCard` for non-club accounts, linked the sidebar logo to `/`, made `GlobalSearch` `Enter` open the top matched player/club before falling back to Ask TransferX, fixed `ClubDetailPage` Fixtures tab loading, and replaced the stray `"Your club"` pill on `WorldTeamDetailPage` with a `"Not on TransferX"` badge.
+- **P4.2 — Zombie UI Removal, Copy Alignment & CI (`e04457c`):**
+  - Added `deal_type` to `TransferActivityItem`, `?deal_type=` filter on `GET /transfers`, and `by_deal_type` to `GET /transfers/analytics`; removed `"Transfer Rumors — Rumors coming soon"` and retired Auction filter/chart on `TransferActivityPage` and humanized all ongoing deal stage labels.
+  - Hid `"Make Offer"` on closed `OPEN_TO_OFFERS` listings and removed duplicate asking-price rendering on `SaleDetailPage`, updated retired listing copy in `marketing/content.ts`, and added `test_p3_1`–`test_p4_1` backend test suites to `.github/workflows/ci.yml`.
 - **Verification:**
-  - Backend pytest: `test_p1_1_offers_exclusions` (3 passed), `test_d1_members_only_and_undisclosed` + `test_sales` (25 passed), `test_p2_1_player_portal` + `test_players` (25 passed), `test_p2_2_roles_governance` + `test_team_management` + `test_capabilities` (49 passed), `test_p2_3_admin_agent_cleanup` + `test_agent_negotiation` + `test_admin_deal_tools` (26 passed).
-  - Frontend: `tsc -b` 0 errors, Vitest passing (`DealDetailPage.test.tsx`, `designSystem.test.ts` with `0 files {}`).
-  - Local Docker stack rebuilt/restarted with Alembic at `0126 (head)`.
+  - Backend pytest: all P3.1–P4.2 suites + related existing suites (`test_lite_held`, `test_lite_preferences`, `test_lite_actions`, `test_push`, `test_notifications`, `test_board`, `test_scouting`, `test_d1_members_only_and_undisclosed`) passing 100%.
+  - Frontend: `tsc -b` 0 errors; full Vitest suite **650 passed across 101 files** (including `designSystem.test.ts` with `0 files {}`).
+  - Local Docker stack rebuilt and restarted with Alembic at `0127 (head)`.
 
-**Important decisions (D1–D5 — all 5 now implemented!):**
-- **D1:** Members-only `/sales` & `/transfers/analytics` + "Undisclosed fee" toggle (shipped in `b0302b6`).
-- **D2:** Personal terms separated from club-to-club offers (shipped in P1.1).
-- **D3:** Unilateral club collapse blocked once `CONFIRMED` (shipped in P1.4).
-- **D4:** Skip vestigial `AGREEMENT` stage for non-mandated deals (shipped in P1.4).
-- **D5:** `FINANCE` staff role + Transfer Manager display label (shipped in `888c366`).
+**Completed plan status:**
+- **P0, P0.5, P1.1–P1.5, D1–D5, P2.1–P2.3, P3.1–P3.3, P4.1–P4.2** — all implemented and verified!
 
 **Outstanding work:**
-- Push `p2-personas-governance` and open a PR for review & merge to `main`.
-- Next phases: **P3** (Lite mode role-aware defaults, non-plain terms acknowledgement, held-send safety, AI trust & demo guardrails) and **P4** (board/navigation capability guards, removing retired/zombie UI, brand unification & copy cleanup).
+- Push `p3-p4-hardening-and-polish` and open a PR for review & merge to `main`.
 - Railway ops items from P0.5 still to configure on Railway: S3/R2 uploads, transactional SMTP, DPA-backed AI provider, staging/production split.
 
-**Risks:**
-- Migration `0126` adds `'FINANCE'` to Postgres enum `staffrole` via `ALTER TYPE staffrole ADD VALUE IF NOT EXISTS 'FINANCE'`; verify Postgres 16 CI runs `alembic upgrade head` + full suite green on the PR.
-
 **Recommended next task:**
-- Push `p2-personas-governance` and open a PR, verify green Postgres CI, then start **P3**.
+- Push `p3-p4-hardening-and-polish` and open a PR, verify green Postgres 16 CI, and merge to `main`.
 
 ## Related documents
 

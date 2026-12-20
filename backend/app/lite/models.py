@@ -55,8 +55,8 @@ class UserPreference(Base):
     quiet_start: Mapped[time] = mapped_column(Time, nullable=False, default=time(22, 0), server_default="22:00")
     quiet_end: Mapped[time] = mapped_column(Time, nullable=False, default=time(7, 0), server_default="07:00")
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Europe/London", server_default="Europe/London")
-    # Review decision 1: the lock screen shows what happened, never the figures.
-    push_hide_amounts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # Review decision 1 / P3.3: lock screen hides confidential figures by default.
+    push_hide_amounts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

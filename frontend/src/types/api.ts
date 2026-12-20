@@ -1042,6 +1042,7 @@ export interface TransferActivity {
   seller_club: ClubSummary | null;
   agreed_fee: number | null;
   fee_undisclosed?: boolean;
+  deal_type?: DealType;
   is_auction_deal: boolean;
   completed_at: string | null;
   created_at: string;
@@ -1131,6 +1132,7 @@ export interface CompletedStats {
   most_active_buyer: ClubTransferStat | null;
   most_active_seller: ClubTransferStat | null;
   by_position: PositionBreakdown[];
+  by_deal_type?: Record<string, number>;
   auction_count: number;
   offer_count: number;
   recent_30d_count: number;

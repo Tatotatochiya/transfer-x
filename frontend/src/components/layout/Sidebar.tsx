@@ -478,7 +478,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-accent">
             <Icon name="bolt" className="h-3.5 w-3.5 text-white" />
           </div>
-          <Link to="/dashboard" className={`flex-1 rounded text-body font-bold text-text whitespace-nowrap no-underline ${FOCUS}`}>
+          <Link to="/" className={`flex-1 rounded text-body font-bold text-text whitespace-nowrap no-underline ${FOCUS}`}>
             TransferX
           </Link>
           {isAuthenticated && <NotificationBell />}

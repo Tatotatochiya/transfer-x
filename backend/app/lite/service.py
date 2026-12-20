@@ -10,19 +10,24 @@ from app.lite.models import TextScale, UserPreference
 
 
 
+_LITE_DEFAULT_ROLES = frozenset({"OWNER", "SPORTING_DIRECTOR", "MANAGER"})
+
+
 async def role_default(db: AsyncSession, user) -> bool:
-    """Lite's default for someone who has never chosen: on for every member
-    of a club, owner and staff alike (settings.lite_default_on, product owner
-    2026-10-13); never for agents, players or TransferX staff, since Lite is
-    for clubs. A choice made in the profile menu or the top bar always wins."""
+    """Lite's default for someone who has never chosen: on only for trading
+    decision-makers (OWNER, SPORTING_DIRECTOR, MANAGER) at playable clubs
+    (P3.1). Scouts, Finance, Read-only, non-playable clubs, agents, players,
+    and TransferX staff default to the full app. An explicit choice always wins."""
     if not settings.lite_default_on or getattr(user, "is_superuser", False):
         return False
     if getattr(user, "user_type", None) is None or user.user_type.value != "CLUB":
         return False
     from app.clubs.service import get_club_and_role_for_user
 
-    club, _role = await get_club_and_role_for_user(db, user.id)
-    return club is not None
+    club, role = await get_club_and_role_for_user(db, user.id)
+    if club is None or not club.playable:
+        return False
+    return role in _LITE_DEFAULT_ROLES
 
 
 async def get_row(db: AsyncSession, user_id: uuid.UUID) -> UserPreference | None:
@@ -132,7 +137,7 @@ def build_tiles(waiting: dict, *, can_market: bool) -> list[dict]:
     count = waiting["count"]
     return [
         {"key": "buy", "style": "accent", "title": "Buy a player",
-         "subtitle": "Search by name, or tell us what you need.",
+         "subtitle": "Search by name, or pick from your shortlists.",
          "href": "/lite/buy", "disabled_reason": no_market},
         {"key": "sell", "style": "plain", "title": "Sell or loan a player",
          "subtitle": "Pick someone from your squad.", "href": "/club", "disabled_reason": no_market},
@@ -262,9 +267,9 @@ async def squad_counts(db: AsyncSession, club_id) -> dict[str, int]:
 
 async def _prices(db: AsyncSession, players, owned: set | frozenset = frozenset()) -> dict:
     """{player_id: (price, basis, sale)}: an open fixed/offers listing's asking
-    price; else the fee model, 30% lower when his contract ends within a year
-    (the pricing assistant's rule); a free agent costs nothing. No price → absent."""
-    from app.ai.assist import _contract_ends
+    price; else the fee model (which already discounts short remaining contracts
+    in engine_v2 — P3.2 removes the old double *0.7 discount); a free agent
+    costs nothing. No price → absent."""
     from app.players.models import PlayerStatus
     from app.sales.models import Sale, SaleStatus, SaleType
     from app.valuation.service import get_latest_valuations
@@ -275,8 +280,6 @@ async def _prices(db: AsyncSession, players, owned: set | frozenset = frozenset(
     )).scalars().all()
     by_sale = {s.player_id: s for s in sales}
     valuations = await get_latest_valuations(db, ids)
-    ends = await _contract_ends(db, players)
-    soon = date.today() + timedelta(days=CONTRACT_DISCOUNT_MONTHS * 30)
     out = {}
     for p in players:
         sale = by_sale.get(p.id)
@@ -286,10 +289,7 @@ async def _prices(db: AsyncSession, players, owned: set | frozenset = frozenset(
             out[p.id] = (float(sale.asking_price), "listed", sale)
         elif p.id in valuations:
             fair = float(valuations[p.id].fair_value)
-            if ends.get(p.id) and ends[p.id] <= soon:
-                out[p.id] = (fair * 0.7, "model, contract ending", sale)
-            else:
-                out[p.id] = (fair, "model", sale)
+            out[p.id] = (fair, "model", sale)
     return out
 
 
@@ -652,7 +652,17 @@ async def suggested_counter_fee(db: AsyncSession, offer, *, side: str, your_move
                 anchors.append(rival)
             counter = _round_half_m(max(anchors), up=True)
     elif fee > HALF_M:
-        counter = _round_half_m(fee * 0.95, down=True)
+        # P3.2: anchor buyer counters on model fair value (or club valuation)
+        # instead of fabricating a rigid 5%-off discount on every seller ask.
+        vals = await get_latest_valuations(db, [offer.player_id])
+        anchor = valuation if valuation and valuation > 0 else (
+            float(vals[offer.player_id].fair_value) if offer.player_id in vals else None
+        )
+        if anchor and anchor < fee:
+            midpoint = (anchor + fee) / 2
+            candidate = _round_half_m(midpoint, down=True)
+            if candidate < fee:
+                counter = candidate
     if counter is not None and counter == fee:
         counter = fee + HALF_M if side == "seller" else max(HALF_M, fee - HALF_M)
     return counter

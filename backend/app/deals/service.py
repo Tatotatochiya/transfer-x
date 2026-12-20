@@ -474,6 +474,7 @@ async def list_transfer_activity(
     page_size: int = 30,
     *,
     position: str | None = None,
+    deal_type: DealType | None = None,
     is_auction: bool | None = None,
     club_id: uuid.UUID | None = None,
 ) -> tuple[list[Deal], int]:
@@ -496,6 +497,8 @@ async def list_transfer_activity(
     q = q.where(await shared_deals(db))
     if position:
         q = q.join(Player, Deal.player_id == Player.id).where(Player.position == position)
+    if deal_type is not None:
+        q = q.where(Deal.deal_type == deal_type)
     if is_auction is not None:
         if is_auction:
             q = q.join(Sale, Deal.sale_id == Sale.id).where(Sale.sale_type == SaleType.AUCTION)
@@ -639,6 +642,16 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
     auction_count = auction_result.scalar_one()
     offer_count = (agg_row.total_count or 0) - auction_count
 
+    deal_type_result = await db.execute(
+        select(Deal.deal_type, func.count().label("cnt"))
+        .where(Deal.status == DealStatus.COMPLETED, shared)
+        .group_by(Deal.deal_type)
+    )
+    by_deal_type = {
+        (row.deal_type.value if hasattr(row.deal_type, "value") else str(row.deal_type)): row.cnt
+        for row in deal_type_result
+    }
+
     # ── Ongoing stats ──────────────────────────────────────────────────────────
     ongoing_agg = await db.execute(
         select(
@@ -665,6 +678,7 @@ async def get_transfer_analytics(db: AsyncSession) -> dict:
             "most_active_buyer": most_active_buyer,
             "most_active_seller": most_active_seller,
             "by_position": by_position,
+            "by_deal_type": by_deal_type,
             "auction_count": auction_count,
             "offer_count": offer_count,
             "recent_30d_count": recent_row.cnt or 0,

@@ -311,10 +311,10 @@ export default function App() {
           {/* ── Player portal ── */}
           <Route path="/player/profile" element={<PlayerRoute><PlayerProfilePage /></PlayerRoute>} />
 
-          {/* ── Scouting (protected) ── */}
+          {/* ── Scouting (club-only) ── */}
           {/* /scouting/shortlists/:id must come before catch-alls */}
-          <Route path="/scouting/shortlists/:id" element={<ProtectedRoute><ShortlistDetailPage /></ProtectedRoute>} />
-          <Route path="/scouting/shortlists"     element={<ProtectedRoute><ShortlistListPage /></ProtectedRoute>} />
+          <Route path="/scouting/shortlists/:id" element={<ClubRoute><ShortlistDetailPage /></ClubRoute>} />
+          <Route path="/scouting/shortlists"     element={<ClubRoute><ShortlistListPage /></ClubRoute>} />
 
           {/* ── Notifications (protected) ── */}
           <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />

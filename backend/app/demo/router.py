@@ -94,9 +94,12 @@ async def keep_run(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """End your demo and keep what it changed."""
+    """End your demo and keep what it changed (dev-only via DEMO_ALLOW_KEEP)."""
     run = await _own_run(db, current_user)
-    await service.keep(db, run, by_user_id=current_user.id)
+    try:
+        await service.keep(db, run, by_user_id=current_user.id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
     await db.commit()
     return {"kept": True}
 

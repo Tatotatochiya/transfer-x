@@ -9,6 +9,8 @@ interface Props {
   referenceLabel?: string;
   /** Card form: a single pill instead of the full strip. */
   compact?: boolean;
+  /** Perspective for colour coding: below model is green for a buyer, above model is green for a seller. */
+  side?: "buyer" | "seller";
 }
 
 // D5 copy rules: only these phrases, always "model" — never a verdict.
@@ -28,6 +30,14 @@ export const BAND_COLOUR: Record<ValuationBand, string> = {
   WELL_ABOVE: "text-danger-text",
 };
 
+export const SELLER_BAND_COLOUR: Record<ValuationBand, string> = {
+  WELL_BELOW: "text-danger-text",
+  BELOW: "text-warning-text",
+  IN_LINE: "text-text-muted",
+  ABOVE: "text-success-text-alt",
+  WELL_ABOVE: "text-success-text",
+};
+
 function compactMoney(value: number): string {
   return formatCompact(Number(value));
 }
@@ -43,12 +53,13 @@ function isStale(asOf: string): boolean {
 
 /** The fair-value signal (TRA-92). Renders nothing when `signal` is absent —
  *  never a placeholder value. */
-export default function FairValueBadge({ signal, referenceLabel, compact = false }: Props) {
+export default function FairValueBadge({ signal, referenceLabel, compact = false, side = "buyer" }: Props) {
   if (!signal) return null;
 
   const low = signal.confidence === "LOW";
   const divergence = signal.divergence;
-  const bandColour = divergence ? BAND_COLOUR[divergence.band] : "text-text-muted";
+  const palette = side === "seller" ? SELLER_BAND_COLOUR : BAND_COLOUR;
+  const bandColour = divergence ? palette[divergence.band] : "text-text-muted";
 
   if (compact) {
     return (

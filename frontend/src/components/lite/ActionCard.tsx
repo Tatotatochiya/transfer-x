@@ -59,15 +59,22 @@ export function FactRow({ label, children }: { label: string; children: ReactNod
   );
 }
 
+const MIN_FEE = 50_000;
+const SMALL_STEP = 100_000;
+
 export function FeeStepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
-  const [text, setText] = useState(String(value / 1_000_000));
-  useEffect(() => setText(String(value / 1_000_000)), [value]);
-  const step = (d: number) => onChange(Math.max(HALF_M, value + d));
+  const [text, setText] = useState(String(Number((value / 1_000_000).toFixed(3))));
+  useEffect(() => setText(String(Number((value / 1_000_000).toFixed(3)))), [value]);
+  const delta = value <= 1_000_000 ? SMALL_STEP : HALF_M;
+  const step = (dir: -1 | 1) => {
+    const inc = dir === -1 && value <= 1_000_000 ? SMALL_STEP : dir === 1 && value < 1_000_000 ? SMALL_STEP : delta;
+    onChange(Math.max(MIN_FEE, value + dir * inc));
+  };
   const btn =
     "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface text-lite-title font-bold text-text ring-1 ring-border hover:ring-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40";
   return (
     <div className="flex items-center gap-3">
-      <button type="button" className={btn} onClick={() => step(-HALF_M)} disabled={value <= HALF_M} aria-label="£0.5M less">−</button>
+      <button type="button" className={btn} onClick={() => step(-1)} disabled={value <= MIN_FEE} aria-label="Decrease fee">−</button>
       <label className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-surface px-3 ring-1 ring-border focus-within:ring-2 focus-within:ring-accent">
         <span className="text-lite-title font-extrabold text-text">£</span>
         <input
@@ -83,7 +90,7 @@ export function FeeStepper({ value, onChange, label }: { value: number; onChange
         />
         <span className="text-lite-title font-extrabold text-text">m</span>
       </label>
-      <button type="button" className={btn} onClick={() => step(HALF_M)} aria-label="£0.5M more">+</button>
+      <button type="button" className={btn} onClick={() => step(1)} aria-label="Increase fee">+</button>
     </div>
   );
 }
