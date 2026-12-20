@@ -4,7 +4,7 @@ import axios from "axios";
 import api from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
 import Button from "../../components/ui/Button";
-import Icon from "../../components/layout/Icon";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -26,7 +26,7 @@ export default function LoginPage() {
       let dest = me.user_type === "AGENT" ? "/agent/pipeline"
                : me.user_type === "PLAYER" ? "/player/profile"
                : "/dashboard";
-      // TransferX staff start on the admin panel, whatever their account type.
+      // TransferEx staff start on the admin panel, whatever their account type.
       if (me.is_superuser) dest = "/admin";
       // Club members with Lite mode on land on the Lite home. If the
       // preference can't be read, the full app is the safe default.
@@ -60,11 +60,10 @@ export default function LoginPage() {
       <div className="w-full max-w-[400px]">
         {/* Logo */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Sign in</h1>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Sign in</h1>
           <p className="mt-1 text-small text-text-muted">Welcome back. Please enter your credentials.</p>
         </div>
 
@@ -130,7 +129,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-small text-text-muted">
-          New to TransferX?{" "}
+          New to TransferEx?{" "}
           <Link to="/register" className="text-accent hover:underline">
             Create an account
           </Link>

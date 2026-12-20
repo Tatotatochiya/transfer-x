@@ -9,8 +9,8 @@
  * they're set inline rather than as type-scale classes.
  */
 export default function TransferExLogo({ size = 28, football = false, markOnly = false, className = "" }: {
-  /** The mark's height in px: 24 (phone), 26 (tablet), 28, 30 (laptop). */
-  size?: 24 | 26 | 28 | 30;
+  /** The mark's height in px: 20/22 (compact app bars), 24 (phone/Lite), 26 (tablet), 28, 30 (laptop). */
+  size?: 20 | 22 | 24 | 26 | 28 | 30;
   /** "FOOTBALL" under the wordmark. */
   football?: boolean;
   markOnly?: boolean;

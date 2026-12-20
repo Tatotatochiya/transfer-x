@@ -1,6 +1,6 @@
 {
-  "name": "TransferX",
-  "short_name": "TransferX",
+  "name": "TransferEx",
+  "short_name": "TransferEx",
   "start_url": "/dashboard?source=homescreen",
   "scope": "/",
   "display": "standalone",

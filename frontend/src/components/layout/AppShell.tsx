@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useIdentity } from "../../hooks/useIdentity";
+import TransferExLogo from "../brand/TransferExLogo";
 import Sidebar, { NotificationBell } from "./Sidebar";
 import Icon from "./Icon";
 import GlobalSearch from "./GlobalSearch";
@@ -69,7 +70,12 @@ export default function AppShell({ children }: AppShellProps) {
         >
           <Icon name={mobileOpen ? "x" : "menu"} />
         </button>
-        <span className="hidden text-body font-bold text-text shrink-0 min-[400px]:inline">TransferX</span>
+        <span className="shrink-0 min-[400px]:hidden">
+          <TransferExLogo size={20} markOnly />
+        </span>
+        <span className="hidden shrink-0 min-[400px]:inline-flex">
+          <TransferExLogo size={20} />
+        </span>
         {isAuthenticated && yourMoveCount > 0 && (
           <span
             aria-label={`${yourMoveCount} waiting on you`}

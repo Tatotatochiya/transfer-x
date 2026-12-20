@@ -3,12 +3,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import Button from "../../components/ui/Button";
-import Icon from "../../components/layout/Icon";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 import Spinner from "../../components/ui/Spinner";
 import { getApiError } from "../../lib/utils";
 
 /**
- * Choose a new password with a one-time link from TransferX staff
+ * Choose a new password with a one-time link from TransferEx staff
  * (/reset-password?token=…). The link works once, for 24 hours. Setting the
  * password signs the person out on every device; they then sign in.
  */
@@ -50,11 +50,10 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Choose a new password</h1>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Choose a new password</h1>
         </div>
 
         <div className="rounded-xl bg-surface p-8 ring-1 ring-border">
@@ -69,7 +68,7 @@ export default function ResetPasswordPage() {
           ) : !token || isError || !preview ? (
             <div className="text-center">
               <p className="text-body font-medium text-danger-text">This link has expired or has already been used.</p>
-              <p className="mt-2 text-small text-text-muted">Ask TransferX for a new one.</p>
+              <p className="mt-2 text-small text-text-muted">Ask TransferEx for a new one.</p>
               <Link to="/login" className="mt-5 inline-block text-body font-semibold text-accent hover:underline">Go to sign in</Link>
             </div>
           ) : (

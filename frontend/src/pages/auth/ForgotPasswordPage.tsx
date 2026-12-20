@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import Button from "../../components/ui/Button";
-import Icon from "../../components/layout/Icon";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 import { getApiError } from "../../lib/utils";
 
 /**
@@ -34,11 +34,10 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Reset your password</h1>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Reset your password</h1>
           <p className="mt-1 text-small text-text-muted">
             Enter your account email and we'll send a one-time link if an account exists.
           </p>
