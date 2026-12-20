@@ -37,8 +37,13 @@ describe("LandingPage routing", () => {
     expect(document.title).toBe("TransferEx · The digital transfer exchange for football");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Bringing financial-market trading technology into the professional football transfer market.");
-    // The previews are pictures with a text alternative; their insides are hidden.
-    expect(screen.getAllByText(/^Order book for Marcus Webb: three offers/).length).toBeGreaterThan(0);
+    // The OrderBook preview renders once (in the Hero only).
+    expect(screen.getAllByText(/^Order book for Marcus Webb: three offers/)).toHaveLength(1);
+    // Trust strip + PlatformOverview render instead of the old 12-card grid & repeated values.
+    expect(screen.getByRole("region", { name: "Trust and governance" })).toBeInTheDocument();
+    expect(screen.getByText("Direct price discovery")).toBeInTheDocument();
+    expect(screen.getByText("Structured deal execution")).toBeInTheDocument();
+    expect(screen.getByText("Budget & market intelligence")).toBeInTheDocument();
   }, 10_000);
 
   it("sends a signed-in user where they went before", async () => {
@@ -78,7 +83,7 @@ describe("LandingPage header and footer", () => {
     logins.forEach((l) => expect(l).toHaveAttribute("href", "/login"));
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href")))
-      .toEqual(["#platform", "#how", "#who", "#values", "#faq"]);
+      .toEqual(["#platform", "#who", "#faq"]);
     // In the form's fine print and the footer.
     screen.getAllByRole("link", { name: "Privacy" }).forEach((l) => expect(l).toHaveAttribute("href", "/privacy"));
     expect(screen.queryByRole("link", { name: /Terms|Cookies|Security|Careers/ })).toBeNull();

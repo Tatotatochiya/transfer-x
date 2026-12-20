@@ -38,7 +38,7 @@ export default function MarketingFooter({ home = "" }: { home?: string }) {
         </div>
         <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 text-small text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} TransferEx</p>
-          <p>{FOOTER.values}</p>
+          <p>{FOOTER.note}</p>
         </div>
       </Container>
     </footer>
