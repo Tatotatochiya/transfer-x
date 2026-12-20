@@ -144,7 +144,10 @@ async def _check_departures(db: AsyncSession, players, *, today: date | None = N
     players = [p for p in players if p.current_club_id in teams]
     if not players:
         return {}
-    team_to_club = {team: club_id for club_id, team in teams.items()}
+    # Only playable clubs count as TransferEx destinations (relegated clubs with
+    # playable=False are treated as outside clubs for loan/move handling).
+    playable_teams = await club_teams(db, playable_only=True)
+    team_to_club = {team: club_id for club_id, team in playable_teams.items()}
     ids = [p.id for p in players]
     season = current_season(today)
     start = season_start(season)
@@ -204,6 +207,23 @@ async def _check_departures(db: AsyncSession, players, *, today: date | None = N
         select(RealWorldDismissal.player_id, RealWorldDismissal.real_team_vendor_id)
         .where(RealWorldDismissal.player_id.in_(ids))
     )).all())
+    # Skip players who already have an active PlayerLoan pointing at the real-world club.
+    from app.loans.models import LoanStatus, PlayerLoan
+
+    active_loan_rows = (await db.execute(
+        select(PlayerLoan.player_id, PlayerLoan.loanee_club_id, PlayerLoan.loanee_world_team_id)
+        .where(PlayerLoan.player_id.in_(ids), PlayerLoan.status == LoanStatus.ACTIVE)
+    )).all()
+    loan_wt_ids = {r.loanee_world_team_id for r in active_loan_rows if r.loanee_world_team_id}
+    loan_wt_vendor = dict((await db.execute(
+        select(WorldTeam.id, WorldTeam.vendor_id).where(WorldTeam.id.in_(loan_wt_ids))
+    )).all()) if loan_wt_ids else {}
+    active_loan_vendors: set[tuple[uuid.UUID, str]] = set()
+    for pid, lc_id, lwt_id in active_loan_rows:
+        if lc_id is not None and lc_id in playable_teams:
+            active_loan_vendors.add((pid, playable_teams[lc_id]))
+        if lwt_id is not None and lwt_id in loan_wt_vendor:
+            active_loan_vendors.add((pid, loan_wt_vendor[lwt_id]))
 
     out = {}
     for p in players:
@@ -234,6 +254,8 @@ async def _check_departures(db: AsyncSession, players, *, today: date | None = N
         if team == registered or _YOUTH.sub("", name or "").lower() == registered_name:
             continue
         if (p.id, team) in dismissed:
+            continue
+        if (p.id, team) in active_loan_vendors:
             continue
         deal = open_deals.get(p.id)
         if deal is not None and teams.get(deal.buyer_club_id) == team:
@@ -351,6 +373,23 @@ async def _check_arrivals(db: AsyncSession, players, *, today: date | None = Non
         select(RealWorldDismissal.player_id, RealWorldDismissal.real_team_vendor_id)
         .where(RealWorldDismissal.player_id.in_(ids))
     )).all())
+    # Skip players who already have an active PlayerLoan pointing at the real-world club.
+    from app.loans.models import LoanStatus, PlayerLoan
+
+    active_loan_rows = (await db.execute(
+        select(PlayerLoan.player_id, PlayerLoan.loanee_club_id, PlayerLoan.loanee_world_team_id)
+        .where(PlayerLoan.player_id.in_(ids), PlayerLoan.status == LoanStatus.ACTIVE)
+    )).all()
+    loan_wt_ids = {r.loanee_world_team_id for r in active_loan_rows if r.loanee_world_team_id}
+    loan_wt_vendor = dict((await db.execute(
+        select(WorldTeam.id, WorldTeam.vendor_id).where(WorldTeam.id.in_(loan_wt_ids))
+    )).all()) if loan_wt_ids else {}
+    active_loan_vendors: set[tuple[uuid.UUID, str]] = set()
+    for pid, lc_id, lwt_id in active_loan_rows:
+        if lc_id is not None and lc_id in playable_teams:
+            active_loan_vendors.add((pid, playable_teams[lc_id]))
+        if lwt_id is not None and lwt_id in loan_wt_vendor:
+            active_loan_vendors.add((pid, loan_wt_vendor[lwt_id]))
 
     out: dict[uuid.UUID, dict] = {}
     for p in players:
@@ -387,6 +426,8 @@ async def _check_arrivals(db: AsyncSession, players, *, today: date | None = Non
             lp = None
 
         if (p.id, team) in dismissed:
+            continue
+        if (p.id, team) in active_loan_vendors:
             continue
         target_club_id = team_to_club[team]
         # Skip if a completed TransferEx deal already moved him out of this club
@@ -702,6 +743,119 @@ async def collapse_and_apply(db: AsyncSession, admin, player_id: uuid.UUID, *, r
                               reason=f"{player.name} has moved to {real} in real life. {reason}")
     return {**await apply_move(db, admin, player_id, reason=reason, today=today),
             "collapsed_deal_id": move["open_deal"]["id"]}
+
+
+async def record_loan(
+    db: AsyncSession,
+    admin,
+    player_id: uuid.UUID,
+    *,
+    reason: str,
+    end_date: date,
+    wage_split_pct: Decimal = Decimal("0"),
+    today: date | None = None,
+) -> dict:
+    """Record a real-world loan on player_loans without turning it into a permanent transfer.
+
+    Handles all three directions:
+      - TransferEx -> TransferEx (suspends parent contract, activates loanee contract)
+      - TransferEx -> Outside (keeps parent contract active, stores loanee_world_team_id)
+      - Outside -> TransferEx (creates loanee contract with parent_club_id=None so loanee can't sell)
+    Caller commits.
+    """
+    from app.admin import audit as admin_audit
+    from app.loans import service as loans_service
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
+    from app.world.models import WorldTeam
+
+    if wage_split_pct < 0 or wage_split_pct > 1:
+        raise ValueError("Wage split must be between 0% and 100%.")
+    ref_day = today or date.today()
+    if end_date <= ref_day:
+        raise ValueError("Loan end date must be in the future.")
+
+    player = await _locked_player(db, player_id)
+    move = (await check(db, [player], today=today)).get(player.id)
+    if move is None:
+        raise ValueError("Nothing to record: no real-world loan is reported for him.")
+    if move["kind"] != "loan":
+        raise ValueError("This move is not a loan — use Apply instead.")
+    if move["case"] == "behind_transferx":
+        raise ValueError("He is playing on after a TransferEx move; confirm his registration instead.")
+    if move.get("open_deal"):
+        raise ValueError("He is in an open TransferEx deal. Resolve the deal first.")
+    if await loans_service.get_active_loan(db, player.id) is not None:
+        raise ValueError("He already has an active loan on TransferEx.")
+
+    start_date = date.fromisoformat(move["moved_on"]) if move["moved_on"] else ref_day
+    if start_date >= end_date:
+        start_date = ref_day
+
+    target_team = (await db.execute(
+        select(WorldTeam).where(WorldTeam.vendor_id == move["real_team_vendor_id"])
+    )).scalars().first()
+    real = move["real_club"] or "another club"
+
+    if move["case"] == "arrival":
+        # Outside -> TransferEx
+        parent_club_id = None
+        loanee_club_id = uuid.UUID(move["real_club_on_transferx_id"])
+        parent_world_team_id = player.world_team_id
+        loanee_world_team_id = None
+    elif move["real_club_on_transferx_id"]:
+        # TransferEx -> TransferEx
+        parent_club_id = player.current_club_id
+        loanee_club_id = uuid.UUID(move["real_club_on_transferx_id"])
+        parent_world_team_id = None
+        loanee_world_team_id = None
+    else:
+        # TransferEx -> Outside
+        parent_club_id = player.current_club_id
+        loanee_club_id = None
+        parent_world_team_id = None
+        loanee_world_team_id = target_team.id if target_team is not None else None
+
+    loan = await loans_service.start_real_world_loan(
+        db,
+        player=player,
+        start_date=start_date,
+        end_date=end_date,
+        wage_split_pct=wage_split_pct,
+        parent_club_id=parent_club_id,
+        loanee_club_id=loanee_club_id,
+        parent_world_team_id=parent_world_team_id,
+        loanee_world_team_id=loanee_world_team_id,
+    )
+
+    details = {
+        "player": player.name,
+        "loan_id": str(loan.id),
+        "parent_club_id": str(parent_club_id) if parent_club_id else None,
+        "loanee_club_id": str(loanee_club_id) if loanee_club_id else None,
+        "parent_world_team_id": str(parent_world_team_id) if parent_world_team_id else None,
+        "loanee_world_team_id": str(loanee_world_team_id) if loanee_world_team_id else None,
+        "end_date": end_date.isoformat(),
+        "wage_split_pct": str(wage_split_pct),
+    }
+    await admin_audit.record(
+        db, admin, "real_world_loan.recorded", entity_type="player", entity_id=player.id, reason=reason,
+        description=f"Recorded real-world loan for {player.name} to {real} until {end_date.isoformat()}",
+        details=details,
+    )
+    if parent_club_id is not None:
+        await notif_service.notify_club(
+            db, parent_club_id, type=NotificationType.LOAN_STARTED, related_player_id=player.id,
+            message=f"TransferEx staff recorded {player.name}'s loan to {real} until {end_date:%d %b %Y}. You still own his registration.",
+            link=f"/players/market/{player.id}",
+        )
+    if loanee_club_id is not None:
+        await notif_service.notify_club(
+            db, loanee_club_id, type=NotificationType.LOAN_STARTED, related_player_id=player.id,
+            message=f"TransferEx staff recorded {player.name} on loan to your squad until {end_date:%d %b %Y}.",
+            link="/club/squad-check",
+        )
+    return {"player_id": str(player.id), "name": player.name, **details}
 
 
 # ── An open deal for a player who has moved (2026-10-21) ─────────────────────

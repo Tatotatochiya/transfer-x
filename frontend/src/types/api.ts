@@ -486,6 +486,8 @@ export interface ActiveLoanStub {
   end_date: string;
   parent_club: { id: string; name: string } | null;
   loanee_club: { id: string; name: string } | null;
+  parent_world_team?: { id: string; name: string } | null;
+  loanee_world_team?: { id: string; name: string } | null;
 }
 
 export interface PlayerDetail extends Player {

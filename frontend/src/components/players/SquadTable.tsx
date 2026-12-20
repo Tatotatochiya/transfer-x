@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import type { ActiveDealStub, FairValueSignal, Player, PlayerDetail } from "../../types/api";
+import type { ActiveDealStub, ActiveLoanStub, FairValueSignal, Player, PlayerDetail } from "../../types/api";
 import { parseValuation } from "../../lib/money";
 import { formatCompactCurrency, formatCurrency } from "../../lib/utils";
 import PlayerLink from "../ui/PlayerLink";
@@ -49,7 +49,11 @@ export interface InPlay {
   listingOnly: boolean;
 }
 
-type SquadPlayer = Player & { active_contract?: PlayerDetail["active_contract"]; active_deal?: ActiveDealStub | null };
+type SquadPlayer = Player & {
+  active_contract?: PlayerDetail["active_contract"];
+  active_deal?: ActiveDealStub | null;
+  active_loan?: ActiveLoanStub | null;
+};
 
 interface Props {
   players: SquadPlayer[];
@@ -103,20 +107,69 @@ function InPlayLink({ inPlay }: { inPlay: InPlay }) {
   );
 }
 
+type LoanInfo = {
+  direction: "in" | "out";
+  endDate: string;
+  parentClubName: string | null;
+  clubName: string | null;
+};
+
+function resolveLoan(
+  player: SquadPlayer,
+  loanedIn?: Map<string, { endDate: string; parentClubName: string | null }>,
+): LoanInfo | undefined {
+  const fromMap = loanedIn?.get(player.id);
+  if (fromMap) {
+    return {
+      direction: "in",
+      endDate: fromMap.endDate,
+      parentClubName: fromMap.parentClubName,
+      clubName: fromMap.parentClubName,
+    };
+  }
+  const al = player.active_loan;
+  if (!al) return undefined;
+  const loaneeName = al.loanee_club?.name ?? al.loanee_world_team?.name ?? null;
+  const parentName = al.parent_club?.name ?? al.parent_world_team?.name ?? null;
+  const isOut =
+    (al.parent_club?.id != null && al.parent_club.id === player.current_club?.id) ||
+    (al.loanee_world_team != null && al.loanee_club == null);
+  return {
+    direction: isOut ? "out" : "in",
+    endDate: al.end_date,
+    parentClubName: parentName,
+    clubName: isOut ? loaneeName : parentName,
+  };
+}
+
+function LoanPill({ loan }: { loan: LoanInfo }) {
+  if (loan.direction !== "out") return null;
+  const end = new Date(loan.endDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <span
+      className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
+      title={`Out on loan${loan.clubName ? ` at ${loan.clubName}` : ""} until ${end}.`}
+    >
+      Out on loan
+    </span>
+  );
+}
+
 function StatusAction({
   player, listingId, loan, inPlay, onUnlist, unlisting, onList, flag,
 }: {
   player: SquadPlayer;
   listingId?: string;
-  loan?: { endDate: string; parentClubName: string | null };
+  loan?: LoanInfo;
   inPlay?: InPlay;
   onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
   unlisting?: boolean;
   onList?: (player: { id: string; name: string }) => void;
   flag: { label: string; colour: string } | null;
 }) {
-  if (!loan && inPlay && !inPlay.listingOnly) return <InPlayLink inPlay={inPlay} />;
-  if (loan) {
+  const isLoanedIn = loan?.direction === "in";
+  if (!isLoanedIn && inPlay && !inPlay.listingOnly) return <InPlayLink inPlay={inPlay} />;
+  if (isLoanedIn) {
     return (
       <span
         className="font-semibold text-accent"
@@ -167,9 +220,10 @@ function StatusAction({
 function usePlayerFacts(
   player: SquadPlayer,
   fairValue?: FairValueSignal,
-  loan?: { endDate: string; parentClubName: string | null },
+  loan?: LoanInfo,
   listingId?: string,
 ) {
+  const isLoanedIn = loan?.direction === "in";
   const contractEnd = player.active_contract?.end_date ?? player.contract_expiry ?? null;
   const contractMonths = contractEnd ? monthsUntil(contractEnd) : null;
   const contractColour = contractMonths == null ? "text-text-muted"
@@ -183,8 +237,10 @@ function usePlayerFacts(
   const gap = pct != null && valuationGap(pct) !== "in-line" ? { pct, wide: valuationGap(pct) === "wide" } : null;
   const wage = player.active_contract?.wage_weekly != null ? Number(player.active_contract.wage_weekly) : null;
 
-  const flag = loan
+  const flag = isLoanedIn
     ? { label: "On loan", colour: "text-accent" }
+    : loan?.direction === "out"
+    ? { label: "Out on loan", colour: "text-warning-text" }
     : isOpenDeal(player.active_deal)
     ? { label: "Transfer pending", colour: "text-warning-text" }
     : listingId
@@ -206,7 +262,7 @@ function PlayerRow({
   formScore?: { score: number; trend: number | null };
   fairValue?: FairValueSignal;
   listingId?: string;
-  loan?: { endDate: string; parentClubName: string | null };
+  loan?: LoanInfo;
   inPlay?: InPlay;
   onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
   unlisting?: boolean;
@@ -245,6 +301,7 @@ function PlayerRow({
           className={player.photo_url ? "ring-1 ring-border" : ""}
         />
         <PlayerLink id={player.id} name={player.name} title={player.name} className="min-w-0 truncate text-body font-semibold text-text" />
+        {loan && <LoanPill loan={loan} />}
         {meta && <span className="hidden shrink-0 text-text-muted xl:inline">{meta}</span>}
       </div>
 
@@ -381,7 +438,7 @@ function PlayerCard({
   formScore?: { score: number; trend: number | null };
   fairValue?: FairValueSignal;
   listingId?: string;
-  loan?: { endDate: string; parentClubName: string | null };
+  loan?: LoanInfo;
   inPlay?: InPlay;
   onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
   unlisting?: boolean;
@@ -413,7 +470,10 @@ function PlayerCard({
             className={player.photo_url ? "ring-1 ring-border" : ""}
           />
           <div className="min-w-0">
-            <PlayerLink id={player.id} name={player.name} className="block truncate text-body font-semibold text-text" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <PlayerLink id={player.id} name={player.name} className="truncate text-body font-semibold text-text" />
+              {loan && <LoanPill loan={loan} />}
+            </div>
             <p className="truncate text-caption text-text-muted">
               {meta || "—"}
               {formScore != null && (
@@ -672,7 +732,7 @@ export default function SquadTable({
                     fairValue={fairValues?.[p.id]}
                     listingId={listed.get(p.id)}
                     inPlay={inPlay?.get(p.id)}
-                    loan={loanedIn?.get(p.id)}
+                    loan={resolveLoan(p, loanedIn)}
                     onUnlist={onUnlist}
                     unlisting={unlistingIds?.has(p.id)}
                     onSetValuation={onSetValuation}
@@ -705,7 +765,7 @@ export default function SquadTable({
                   fairValue={fairValues?.[p.id]}
                   listingId={listed.get(p.id)}
                   inPlay={inPlay?.get(p.id)}
-                  loan={loanedIn?.get(p.id)}
+                  loan={resolveLoan(p, loanedIn)}
                   onUnlist={onUnlist}
                   unlisting={unlistingIds?.has(p.id)}
                   onSetValuation={onSetValuation}

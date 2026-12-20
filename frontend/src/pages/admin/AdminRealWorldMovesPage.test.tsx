@@ -112,10 +112,11 @@ describe("AdminRealWorldMovesPage arrivals", () => {
     expect(screen.getByText("E. Emegha")).toBeInTheDocument();
     expect(screen.getByText("Loaned Leo")).toBeInTheDocument();
 
-    // Incoming loan row has disabled checkbox and no Apply button.
+    // Incoming loan row can be selected for Record loan, has no permanent Apply button, and shows apply_blocked.
     const loanRow = screen.getByText("Loaned Leo").closest("tr")!;
-    expect(within(loanRow).getByRole("checkbox")).toBeDisabled();
+    expect(within(loanRow).getByRole("checkbox")).toBeEnabled();
     expect(within(loanRow).queryByRole("button", { name: "Apply" })).toBeNull();
+    expect(within(loanRow).getByRole("button", { name: "Record loan" })).toBeInTheDocument();
     expect(within(loanRow).getByText("He is on loan from a club outside TransferEx.")).toBeInTheDocument();
 
     // Club filter matches both departing and arriving Chelsea rows when back on All.

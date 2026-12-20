@@ -48,14 +48,20 @@ class PlayerLoan(Base):
     player_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    deal_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="RESTRICT"), nullable=False, index=True
+    deal_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="RESTRICT"), nullable=True, index=True
     )
-    parent_club_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="RESTRICT"), nullable=False, index=True
+    parent_club_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="RESTRICT"), nullable=True, index=True
     )
-    loanee_club_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="RESTRICT"), nullable=False, index=True
+    loanee_club_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    parent_world_team_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("world_teams.id", ondelete="SET NULL"), nullable=True
+    )
+    loanee_world_team_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("world_teams.id", ondelete="SET NULL"), nullable=True
     )
     # The contract suspended at loan start, restored when the loan ends. Null
     # only if the parent somehow had no active contract (a data state that
@@ -122,9 +128,15 @@ class PlayerLoan(Base):
     player: Mapped["app.players.models.Player"] = relationship(  # type: ignore[name-defined]
         "Player", foreign_keys=[player_id]
     )
-    parent_club: Mapped["app.clubs.models.Club"] = relationship(  # type: ignore[name-defined]
+    parent_club: Mapped["app.clubs.models.Club | None"] = relationship(  # type: ignore[name-defined]
         "Club", foreign_keys=[parent_club_id]
     )
-    loanee_club: Mapped["app.clubs.models.Club"] = relationship(  # type: ignore[name-defined]
+    loanee_club: Mapped["app.clubs.models.Club | None"] = relationship(  # type: ignore[name-defined]
         "Club", foreign_keys=[loanee_club_id]
+    )
+    parent_world_team: Mapped["app.world.models.WorldTeam | None"] = relationship(  # type: ignore[name-defined]
+        "WorldTeam", foreign_keys=[parent_world_team_id]
+    )
+    loanee_world_team: Mapped["app.world.models.WorldTeam | None"] = relationship(  # type: ignore[name-defined]
+        "WorldTeam", foreign_keys=[loanee_world_team_id]
     )

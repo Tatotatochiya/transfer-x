@@ -134,6 +134,8 @@ class ActiveLoanStub(BaseModel):
     end_date: date
     parent_club: ClubMinimal | None = None
     loanee_club: ClubMinimal | None = None
+    parent_world_team: WorldTeamMinimal | None = None
+    loanee_world_team: WorldTeamMinimal | None = None
 
 
 class PlayerDetailResponse(PlayerResponse):

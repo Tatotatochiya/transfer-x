@@ -45,4 +45,23 @@ describe("real-world moves", () => {
     expect(note).toHaveTextContent("Staff only");
     expect(note).not.toHaveTextContent("Moved in real life");
   });
+
+  it("for staff, shows accurate arrival copy instead of 'his old club'", () => {
+    const gross: RealWorldMove = {
+      ...senesi,
+      kind: "playing",
+      registered_club_id: null,
+      registered_club: null,
+      real_club: "Brighton",
+      moved_on: null,
+      last_played: "2026-12-20",
+      case: "arrival",
+    };
+    renderWithProviders(<RealWorldMoveBanner move={gross} isMyPlayer={false} />);
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("Not registered on TransferEx yet:");
+    expect(note).toHaveTextContent("Has been playing for Brighton this season");
+    expect(note).not.toHaveTextContent("his old club");
+    expect(note).not.toHaveTextContent("Moved in real life");
+  });
 });
