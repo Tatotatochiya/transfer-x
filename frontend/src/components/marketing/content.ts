@@ -108,6 +108,41 @@ export const WHO = {
   ],
 };
 
+export const VISION = {
+  kicker: "Our principles",
+  title: "Built for how professional transfers should work",
+  pillars: [
+    {
+      title: "Integrity",
+      icon: "shieldCheck" as IconName,
+      text: "Building trust, fairness and accountability across every verified club, agent and player.",
+    },
+    {
+      title: "Transparency",
+      icon: "eye" as IconName,
+      text: "Clear pricing, live deal status and full visibility for the clubs and agents in the deal — never exposed externally.",
+    },
+    {
+      title: "Efficiency",
+      icon: "bolt" as IconName,
+      text: "Streamlining direct club-to-club negotiations, simplifying execution and cutting unnecessary costs.",
+    },
+    {
+      title: "Innovation",
+      icon: "bulb" as IconName,
+      text: "Applying financial-market trading technology and data analytics to modernise professional transfers.",
+    },
+    {
+      title: "Community",
+      icon: "people" as IconName,
+      text: "Connecting clubs, licensed agents and players in a trusted, collaborative global ecosystem.",
+    },
+  ],
+  visionLabel: "Our Vision",
+  visionStatement:
+    "To establish TransferEx as the leading global digital sports transfer exchange, starting with professional football and expanding into other professional sports.",
+};
+
 export const FAQ = {
   kicker: "FAQ",
   title: "Questions clubs ask",
@@ -156,6 +191,7 @@ export const FOOTER = {
       title: "Company",
       links: [
         { label: "Trust & governance", href: "#trust" },
+        { label: "Vision & principles", href: "#vision" },
         { label: "Book a demo", href: "#demo" },
       ],
     },

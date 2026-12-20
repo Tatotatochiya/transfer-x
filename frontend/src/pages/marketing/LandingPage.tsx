@@ -6,6 +6,7 @@ import Hero from "../../components/marketing/Hero";
 import TrustStrip from "../../components/marketing/TrustStrip";
 import PlatformOverview from "../../components/marketing/PlatformOverview";
 import WhoItsFor from "../../components/marketing/WhoItsFor";
+import VisionSection from "../../components/marketing/VisionSection";
 import Faq from "../../components/marketing/Faq";
 import DemoSection from "../../components/marketing/DemoSection";
 
@@ -46,6 +47,7 @@ export default function LandingPage() {
         <TrustStrip />
         <PlatformOverview />
         <WhoItsFor />
+        <VisionSection />
         <Faq />
         <DemoSection />
       </main>
