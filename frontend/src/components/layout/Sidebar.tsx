@@ -40,6 +40,8 @@ interface NavItem {
   gate?: "TEAM_MANAGE" | "APPROVALS";
   /** Hidden when signed out, in a group that also has public items. */
   authRequired?: boolean;
+  /** AI destination: tinted with ai tokens even when inactive. */
+  ai?: boolean;
 }
 
 interface NavGroup {
@@ -161,7 +163,7 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         // Every player the club is buying or selling, once (product ADR 0008).
         { label: "Transfers", to: "/board", icon: "columns" },
         // Ask TransferEx as an analyst (AI analyst spec, Phase A).
-        { label: "Ask TransferEx", to: "/ask", icon: "bolt" },
+        { label: "Ask TransferEx", to: "/ask", icon: "sparkles", ai: true },
       ],
     },
     {
@@ -239,12 +241,29 @@ function SidebarLink({ item, waiting = 0 }: { item: NavItem; waiting?: number })
     <NavLink
       to={item.to}
       end={item.end}
-      className={({ isActive }) => `${ROW} ${FOCUS} ${isActive ? "bg-accent-bg" : "hover:bg-surface-inset"}`}
+      className={({ isActive }) =>
+        `${ROW} ${FOCUS} ${
+          isActive
+            ? item.ai ? "bg-ai-bg" : "bg-accent-bg"
+            : "hover:bg-surface-inset"
+        }`
+      }
     >
       {({ isActive }) => (
         <>
-          <Icon name={item.icon} className={`${ROW_ICON} ${isActive ? "text-accent" : "text-text-muted"}`} />
-          <span className={`whitespace-nowrap ${isActive ? "text-accent font-semibold" : "text-text-secondary"}`}>
+          <Icon
+            name={item.icon}
+            className={`${ROW_ICON} ${
+              item.ai ? "text-ai-text" : isActive ? "text-accent" : "text-text-muted"
+            }`}
+          />
+          <span
+            className={`whitespace-nowrap ${
+              isActive
+                ? item.ai ? "text-ai-text font-semibold" : "text-accent font-semibold"
+                : "text-text-secondary"
+            }`}
+          >
             {item.label}
           </span>
           {/* A count, not a bare dot: TOKENS/CLAUDE.md rule 10 says colour is
