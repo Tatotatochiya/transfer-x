@@ -98,6 +98,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4 xl:space-y-5">
       <ClubBand club={myClub} windowLine={windowLine(windowStatus)} />
+      <SetupLine />
       {/* Unchanged, under the header; empty ones take no space. */}
       <div className="empty:hidden [&>*]:mb-0">
         <TransferWindowBanner />
@@ -110,7 +111,6 @@ export default function DashboardPage() {
           <ForYouCard hits={shortlistHits ?? []} />
         </div>
       </div>
-      <SetupLine />
     </div>
   );
 }

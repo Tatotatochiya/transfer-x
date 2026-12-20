@@ -4,6 +4,8 @@ import Sheet from "../ui/Sheet";
 import Button from "../ui/Button";
 import { ClubChecklist, useOnboardingSteps, type Step } from "../OnboardingChecklist";
 
+const DISMISS_KEY = "tx_setup_banner_dismissed";
+
 /** "Crest and colours, your squad, your name": up to three steps still to do. */
 export function remainingLine(steps: Step[]): string {
   return steps
@@ -17,32 +19,52 @@ export function remainingLine(steps: Step[]): string {
 }
 
 /**
- * Setup, as one line at the bottom of the Dashboard until it's done or
- * dismissed (club-dashboard/simplified.md §4.5). The line opens the club
- * checklist in a sheet.
+ * Setup, as a compact dismissible banner near the top of the Dashboard until
+ * it's done or dismissed. Opens the club checklist in a sheet.
  */
 export default function SetupLine() {
   const onboarding = useOnboardingSteps();
   const [open, setOpen] = useState(false);
-  if (!onboarding) return null;
+  const [dismissed, setDismissed] = useState(() => {
+    try { return window.localStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; }
+  });
+  if (!onboarding || dismissed) return null;
   const total = onboarding.steps.length;
+
+  function dismiss() {
+    setDismissed(true);
+    try { window.localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
+  }
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-border hover:ring-accent">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums text-text ring-[3px] ring-inset ring-input-border">
-          {onboarding.done}/{total}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-body font-semibold text-text">Finish setting up your club</span>
-          <span className="block text-small text-text-secondary">{remainingLine(onboarding.steps)}</span>
-        </span>
-        <span className="shrink-0 text-small font-semibold text-accent">Continue →</span>
-      </button>
+      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums text-text ring-[3px] ring-inset ring-input-border">
+            {onboarding.done}/{total}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-text">Finish setting up your club</span>
+            <span className="block truncate text-small text-text-secondary">{remainingLine(onboarding.steps)}</span>
+          </span>
+          <span className="hidden sm:inline shrink-0 text-small font-semibold text-accent">Continue →</span>
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Dismiss setup banner"
+          className="shrink-0 rounded-lg px-2 py-1 text-small text-text-muted hover:bg-surface-inset hover:text-text transition-colors"
+        >
+          Dismiss
+        </button>
+      </div>
       <Sheet open={open} onClose={() => setOpen(false)} title="Finish setting up" closeLabel="Close"
         footer={<Button variant="secondary" onClick={() => setOpen(false)}>Close</Button>}>
-        <ClubChecklist onDismiss={() => setOpen(false)} />
+        <ClubChecklist onDismiss={() => { dismiss(); setOpen(false); }} />
       </Sheet>
     </>
   );

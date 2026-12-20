@@ -15,7 +15,7 @@ import type {
 } from "../../types/api";
 import Spinner from "../../components/ui/Spinner";
 import PageHeader from "../../components/ui/PageHeader";
-import { formatCompact } from "../../lib/utils";
+import { formatCompact, formatCurrency } from "../../lib/utils";
 import { useToast } from "../../context/ToastContext";
 
 // ── Stage config ──────────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ function CommissionRow({
         )}
       </td>
       <td className="px-4 py-3 text-right text-small font-semibold text-text tabular-nums">
-        {formatCompact(commission.amount)}
+        {formatCurrency(commission.amount)}
       </td>
       <td className="px-4 py-3 text-right text-caption text-text-muted tabular-nums">
         {commission.pct != null ? `${(commission.pct * 100).toFixed(2)}%` : "—"}
@@ -240,22 +240,22 @@ function CommissionsTab() {
       <OnboardingChecklist />
 
       {/* Summary cards */}
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-success-text tabular-nums break-words">
-            {summary ? formatCompact(summary.earned) : "—"}
+          <p className="text-section sm:text-headline font-bold text-success-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.earned) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Earned (paid)</p>
         </div>
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-warning-text tabular-nums break-words">
-            {summary ? formatCompact(summary.outstanding) : "—"}
+          <p className="text-section sm:text-headline font-bold text-warning-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.outstanding) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Outstanding (invoiced)</p>
         </div>
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-text tabular-nums break-words">
-            {summary ? formatCompact(summary.pipeline) : "—"}
+          <p className="text-section sm:text-headline font-bold text-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.pipeline) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Pipeline (pending)</p>
         </div>

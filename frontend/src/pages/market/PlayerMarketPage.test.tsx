@@ -120,7 +120,7 @@ describe("PlayerMarketPage, players first", () => {
   it("Sort → Cheapest asks the server for sort_by=price and shows its order unchanged", async () => {
     renderWithProviders(<PlayerMarketPage />);
     await screen.findByText("60 players");
-    await userEvent.click(screen.getByRole("button", { name: /Sort: Name/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Sort: Price/ }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: /Cheapest/ }));
     await waitFor(() => expect(lastOf(marketCalls())).toMatchObject({ sort_by: "price", sort_dir: "asc", page: 1 }));
     expect(screen.getByRole("button", { name: /Sort: Cheapest/ })).toBeInTheDocument();

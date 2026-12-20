@@ -6,7 +6,6 @@ import type {
   AgentDealInvitation,
   AgentPipelineResponse,
   AgentProfileResponse,
-  PipelineDealItem,
   RepresentedPlayerItem,
 } from "../../types/api";
 import Badge from "../../components/ui/Badge";
@@ -19,7 +18,6 @@ import type { PlayerPosition } from "../../types/enums";
 import IntelligenceFeed from "../../components/agent/IntelligenceFeed";
 import WaitingOnYouBand, { type WaitingItem } from "../../components/dashboard/WaitingOnYouBand";
 import FigureCard from "../../components/dashboard/FigureCard";
-import WorkingPanel from "../../components/dashboard/WorkingPanel";
 import ReferencePanel from "../../components/dashboard/ReferencePanel";
 
 // ── Client roster (full list, this page's core purpose — never capped) ───────
@@ -161,15 +159,8 @@ export default function AgentDashboardPage() {
       })),
   ];
 
-  // ── Tier 3 ──
-  const pipelineRows = pipelineItems.slice(0, 3).map((item: PipelineDealItem) => ({
-    key: item.deal_id,
-    onClick: () => navigate(`/deals/${item.deal_id}`),
-    name: item.player_name,
-    sub: `${item.seller_club_name ?? "?"} → ${item.buyer_club_name ?? "?"}`,
-    value: item.agreed_fee != null ? formatCurrency(item.agreed_fee) : "—",
-    move: item.action_required ? ("your" as const) : ("neither" as const),
-  }));
+  // ── Tier 3 (expiring mandates; active deals live in Pipeline) ──
+  const activeDealCount = pipeline?.deals_in_progress ?? pipelineItems.length;
 
   // ── Tier 4 ──
   const expiringMandateRows = clients
@@ -207,8 +198,16 @@ export default function AgentDashboardPage() {
         <FigureCard label="Active mandates" value={String(clients.length)} />
       </div>
 
-      <div className="mb-[18px] grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-        <WorkingPanel title="Deal pipeline" linkTo="/agent/pipeline" rows={pipelineRows} />
+      <div className="mb-[18px] space-y-4">
+        <Link
+          to="/agent/pipeline"
+          className="flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 ring-1 ring-border hover:ring-accent transition-colors"
+        >
+          <span className="text-body font-semibold text-text">
+            {activeDealCount} active {activeDealCount === 1 ? "deal" : "deals"} in Pipeline
+          </span>
+          <span className="text-small font-semibold text-accent shrink-0">Open pipeline →</span>
+        </Link>
         <ReferencePanel title="Expiring mandates" rows={expiringMandateRows} />
       </div>
 
