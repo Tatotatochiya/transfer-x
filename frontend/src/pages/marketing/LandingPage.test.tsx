@@ -44,6 +44,12 @@ describe("LandingPage routing", () => {
     expect(screen.getByText("Direct price discovery")).toBeInTheDocument();
     expect(screen.getByText("Structured deal execution")).toBeInTheDocument();
     expect(screen.getByText("Budget & market intelligence")).toBeInTheDocument();
+    // Vision & principles band with deal-party transparency and Community.
+    expect(screen.getByRole("heading", { name: "Integrity" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Transparency" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Community" })).toBeInTheDocument();
+    expect(screen.getByText(/never exposed externally/)).toBeInTheDocument();
+    expect(screen.getByText("Our Vision")).toBeInTheDocument();
   }, 10_000);
 
   it("sends a signed-in user where they went before", async () => {
