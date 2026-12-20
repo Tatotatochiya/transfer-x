@@ -53,7 +53,7 @@ def _build_detail(mandate, player, contract) -> MandateDetailResponse:
         asking_price=mandate.asking_price,
         asking_wage=mandate.asking_wage,
         player_name=player.name,
-        player_position=str(player.position) if player.position else None,
+        player_position=getattr(player.position, "value", player.position) if player.position else None,
         player_nationality=player.nationality,
         player_age=player.age,
         player_club_name=player.current_club.name if player.current_club else player.team_name,

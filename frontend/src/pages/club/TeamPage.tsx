@@ -187,7 +187,7 @@ export default function TeamPage() {
             {staff.length === 0 ? (
               <p className="px-5 py-6 text-small text-text-muted">
                 No staff yet — invite your sporting director, managers, scouts, or read-only
-                board members from the panel on the right.
+                board members using the invite form.
               </p>
             ) : (
               <div className="divide-y divide-rule-faint">

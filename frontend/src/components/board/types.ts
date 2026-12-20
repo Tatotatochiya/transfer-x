@@ -40,5 +40,5 @@ export interface BoardOther {
 export interface Board {
   columns: { key: string; label: string; cards: BoardCard[] }[];
   closed: BoardCard[];
-  counts: { buying: number; selling: number; your_move: number };
+  counts: { buying: number; selling: number; your_move: number; your_move_items?: number };
 }

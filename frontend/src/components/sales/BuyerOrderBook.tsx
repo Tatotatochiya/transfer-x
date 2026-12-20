@@ -125,7 +125,7 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
                 <p className="text-body font-bold text-text tabular-nums">
                   {offerHeadline(ob.your_entry)}
                 </p>
-                {ob.your_entry.wage_weekly != null && (
+                {ob.your_entry.deal_type === "LOAN" && ob.your_entry.wage_weekly != null && (
                   <p className="text-caption text-text-muted tabular-nums">
                     {formatCurrency(ob.your_entry.wage_weekly)}/wk
                   </p>

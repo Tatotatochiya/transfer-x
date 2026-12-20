@@ -61,7 +61,7 @@ async def list_represented_players(
             mandate_id=mandate.id,
             player_id=player.id,
             player_name=player.name,
-            player_position=str(player.position) if player.position else None,
+            player_position=getattr(player.position, "value", player.position) if player.position else None,
             exclusive=mandate.exclusive,
             start_date=mandate.start_date,
             end_date=mandate.end_date,

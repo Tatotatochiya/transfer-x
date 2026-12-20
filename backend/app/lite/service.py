@@ -115,14 +115,17 @@ async def window_state(db: AsyncSession, country: str | None = None) -> dict:
     return {"state": "closed"}
 
 
-def _names(clubs: list[str]) -> str:
+def _names(clubs: list[str], total_items: int = 0) -> str:
     if not clubs:
-        return ""
+        if total_items == 1:
+            return "1 item is"
+        return f"{total_items} items are" if total_items else ""
+    extra_note = f" ({total_items} items)" if total_items > len(clubs) else ""
     if len(clubs) == 1:
-        return f"{clubs[0]} is"
+        return f"{clubs[0]}{extra_note} {'are' if extra_note else 'is'}"
     if len(clubs) == 2:
-        return f"{clubs[0]} and {clubs[1]} are"
-    return f"{clubs[0]}, {clubs[1]} and {len(clubs) - 2} more are"
+        return f"{clubs[0]} and {clubs[1]}{extra_note} are"
+    return f"{clubs[0]}, {clubs[1]} and {len(clubs) - 2} more{extra_note} are"
 
 
 def build_tiles(waiting: dict, *, can_market: bool) -> list[dict]:
@@ -142,7 +145,7 @@ def build_tiles(waiting: dict, *, can_market: bool) -> list[dict]:
         {"key": "sell", "style": "plain", "title": "Sell or loan a player",
          "subtitle": "Pick someone from your squad.", "href": "/club", "disabled_reason": no_market},
         {"key": "offers", "style": "offers", "title": "Answer offers",
-         "subtitle": (_names(waiting["club_names"]) + " waiting for you.") if count else "Nothing waiting",
+         "subtitle": (_names(waiting["club_names"], count) + " waiting for you.") if count else "Nothing waiting",
          "href": "/lite/offers", "badge": f"{count} waiting" if count else None},
         {"key": "ask", "style": "ai", "title": "Ask anything",
          "subtitle": "Ask a question in your own words. Get the answer or a shortcut.", "href": "/lite/ask"},

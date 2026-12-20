@@ -218,11 +218,11 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
 
       {/* The outside market estimate, stored in euros; not the asking price. */}
       <div>
-        <p className="mb-1.5 text-caption font-semibold text-text-secondary">Market value (€ millions)</p>
+        <p className="mb-1.5 text-caption font-semibold text-text-secondary">Transfermarkt value (€ millions)</p>
         <div className="flex items-center gap-1.5">
-          <div className={fieldCls}><input type="number" min={0} placeholder="Min" aria-label="Minimum market value, € millions" value={filters.min_value} onChange={(e) => set("min_value", e.target.value)} className={numInputCls} /></div>
+          <div className={fieldCls}><input type="number" min={0} placeholder="Min" aria-label="Minimum Transfermarkt value, € millions" value={filters.min_value} onChange={(e) => set("min_value", e.target.value)} className={numInputCls} /></div>
           <span className="text-text-muted text-small shrink-0">–</span>
-          <div className={fieldCls}><input type="number" min={0} placeholder="Max" aria-label="Maximum market value, € millions" value={filters.max_value} onChange={(e) => set("max_value", e.target.value)} className={numInputCls} /></div>
+          <div className={fieldCls}><input type="number" min={0} placeholder="Max" aria-label="Maximum Transfermarkt value, € millions" value={filters.max_value} onChange={(e) => set("max_value", e.target.value)} className={numInputCls} /></div>
         </div>
       </div>
 

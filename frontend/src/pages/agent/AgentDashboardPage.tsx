@@ -14,6 +14,8 @@ import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
 import { formatCurrency, formatDate } from "../../lib/utils";
+import { positionVariant } from "../../lib/badges";
+import type { PlayerPosition } from "../../types/enums";
 import IntelligenceFeed from "../../components/agent/IntelligenceFeed";
 import WaitingOnYouBand, { type WaitingItem } from "../../components/dashboard/WaitingOnYouBand";
 import FigureCard from "../../components/dashboard/FigureCard";
@@ -61,7 +63,11 @@ function ClientCard({ client }: { client: RepresentedPlayerItem }) {
           <div className="min-w-0 flex-1">
             <p className="text-body font-semibold text-text">{client.player_name}</p>
             <div className="mt-0.5 flex items-center gap-2 text-caption">
-              {client.player_position && <span className="text-text-muted">{client.player_position}</span>}
+              {client.player_position && (
+                <Badge variant={positionVariant(client.player_position as PlayerPosition)}>
+                  {client.player_position}
+                </Badge>
+              )}
               <span className={CLIENT_STATUS_COLOUR[client.client_status] ?? "text-text-muted"}>
                 · {CLIENT_STATUS_LABEL[client.client_status] ?? client.client_status}
               </span>

@@ -88,9 +88,6 @@ export default function OfferTermsCard({ offer, heading }: { offer: Offer; headi
       });
     }
     if (offer.sell_on_pct != null) rows.push({ label: "Sell-on", keys: ["Sell-on"], value: `${Math.round(Number(offer.sell_on_pct) * 1000) / 10}%` });
-    if (offer.wage_weekly != null) rows.push({ label: "Wage", keys: ["Wage"], value: formatWage(Number(offer.wage_weekly)) });
-    if (offer.contract_years != null) rows.push({ label: "Contract", keys: ["Contract"], value: `${offer.contract_years} years` });
-    if (offer.contract_end_date != null) rows.push({ label: "Ends", keys: ["Ends"], value: formatDate(offer.contract_end_date) });
   } else {
     const pct = wageSharePct(offer);
     const wage = offer.wage_weekly != null ? Number(offer.wage_weekly) : null;
@@ -115,6 +112,11 @@ export default function OfferTermsCard({ offer, heading }: { offer: Offer; headi
           <TermRow key={r.label} row={r} change={changeFor(r.keys)} open={open.has(r.label)} onToggle={() => toggle(r.label)} />
         ))}
       </dl>
+      {!isLoan(offer) && (
+        <p className="mt-3 text-small text-text-muted">
+          Personal terms (wages and contract length) are agreed with the player in the Deal Room once a fee is agreed.
+        </p>
+      )}
       {isLoan(offer) && offer.obligation_to_buy && clause && (
         <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-body text-warning-text ring-1 ring-warning-ring">
           Binding: when the loan ends he transfers permanently at {formatCurrency(Number(offer.option_to_buy))}
