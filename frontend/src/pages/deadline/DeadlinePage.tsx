@@ -13,7 +13,7 @@ import { formatCompactCurrency, formatDateTime } from "../../lib/utils";
  */
 
 const OWNER: Record<string, string> = {
-  you: "Your move", either: "Your move", them: "Their move", player: "The player", agent: "The agent", staff: "TransferX staff",
+  you: "Your move", either: "Your move", them: "Their move", player: "The player", agent: "The agent", staff: "TransferEx staff",
 };
 
 function Countdown({ closesAt, lite }: { closesAt: string; lite: boolean }) {

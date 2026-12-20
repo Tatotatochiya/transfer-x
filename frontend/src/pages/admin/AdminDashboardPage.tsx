@@ -36,7 +36,7 @@ interface MoveCounts {
   counts: { in_deal?: number; behind_transferx?: number };
 }
 
-/** Players API-Football has at another club than TransferX does, waiting for
+/** Players API-Football has at another club than TransferEx does, waiting for
  *  staff to apply or confirm (Admin → Real-world moves). Hidden when none. */
 function RealWorldMovesCard() {
   const { data } = useQuery<MoveCounts>({
@@ -57,8 +57,8 @@ function RealWorldMovesCard() {
         {n} real-world move{n === 1 ? "" : "s"} to review
       </span>
       <span className="text-small text-text-secondary">
-        {[held && `${held} holding a deal`, behind && `${behind} playing on after a TransferX move`].filter(Boolean).join(" · ")
-          || "Players API-Football has at another club than TransferX does"}
+        {[held && `${held} holding a deal`, behind && `${behind} playing on after a TransferEx move`].filter(Boolean).join(" · ")
+          || "Players API-Football has at another club than TransferEx does"}
       </span>
       <span className="ml-auto text-body font-semibold text-accent">Review →</span>
     </Link>
@@ -316,7 +316,7 @@ function BroadcastPanel() {
                 type="text"
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
-                placeholder="/transfers (a TransferX page)"
+                placeholder="/transfers (a TransferEx page)"
                 className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text placeholder-text-muted ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
               />
             </div>

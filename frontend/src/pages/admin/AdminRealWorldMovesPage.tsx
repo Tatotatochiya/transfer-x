@@ -47,16 +47,16 @@ const KIND_VARIANT: Record<RealWorldMove["kind"], "info" | "warning" | "neutral"
 
 /**
  * Contracted players whose club in API-Football's data isn't the one
- * TransferX has them registered to: real-world moves TransferX doesn't have
+ * TransferEx has them registered to: real-world moves TransferEx doesn't have
  * yet. Staff can apply a move (his registration follows it: open offers and
- * listings close, his contract ends, and he joins the TransferX club he went
+ * listings close, his contract ends, and he joins the TransferEx club he went
  * to or becomes an outside player) or dismiss it. Both ask for a reason and
  * are audited; neither moves money.
  *
- * Two cases need more (2026-10-21): a player in an open TransferX deal (the
+ * Two cases need more (2026-10-21): a player in an open TransferEx deal (the
  * deal can't complete until staff confirm his registration, or collapse the
  * deal and apply the move in one step), and a player still playing for the
- * club a TransferX deal moved him from (confirm only: applying would undo a
+ * club a TransferEx deal moved him from (confirm only: applying would undo a
  * paid transfer).
  */
 export default function AdminRealWorldMovesPage() {
@@ -122,9 +122,9 @@ export default function AdminRealWorldMovesPage() {
     const one = moves.length === 1 ? moves[0] : null;
     const reason = await askReason({
       title: one ? `Move ${one.name} to ${one.real_club ?? "his new club"}` : `Apply ${moves.length} real-world moves`,
-      message: (one ? `${one.name} comes off ${one.registered_club ?? "his club"}'s squad. ` : "Each player comes off his TransferX squad. ")
+      message: (one ? `${one.name} comes off ${one.registered_club ?? "his club"}'s squad. ` : "Each player comes off his TransferEx squad. ")
         + "Open offers, listings and enquiries for him close, and any budget they held is released. "
-        + "A player who joined a TransferX club gets a contract there for that club to confirm; anyone else becomes an outside player. "
+        + "A player who joined a TransferEx club gets a contract there for that club to confirm; anyone else becomes an outside player. "
         + "Both clubs are told. No money moves.",
       reasonLabel: "Why?",
       placeholder: "e.g. Confirmed summer transfers, 2026/27",
@@ -170,7 +170,7 @@ export default function AdminRealWorldMovesPage() {
     <div>
       <PageHeader
         title="Real-world moves"
-        subtitle="Players API-Football has at another club than the one TransferX has them registered to. Apply a move to update his registration, or dismiss it."
+        subtitle="Players API-Football has at another club than the one TransferEx has them registered to. Apply a move to update his registration, or dismiss it."
       />
 
       {isLoading ? (
@@ -181,9 +181,9 @@ export default function AdminRealWorldMovesPage() {
         <>
           <p className="mb-4 text-body text-text-secondary">
             {data.mismatches.length} of {data.checked} contracted players moved in the {data.season}/{String((Number(data.season) + 1) % 100).padStart(2, "0")} season
-            {" · "}{data.counts.to_transferx_club} to another TransferX club
+            {" · "}{data.counts.to_transferx_club} to another TransferEx club
             {data.counts.in_deal ? ` · ${data.counts.in_deal} holding a deal` : ""}
-            {data.counts.behind_transferx ? ` · ${data.counts.behind_transferx} playing on after a TransferX move` : ""}.
+            {data.counts.behind_transferx ? ` · ${data.counts.behind_transferx} playing on after a TransferEx move` : ""}.
           </p>
 
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -204,7 +204,7 @@ export default function AdminRealWorldMovesPage() {
             <select
               value={club}
               onChange={(e) => setClub(e.target.value)}
-              aria-label="TransferX club"
+              aria-label="TransferEx club"
               className="rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border"
             >
               <option value="">All clubs</option>
@@ -250,7 +250,7 @@ export default function AdminRealWorldMovesPage() {
                       />
                     </th>
                     <th className="px-4 py-3">Player</th>
-                    <th className="px-4 py-3">On TransferX</th>
+                    <th className="px-4 py-3">On TransferEx</th>
                     <th className="px-4 py-3">In real life</th>
                     <th className="px-4 py-3">What happened</th>
                     <th className="px-4 py-3">Last game there</th>
@@ -279,7 +279,7 @@ export default function AdminRealWorldMovesPage() {
                           {m.real_club_logo && <FallbackImage src={m.real_club_logo} name={m.real_club ?? "?"} kind="club" sizeClass="h-5 w-5 text-caption" colorClass="bg-surface-inset text-text-muted" />}
                           {m.real_club ?? "—"}
                         </span>
-                        {m.real_club_on_transferx_id && <span className="text-small text-text-muted">on TransferX</span>}
+                        {m.real_club_on_transferx_id && <span className="text-small text-text-muted">on TransferEx</span>}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={KIND_VARIANT[m.kind]}>{MOVE_KIND_LABEL[m.kind]}</Badge>
@@ -288,7 +288,7 @@ export default function AdminRealWorldMovesPage() {
                         </span>
                         {m.case === "behind_transferx" && m.transferx_move && (
                           <p className="mt-1 text-small text-warning-text">
-                            TransferX moved him from {m.transferx_move.from_club ?? "his old club"} on {formatDate(m.transferx_move.on)}.
+                            TransferEx moved him from {m.transferx_move.from_club ?? "his old club"} on {formatDate(m.transferx_move.on)}.
                             Staff only: the clubs aren&rsquo;t told.
                           </p>
                         )}

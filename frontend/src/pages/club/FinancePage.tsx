@@ -266,7 +266,7 @@ export default function FinancePage() {
 
       {!finance ? (
         <Card tier={4} className="text-center py-8">
-          <p className="text-small text-text-muted">No finance data available. Contact TransferX staff.</p>
+          <p className="text-small text-text-muted">No finance data available. Contact TransferEx staff.</p>
         </Card>
       ) : (
         <div className="space-y-6">

@@ -62,7 +62,7 @@ describe("playerSituation: one row per situation", () => {
 
   it("the sentences", () => {
     expect(playerSituation(input({ isOffPlatform: true, clubName: "Hamburger SV" })).note?.text)
-      .toBe("Hamburger SV is not on TransferX, so an offer could not be answered. Shortlist him to follow his form and contract.");
+      .toBe("Hamburger SV is not on TransferEx, so an offer could not be answered. Shortlist him to follow his form and contract.");
     expect(playerSituation(input({ canMarketWrite: false })).note?.text)
       .toBe("Your role can't send offers. Ask your club's owner or sporting director.");
     expect(playerSituation(input({ isFreeAgentPlayer: true })).note?.text)
@@ -111,22 +111,22 @@ describe("playerSituation: extras", () => {
     expect(s.secondary).toEqual({ key: "ask-club", label: "Ask Brighton" });
   });
 
-  it("at a club off TransferX, a club can ask TransferX to bring them in, once", () => {
+  it("at a club off TransferEx, a club can ask TransferEx to bring them in, once", () => {
     const ask = playerSituation(input({ isOffPlatform: true, clubName: "Wigan Athletic", canBringIn: true }));
     expect(ask.row).toBe(8);
-    expect(ask.primary).toEqual({ key: "bring-in", label: "Ask TransferX to bring them in" });
+    expect(ask.primary).toEqual({ key: "bring-in", label: "Ask TransferEx to bring them in" });
     expect(ask.note?.text).toContain("Ask us to bring them in");
 
     const asked = playerSituation(input({ isOffPlatform: true, clubName: "Wigan Athletic", canBringIn: true, bringInRequestedAt: "2026-11-29T10:00:00Z" }));
     expect(asked.primary).toBeUndefined();
-    expect(asked.note).toEqual({ tone: "info", text: expect.stringMatching(/^You asked TransferX to bring Wigan Athletic in on /) });
+    expect(asked.note).toEqual({ tone: "info", text: expect.stringMatching(/^You asked TransferEx to bring Wigan Athletic in on /) });
 
     // A role that can't trade, or a signed-out visitor, isn't offered it.
     expect(playerSituation(input({ isOffPlatform: true, canBringIn: true, canMarketWrite: false })).primary).toBeUndefined();
     expect(playerSituation(input({ isOffPlatform: true, canBringIn: true, isAuthenticated: false })).primary).toBeUndefined();
   });
 
-  it("signed out, at a club off TransferX: no primary", () => {
+  it("signed out, at a club off TransferEx: no primary", () => {
     const s = playerSituation(input({ isAuthenticated: false, isOffPlatform: true }));
     expect(s.row).toBe(8);
     expect(s.primary).toBeUndefined();

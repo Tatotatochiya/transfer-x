@@ -243,7 +243,7 @@ export default function LiteAskPage() {
                 )}
                 {!turn.error && !turn.fallback && turn.answer && (
                   <p className="mt-4 flex flex-wrap items-center gap-x-3 text-lite-caption text-text-muted">
-                    <span>✓ Based on your club&rsquo;s own data on TransferX, as of now.</span>
+                    <span>✓ Based on your club&rsquo;s own data on TransferEx, as of now.</span>
                     <AskTeamButton
                       subject={{ type: "general" }}
                       suffix=" to check first →"

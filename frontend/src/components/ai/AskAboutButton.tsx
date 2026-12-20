@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { askAboutPath } from "../../lib/ask";
 
 /**
- * "Ask about this": opens Ask TransferX about one player, offer or deal.
+ * "Ask about this": opens Ask TransferEx about one player, offer or deal.
  * In the AI look every assistant control shares (the ✦ mark, the assistant's
  * purple, a light purple fill and ring), sized like the buttons around it.
  */
@@ -22,7 +22,7 @@ export default function AskAboutButton({
   return (
     <Link
       to={askAboutPath(about, id, name)}
-      title={`Ask TransferX about ${name || `this ${about}`}`}
+      title={`Ask TransferEx about ${name || `this ${about}`}`}
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-ai-bg font-semibold text-ai-text no-underline ring-1 ring-ai-ring transition-colors hover:brightness-95 ${sizing} ${className}`}
     >
       <span aria-hidden>✦</span> Ask about this

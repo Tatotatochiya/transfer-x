@@ -429,7 +429,7 @@ export default function PlayerMarketDetailPage() {
   // Item 13: direct free-agent signing and Bosman pre-contract deals.
   const isFreeAgentPlayer =
     !!player && player.status === "FREE_AGENT" && !player.current_club && !player.team_name;
-  // Contracted to a real-world club that is not on TransferX (ADR 0003).
+  // Contracted to a real-world club that is not on TransferEx (ADR 0003).
   const isOffPlatform = !!player && player.status === "EXTERNAL";
   const contractEndDate = player?.active_contract?.end_date ?? player?.contract_expiry ?? null;
   const daysUntilContractEnd = contractEndDate
@@ -448,7 +448,7 @@ export default function PlayerMarketDetailPage() {
     retry: false,
   });
 
-  // Asking TransferX to bring his outside club in (world/bring_in.py): whether
+  // Asking TransferEx to bring his outside club in (world/bring_in.py): whether
   // our club already has, and the request. Only for an outside club we know.
   const outsideTeam = isOffPlatform ? player?.world_team ?? null : null;
   const { data: bringIn = null } = useQuery<BringInStatus | null>({
@@ -460,7 +460,7 @@ export default function PlayerMarketDetailPage() {
     mutationFn: () => api.post<BringInStatus>(`/players/${id}/bring-in`).then((r) => r.data),
     onSuccess: (status) => {
       queryClient.setQueryData(["players", id, "bring-in"], status);
-      addToast(`Request sent. TransferX staff will see that you want ${status.team_name} on TransferX.`, "success");
+      addToast(`Request sent. TransferEx staff will see that you want ${status.team_name} on TransferEx.`, "success");
     },
     onError: (err) => addToast(getApiError(err), "error"),
   });
@@ -468,7 +468,7 @@ export default function PlayerMarketDetailPage() {
   async function handleBringIn() {
     const team = outsideTeam?.name ?? "his club";
     const ok = await confirm({
-      title: `Ask TransferX to bring in ${team}?`,
+      title: `Ask TransferEx to bring in ${team}?`,
       message: `We'll record that ${myClub?.name ?? "your club"} wants to deal with ${team}, so we can invite them. ${team} won't be told which club asked.`,
       confirmLabel: "Send request",
     });
@@ -625,7 +625,7 @@ export default function PlayerMarketDetailPage() {
     switch (k) {
       case "ask-club": return [{ label: situation.askLabel, onSelect: () => setAskOpen(true) }];
       case "compare": return [{ label: has(player.id) ? "Remove from compare" : "Compare with others", onSelect: () => toggle(player.id) }];
-      case "ask-transferx": return [{ label: "✦ Ask TransferX about him", to: askAboutPath("player", player.id, player.name) }];
+      case "ask-transferx": return [{ label: "✦ Ask TransferEx about him", to: askAboutPath("player", player.id, player.name) }];
       case "view-club": return clubPath && clubName ? [{ label: `View ${clubName}`, to: clubPath }] : [];
       case "release-clause":
         return clause != null
@@ -732,7 +732,7 @@ export default function PlayerMarketDetailPage() {
         <DealBanner deal={player.active_deal} />
       )}
 
-      {/* API-Football has him at another club than his TransferX registration */}
+      {/* API-Football has him at another club than his TransferEx registration */}
       {ledger?.real_world && <RealWorldMoveBanner move={ledger.real_world} isMyPlayer={isMyPlayer} />}
 
       {/* Facts strip */}

@@ -6,8 +6,8 @@ const f = (over: Partial<PlayerFilterState> = {}): PlayerFilterState => ({ ...DE
 const labels = (over: Partial<PlayerFilterState>) => activeFilterChips(f(over)).map((c) => c.label);
 
 describe("activeFilterChips", () => {
-  it("defaults give only On TransferX", () => {
-    expect(labels({})).toEqual(["On TransferX"]);
+  it("defaults give only On TransferEx", () => {
+    expect(labels({})).toEqual(["On TransferEx"]);
     expect(labels({ buyable: false })).toEqual([]);
   });
 
@@ -18,7 +18,7 @@ describe("activeFilterChips", () => {
       club_search: "Arsenal", min_goals: "10", min_assists: "5", min_appearances: "20", min_avg_rating: "7",
     });
     expect(all).toEqual([
-      "On TransferX", "MID", "Free agents", "Age 18–25", "£2–10M price", "€5–20M market value", "Contract ends within 12 months",
+      "On TransferEx", "MID", "Free agents", "Age 18–25", "£2–10M price", "€5–20M market value", "Contract ends within 12 months",
       "Form 60+", "Listed", "Sweden", "Club: Arsenal", "Goals 10+", "Assists 5+", "Apps 20+", "Rating 7.0+",
     ]);
   });
@@ -33,10 +33,10 @@ describe("activeFilterChips", () => {
   });
 
   it("search and sort never make a chip", () => {
-    expect(labels({ search: "Isak", sort_by: "price", sort_dir: "asc" })).toEqual(["On TransferX"]);
+    expect(labels({ search: "Isak", sort_by: "price", sort_dir: "asc" })).toEqual(["On TransferEx"]);
   });
 
-  it("removing a chip resets its field; removing On TransferX turns it off", () => {
+  it("removing a chip resets its field; removing On TransferEx turns it off", () => {
     const chips = activeFilterChips(f({ min_age: "18", max_age: "25" }));
     expect(chips.find((c) => c.key === "age")!.remove(f({ min_age: "18", max_age: "25" }))).toMatchObject({ min_age: "", max_age: "" });
     expect(chips.find((c) => c.key === "buyable")!.remove(f()).buyable).toBe(false);

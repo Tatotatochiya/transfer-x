@@ -84,7 +84,7 @@ export default function DashboardPage() {
   if (!myClub) {
     return (
       <Card tier={4}>
-        <p className="text-small text-text-muted">No club profile found. Contact TransferX staff.</p>
+        <p className="text-small text-text-muted">No club profile found. Contact TransferEx staff.</p>
       </Card>
     );
   }

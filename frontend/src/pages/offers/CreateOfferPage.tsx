@@ -26,7 +26,7 @@ export default function CreateOfferPage() {
 
   const playerId = searchParams.get("player_id") ?? "";
   const saleId   = searchParams.get("sale_id")   ?? "";
-  // Filled in by Ask TransferX ("place £8m bid on Havertz"): the user checks
+  // Filled in by Ask TransferEx ("place £8m bid on Havertz"): the user checks
   // it and sends it; it's recorded as AI-assisted (ADR 0006).
   const fromAsk  = searchParams.get("from") === "ask";
 
@@ -108,7 +108,7 @@ export default function CreateOfferPage() {
   });
 
   // Rule checks on the draft as it is typed (budget, fee against the model,
-  // contract length, structure) — computed by TransferX, no AI model. The
+  // contract length, structure) — computed by TransferEx, no AI model. The
   // draft is debounced as a string so a re-render does not re-check.
   const draftJson = JSON.stringify(
     dealType === "LOAN"
@@ -280,7 +280,7 @@ export default function CreateOfferPage() {
 
       {fromAsk && (
         <p className="mb-4 rounded-lg bg-accent-bg px-4 py-2.5 text-body text-text ring-1 ring-accent-ring">
-          ✦ Filled in from Ask TransferX. Nothing has been sent: check the terms, then submit.
+          ✦ Filled in from Ask TransferEx. Nothing has been sent: check the terms, then submit.
         </p>
       )}
 
@@ -291,7 +291,7 @@ export default function CreateOfferPage() {
           <p className="text-small text-text-muted mt-0.5">
             {player.position ?? "No position"} ·{" "}
             {/* Fall through the real-world club signals before concluding "free
-                agent" — a vendor-imported player has no TransferX club but is
+                agent" — a vendor-imported player has no TransferEx club but is
                 under contract elsewhere (ADR 0003). Same chain PlayerCard,
                 PlayerListRow and GlobalSearch already use. */}
             {player.current_club?.name ??
@@ -461,7 +461,7 @@ export default function CreateOfferPage() {
                     />
                     <p className="mt-1 text-small text-text-muted">
                       Both clubs confirm at the end of the loan whether these conditions were met
-                      (TransferX staff settle any dispute).
+                      (TransferEx staff settle any dispute).
                     </p>
                   </div>
                 )}

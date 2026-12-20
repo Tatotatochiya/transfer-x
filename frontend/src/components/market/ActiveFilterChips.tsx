@@ -9,8 +9,8 @@ export interface ActiveFilterChip {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  CONTRACTED: "On TransferX clubs",
-  EXTERNAL: "At clubs outside TransferX",
+  CONTRACTED: "On TransferEx clubs",
+  EXTERNAL: "At clubs outside TransferEx",
   FREE_AGENT: "Free agents",
 };
 
@@ -21,16 +21,16 @@ const reset = (...keys: (keyof PlayerFilterState)[]) => (f: PlayerFilterState): 
 };
 
 /**
- * A chip for every filter that differs from the defaults, plus "On TransferX"
+ * A chip for every filter that differs from the defaults, plus "On TransferEx"
  * (on by default, but it changes the results more than any other). The name
  * search and the sort never make a chip: the search box and the Sort menu
  * already show them.
  */
 export function activeFilterChips(f: PlayerFilterState): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
-  // "On TransferX" is the default, so removing it turns it off rather than
+  // "On TransferEx" is the default, so removing it turns it off rather than
   // resetting it.
-  if (f.buyable) chips.push({ key: "buyable", label: "On TransferX", remove: (x) => ({ ...x, buyable: false }) });
+  if (f.buyable) chips.push({ key: "buyable", label: "On TransferEx", remove: (x) => ({ ...x, buyable: false }) });
   if (f.divisions) chips.push({ key: "divisions", label: divisionsLabel(f.divisions), remove: reset("divisions") });
   if (f.position) chips.push({ key: "position", label: f.position, remove: reset("position") });
   if (f.status) chips.push({ key: "status", label: STATUS_LABEL[f.status] ?? f.status, remove: reset("status") });

@@ -281,7 +281,7 @@ interface ClubInvitation {
 }
 
 /**
- * Clubs join TransferX by invitation only. Staff invite the owner by email;
+ * Clubs join TransferEx by invitation only. Staff invite the owner by email;
  * the link is also shown here once, for sharing by hand where email is not
  * configured (it carries the token, so it is never shown again).
  */

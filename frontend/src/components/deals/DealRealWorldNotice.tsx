@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 
 export interface DealRealWorld {
-  /** The deal can't complete until TransferX staff check his registration. */
+  /** The deal can't complete until TransferEx staff check his registration. */
   hold: string | null;
   /** A loan elsewhere in real life: worth knowing, nothing waits. */
   note: string | null;

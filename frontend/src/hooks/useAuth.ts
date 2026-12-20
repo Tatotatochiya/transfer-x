@@ -93,7 +93,7 @@ export function useAuth() {
     isClub: user?.user_type === "CLUB",
     /** Owner or staff of a club: only then do club-only requests make sense. */
     hasClub: !!user?.has_club,
-    /** A TransferX staff account with no club: gets the admin sidebar. */
+    /** A TransferEx staff account with no club: gets the admin sidebar. */
     isStaffAccount: !!user?.is_superuser && !user?.has_club,
     /** The staff member looking, in a read-only view-as tab. */
     viewedBy: user?.viewed_by ?? null,

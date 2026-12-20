@@ -130,7 +130,7 @@ const COMMISSION_STATUS_LABEL: Record<CommissionStatus, string> = {
 };
 
 // P2.3: agents can invoice a confirmed commission, but only the paying club or
-// TransferX staff may confirm receipt as PAID.
+// TransferEx staff may confirm receipt as PAID.
 const NEXT_STATUS: Partial<Record<CommissionStatus, CommissionStatus>> = {
   CONFIRMED: "INVOICED",
 };

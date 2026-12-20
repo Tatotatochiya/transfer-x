@@ -164,7 +164,7 @@ export function MoneyPanel({ money, loading, what }: { money: OfferMoney | undef
         </p>
       )}
       <p className="mt-auto text-lite-caption text-text-muted">
-        From your club's budget on TransferX, worked out now.{money.on_completion ? "" : " Nothing is held until you confirm."}
+        From your club's budget on TransferEx, worked out now.{money.on_completion ? "" : " Nothing is held until you confirm."}
       </p>
     </>
   );

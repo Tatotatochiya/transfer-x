@@ -8,8 +8,8 @@ import PlayerLink from "../../components/ui/PlayerLink";
 import Spinner from "../../components/ui/Spinner";
 
 /**
- * Ask TransferX as an analyst (AI analyst spec, Phase A). The model calls
- * read-only tools as the club; every table here is built by TransferX from
+ * Ask TransferEx as an analyst (AI analyst spec, Phase A). The model calls
+ * read-only tools as the club; every table here is built by TransferEx from
  * their results, with where it came from underneath. Follow-ups carry the
  * conversation. Backend: POST /ai/analyst.
  */
@@ -158,7 +158,7 @@ function download(b: TableBlock) {
   const url = URL.createObjectURL(new Blob([toCsv(b)], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${b.title.replace(/[^\w]+/g, "-").toLowerCase() || "transferx"}.csv`;
+  a.download = `${b.title.replace(/[^\w]+/g, "-").toLowerCase() || "transferex"}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -173,7 +173,7 @@ async function downloadExcel(b: TableBlock) {
   const url = URL.createObjectURL(resp.data);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${b.title.replace(/[^\w]+/g, "-").toLowerCase() || "transferx"}.xlsx`;
+  a.download = `${b.title.replace(/[^\w]+/g, "-").toLowerCase() || "transferex"}.xlsx`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -329,8 +329,8 @@ export default function AskPage() {
     <div className="mx-auto flex max-w-5xl flex-col">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-headline sm:text-title font-bold text-text">Ask TransferX</h1>
-          <p className="text-small text-text-muted">Ask what you'd ask an analyst. Answers come from your club's data and the market on TransferX.</p>
+          <h1 className="text-headline sm:text-title font-bold text-text">Ask TransferEx</h1>
+          <p className="text-small text-text-muted">Ask what you'd ask an analyst. Answers come from your club's data and the market on TransferEx.</p>
         </div>
         {thread.length > 0 && (
           <button type="button" onClick={() => { setThread([]); setContext(null); setConversationId(null); }} className="text-small font-semibold text-text-secondary hover:text-text">New conversation</button>
@@ -423,7 +423,7 @@ export default function AskPage() {
         </button>
       </form>
       <p className="pb-2 text-caption text-text-muted">
-        Answers use an external AI model with your club&rsquo;s transfer data. Figures come from TransferX tools; nothing is sent on your behalf.
+        Answers use an external AI model with your club&rsquo;s transfer data. Figures come from TransferEx tools; nothing is sent on your behalf.
       </p>
     </div>
   );

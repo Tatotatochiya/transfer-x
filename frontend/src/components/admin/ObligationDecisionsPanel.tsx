@@ -12,7 +12,7 @@ const WORD: Record<string, string> = { MET: "met", NOT_MET: "not met" };
 /**
  * Conditional obligations to buy that the two clubs could not settle — past
  * the loan's end, with an answer missing or the clubs disagreeing (loan spec
- * deviation 30). TransferX decides: met starts the purchase, not met returns
+ * deviation 30). TransferEx decides: met starts the purchase, not met returns
  * the player. The reason is shown to both clubs and kept in the audit.
  */
 export default function ObligationDecisionsPanel() {

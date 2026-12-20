@@ -70,13 +70,13 @@ export default function LiteConfirmPage() {
   return (
     <div className="min-h-screen bg-page px-4 py-10">
       <div className="mx-auto max-w-lg">
-        <p className="mb-6 text-lite-body font-extrabold text-text">TransferX</p>
+        <p className="mb-6 text-lite-body font-extrabold text-text">TransferEx</p>
         {isLoading ? (
           <div className="flex justify-center py-16"><Spinner size="lg" /></div>
         ) : error || !view ? (
           <div className="rounded-[20px] bg-surface p-6 ring-1 ring-border">
             <p className="text-lite-section text-text">{getApiError(error, "This link isn't valid.")}</p>
-            <Link to="/login" className="mt-4 inline-block text-lite-body font-bold text-accent">Open TransferX →</Link>
+            <Link to="/login" className="mt-4 inline-block text-lite-body font-bold text-accent">Open TransferEx →</Link>
           </div>
         ) : (
           <div className="rounded-[20px] bg-surface p-6 ring-1 ring-border">
@@ -101,7 +101,7 @@ export default function LiteConfirmPage() {
                 <p className="text-lite-body text-text">{STATE_TEXT[view.state]}</p>
                 <Link to={signedIn ? `/lite/offers/${view.card.offer_id}` : `/login?next=${encodeURIComponent(`/lite/offers/${view.card.offer_id}`)}`}
                   className="mt-4 inline-flex min-h-[3.25rem] items-center rounded-[13px] bg-accent px-5 text-lite-body font-bold text-on-accent no-underline">
-                  See it in TransferX
+                  See it in TransferEx
                 </Link>
               </div>
             ) : view.needs_sign_in && !view.signed_in_as_recipient ? (

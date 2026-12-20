@@ -97,13 +97,13 @@ function ThisDevice({ state, onTurnOn, busy, device, onTest, onTurnOff, onShowGu
     return <p className="text-body text-text-secondary">This browser can't show notifications. You'll still get email.</p>;
   }
   if (state === "not-configured") {
-    return <p className="text-body text-text-secondary">Phone notifications aren't switched on for TransferX yet. You'll still get email.</p>;
+    return <p className="text-body text-text-secondary">Phone notifications aren't switched on for TransferEx yet. You'll still get email.</p>;
   }
   if (state === "needs-install") {
     return (
       <div className="space-y-2 text-small text-text-secondary">
-        <p className="font-semibold text-text">Add TransferX to your Home Screen first</p>
-        <p>On iPhone and iPad, notifications only work in the TransferX app opened from the Home Screen.</p>
+        <p className="font-semibold text-text">Add TransferEx to your Home Screen first</p>
+        <p>On iPhone and iPad, notifications only work in the TransferEx app opened from the Home Screen.</p>
         <Button variant="primary" size="sm" onClick={onShowGuide}>Show me how</Button>
       </div>
     );
@@ -111,7 +111,7 @@ function ThisDevice({ state, onTurnOn, busy, device, onTest, onTurnOff, onShowGu
   if (state === "denied") {
     return (
       <p className="text-body text-text-secondary">
-        <span className="font-semibold text-danger-text">Blocked.</span> Notifications are blocked for TransferX.
+        <span className="font-semibold text-danger-text">Blocked.</span> Notifications are blocked for TransferEx.
         Turn them on in your browser's or phone's settings, then come back.
       </p>
     );
@@ -168,7 +168,7 @@ export default function PushSettingsCard() {
     try {
       const result = await subscribe();
       if (result === "granted-subscribed") addToast("Notifications are on for this device", "success");
-      else if (result === "denied") addToast("Notifications are blocked for TransferX in this browser's settings.", "error");
+      else if (result === "denied") addToast("Notifications are blocked for TransferEx in this browser's settings.", "error");
     } catch (e) {
       addToast(getApiError(e, "Couldn't turn notifications on."), "error");
     } finally {
@@ -296,7 +296,7 @@ export default function PushSettingsCard() {
             <div className="min-w-0 flex-[1_1_16rem]">
               <p className="text-body font-semibold text-text">Hide amounts on the lock screen</p>
               <p className="text-small text-text-muted">
-                Pushes say only what happened, such as "New offer received". No figures, clubs or players until you open TransferX.
+                Pushes say only what happened, such as "New offer received". No figures, clubs or players until you open TransferEx.
               </p>
             </div>
             <MiniToggle

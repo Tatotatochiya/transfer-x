@@ -26,14 +26,14 @@ const listing = {
     move({ player_id: "senesi", name: "M. Senesi" }),
     move({ player_id: "gone", name: "Gone Abroad", real_club: "Al-Hilal Saudi FC", real_club_on_transferx_id: null, fee: "€ 40M" }),
     move({ player_id: "loan", name: "On Loan", kind: "loan", fee: null,
-           apply_blocked: "A loan to a club outside TransferX doesn't change his registration." }),
+           apply_blocked: "A loan to a club outside TransferEx doesn't change his registration." }),
     move({ player_id: "saka", name: "B. Saka", kind: "playing", registered_club: "Liverpool", real_club: "Arsenal",
            real_club_on_transferx_id: null, moved_on: null, fee: null,
-           apply_blocked: "He's in a deal on TransferX. Collapse the deal and apply the move together, or confirm his registration to let the deal complete.",
+           apply_blocked: "He's in a deal on TransferEx. Collapse the deal and apply the move together, or confirm his registration to let the deal complete.",
            open_deal: { id: "d1", stage: "PAPERWORK", status: "IN_PROGRESS", buyer_club_id: "c", buyer_club: "Chelsea", seller_club_id: "l" } }),
     move({ player_id: "rice", name: "D. Rice", kind: "playing", registered_club: "Liverpool", real_club: "Arsenal",
            moved_on: null, fee: null, case: "behind_transferx",
-           apply_blocked: "TransferX moved him from Arsenal on 30 Sep 2026 for £45M. Moving him back would undo a paid transfer.",
+           apply_blocked: "TransferEx moved him from Arsenal on 30 Sep 2026 for £45M. Moving him back would undo a paid transfer.",
            transferx_move: { from_club: "Arsenal", on: "2026-09-30", fee: 45_000_000, deal_id: "d0" } }),
   ],
 };
@@ -88,10 +88,10 @@ describe("AdminRealWorldMovesPage", () => {
     expect(within(row).getByRole("button", { name: "Confirm registration" })).toBeInTheDocument();
   });
 
-  it("for a player playing on after a TransferX move, only confirms", async () => {
+  it("for a player playing on after a TransferEx move, only confirms", async () => {
     renderWithProviders(<AdminRealWorldMovesPage />);
     const row = (await screen.findByText("D. Rice")).closest("tr")!;
-    expect(within(row).getByText(/Staff only: the clubs/)).toHaveTextContent("TransferX moved him from Arsenal on");
+    expect(within(row).getByText(/Staff only: the clubs/)).toHaveTextContent("TransferEx moved him from Arsenal on");
     expect(within(row).getByText(/would undo a paid transfer/)).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: "Apply" })).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: "Collapse deal and apply" })).not.toBeInTheDocument();

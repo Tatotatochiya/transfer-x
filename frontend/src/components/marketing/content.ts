@@ -8,7 +8,7 @@
  */
 import type { IconName } from "./icons";
 
-export const BRAND = "TransferEx"; // §16 #1: the portal is still TransferX
+export const BRAND = "TransferEx"; // §16 #1: the portal is still TransferEx
 
 export const HERO = {
   eyebrow: "For clubs, agents and intermediaries",

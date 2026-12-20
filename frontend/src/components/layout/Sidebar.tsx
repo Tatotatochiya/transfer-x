@@ -58,7 +58,7 @@ const ADMIN_GROUP: NavGroup = {
   ],
 };
 
-/** A TransferX staff account (superuser, no club): the admin panel's pages,
+/** A TransferEx staff account (superuser, no club): the admin panel's pages,
  *  instead of a club's nav that would only fail for them. */
 const STAFF_GROUPS: NavGroup[] = [
   {
@@ -160,8 +160,8 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         { label: "Dashboard", to: "/dashboard", icon: "layout-dashboard" },
         // Every player the club is buying or selling, once (product ADR 0008).
         { label: "Transfers", to: "/board", icon: "columns" },
-        // Ask TransferX as an analyst (AI analyst spec, Phase A).
-        { label: "Ask TransferX", to: "/ask", icon: "bolt" },
+        // Ask TransferEx as an analyst (AI analyst spec, Phase A).
+        { label: "Ask TransferEx", to: "/ask", icon: "bolt" },
       ],
     },
     {

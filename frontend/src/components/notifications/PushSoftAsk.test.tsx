@@ -88,7 +88,7 @@ describe("PushSoftAsk", () => {
     renderWithProviders(<PushSoftAsk />);
     await userEvent.click(await screen.findByRole("button", { name: "Turn on notifications" }));
     expect(push.subscribe).toHaveBeenCalled();
-    expect(await screen.findByText(/Notifications are blocked for TransferX/)).toBeInTheDocument();
+    expect(await screen.findByText(/Notifications are blocked for TransferEx/)).toBeInTheDocument();
   });
 
   it("on an iPhone tab, opens the Home Screen guide instead of asking the browser", async () => {
@@ -96,7 +96,7 @@ describe("PushSoftAsk", () => {
     renderWithProviders(<PushSoftAsk />);
     await userEvent.click(await screen.findByRole("button", { name: "Turn on notifications" }));
     expect(push.subscribe).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog", { name: "Add TransferX to your Home Screen" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add TransferEx to your Home Screen" })).toBeInTheDocument();
   });
 });
 

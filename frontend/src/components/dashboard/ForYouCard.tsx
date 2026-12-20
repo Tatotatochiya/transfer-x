@@ -65,7 +65,7 @@ export default function ForYouCard({ hits }: { hits: ShortlistHit[] }) {
       )}
       {available && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ai-ring bg-ai-bg px-4 py-3 sm:px-5">
-          <span className="text-body font-bold text-ai-text">✦ Ask TransferX</span>
+          <span className="text-body font-bold text-ai-text">✦ Ask TransferEx</span>
           <span className="flex gap-4">
             <button type="button" onClick={() => setOpen("briefing")}
               className="text-small font-semibold text-ai-text underline-offset-2 hover:underline">

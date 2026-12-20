@@ -23,7 +23,7 @@ const PERSONALITY: Record<string, string> = { hard: "Hard-nosed", fair: "Fair", 
 
 /**
  * Demo mode (backend app/demo): every demo run and what its reset did, the
- * clubs TransferX plays in demos (only clubs nobody uses), and who may start
+ * clubs TransferEx plays in demos (only clubs nobody uses), and who may start
  * a demo. Every change asks for a reason and is audited.
  */
 export default function AdminDemoPage() {
@@ -60,7 +60,7 @@ export default function AdminDemoPage() {
   async function toggleHouse(c: Overview["clubs"][number], personality?: string) {
     const on = personality ? true : !c.house_club;
     const reason = await askReason({
-      title: on ? `TransferX plays ${c.name} in demos` : `Stop playing ${c.name}`,
+      title: on ? `TransferEx plays ${c.name} in demos` : `Stop playing ${c.name}`,
       message: on
         ? "Testers can deal with it in their demos and play it by hand. Its real squad and money are used, and put back when each demo resets."
         : "Testers can't start new deals with it in their demos.",
@@ -112,7 +112,7 @@ export default function AdminDemoPage() {
     <div className="space-y-6">
       <PageHeader
         title="Demo"
-        subtitle="Testers try TransferX on real data against clubs TransferX plays, then put everything back."
+        subtitle="Testers try TransferEx on real data against clubs TransferEx plays, then put everything back."
       />
       {!data.enabled && (
         <p className="rounded-xl bg-warning-bg px-4 py-3 text-body text-text ring-1 ring-warning-ring">
@@ -167,7 +167,7 @@ export default function AdminDemoPage() {
 
       <Card noPadding>
         <p className="border-b border-rule px-5 py-3 text-caption font-semibold text-text-secondary">
-          House clubs · clubs TransferX plays in demos
+          House clubs · clubs TransferEx plays in demos
         </p>
         <div className="divide-y divide-rule-faint">
           {data.clubs.map((c) => (
@@ -189,7 +189,7 @@ export default function AdminDemoPage() {
                 variant={c.house_club ? "ghost" : "secondary"}
                 size="sm"
                 disabled={setHouse.isPending || (!c.house_club && c.in_use)}
-                title={!c.house_club && c.in_use ? "People use this club, so TransferX can't play it" : undefined}
+                title={!c.house_club && c.in_use ? "People use this club, so TransferEx can't play it" : undefined}
                 onClick={() => toggleHouse(c)}
               >
                 {c.house_club ? "Stop" : "Make house club"}
@@ -201,7 +201,7 @@ export default function AdminDemoPage() {
 
       <Card>
         <p className="text-caption font-semibold text-text-secondary">Testers</p>
-        <p className="mt-1 text-body text-text-secondary">TransferX staff can always start a demo. Add anyone else here.</p>
+        <p className="mt-1 text-body text-text-secondary">TransferEx staff can always start a demo. Add anyone else here.</p>
         <ul className="mt-3 space-y-1 text-small">
           {data.testers.length === 0 && <li className="text-text-muted">No testers yet.</li>}
           {data.testers.map((t) => (

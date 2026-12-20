@@ -73,7 +73,7 @@ export default function GlobalSearch() {
 
   const hasResults = (data?.players.length ?? 0) + (data?.clubs.length ?? 0) > 0;
 
-  // Ask TransferX: a question about the club's own data, answered by the
+  // Ask TransferEx: a question about the club's own data, answered by the
   // assistant from what this user may already see. Club members only.
   const { data: aiStatus } = useAIStatus();
   const { data: myClub } = useQuery<Club>({
@@ -144,7 +144,7 @@ export default function GlobalSearch() {
 
         {/* Results */}
         <div className="max-h-[400px] overflow-y-auto">
-          {/* Ask TransferX */}
+          {/* Ask TransferEx */}
           {canAsk && !ask.data && (
             <button
               onClick={runAsk}
@@ -153,7 +153,7 @@ export default function GlobalSearch() {
             >
               <span className="text-ai-text">✦</span>
               <span className="min-w-0 flex-1 truncate text-small text-text">
-                {ask.isPending ? "Asking…" : <>Ask TransferX: <span className="font-medium">“{query.trim()}”</span></>}
+                {ask.isPending ? "Asking…" : <>Ask TransferEx: <span className="font-medium">“{query.trim()}”</span></>}
               </span>
               {!hasResults && (
                 <kbd className="rounded bg-surface-inset px-1.5 py-0.5 text-caption font-mono text-text-muted">Enter</kbd>
@@ -192,7 +192,7 @@ export default function GlobalSearch() {
               <div className="mt-2 flex items-center gap-3">
                 {/* Tables, follow-ups and export live on the Ask page. */}
                 <button onClick={() => go(`/ask?q=${encodeURIComponent(debouncedQ)}`)} className="text-small font-semibold text-accent hover:underline">
-                  Open in Ask TransferX →
+                  Open in Ask TransferEx →
                 </button>
                 <button onClick={() => ask.reset()} className="text-small text-text-muted hover:text-text">Ask something else</button>
               </div>

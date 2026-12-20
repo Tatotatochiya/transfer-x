@@ -117,14 +117,14 @@ function ResetLinkButton({ user }: { user: AdminUser }) {
 
 const TYPE_LABEL: Record<string, string> = { CLUB: "Club", AGENT: "Agent", PLAYER: "Player" };
 
-/** Who someone is on TransferX: their club and role, agency, or player. */
+/** Who someone is on TransferEx: their club and role, agency, or player. */
 function WhoCell({ user: u }: { user: AdminUser }) {
   const role = u.role ? u.role.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : null;
   const detail = u.club_name ? `${u.club_name}${role ? ` · ${role}` : ""}` : u.profile_label;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-caption">
       {u.is_superuser && !u.club_name ? (
-        <Badge variant="warning">TransferX staff</Badge>
+        <Badge variant="warning">TransferEx staff</Badge>
       ) : (
         u.user_type && <Badge variant="neutral">{TYPE_LABEL[u.user_type] ?? u.user_type}</Badge>
       )}
@@ -192,7 +192,7 @@ export default function AdminUsersPage() {
     }
     const reason = await askReason(field === "is_superuser"
       ? {
-          title: next ? "Grant TransferX staff rights" : "Remove TransferX staff rights",
+          title: next ? "Grant TransferEx staff rights" : "Remove TransferEx staff rights",
           message: next
             ? `${u.email} will be able to see and change everything in the admin panel.`
             : `${u.email} will lose access to the admin panel.`,

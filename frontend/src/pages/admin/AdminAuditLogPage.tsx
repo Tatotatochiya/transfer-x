@@ -12,7 +12,7 @@ import { formatDateTime, getApiError } from "../../lib/utils";
 import { useDebounce } from "../../hooks/useDebounce";
 
 /**
- * Every audit event, newest first: what TransferX staff changed in the admin
+ * Every audit event, newest first: what TransferEx staff changed in the admin
  * panel (with their reason) beside the deal, offer and loan history. Filter,
  * search, open the thing it's about, and export the current view to Excel.
  */
@@ -110,7 +110,7 @@ export default function AdminAuditLogPage() {
       // The API names the file, but a cross-origin page can't read that
       // header, so fall back to the same name built here.
       const name = /filename="([^"]+)"/.exec(String(resp.headers["content-disposition"] ?? ""))?.[1]
-        ?? `transferx-audit-log-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        ?? `transferex-audit-log-${new Date().toISOString().slice(0, 10)}.xlsx`;
       const url = URL.createObjectURL(resp.data);
       const a = document.createElement("a");
       a.href = url;

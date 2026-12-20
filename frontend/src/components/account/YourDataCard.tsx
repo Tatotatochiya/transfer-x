@@ -24,7 +24,7 @@ export default function YourDataCard() {
       const url = URL.createObjectURL(resp.data);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `transferx-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `transferex-my-data-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

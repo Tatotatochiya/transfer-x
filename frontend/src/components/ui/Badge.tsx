@@ -10,7 +10,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   danger:  "bg-danger-bg text-danger-text ring-danger-ring",
   neutral: "bg-surface-inset text-text-secondary ring-border",
   info:    "bg-surface-inset text-text-secondary ring-border",
-  // Everything TransferX's AI writes or suggests.
+  // Everything TransferEx's AI writes or suggests.
   ai:      "bg-ai-bg text-ai-text ring-ai-ring",
   // "Whose move" states (docs/design-system/README.md) — plain
   // coloured text, no pill background/ring, per SCREENS.md's row treatment.

@@ -39,7 +39,7 @@ describe("Lite Buy: search by name", () => {
     expect(screen.getByRole("heading", { name: "Who are you looking for?" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: /search players by name/i })).toBeInTheDocument();
     expect(screen.queryByText("Or tell us what you need")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ask TransferX/ })).toHaveAttribute("href", "/lite/ask");
+    expect(screen.getByRole("link", { name: /Ask TransferEx/ })).toHaveAttribute("href", "/lite/ask");
     expect(screen.getByRole("link", { name: /Browse all players/ })).toHaveAttribute("href", "/players/market");
   });
 
@@ -48,7 +48,7 @@ describe("Lite Buy: search by name", () => {
       row({ player_id: "b", name: "Buyable Ben" }),
       row({ player_id: "o", name: "Offered Olly", state: "offer_in", price: null, offer_id: "off1", note: "You already have an offer in for him." }),
       row({ player_id: "f", name: "Free Fred", state: "free_agent", club: null, price: 0, price_basis: "free agent" }),
-      row({ player_id: "x", name: "Elsewhere Eddie", state: "outside", club: "Real Somewhere", price: null, note: "His club isn't on TransferX, so there's no one to send an offer to." }),
+      row({ player_id: "x", name: "Elsewhere Eddie", state: "outside", club: "Real Somewhere", price: null, note: "His club isn't on TransferEx, so there's no one to send an offer to." }),
       row({ player_id: "y", name: "My Own Man", state: "yours", price: null, note: "He's already your player." }),
     ] };
     page("/lite/buy?q=man");

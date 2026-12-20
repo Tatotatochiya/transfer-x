@@ -480,7 +480,7 @@ export default function MyClubPage() {
                 <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-warning-bg px-4 py-3 text-small text-warning-text ring-1 ring-warning-ring">
                   <p className="flex-1">
                     {squadCheck!.without_contract > 0
-                      ? `${squadCheck!.without_contract} player${squadCheck!.without_contract === 1 ? " has" : "s have"} no contract on TransferX.`
+                      ? `${squadCheck!.without_contract} player${squadCheck!.without_contract === 1 ? " has" : "s have"} no contract on TransferEx.`
                       : `${squadCheck!.needs_attention} player${squadCheck!.needs_attention === 1 ? " is" : "s are"} missing a contract date or wage.`}
                   </p>
                   <button type="button" onClick={() => navigate("/club/squad-check")} className="font-semibold hover:underline">
