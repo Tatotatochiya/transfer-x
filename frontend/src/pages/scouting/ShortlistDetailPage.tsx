@@ -215,7 +215,9 @@ export default function ShortlistDetailPage() {
     queryKey: ["valuation", "batch", playerIds.slice().sort().join(",")],
     queryFn: () =>
       api
-        .get<{ valuations: Record<string, FairValueSignal> }>("/valuation/players", { params: { ids: playerIds } })
+        .get<{ valuations: Record<string, FairValueSignal> }>("/valuation/players", {
+          params: { ids: playerIds.join(",") },
+        })
         .then((r) => r.data.valuations)
         .catch(() => ({})),
     enabled: playerIds.length > 0,
@@ -227,6 +229,16 @@ export default function ShortlistDetailPage() {
       api
         .delete(`/scouting/shortlists/${id}/items/${playerId}`)
         .then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["scouting", "shortlists", id],
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ playerId, body }: { playerId: string; body: { priority?: number; notes?: string } }) =>
+      api.patch(`/scouting/shortlists/${id}/items/${playerId}`, body).then((r) => r.data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["scouting", "shortlists", id],
@@ -264,7 +276,10 @@ export default function ShortlistDetailPage() {
 
       <PageHeader
         title={shortlist.name}
-        subtitle={shortlist.description ?? `${shortlist.items.length} players`}
+        subtitle={
+          shortlist.description ??
+          `${shortlist.items.length} ${shortlist.items.length === 1 ? "player" : "players"}`
+        }
         actions={
           !adding && canWrite && (
             <Button variant="primary" onClick={() => setAdding(true)}>
@@ -294,6 +309,7 @@ export default function ShortlistDetailPage() {
           items={shortlist.items.slice().sort((a, b) => a.priority - b.priority)}
           fairValues={fairValues}
           onOpenPlayer={(playerId) => navigate(`/players/market/${playerId}`)}
+          onUpdate={canWrite ? (playerId, body) => updateMutation.mutate({ playerId, body }) : undefined}
           onRemove={canWrite ? async (item) => {
             if (
               await confirm({
@@ -329,12 +345,122 @@ function statusLabel(item: ShortlistItem): string {
   return item.player.status ?? "—";
 }
 
+function InlineNotesCell({
+  item,
+  onSave,
+}: {
+  item: ShortlistItem;
+  onSave?: (notes: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item.notes ?? "");
+
+  useEffect(() => {
+    if (!editing) setDraft(item.notes ?? "");
+  }, [item.notes, editing]);
+
+  const playerName = item.player?.name ?? "player";
+
+  if (!onSave) {
+    return (
+      <span className="block max-w-[220px] truncate text-small text-text-muted">
+        {item.notes || "—"}
+      </span>
+    );
+  }
+
+  if (editing) {
+    const commit = () => {
+      setEditing(false);
+      const trimmed = draft.trim();
+      if (trimmed !== (item.notes ?? "")) {
+        onSave(trimmed);
+      }
+    };
+    return (
+      <input
+        type="text"
+        value={draft}
+        autoFocus
+        aria-label={`Notes for ${playerName}`}
+        placeholder="Add a note…"
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          } else if (e.key === "Escape") {
+            setDraft(item.notes ?? "");
+            setEditing(false);
+          }
+        }}
+        className="w-full min-w-[160px] max-w-[240px] rounded-md bg-surface px-2 py-1 text-small text-text ring-1 ring-accent focus:outline-none"
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        setDraft(item.notes ?? "");
+        setEditing(true);
+      }}
+      title={item.notes ? `${item.notes} (click to edit)` : "Add note"}
+      aria-label={`Edit notes for ${playerName}`}
+      className={`block max-w-[220px] truncate rounded px-1.5 py-0.5 text-left text-small transition-colors hover:bg-surface-inset hover:text-text ${
+        item.notes ? "text-text-secondary" : "text-text-muted"
+      }`}
+    >
+      {item.notes || "+ Add note"}
+    </button>
+  );
+}
+
+function PriorityBadgeControl({
+  item,
+  onSave,
+}: {
+  item: ShortlistItem;
+  onSave?: (priority: number) => void;
+}) {
+  const pillCls = `inline-flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold ${
+    PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"
+  }`;
+
+  if (!onSave) {
+    return <span className={pillCls}>{item.priority}</span>;
+  }
+
+  return (
+    <select
+      aria-label={`Priority for ${item.player?.name ?? "player"}`}
+      value={item.priority}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onSave(Number(e.target.value))}
+      className={`h-7 cursor-pointer rounded-full px-2 text-center text-caption font-bold ring-1 ring-input-border focus:outline-none focus:ring-accent ${
+        PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"
+      }`}
+    >
+      {[1, 2, 3, 4, 5].map((p) => (
+        <option key={p} value={p}>
+          {p}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function ShortlistItemsTable({
-  items, fairValues, onOpenPlayer, onRemove,
+  items, fairValues, onOpenPlayer, onUpdate, onRemove,
 }: {
   items: ShortlistItem[];
   fairValues: Record<string, FairValueSignal>;
   onOpenPlayer: (playerId: string) => void;
+  onUpdate?: (playerId: string, body: { priority?: number; notes?: string }) => void;
   onRemove?: (item: ShortlistItem) => void;
 }) {
   const columns: ResponsiveColumn<ShortlistItem>[] = [
@@ -377,12 +503,16 @@ function ShortlistItemsTable({
       return <span className="text-text-muted font-normal">—</span>;
     } },
     { key: "priority", header: "Priority", priority: 5, className: "text-center", render: (item) => (
-      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold ${PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"}`}>
-        {item.priority}
-      </span>
+      <PriorityBadgeControl
+        item={item}
+        onSave={onUpdate ? (priority) => onUpdate(item.player_id, { priority }) : undefined}
+      />
     ) },
     { key: "notes", header: "Notes", priority: 6, render: (item) => (
-      <span className="text-small text-text-muted max-w-[200px] truncate block">{item.notes ?? "—"}</span>
+      <InlineNotesCell
+        item={item}
+        onSave={onUpdate ? (notes) => onUpdate(item.player_id, { notes }) : undefined}
+      />
     ) },
     ...(onRemove ? [{ key: "actions", header: "", className: "text-right", render: (item: ShortlistItem) => (
       <button
@@ -408,9 +538,10 @@ function ShortlistItemsTable({
             >
               {item.player?.name ?? "Unknown"}
             </button>
-            <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-caption font-bold ${PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"}`}>
-              {item.priority}
-            </span>
+            <PriorityBadgeControl
+              item={item}
+              onSave={onUpdate ? (priority) => onUpdate(item.player_id, { priority }) : undefined}
+            />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-text-muted">
             {item.player?.position && (
@@ -419,9 +550,20 @@ function ShortlistItemsTable({
               </Badge>
             )}
             <span>{statusLabel(item)}</span>
-            {item.player?.market_value != null && <span>{marketValue(item.player.market_value, item.player.market_value_currency)}</span>}
+            {item.player?.market_value != null ? (
+              <span>{marketValue(item.player.market_value, item.player.market_value_currency)}</span>
+            ) : fairValues[item.player_id]?.fair_value != null ? (
+              <span title="Model valuation">
+                {formatCompactIn("£", Number(fairValues[item.player_id].fair_value))} model
+              </span>
+            ) : null}
           </div>
-          {item.notes && <p className="mt-1 text-small text-text-muted truncate">{item.notes}</p>}
+          <div className="mt-1.5">
+            <InlineNotesCell
+              item={item}
+              onSave={onUpdate ? (notes) => onUpdate(item.player_id, { notes }) : undefined}
+            />
+          </div>
           {onRemove && (
             <button
               onClick={() => onRemove(item)}

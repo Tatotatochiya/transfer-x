@@ -43,10 +43,13 @@ async def list_world_teams(
     )
 
 
+from app.vendor.client import VENDOR
+
+
 @router.get("/teams/by-vendor/{vendor_id}", response_model=WorldTeamResponse)
 async def get_world_team_by_vendor(
     vendor_id: str,
-    vendor: str = Query(default="api-football"),
+    vendor: str = Query(default=VENDOR),
     db: AsyncSession = Depends(get_db),
 ):
     team = await service.get_world_team_by_vendor_id(db, vendor=vendor, vendor_id=vendor_id)

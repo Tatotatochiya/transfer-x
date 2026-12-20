@@ -63,6 +63,8 @@ export interface SituationInput {
   myOffer?: MyOpenOffer | null;
   /** At an outside club we know: the viewer's club may ask TransferEx to bring it in. */
   canBringIn?: boolean;
+  /** Set when an EXTERNAL player's real-world club is already playable on TransferEx. */
+  onPlatformClubId?: string | null;
   /** When the viewer's club asked TransferEx to bring his outside club in. */
   bringInRequestedAt?: string | null;
 }
@@ -146,6 +148,18 @@ export function playerSituation(i: SituationInput): PlayerSituation {
   // club can ask TransferEx to bring it in (world/bring_in.py), once.
   if (i.isOffPlatform) {
     const club = i.clubName ?? "His club";
+    if (i.onPlatformClubId) {
+      const isOwnClub = !!i.myClubId && i.myClubId === i.onPlatformClubId;
+      return out(8, {
+        note: {
+          tone: "info",
+          text: isOwnClub
+            ? "He is listed with your club in external data, but isn't registered in your TransferEx squad yet. Contact TransferEx staff to confirm his registration."
+            : `He is listed with ${club} in external data, but isn't registered in ${club}'s TransferEx squad yet. Shortlist him to follow his form and contract.`,
+        },
+        more: base(true),
+      });
+    }
     if (i.bringInRequestedAt) {
       return out(8, {
         note: {

@@ -455,7 +455,7 @@ export default function PlayerMarketDetailPage() {
   const { data: bringIn = null } = useQuery<BringInStatus | null>({
     queryKey: ["players", id, "bring-in"],
     queryFn: () => api.get<BringInStatus | null>(`/players/${id}/bring-in`).then((r) => r.data),
-    enabled: !!id && !!myClub && !!outsideTeam,
+    enabled: !!id && !!myClub && !!outsideTeam && !player?.on_platform_club_id,
   });
   const bringInMutation = useMutation({
     mutationFn: () => api.post<BringInStatus>(`/players/${id}/bring-in`).then((r) => r.data),
@@ -595,7 +595,8 @@ export default function PlayerMarketDetailPage() {
     parentClubName: player.active_loan?.parent_club?.name ?? null,
     onLoanToUs: isMyPlayer && !!player.active_loan,
     hasReleaseClause: player.active_contract?.release_clause != null,
-    canBringIn: !!myClub && !!outsideTeam,
+    canBringIn: !!myClub && !!outsideTeam && !player.on_platform_club_id,
+    onPlatformClubId: player.on_platform_club_id ?? null,
     bringInRequestedAt: bringIn?.requested_at ?? null,
     myOffer: myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
       id: myOffer.id,

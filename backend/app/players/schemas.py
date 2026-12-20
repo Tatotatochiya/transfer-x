@@ -142,6 +142,9 @@ class PlayerDetailResponse(PlayerResponse):
     active_deal: ActiveDealStub | None = None
     active_loan: ActiveLoanStub | None = None
     is_verified_player: bool = False
+    # Set when an EXTERNAL player's real-world club name already matches a
+    # playable TransferEx club, so the UI doesn't claim that club isn't on TransferEx.
+    on_platform_club_id: uuid.UUID | None = None
 
 
 class PlayerTransferResponse(BaseModel):
