@@ -116,14 +116,21 @@ export default function BoardPage() {
   const shown = stage ? rows.filter((r) => r.column === stage) : rows;
   useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
 
-  const counts = data && (
-    <p className="mt-[3px] text-small text-text-secondary">
-      <span className={data.counts.your_move > 0 ? "font-semibold text-danger-text" : undefined}>
-        {data.counts.your_move} waiting on you
-      </span>
-      {` · ${data.counts.buying} buying · ${data.counts.selling} selling`}
-    </p>
-  );
+  const counts = data && (() => {
+    const items = data.counts.your_move_items ?? data.counts.your_move;
+    const cards = data.counts.your_move;
+    const label = items !== cards
+      ? `${items} actions across ${cards} player${cards === 1 ? "" : "s"} waiting on you`
+      : `${cards} waiting on you`;
+    return (
+      <p className="mt-[3px] text-small text-text-secondary">
+        <span className={cards > 0 ? "font-semibold text-danger-text tabular-nums" : "tabular-nums"}>
+          {label}
+        </span>
+        {` · ${data.counts.buying} buying · ${data.counts.selling} selling`}
+      </p>
+    );
+  })();
   const title = <h1 className="text-title-sm font-bold tracking-[-0.01em] text-text sm:text-title">Transfers</h1>;
   const searchToggle = (
     <button type="button" aria-label="Find a player or club" aria-expanded={searchOpen || !!search}

@@ -5,6 +5,7 @@ import type { Paginated, TransferActivity, TransferAnalytics } from "../../types
 import Badge from "../../components/ui/Badge";
 import PageHeader from "../../components/ui/PageHeader";
 import Pagination from "../../components/ui/Pagination";
+import ResponsiveTable, { type ResponsiveColumn } from "../../components/ui/ResponsiveTable";
 import Spinner from "../../components/ui/Spinner";
 import EmptyState from "../../components/ui/EmptyState";
 import ClubLink from "../../components/ui/ClubLink";
@@ -60,60 +61,6 @@ function TabNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void 
 }
 
 // ── Feed tab ──────────────────────────────────────────────────────────────────
-
-function TransferRow({ t }: { t: TransferActivity }) {
-  return (
-    <tr className="border-b border-rule-faint transition-colors hover:bg-surface-inset">
-      <td className="px-4 py-3">
-        {t.player ? (
-          <PlayerLink id={t.player.id} name={t.player.name} photoUrl={t.player.photo_url ?? null} size="md" className="font-medium text-text" />
-        ) : (
-          <span className="text-text-muted">Unknown</span>
-        )}
-        {t.player?.position && (
-          <Badge
-            variant={positionVariant(t.player.position as PlayerPosition)}
-            className="ml-2 text-caption"
-          >
-            {t.player.position}
-          </Badge>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex items-center gap-2 text-small flex-wrap">
-          <span className="text-text-muted">
-            {t.seller_club ? (
-              <ClubLink id={t.seller_club.id} name={t.seller_club.name} />
-            ) : (
-              <span className="italic text-text-muted">Free Agent</span>
-            )}
-          </span>
-          <span className="text-text-muted">→</span>
-          <span className="text-text-secondary">
-            {t.buyer_club ? (
-              <ClubLink id={t.buyer_club.id} name={t.buyer_club.name} />
-            ) : (
-              <span className="text-text-muted">—</span>
-            )}
-          </span>
-        </div>
-      </td>
-      <td className="px-4 py-3 text-right font-semibold text-text tabular-nums">
-        {t.fee_undisclosed || t.agreed_fee == null
-          ? <span className="font-normal text-text-muted">Undisclosed</span>
-          : formatCompact(t.agreed_fee)}
-      </td>
-      <td className="px-4 py-3">
-        <Badge variant={t.deal_type === "LOAN" ? "info" : "neutral"}>
-          {DEAL_TYPE_LABELS[t.deal_type ?? "PERMANENT"] ?? "Permanent"}
-        </Badge>
-      </td>
-      <td className="px-4 py-3 text-small text-text-muted">
-        {t.completed_at ? formatDate(t.completed_at) : "—"}
-      </td>
-    </tr>
-  );
-}
 
 function FeedTab() {
   const [page, setPage]           = useState(1);
@@ -186,22 +133,106 @@ function FeedTab() {
 
       {data && data.items.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-xl ring-1 ring-border">
-            <table className="w-full text-small">
-              <thead>
-                <tr className="border-b border-rule text-caption font-semibold text-text-secondary">
-                  <th className="px-4 py-3 text-left">Player</th>
-                  <th className="px-4 py-3 text-left">Movement</th>
-                  <th className="px-4 py-3 text-right">Fee</th>
-                  <th className="px-4 py-3 text-left">Type</th>
-                  <th className="px-4 py-3 text-left">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((t) => <TransferRow key={t.id} t={t} />)}
-              </tbody>
-            </table>
-          </div>
+          <ResponsiveTable
+            columns={[
+              {
+                key: "player",
+                header: "Player",
+                priority: 1,
+                render: (t) => (
+                  <>
+                    {t.player ? (
+                      <PlayerLink id={t.player.id} name={t.player.name} photoUrl={t.player.photo_url ?? null} size="md" className="font-medium text-text" />
+                    ) : (
+                      <span className="text-text-muted">Unknown</span>
+                    )}
+                    {t.player?.position && (
+                      <Badge variant={positionVariant(t.player.position as PlayerPosition)} className="ml-2 text-caption">
+                        {t.player.position}
+                      </Badge>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: "movement",
+                header: "Movement",
+                priority: 3,
+                render: (t) => (
+                  <div className="flex items-center gap-2 text-small flex-wrap">
+                    <span className="text-text-muted">
+                      {t.seller_club ? <ClubLink id={t.seller_club.id} name={t.seller_club.name} /> : <span className="italic text-text-muted">Free Agent</span>}
+                    </span>
+                    <span className="text-text-muted">→</span>
+                    <span className="text-text-secondary">
+                      {t.buyer_club ? <ClubLink id={t.buyer_club.id} name={t.buyer_club.name} /> : <span className="text-text-muted">—</span>}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: "fee",
+                header: "Fee",
+                priority: 2,
+                className: "text-right",
+                render: (t) => (
+                  <span className="font-semibold text-text tabular-nums">
+                    {t.fee_undisclosed || t.agreed_fee == null ? <span className="font-normal text-text-muted">Undisclosed</span> : formatCompact(t.agreed_fee)}
+                  </span>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                priority: 4,
+                render: (t) => (
+                  <Badge variant={t.deal_type === "LOAN" ? "info" : "neutral"}>
+                    {DEAL_TYPE_LABELS[t.deal_type ?? "PERMANENT"] ?? "Permanent"}
+                  </Badge>
+                ),
+              },
+              {
+                key: "date",
+                header: "Date",
+                priority: 5,
+                render: (t) => <span className="text-small text-text-muted tabular-nums">{t.completed_at ? formatDate(t.completed_at) : "—"}</span>,
+              },
+            ] satisfies ResponsiveColumn<TransferActivity>[]}
+            rows={data.items}
+            rowKey={(t) => t.id}
+            renderCard={(t) => (
+              <div className="space-y-1.5 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {t.player ? (
+                      <PlayerLink id={t.player.id} name={t.player.name} photoUrl={t.player.photo_url ?? null} size="md" className="truncate font-semibold text-text" />
+                    ) : (
+                      <span className="text-text-muted">Unknown</span>
+                    )}
+                    {t.player?.position && (
+                      <Badge variant={positionVariant(t.player.position as PlayerPosition)} className="shrink-0">
+                        {t.player.position}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-body font-bold text-text tabular-nums">
+                    {t.fee_undisclosed || t.agreed_fee == null ? <span className="font-normal text-text-muted">Undisclosed</span> : formatCompact(t.agreed_fee)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-small text-text-muted">
+                  <span className="truncate">
+                    {t.seller_club?.name ?? "Free Agent"} → {t.buyer_club?.name ?? "—"}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant={t.deal_type === "LOAN" ? "info" : "neutral"}>
+                      {DEAL_TYPE_LABELS[t.deal_type ?? "PERMANENT"] ?? "Permanent"}
+                    </Badge>
+                    <span className="tabular-nums">{t.completed_at ? formatDate(t.completed_at) : "—"}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          />
           <div className="mt-4">
             <Pagination page={page} total={data.total} pageSize={PAGE_SIZE} onChange={setPage} />
           </div>

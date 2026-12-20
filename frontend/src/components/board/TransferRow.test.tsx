@@ -20,7 +20,8 @@ describe("TransferRow compact", () => {
     // Name and position share one line: the same parent, position after the name.
     expect(name.parentElement).toContainElement(screen.getByText("MID"));
     expect(name.nextElementSibling).toHaveTextContent("MID");
-    expect(screen.getByText("Buying from Liverpool")).toBeInTheDocument();
+    expect(screen.getByText("BUY")).toBeInTheDocument();
+    expect(screen.getByText(/Liverpool/)).toBeInTheDocument();
     expect(screen.getByText("Agent commission")).toHaveClass("text-danger-text");
     // No due column: no "—" placeholder, and five grid columns.
     expect(container.textContent).not.toContain("—");
@@ -33,7 +34,9 @@ describe("TransferRow compact", () => {
     renderWithProviders(
       <TransferRow card={card({ deadline: soon })} side="BOTH" stageLabel="Personal terms" layout="compact" badges={false} />,
     );
-    expect(screen.getByText(/^Buying from Liverpool ·/)).toBeInTheDocument();
+    expect(screen.getByText("BUY")).toBeInTheDocument();
+    expect(screen.getByText(/Liverpool/)).toBeInTheDocument();
+    expect(screen.getByText(/left/)).toBeInTheDocument();
     expect(screen.queryByText("Escalated")).toBeNull();
   });
 

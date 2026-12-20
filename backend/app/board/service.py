@@ -81,7 +81,7 @@ class _Entry:
 
 def _money(v) -> str:
     n = float(v)
-    return f"£{n / 1e6:.1f}m".replace(".0m", "m") if n >= 1e6 else f"£{round(n / 1e3)}k"
+    return f"£{n / 1e6:.1f}M".replace(".0M", "M") if n >= 1e6 else f"£{round(n / 1e3)}K"
 
 
 async def _offer_cards(db: AsyncSession, club_id: uuid.UUID, now: datetime, history: bool = False) -> list[BoardCard]:
@@ -282,6 +282,11 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
         for k, label in COLUMNS
     ]
     drawer.sort(key=lambda c: _aware(c.updated_at) or now, reverse=True)
+    def _waiting_item_count(c: BoardCard) -> int:
+        return (1 if c.whose_move == WhoseMove.YOUR else 0) + sum(
+            1 for o in c.other_items if o.whose_move == WhoseMove.YOUR
+        )
+
     return BoardResponse(
         columns=columns,
         closed=drawer,
@@ -289,6 +294,7 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
             "buying": sum(c.side == "BUYING" for c in shown),
             "selling": sum(c.side == "SELLING" for c in shown),
             "your_move": sum(_waiting_on_you(c) for c in shown),
+            "your_move_items": sum(_waiting_item_count(c) for c in shown),
         },
     )
 

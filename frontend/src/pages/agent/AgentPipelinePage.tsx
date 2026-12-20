@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { Link, useNavigate } from "react-router-dom";
 import ClubLink from "../../components/ui/ClubLink";
@@ -14,7 +15,7 @@ import type {
 } from "../../types/api";
 import Spinner from "../../components/ui/Spinner";
 import PageHeader from "../../components/ui/PageHeader";
-import { formatCompact } from "../../lib/utils";
+import { formatCompact, formatCurrency } from "../../lib/utils";
 import { useToast } from "../../context/ToastContext";
 
 // ── Stage config ──────────────────────────────────────────────────────────────
@@ -164,7 +165,7 @@ function CommissionRow({
         )}
       </td>
       <td className="px-4 py-3 text-right text-small font-semibold text-text tabular-nums">
-        {formatCompact(commission.amount)}
+        {formatCurrency(commission.amount)}
       </td>
       <td className="px-4 py-3 text-right text-caption text-text-muted tabular-nums">
         {commission.pct != null ? `${(commission.pct * 100).toFixed(2)}%` : "—"}
@@ -239,22 +240,22 @@ function CommissionsTab() {
       <OnboardingChecklist />
 
       {/* Summary cards */}
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-success-text tabular-nums break-words">
-            {summary ? formatCompact(summary.earned) : "—"}
+          <p className="text-section sm:text-headline font-bold text-success-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.earned) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Earned (paid)</p>
         </div>
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-warning-text tabular-nums break-words">
-            {summary ? formatCompact(summary.outstanding) : "—"}
+          <p className="text-section sm:text-headline font-bold text-warning-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.outstanding) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Outstanding (invoiced)</p>
         </div>
         <div className="rounded-xl bg-surface px-4 py-3 text-center ring-1 ring-border">
-          <p className="text-headline sm:text-title font-bold text-text tabular-nums break-words">
-            {summary ? formatCompact(summary.pipeline) : "—"}
+          <p className="text-section sm:text-headline font-bold text-text tabular-nums break-words">
+            {summary ? formatCurrency(summary.pipeline) : "—"}
           </p>
           <p className="mt-0.5 text-small text-text-muted">Pipeline (pending)</p>
         </div>
@@ -301,8 +302,14 @@ function CommissionsTab() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function AgentPipelinePage() {
+  const isTabletUp = useMediaQuery("(min-width: 768px)");
   const [tab, setTab] = useState<"pipeline" | "commissions">("pipeline");
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [view, setView] = useState<"kanban" | "list">(() => (isTabletUp ? "kanban" : "list"));
+  const [stageFilter, setStageFilter] = useState<"all" | StageKey>("all");
+
+  useEffect(() => {
+    if (!isTabletUp && view === "kanban") setView("list");
+  }, [isTabletUp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: pipeline, isLoading } = useQuery<AgentPipelineResponse>({
     queryKey: ["agents", "me", "pipeline"],
@@ -442,9 +449,37 @@ export default function AgentPipelinePage() {
           </div>
         </div>
       ) : (
-        /* List */
-        <div className="space-y-2">
-          {items.map((item) => (
+        /* List with scrollable stage filter chips */
+        <div className="space-y-3">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setStageFilter("all")}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+                stageFilter === "all"
+                  ? "bg-ink text-white"
+                  : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
+              }`}
+            >
+              All ({items.length})
+            </button>
+            {PIPELINE_STAGES.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setStageFilter(s.key)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+                  stageFilter === s.key
+                    ? "bg-ink text-white"
+                    : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
+                }`}
+              >
+                {s.label} ({grouped[s.key].length})
+              </button>
+            ))}
+          </div>
+          <div className="space-y-2">
+          {(stageFilter === "all" ? items : grouped[stageFilter]).map((item) => (
             <CardLink key={item.deal_id} to={`/deals/${item.deal_id}`}>
               <div
                 className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-success-ring ${
@@ -484,6 +519,7 @@ export default function AgentPipelinePage() {
               </div>
             </CardLink>
           ))}
+          </div>
         </div>
       )}
       </>

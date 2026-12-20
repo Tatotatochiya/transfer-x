@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Offer } from "../../types/api";
+import type { FairValueSignal, Offer } from "../../types/api";
 import type { OfferActions } from "../../hooks/useOfferActions";
 import Button from "../ui/Button";
 import StatusCardShell, { StatusCardFrame } from "../transfer/StatusCardShell";
@@ -23,7 +23,7 @@ export function focusOfferHeadline() {
  * card's content (`editing`).
  */
 export default function OfferStatusCard({
-  view, offer, actions, desktop, editing, onCounter, onRaise, onOpenMessages, onShowAllChanges, reminder,
+  view, offer, actions, desktop, editing, fairValue = null, side = null, onCounter, onRaise, onOpenMessages, onShowAllChanges, reminder,
 }: {
   view: OfferStatusView;
   /** From 1024px the changes are the card's middle column; below, under the body. */
@@ -31,6 +31,8 @@ export default function OfferStatusCard({
   offer: Offer;
   actions: OfferActions;
   editing?: ReactNode;
+  fairValue?: FairValueSignal | null;
+  side?: "buyer" | "seller" | null;
   onCounter: () => void;
   onRaise: () => void;
   onOpenMessages: () => void;
@@ -68,18 +70,18 @@ export default function OfferStatusCard({
   const shown = view.changes.slice(0, 4);
   const more = view.changes.length - shown.length;
   const changes = view.changes.length > 0 && (
-    <ul aria-label="What they changed" className="lg:w-[320px] lg:shrink-0">
-      {shown.map((c) => (
-        <li key={c.label} className="flex justify-between gap-2.5 border-t border-rule py-2 text-body lg:border-t-0 lg:py-1.5">
+    <ul aria-label="What they changed" className="rounded-lg bg-surface-inset px-3.5 py-2 ring-1 ring-border lg:w-[320px] lg:shrink-0">
+      {shown.map((c, idx) => (
+        <li key={c.label} className={`flex justify-between gap-2.5 py-1.5 text-body ${idx > 0 ? "border-t border-rule-faint" : ""}`}>
           <span className="text-text-secondary">{c.label}</span>
-          <span className="text-right">
+          <span className="text-right tabular-nums">
             <s className="text-text-muted">{c.was}</s> <span aria-hidden>→</span>
             <span className="sr-only">changed to</span> <strong className="text-text">{c.now}</strong>
           </span>
         </li>
       ))}
       {more > 0 && (
-        <li className="border-t border-rule lg:border-t-0">
+        <li className="border-t border-rule-faint">
           <button type="button" onClick={onShowAllChanges} className="min-h-11 text-body font-semibold text-accent lg:min-h-8">
             and {more} more change{more === 1 ? "" : "s"}
           </button>
@@ -87,6 +89,17 @@ export default function OfferStatusCard({
       )}
     </ul>
   );
+
+  const feeNum = offer.fee_amount != null ? Number(offer.fee_amount) : null;
+  const fvNum = fairValue?.fair_value != null ? Number(fairValue.fair_value) : null;
+  const spreadPct = !isLoan(offer) && feeNum != null && feeNum > 0 && fvNum != null && fvNum > 0
+    ? ((feeNum - fvNum) / fvNum) * 100
+    : null;
+  const spreadBadgeCls = spreadPct == null
+    ? ""
+    : side === "seller"
+      ? (spreadPct >= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct < -10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border")
+      : (spreadPct <= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct > 10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border");
 
   const mutError = actions.accept.isError ? getApiError(actions.accept.error, "Failed.")
     : actions.reject.isError ? getApiError(actions.reject.error, "Failed.")
@@ -139,6 +152,11 @@ export default function OfferStatusCard({
       body={
         <>
           {view.body && <p className="mt-1.5 text-body leading-normal text-text-secondary">{view.body}</p>}
+          {spreadPct != null && (
+            <span className={`mt-2 inline-flex items-center rounded-md px-2 py-0.5 text-caption font-semibold tabular-nums ${spreadBadgeCls}`}>
+              {spreadPct >= 0 ? "+" : "−"}{Math.abs(spreadPct).toFixed(1)}% vs model
+            </span>
+          )}
           {changes && !desktop && <div className="mt-3">{changes}</div>}
         </>
       }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { Club, Offer, OrderBook, SuggestedTerms } from "../../types/api";
+import type { Club, FairValueSignal, Offer, OrderBook, SuggestedTerms } from "../../types/api";
 import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
 import SegmentedControl from "../../components/ui/SegmentedControl";
@@ -16,6 +16,7 @@ import OfferMoreMenu from "../../components/offers/OfferMoreMenu";
 import OfferStatusCard, { focusOfferHeadline } from "../../components/offers/OfferStatusCard";
 import OfferStanding, { RoundsList } from "../../components/offers/OfferStanding";
 import OfferTermsCard, { OfferAdvice } from "../../components/offers/OfferTermsCard";
+import BudgetImpactCard from "../../components/offers/BudgetImpactCard";
 import CounterForm from "../../components/offers/CounterForm";
 import RaiseOfferForm from "../../components/offers/RaiseOfferForm";
 import ExpiryLine from "../../components/transfer/ExpiryLine";
@@ -27,6 +28,7 @@ import { useLiteOfferCard } from "../../hooks/useLite";
 import { useOfferActions } from "../../hooks/useOfferActions";
 import { useAIStatus, useOfferAdvice } from "../../hooks/useAssistant";
 import { lastChange, offerRounds } from "../../lib/offerChanges";
+import { isLoan } from "../../lib/offerTerms";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
 
@@ -53,6 +55,7 @@ export default function OfferDetailPage() {
   const [roundsOpen, setRoundsOpen] = useState(param === "history");
   const [mainTab, setMainTab] = useState<"terms" | "history">(param === "history" ? "history" : "terms");
   const [askedSuggestion, setAskedSuggestion] = useState(false);
+  const [draftCounterFee, setDraftCounterFee] = useState<number | null>(null);
   // "bids" was a tab of its own; the ranking now heads Terms, so old links land there.
   useEffect(() => {
     if (param === "bids") requestAnimationFrame(() => document.getElementById("offer-ranking")?.scrollIntoView({ block: "start" }));
@@ -92,6 +95,12 @@ export default function OfferDetailPage() {
   const isParty = isBuyer || isSeller;
 
   const { data: card } = useLiteOfferCard(id, isParty);
+  const { data: fairValue = null } = useQuery<FairValueSignal | null>({
+    queryKey: ["valuation", offer?.player_id],
+    queryFn: () => api.get<FairValueSignal>(`/valuation/players/${offer!.player_id}`).then((r) => r.data).catch(() => null),
+    enabled: isParty && !!offer?.player_id && !isLoan(offer),
+    staleTime: 300_000,
+  });
   const unread = useConversationUnread({ offerId: id }, isParty);
   const actions = useOfferActions(offer);
   const { data: aiStatus } = useAIStatus();
@@ -217,6 +226,7 @@ export default function OfferDetailPage() {
       offer={offer} side={side} other={other} replyBy={replyBy} prefill={prefill}
       startFee={pushAction === "counter" ? pushAmount : null}
       card={card} myLastFee={myLastFee} layout={layout} counter={actions.counter} onDone={finishEditing}
+      onDraftFeeChange={setDraftCounterFee}
       suggest={aiStatus?.available ? {
         onClick: () => setAskedSuggestion(true),
         loading: advice.isFetching,
@@ -262,9 +272,21 @@ export default function OfferDetailPage() {
     <ConversationPanel context={{ offerId: offer.id }} timeline={offerTimeline(offer)}
       placeholder="Write a message… (e.g. why your latest terms are fair)" />
   );
+  const budgetImpact = isParty && side && isActive && !isLoan(offer) && offer.fee_amount != null && Number(offer.fee_amount) > 0 && myClub?.finance ? (
+    <BudgetImpactCard
+      finance={myClub.finance}
+      side={side}
+      feeAmount={Number(offer.fee_amount)}
+      counterFee={editing === "counter" ? draftCounterFee : (card?.counter_suggestion ?? null)}
+      activeMode={editing === "counter" && draftCounterFee != null ? "counter" : "accept"}
+      clubName={myClub.name}
+      alreadyReserved={side === "buyer" ? Number((offer as Offer & { reserved_transfer_amount?: number | string | null }).reserved_transfer_amount ?? 0) : 0}
+    />
+  ) : null;
+
   return (
     <div>
-      <OfferHeader offer={offer} moreMenu={moreMenu} />
+      <OfferHeader offer={offer} side={side} moreMenu={moreMenu} />
       {isActive && offer.expires_at && (
         <div className="mt-2"><ExpiryLine at={offer.expires_at} label="Offer expires" /></div>
       )}
@@ -273,6 +295,8 @@ export default function OfferDetailPage() {
         <OfferStatusCard
           view={view} offer={offer} actions={actions} desktop={isDesktop}
           editing={isDesktop ? editor : null}
+          fairValue={fairValue}
+          side={side}
           onCounter={() => { setPrefill(null); setEditing("counter"); }}
           onRaise={() => setEditing("raise")}
           onOpenMessages={openMessages}
@@ -283,9 +307,13 @@ export default function OfferDetailPage() {
       <div className="mt-3">
         <OfferStanding
           offer={offer} myClubId={myClubId} side={side} other={other} card={card} desktop={isDesktop}
+          fairValue={fairValue}
+          modelValue={fairValue?.fair_value ?? null}
           roundsOpen={roundsOpen} onToggleRounds={() => setRoundsOpen((v) => !v)} onShowHistory={showHistory}
         />
       </div>
+
+      {!isDesktop && budgetImpact && <div className="mt-3">{budgetImpact}</div>}
 
       {!isParty ? (
         <div className="mt-4 max-w-2xl space-y-4">
@@ -310,12 +338,15 @@ export default function OfferDetailPage() {
               </div>
             ) : terms}
           </div>
-          <aside aria-labelledby="offer-rail-heading" className="sticky top-20 flex max-h-[calc(100vh-104px)] flex-col rounded-xl bg-surface ring-1 ring-border">
-            <h2 id="offer-rail-heading" className="flex items-center gap-2 px-3.5 pt-3.5 pb-2 text-section font-bold text-text">
-              Messages
-              {unread > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-caption font-bold leading-none text-on-accent tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
-            </h2>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5">{messages}</div>
+          <aside aria-labelledby="offer-rail-heading" className="sticky top-20 space-y-4">
+            {budgetImpact}
+            <div className="flex max-h-[calc(100vh-140px)] flex-col rounded-xl bg-surface ring-1 ring-border">
+              <h2 id="offer-rail-heading" className="flex items-center gap-2 px-3.5 pt-3.5 pb-2 text-section font-bold text-text">
+                Messages
+                {unread > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-caption font-bold leading-none text-on-accent tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
+              </h2>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5">{messages}</div>
+            </div>
           </aside>
         </div>
       ) : (

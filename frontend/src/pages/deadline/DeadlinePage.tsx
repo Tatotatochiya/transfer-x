@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import Spinner from "../../components/ui/Spinner";
+import DirectionBadge from "../../components/transfer/DirectionBadge";
 import { useDeadline, type DeadlineItem } from "../../hooks/useDeadline";
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
 import { formatCompactCurrency, formatDateTime } from "../../lib/utils";
@@ -38,14 +39,17 @@ function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 bg-surface ring-1 ${mine ? "ring-2 ring-accent" : "ring-border"} ${
       lite ? "rounded-[20px] px-5 py-4" : "rounded-xl px-4 py-3"}`}>
       <div className="min-w-0 flex-1 basis-56">
-        <p className={`font-bold text-text ${lite ? "text-headline" : "text-body"}`}>
-          {item.player_name}
-          <span className={`ml-2 font-semibold text-text-muted ${lite ? "text-body" : "text-caption"}`}>
-            {item.side === "BUYING" ? "Buying" : "Selling"}
-            {item.counterparty ? (item.side === "BUYING" ? ` from ${item.counterparty}` : ` to ${item.counterparty}`) : ""}
-            {item.amount != null ? ` · ${formatCompactCurrency(item.amount)}` : ""}
-          </span>
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={`font-bold text-text ${lite ? "text-headline" : "text-body"}`}>
+            {item.player_name}
+          </p>
+          <DirectionBadge direction={item.side === "BUYING" ? "BUY" : "SELL"} counterparty={item.counterparty} />
+          {item.amount != null && (
+            <span className={`font-semibold tabular-nums text-text-secondary ${lite ? "text-body" : "text-caption"}`}>
+              {formatCompactCurrency(item.amount)}
+            </span>
+          )}
+        </div>
         <p className={`text-text-secondary ${lite ? "text-section" : "text-body"}`}>
           {item.stage}{item.next_step ? ` · next: ${item.next_step.label}` : ""}
         </p>

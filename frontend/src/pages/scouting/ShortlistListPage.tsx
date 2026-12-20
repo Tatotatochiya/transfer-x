@@ -10,6 +10,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { formatDate, getApiError } from "../../lib/utils";
 import { useConfirm } from "../../context/ConfirmContext";
+import MoreMenu from "../../components/transfer/MoreMenu";
 import { ListSkeleton } from "../../components/ui/Skeleton";
 
 function CreateForm({ onDone }: { onDone: () => void }) {
@@ -154,18 +155,27 @@ export default function ShortlistListPage() {
                   {sl.name}
                 </p>
                 {can("SCOUTING_WRITE") && (
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      if (await confirm({ message: `Delete "${sl.name}"?`, confirmLabel: "Delete", variant: "danger" })) {
-                        deleteMutation.mutate(sl.id);
-                      }
-                    }}
-                    className="shrink-0 text-small text-text-muted hover:text-danger-text transition-colors"
-                  >
-                    Delete
-                  </button>
+                  <div className="shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <MoreMenu
+                      label={`Actions for ${sl.name}`}
+                      items={[
+                        {
+                          label: "Open shortlist",
+                          onSelect: () => navigate(`/scouting/shortlists/${sl.id}`),
+                        },
+                        {
+                          label: "Delete shortlist…",
+                          danger: true,
+                          dividerBefore: true,
+                          onSelect: async () => {
+                            if (await confirm({ message: `Delete "${sl.name}"?`, confirmLabel: "Delete", variant: "danger" })) {
+                              deleteMutation.mutate(sl.id);
+                            }
+                          },
+                        },
+                      ]}
+                    />
+                  </div>
                 )}
               </div>
               {sl.description && (

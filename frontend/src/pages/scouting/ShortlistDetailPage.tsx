@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { Player, Shortlist } from "../../types/api";
+import type { FairValueSignal, Player, Shortlist } from "../../types/api";
 import { ShortlistReviewPanel } from "../../components/ai/ShortlistReviewPanel";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -210,6 +210,18 @@ export default function ShortlistDetailPage() {
     enabled: !!id,
   });
 
+  const playerIds = shortlist?.items.map((item) => item.player_id) ?? [];
+  const { data: fairValues = {} } = useQuery<Record<string, FairValueSignal>>({
+    queryKey: ["valuation", "batch", playerIds.slice().sort().join(",")],
+    queryFn: () =>
+      api
+        .get<{ valuations: Record<string, FairValueSignal> }>("/valuation/players", { params: { ids: playerIds } })
+        .then((r) => r.data.valuations)
+        .catch(() => ({})),
+    enabled: playerIds.length > 0,
+    staleTime: 300_000,
+  });
+
   const removeMutation = useMutation({
     mutationFn: (playerId: string) =>
       api
@@ -280,6 +292,7 @@ export default function ShortlistDetailPage() {
       {shortlist.items.length > 0 && (
         <ShortlistItemsTable
           items={shortlist.items.slice().sort((a, b) => a.priority - b.priority)}
+          fairValues={fairValues}
           onOpenPlayer={(playerId) => navigate(`/players/market/${playerId}`)}
           onRemove={canWrite ? async (item) => {
             if (
@@ -317,9 +330,10 @@ function statusLabel(item: ShortlistItem): string {
 }
 
 function ShortlistItemsTable({
-  items, onOpenPlayer, onRemove,
+  items, fairValues, onOpenPlayer, onRemove,
 }: {
   items: ShortlistItem[];
+  fairValues: Record<string, FairValueSignal>;
   onOpenPlayer: (playerId: string) => void;
   onRemove?: (item: ShortlistItem) => void;
 }) {
@@ -343,13 +357,25 @@ function ShortlistItemsTable({
     { key: "status", header: "Status", priority: 4, render: (item) => (
       <span className="text-small text-text-muted">{statusLabel(item)}</span>
     ) },
-    { key: "value", header: "Market Value", priority: 2, className: "text-right", render: (item) => (
-      <span className="text-body font-semibold text-text-secondary tabular-nums">
-        {item.player?.market_value != null
-          ? marketValue(item.player.market_value, item.player.market_value_currency)
-          : <span className="text-text-muted font-normal">—</span>}
-      </span>
-    ) },
+    { key: "value", header: "Market Value", priority: 2, className: "text-right", render: (item) => {
+      const fv = fairValues[item.player_id]?.fair_value;
+      if (item.player?.market_value != null) {
+        return (
+          <span className="text-body font-semibold text-text-secondary tabular-nums">
+            {marketValue(item.player.market_value, item.player.market_value_currency)}
+          </span>
+        );
+      }
+      if (fv != null) {
+        return (
+          <span className="text-body text-text-muted tabular-nums" title="Model valuation">
+            {formatCompactIn("£", Number(fv))}
+            <span className="ml-1 text-caption">model</span>
+          </span>
+        );
+      }
+      return <span className="text-text-muted font-normal">—</span>;
+    } },
     { key: "priority", header: "Priority", priority: 5, className: "text-center", render: (item) => (
       <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold ${PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"}`}>
         {item.priority}

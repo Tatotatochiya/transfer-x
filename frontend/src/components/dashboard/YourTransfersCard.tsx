@@ -2,14 +2,18 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import FallbackImage from "../ui/FallbackImage";
+import Badge from "../ui/Badge";
 import { buttonClasses } from "../ui/Button";
+import DirectionBadge from "../transfer/DirectionBadge";
 import TransferRow from "../board/TransferRow";
 import { stageLabels } from "../board/boardList";
 import type { Board, BoardCard } from "../board/types";
+import { positionVariant } from "../../lib/badges";
 import { formatCompactCurrency } from "../../lib/utils";
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { DashboardItem } from "../../types/api";
+import type { PlayerPosition } from "../../types/enums";
 import { transfersForCard } from "./transfers";
 
 const ACTION: Record<DashboardItem["kind"], string> = {
@@ -47,7 +51,9 @@ function partyLine(item: DashboardItem, card: BoardCard | undefined): string | n
 /** One thing waiting on you. Its one target is the button; the row isn't a second link. */
 function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: BoardCard; stage: string | null; wide: boolean }) {
   const name = item.player_name ?? FALLBACK_TITLE[item.kind];
-  const party = partyLine(item, card);
+  const side = card?.side ?? item.side ?? null;
+  const counterparty = card?.counterparty ?? item.club_name ?? null;
+  const party = !side ? partyLine(item, card) : null;
   const amount = item.amount != null ? formatCompactCurrency(item.amount) : null;
   const verb = ACTION[item.kind];
   const button = (
@@ -56,18 +62,30 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
       {verb}
     </Link>
   );
-  const position = card?.player_position && <span className="shrink-0 text-small text-text-muted">{card.player_position}</span>;
+  const position = card?.player_position && (
+    <Badge variant={positionVariant(card.player_position as PlayerPosition)}>{card.player_position}</Badge>
+  );
+  const dirBadge = side && (
+    <DirectionBadge direction={side === "BUYING" ? "BUY" : "SELL"} counterparty={counterparty} />
+  );
+  const cashHint = amount && side && !item.deadline ? (
+    <span className={`block text-caption tabular-nums ${side === "SELLING" ? "font-medium text-success-text" : "text-text-muted"}`}>
+      {side === "SELLING" ? `+${amount} cash in` : `−${amount} cash out`}
+    </span>
+  ) : null;
+
   if (wide) {
     return (
-      <li className="flex items-center gap-3 px-3.5 py-3">
+      <li className="flex items-center gap-3 px-3.5 py-3 hover:bg-surface-inset transition-colors">
         <FallbackImage src={item.player_photo_url} name={name} kind="player" sizeClass="h-9 w-9 text-small"
           colorClass="bg-surface-inset text-text-muted" />
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="truncate text-body font-semibold text-text">{name}</span>
             {position}
+            {dirBadge}
           </span>
-          <span className="block truncate text-small">
+          <span className="mt-0.5 block truncate text-small">
             <span className="font-semibold text-danger-text">{item.reason}</span>
             {party && <span className="text-text-secondary"> · {party}</span>}
           </span>
@@ -75,7 +93,7 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
         {(amount || item.deadline) && (
           <span className="shrink-0 text-right">
             {amount && <span className="block text-body font-bold tabular-nums text-text">{amount}</span>}
-            <Deadline deadline={item.deadline} />
+            {item.deadline ? <Deadline deadline={item.deadline} /> : cashHint}
           </span>
         )}
         {button}
@@ -83,19 +101,20 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
     );
   }
   return (
-    <li className="px-3.5 py-3">
+    <li className="px-3.5 py-3 hover:bg-surface-inset transition-colors">
       <span className="flex items-start gap-3">
         <FallbackImage src={item.player_photo_url} name={name} kind="player" sizeClass="h-9 w-9 text-small"
           colorClass="bg-surface-inset text-text-muted" />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="truncate text-body font-semibold text-text">{name}</span>
               {position}
             </span>
             {amount && <span className="shrink-0 text-body font-bold tabular-nums text-text">{amount}</span>}
           </span>
-          <span className="block text-small font-semibold text-danger-text">{item.reason}</span>
+          {dirBadge && <span className="mt-1 block">{dirBadge}</span>}
+          <span className="mt-0.5 block text-small font-semibold text-danger-text">{item.reason}</span>
           {(party || stage || item.deadline) && (
             <span className="flex items-baseline justify-between gap-2 text-small text-text-secondary">
               <span className="min-w-0 truncate">{[party && party[0].toUpperCase() + party.slice(1), stage].filter(Boolean).join(" · ")}</span>

@@ -89,6 +89,7 @@ async def _offer_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[datet
                 amount=o.fee_amount,
                 reason=_offer_reason(o),
                 link=f"/offers/{o.id}",
+                side="BUYING" if o.from_club_id == club_id else "SELLING",
                 deadline=o.expires_at,
             ),
         ))
@@ -148,6 +149,7 @@ async def _deal_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dateti
                 amount=d.agreed_fee,
                 reason=_deal_reason(d, club_id),
                 link=f"/deals/{d.id}",
+                side="BUYING" if d.buyer_club_id == club_id else "SELLING",
             ),
         ))
     return out
@@ -174,6 +176,7 @@ async def _enquiry_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dat
                 club_name=other.name,
                 reason="Enquiry to answer" if resp.role == "owning" else "They replied to your enquiry",
                 link=f"/enquiries/{e.id}",
+                side="SELLING" if resp.role == "owning" else "BUYING",
             ),
         ))
     return out

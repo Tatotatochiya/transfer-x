@@ -255,7 +255,7 @@ async def parse_csv_roster(
             MatchCandidate(
                 player_id=str(m.id),
                 player_name=m.name,
-                player_position=str(m.position) if m.position else None,
+                player_position=getattr(m.position, "value", m.position) if m.position else None,
                 player_club=m.team_name,
             )
             for m in matches[:5]

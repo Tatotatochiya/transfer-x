@@ -445,6 +445,7 @@ export default function PlayerMarketDetailPage() {
     queryKey: ["offers", "active-for-player", id],
     queryFn: () => api.get<Offer | null>(`/offers/active-for-player/${id}`).then((r) => r.data),
     enabled: !!id && !!myClub && !isMyPlayer && !isAgent && !isPlayerAccount && !isOffPlatform && !isFreeAgentPlayer,
+    staleTime: 0,
     retry: false,
   });
 
@@ -735,7 +736,7 @@ export default function PlayerMarketDetailPage() {
       {/* API-Football has him at another club than his TransferEx registration */}
       {ledger?.real_world && <RealWorldMoveBanner move={ledger.real_world} isMyPlayer={isMyPlayer} />}
 
-      {/* Facts strip */}
+      {/* 3-module hero band + secondary facts strip */}
       <FactsStrip
         player={player}
         fairValue={isAuthenticated && !isPlayerAccount ? fairValue : null}
@@ -744,6 +745,14 @@ export default function PlayerMarketDetailPage() {
         valuationPending={valuationMutation.isPending}
         onSaveValuation={(v) => valuationMutation.mutate(v)}
         lastTransfer={ledger?.last_transfer ?? null}
+        myOffer={myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
+          id: myOffer.id,
+          feeAmount: myOffer.fee_amount != null ? Number(myOffer.fee_amount) : null,
+          isLoan: myOffer.deal_type === "LOAN",
+        } : null}
+        heroSlot={isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer ? (
+          <PlayerFitCard playerId={player.id} />
+        ) : null}
       />
 
       {/* Body: the ledger, and the panels for this viewer */}
@@ -772,9 +781,6 @@ export default function PlayerMarketDetailPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          {isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer && (
-            <PlayerFitCard playerId={player.id} />
-          )}
           {isMyPlayer && competition && <OffersPanel book={competition} onOpen={() => navigate("/board?side=SELLING")} />}
           {isPlayerAccount && (
             <div className="rounded-xl bg-surface px-3.5 py-3 text-caption text-text-secondary ring-1 ring-border">

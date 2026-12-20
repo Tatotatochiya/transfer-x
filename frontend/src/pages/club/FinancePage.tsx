@@ -226,7 +226,7 @@ function CommitmentsTable() {
               <span className="text-body font-semibold text-text">
                 {r.player_name ?? (r.kind === "deal" ? "Deal" : "Offer")}
               </span>
-              <div className="text-right">
+              <div className="text-right tabular-nums">
                 <span className="text-body font-bold text-text">{formatCurrency(Number(r.transfer_amount))}</span>
                 {r.wage_weekly_amount != null && Number(r.wage_weekly_amount) > 0 && (
                   <span className="block text-small text-text-muted">{formatWage(Number(r.wage_weekly_amount))}</span>
@@ -240,6 +240,16 @@ function CommitmentsTable() {
           </div>
         )}
       />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-inset px-4 py-2.5 text-small ring-1 ring-border">
+        <span className="font-semibold text-text">Total held</span>
+        <span className="font-bold text-text tabular-nums">
+          {formatCurrency(totalTransfer)}
+          {totalWageCommitted > 0 ? ` · ${formatWage(totalWageCommitted)}` : ""}
+        </span>
+      </div>
+      <p className="mt-2 text-small text-text-muted">
+        Outgoing offers reserve your last bid amount until you counter higher or accept.
+      </p>
     </div>
   );
 }

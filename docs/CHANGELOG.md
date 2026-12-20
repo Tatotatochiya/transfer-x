@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-19
+last_updated: 2026-12-20
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -23,6 +23,22 @@ Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): most recent ch
 Maintained by the [`documentation-standards`](../.claude/skills/documentation-standards/SKILL.md) skill — update it as part of any session that ships a real change, not in a batch after the fact.
 
 ## [Unreleased]
+
+### Added
+- **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
+
+### Fixed
+- **Stale `active-for-player` cache after offer creation:** `CreateOfferPage` now populates `["offers", "active-for-player", playerId]` immediately and invalidates `["offers"]`, `["offers", "competition", playerId]`, `["clubs", "me"]`, `["board"]`, and `["dashboard"]` on send (`["clubs", "me", "approvals"]` on `202`, `active-for-player` on `409`); `PlayerMarketDetailPage` now sets `staleTime: 0` on its `active-for-player` query.
+
+### Added
+- **UI/UX overhaul — mobile shell & directional tokens:** added 5-tab `<MobileBottomNav />` below `md:`, semantic light+dark `dir-buy-*` / `dir-sell-*` / `dir-loan-*` tokens with 4.5:1 contrast tests, reusable `<DirectionBadge />`, live `<BudgetImpactCard />` on `OfferDetailPage`, model-valuation marker in `<OfferStanding />`, inline-editable bulk grid on `SquadCheckPage` with `"Confirm filled rows"`, position filter + sort toolbar on `SaleListPage`, and batch model-valuation fallback on `ShortlistDetailPage`.
+
+### Changed
+- **My Club & responsive tables:** redesigned `SquadTable` to render stacked mobile player cards below `768px` (keeping contract, wage/wk, model and club valuations visible without horizontal scroll), merged `Model` + `Yours` into one `Valuation` column so `My Club`'s table and right rail fit side-by-side on `1280px` laptops, exposed public `Contract` + `Model` columns on rival/world squads, removed duplicate header buttons on `MyClubPage`, cleaned emojis/vestigial role row from `ClubInfoPanel`, converted `TransferActivityPage` feed to `<ResponsiveTable>`, auto-defaulted `AgentPipelinePage` to list view on mobile with scrollable stage chips, and fixed `AdminUsersPage` mobile email/timestamp stacking.
+- **Workflow & IA polish:** simplified `<AppShell />` and `<LiteLayout />` mobile headers, replaced squished mobile `LiteOffersPage` cards with full-width tappable links, moved `<SetupLine />` into a dismissible top banner on `DashboardPage`, moved shortlist `Delete` into `<MoreMenu>`, deduplicated active deals on `AgentDashboardPage` and switched `AgentPipelinePage` commissions to full currency figures, grouped `AdminLayout` into 4 collapsible sections without emojis, collapsed empty facts on `FactsStrip`, added `"Form"` label on `PlayerCard`, and defaulted `PlayerMarketPage` sort to `price desc`.
+
+### Fixed
+- **P0 live UI/UX bugs:** fixed `PlayerPosition` `.value` serialization in `mandates/router.py`, `agents/router.py`, and `agents/service.py` with styled position badges on `AgentDashboardPage`; hid legacy personal-term wage/contract rows on permanent club-to-club offers; added `your_move_items` reconciliation counts on `/board` and fixed Lite club/item counts + uppercase `M`/`K` money formatting; added `Total held` reconciliation footer and pending-counter note on `FinancePage`; updated `PlayerFilters` label to `"Transfermarkt value (€ millions)"` and `TeamPage` invite copy.
 
 ### Changed
 - **Brand unification to TransferEx:** replaced the legacy lightning-bolt icon and `TransferX` name with `<TransferExLogo />` and `TransferEx` across the sidebar, mobile top bar, Lite shell, all 7 auth screens, browser title/favicon (`/transferex-mark.svg`), PWA manifest/service worker, regenerated PNG home-screen icons, emails/subjects/digests/push copy, AI prompts/answers/Excel exports (`transferex.xlsx`), and API messages. Internal technical identifiers (`localStorage` keys, env vars, DB names, and API wire fields) are intentionally preserved.

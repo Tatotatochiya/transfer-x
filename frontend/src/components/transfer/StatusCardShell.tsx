@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export type StatusCardTone = "you" | "wait" | "info" | "hold" | "done" | "collapsed" | "closed";
 
 const TONE: Record<StatusCardTone, { ring: string; overline: string }> = {
-  you: { ring: "ring-danger-ring", overline: "text-danger-text" },
+  you: { ring: "ring-2 ring-accent-ring", overline: "text-accent" },
   wait: { ring: "ring-border", overline: "text-text-secondary" },
   info: { ring: "ring-border", overline: "text-text-muted" },
   hold: { ring: "ring-warning-ring", overline: "text-warning-text" },
@@ -17,7 +17,7 @@ export function StatusCardFrame({ labelledBy, ring, children }: { labelledBy: st
   return (
     <section
       aria-labelledby={labelledBy}
-      className={`rounded-xl bg-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 sm:px-5 sm:py-[18px] ${ring}`}
+      className={`rounded-xl bg-surface p-4 shadow-[0_2px_6px_rgba(16,24,40,0.06)] ring-1 sm:px-5 sm:py-[18px] ${ring}`}
     >
       {children}
     </section>
@@ -48,17 +48,27 @@ export default function StatusCardShell({
   footer?: ReactNode;
 }) {
   const t = TONE[tone];
+  const isUrgent = !!overlineClassName?.includes("danger");
+  const ring = tone === "you" && isUrgent ? "ring-2 ring-danger-ring" : t.ring;
   return (
-    <StatusCardFrame labelledBy={headlineId} ring={t.ring}>
+    <StatusCardFrame labelledBy={headlineId} ring={ring}>
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-center lg:gap-7">
         <div className="min-w-0 sm:flex-[1_1_360px] lg:flex-1">
-          <p className={`eyebrow ${overlineClassName ?? t.overline}`}>
-            {overline}
-            {meta && (
-              <span className={`text-caption font-semibold normal-case tracking-normal ${overlineClassName ?? "text-text-secondary"}`}>
-                {" · "}{meta}
-              </span>
+          <p className={`eyebrow flex items-center gap-2 ${overlineClassName ?? t.overline}`}>
+            {tone === "you" && (
+              <span
+                aria-hidden="true"
+                className={`inline-block h-2 w-2 shrink-0 rounded-full ${isUrgent ? "bg-danger" : "bg-accent"}`}
+              />
             )}
+            <span>
+              {overline}
+              {meta && (
+                <span className={`text-caption font-semibold normal-case tracking-normal ${overlineClassName ?? "text-text-secondary"}`}>
+                  {" · "}{meta}
+                </span>
+              )}
+            </span>
           </p>
           <h2 id={headlineId} tabIndex={-1} className="mt-1.5 text-headline font-bold text-text focus:outline-none">
             {headline}

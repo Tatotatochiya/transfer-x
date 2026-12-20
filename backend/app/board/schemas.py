@@ -60,7 +60,7 @@ class BoardColumn(BaseModel):
 class BoardResponse(BaseModel):
     columns: list[BoardColumn]
     closed: list[BoardCard]
-    counts: dict[str, int]  # buying / selling / your_move
+    counts: dict[str, int]  # buying / selling / your_move / your_move_items
 
 
 class BoardHistoryResponse(BaseModel):
