@@ -33,7 +33,8 @@ describe("Deadline day", () => {
     renderWithProviders(<DeadlinePage />);
     expect(screen.getByRole("heading", { name: "Deadline day" })).toBeInTheDocument();
     const [wes, pete] = within(screen.getByRole("list", { name: "Open transfers" })).getAllByRole("listitem");
-    expect(wes).toHaveTextContent("Selling to an undisclosed club");
+    expect(wes).toHaveTextContent("SELL");
+    expect(wes).toHaveTextContent("an undisclosed club");
     expect(wes).toHaveTextContent("next: Answer the offer");
     expect(wes).toHaveTextContent("Your move");
     expect(within(wes).getByRole("link", { name: "Do it now" })).toHaveAttribute("href", "/offers/o1");

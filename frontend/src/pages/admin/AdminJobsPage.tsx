@@ -6,6 +6,7 @@ import Badge, { type BadgeVariant } from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Spinner from "../../components/ui/Spinner";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 /** Admin → Jobs (docs/feature_spec/scheduled-data-refresh.md): every
  *  scheduled job, what's running, recent runs, and each run's log. */
@@ -235,6 +236,7 @@ export default function AdminJobsPage() {
   const [job, setJob] = useState("");
   const [status, setStatus] = useState("");
   const [opened, setOpened] = useState<string | null>(null);
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const [confirmRefresh, setConfirmRefresh] = useState(false);
   const [withValuations, setWithValuations] = useState(false);
 
@@ -291,8 +293,30 @@ export default function AdminJobsPage() {
 
           <section className="mb-6">
             <h2 className="mb-2 text-body font-semibold text-text">Scheduled</h2>
-            <div className="overflow-x-auto rounded-xl bg-surface ring-1 ring-border">
-              <table className="w-full min-w-[760px] text-small">
+            {isPhone ? (
+              <div className="divide-y divide-rule-faint rounded-xl bg-surface ring-1 ring-border">
+                {overview.data.scheduled.map((j) => (
+                  <div key={j.id} className="p-4 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-text text-small">{j.label}</p>
+                      {j.running ? <StatusBadge status="running" /> : j.last_run_at ? (
+                        <StatusBadge status={j.last_status} />
+                      ) : <span className="text-caption text-text-muted">Not yet</span>}
+                    </div>
+                    {j.overdue_since && (
+                      <p className="text-caption font-semibold text-danger-text">Didn't run at {formatDateTime(j.overdue_since)}</p>
+                    )}
+                    <p className="text-caption text-text-muted">{j.where} · {j.schedule}</p>
+                    <p className="text-caption text-text-muted">
+                      {j.last_run_at ? `Last: ${formatDateTime(j.last_run_at)}` : ""}
+                      {j.next_run_at ? `${j.last_run_at ? " · " : ""}Next: ${formatDateTime(j.next_run_at)}` : ""}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl bg-surface ring-1 ring-border">
+                <table className="w-full min-w-[760px] text-small">
                 <thead>
                   <tr className="border-b border-rule text-left text-caption font-semibold text-text-secondary">
                     <th className="px-4 py-2">Job</th><th className="px-4 py-2">Runs in</th><th className="px-4 py-2">Schedule</th>
@@ -324,6 +348,7 @@ export default function AdminJobsPage() {
                 </tbody>
               </table>
             </div>
+            )}
           </section>
         </>
       )}
@@ -349,6 +374,23 @@ export default function AdminJobsPage() {
             <div className="flex justify-center py-8"><Spinner /></div>
           ) : !runs.data?.items.length ? (
             <p className="px-5 py-6 text-small text-text-muted">No runs recorded yet.</p>
+          ) : isPhone ? (
+            <div className="divide-y divide-rule-faint">
+              {runs.data.items.map((r) => (
+                <div key={r.id} className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-small font-semibold text-text">{r.job}</span>
+                    <StatusBadge status={r.status} />
+                  </div>
+                  <p className="text-caption text-text-muted tabular-nums">
+                    {formatDateTime(r.started_at)} · {duration(r.duration_ms)} · {r.trigger}
+                  </p>
+                  <button type="button" onClick={() => setOpened(r.id)} className="text-small font-semibold text-accent hover:underline">
+                    Details
+                  </button>
+                </div>
+              ))}
+            </div>
           ) : (
             <table className="w-full min-w-[720px] text-small">
               <thead>

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import FallbackImage from "../../ui/FallbackImage";
+import { useMediaQuery } from "../../../hooks/useMediaQuery";
 
 /**
  * The season ledger (docs/feature_spec/player-profile-ledger, HANDOFF.md §5c):
@@ -54,9 +55,103 @@ export function SeasonLedger({
   highlightLast?: boolean;
   empty?: string;
 }) {
+  const isPhone = useMediaQuery("(max-width: 639px)");
   const grid = { gridTemplateColumns: template };
   const statCell = (i: number, n: number) =>
     `text-right tabular-nums ${highlightLast && i === n - 1 ? "font-semibold text-warning-text" : ""}`;
+
+  if (isPhone) {
+    return (
+      <div className="divide-y divide-rule-faint">
+        {rows.length === 0 && (
+          <p className="px-2.5 py-6 text-center text-small text-text-muted">{empty ?? "No seasons on record."}</p>
+        )}
+        {rows.map((row) => {
+          const canExpand = !!row.sub?.length;
+          const open = canExpand && expanded.has(row.id);
+          const statCount = headers.length;
+          const lastVal = highlightLast && statCount > 0 ? row.cells[statCount - 1] : null;
+          const cardHeaders = lastVal != null ? headers.slice(0, -1) : headers;
+          const cardCells = lastVal != null ? row.cells.slice(0, -1) : row.cells;
+          return (
+            <Fragment key={row.id}>
+              <div
+                role={canExpand ? "button" : undefined}
+                tabIndex={canExpand ? 0 : undefined}
+                aria-expanded={canExpand ? open : undefined}
+                onClick={canExpand ? () => onToggle(row.id) : undefined}
+                onKeyDown={canExpand ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(row.id); } } : undefined}
+                className={`py-3 ${canExpand ? "cursor-pointer" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {canExpand && (
+                      <span className="text-small text-text-muted" aria-hidden="true">{open ? "▾" : "▸"}</span>
+                    )}
+                    <span className="shrink-0 text-body font-bold tabular-nums text-text">{row.season}</span>
+                    <span className="min-w-0 truncate text-small">{row.club}</span>
+                  </div>
+                  {lastVal != null && (
+                    <span className="shrink-0 rounded-md bg-warning-bg px-2 py-0.5 text-caption font-bold tabular-nums text-warning-text ring-1 ring-warning-ring">
+                      {lastVal}
+                    </span>
+                  )}
+                </div>
+                {cardHeaders.length > 0 && (
+                  <div className="mt-2.5 grid grid-cols-4 gap-2 rounded-lg bg-surface-inset p-2 text-center tabular-nums">
+                    {cardHeaders.map((h, i) => (
+                      <div key={h} className="min-w-0">
+                        <p className="truncate text-caption text-text-muted">{h}</p>
+                        <p className="truncate text-small font-semibold text-text">{cardCells[i]}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {open && (
+                <div className="space-y-2 bg-surface-quiet px-3 py-2.5">
+                  {row.sub!.map((s) => (
+                    <div key={s.id} className="rounded-lg bg-surface p-2.5 ring-1 ring-border">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-small font-semibold text-text">{s.club}</span>
+                        {s.season && <span className="shrink-0 text-caption tabular-nums text-text-muted">{s.season}</span>}
+                      </div>
+                      <div className="mt-1.5 grid grid-cols-4 gap-2 text-center tabular-nums">
+                        {headers.map((h, i) => (
+                          <div key={h} className="min-w-0">
+                            <p className="truncate text-caption text-text-muted">{h}</p>
+                            <p className="truncate text-caption font-semibold text-text-secondary">{s.cells[i]}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {row.after}
+            </Fragment>
+          );
+        })}
+        {footer && rows.length > 0 && (
+          <div className="mt-2 rounded-lg bg-surface-inset p-3 ring-1 ring-border">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-body font-bold text-text">{footer.label}</span>
+              {footer.sub && <span className="truncate text-caption text-text-muted">{footer.sub}</span>}
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-2 text-center tabular-nums">
+              {headers.map((h, i) => (
+                <div key={h} className="min-w-0">
+                  <p className="truncate text-caption text-text-muted">{h}</p>
+                  <p className="truncate text-small font-bold text-text">{footer.cells[i]}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="-mx-1 overflow-x-auto px-1">
       <div className="min-w-[640px]">
@@ -90,7 +185,7 @@ export function SeasonLedger({
                 {row.cells.map((c, i) => <span key={i} className={statCell(i, row.cells.length)}>{c}</span>)}
               </div>
               {open && (
-                <div className="border-b border-rule-faint bg-surface-inset/60 py-0.5 pb-1.5">
+                <div className="border-b border-rule-faint bg-surface-inset py-0.5 pb-1.5">
                   {row.sub!.map((s) => (
                     <div key={s.id} style={grid} className="grid items-center gap-x-2 px-2.5 py-1 text-small text-text-secondary">
                       <span className="pl-3.5 tabular-nums">{s.season ?? ""}</span>

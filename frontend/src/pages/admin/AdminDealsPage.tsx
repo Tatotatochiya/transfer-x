@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { AdminDeal, Paginated } from "../../types/api";
 import Badge from "../../components/ui/Badge";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import DateRangeFilter, { EMPTY_DATE_RANGE, type DateRange } from "../../components/ui/DateRangeFilter";
 import Pagination from "../../components/ui/Pagination";
 import Spinner from "../../components/ui/Spinner";
@@ -214,6 +215,7 @@ function PipelineView({
 
 export default function AdminDealsPage() {
   const navigate = useNavigate();
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
   const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
@@ -362,6 +364,60 @@ export default function AdminDealsPage() {
           {isLoading && <div className="flex justify-center py-12"><Spinner size="lg" /></div>}
           {data && (
             <>
+              {isPhone ? (
+              <div className="divide-y divide-rule-faint rounded-xl bg-surface ring-1 ring-border">
+                {data.items.map((d) => (
+                  <div
+                    key={d.id}
+                    onClick={() => navigate(`/deals/${d.id}`)}
+                    className="cursor-pointer p-4 space-y-2 hover:bg-surface-inset transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-body font-semibold text-text">
+                          {d.player?.name ?? "—"}
+                          {d.player?.position && (
+                            <span className="ml-1.5 text-small font-normal text-text-muted">{d.player.position}</span>
+                          )}
+                        </p>
+                        <p className="truncate text-caption text-text-muted">
+                          {d.seller_club?.name ?? "—"} → {d.buyer_club?.name ?? "—"}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-body font-bold tabular-nums text-text">{formatCurrency(d.agreed_fee)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={STATUS_VARIANT[d.status] ?? "neutral"}>
+                          {d.status.replace("_", " ")}
+                        </Badge>
+                        <Badge variant={STAGE_VARIANT[d.stage] ?? "neutral"}>{d.stage}</Badge>
+                        {d.is_test && <Badge variant="neutral">Test</Badge>}
+                      </div>
+                      <span className="text-caption text-text-muted">{formatDate(d.created_at)}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                      <DealActions
+                        deal={d}
+                        onAdvance={(id) => act("advance", id)}
+                        onComplete={(id) => act("complete", id)}
+                        onCollapse={(id) => act("collapse", id)}
+                        isPending={isPending}
+                      />
+                      {d.status === "COMPLETED" && (
+                        <button
+                          disabled={isPending}
+                          onClick={() => markTest(d)}
+                          className="rounded bg-surface-inset px-2 py-1 text-caption text-text-secondary hover:text-text transition-colors disabled:opacity-40"
+                        >
+                          {d.is_test ? "Not a test" : "Mark as test"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              ) : (
               <div className="overflow-x-auto rounded-xl ring-1 ring-border">
                 <table className="min-w-full text-small">
                   <thead>
@@ -425,6 +481,7 @@ export default function AdminDealsPage() {
                   </tbody>
                 </table>
               </div>
+              )}
               <Pagination page={data.page} total={data.total} pageSize={data.page_size} onChange={setPage} />
             </>
           )}
