@@ -83,14 +83,16 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
           </div>
         )}
 
-        {activeEntries.map((entry) => (
+        {activeEntries.map((entry) => {
+          const isCurrent = selectedId === entry.id;
+          return (
           <div
             key={entry.id}
-            onClick={() => handleRowClick(entry)}
-            className={`relative group px-4 py-3 border-b border-rule-faint cursor-pointer transition-colors overflow-hidden ${
-              selectedId === entry.id
+            onClick={isCurrent ? undefined : () => handleRowClick(entry)}
+            className={`relative group px-4 py-3 border-b border-rule-faint transition-colors overflow-hidden ${
+              isCurrent
                 ? "bg-success-bg ring-inset ring-1 ring-success-ring"
-                : "hover:bg-surface-inset"
+                : "cursor-pointer hover:bg-surface-inset"
             }`}
           >
             {/* Depth bar */}
@@ -141,13 +143,20 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
                 {entry.status}
               </span>
               {isOpen && (
-                <span className="text-small text-text-muted group-hover:text-text-secondary transition-colors">
-                  View →
-                </span>
+                isCurrent ? (
+                  <span className="text-small font-medium text-success-text">
+                    Viewing
+                  </span>
+                ) : (
+                  <span className="text-small text-text-muted group-hover:text-text-secondary transition-colors">
+                    View →
+                  </span>
+                )
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
 
         {/* Inactive entries — collapsed section */}
         {inactiveEntries.length > 0 && (
