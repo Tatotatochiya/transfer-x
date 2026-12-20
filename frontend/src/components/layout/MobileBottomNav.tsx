@@ -38,14 +38,14 @@ export default function MobileBottomNav({ yourMoveCount }: { yourMoveCount: numb
             `relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-caption font-medium no-underline transition-colors ${
               isActive
                 ? item.ai
-                  ? "font-semibold text-ai-text"
+                  ? "bg-ai-bg font-semibold text-ai-text"
                   : "font-semibold text-accent"
                 : "text-text-muted hover:text-text"
             }`
           }
         >
           <span className="relative">
-            <Icon name={item.icon} className="h-5 w-5" />
+            <Icon name={item.icon} className={`h-5 w-5 ${item.ai ? "text-ai-text" : ""}`} />
             {item.badge != null && item.badge > 0 && (
               <span
                 aria-label={`${item.badge} waiting on you`}
