@@ -10,7 +10,7 @@ class ReminderHolder(BaseModel):
 
 class LastReminder(BaseModel):
     at: datetime
-    by: str              # "Tottenham", "Sofia Reyes" or "TransferX"
+    by: str              # "Tottenham", "Sofia Reyes" or "TransferEx"
     escalated: bool
     note: str | None = None
     # Sent by the viewer's own club (or the viewer), so it reads "You reminded…".

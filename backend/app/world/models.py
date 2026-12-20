@@ -40,10 +40,10 @@ class WorldLeague(Base):
 
 
 class BringInRequest(Base):
-    """A club asking TransferX to bring an outside club onto the platform, from
+    """A club asking TransferEx to bring an outside club onto the platform, from
     one of its players' pages (leagues-and-club-teams spec §5.3; product
     review 2026-11-15 §5.1, option 1). Staff see the demand for each outside
-    club. Confidential: only the asking club and TransferX staff ever see it,
+    club. Confidential: only the asking club and TransferEx staff ever see it,
     never the outside club or another club. One per club, outside club and
     player: asking again changes nothing (migration 0120)."""
 

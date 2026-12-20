@@ -1,15 +1,15 @@
-"""Where API-Football says a player is, against his TransferX registration.
+"""Where API-Football says a player is, against his TransferEx registration.
 
-On TransferX a player's club changes only through a deal. Real football
+On TransferEx a player's club changes only through a deal. Real football
 moves on regardless: a player can join another club or go out on loan while
 his (demo) contract still has him where he was. This module notices that,
-and lets TransferX staff act on it: `apply_move` corrects the registration
+and lets TransferEx staff act on it: `apply_move` corrects the registration
 (audited, with a reason), `dismiss_move` leaves it as it is and stops
 reporting that move. Neither moves any money; a correction isn't a transfer.
 
 Two kinds of evidence, both from stored API-Football data:
 - **his latest transfer** (player_transfers), if it happened this season and
-  after his TransferX contract started;
+  after his TransferEx contract started;
 - **who he has played for this season** (club rows in player_stats, dated by
   his latest game for that team in player_fixture_ratings).
 
@@ -18,17 +18,17 @@ and joined Al-Hilal in September has moved, even though Al-Hilal's games
 aren't tracked. When it names a team other than the one he's registered to,
 that is a mismatch.
 
-A TransferX club is matched to its API-Football team by the team most of its
+A TransferEx club is matched to its API-Football team by the team most of its
 squad came from (the demo clubs were built from those squads), else by name.
 
-TransferX's own deals count too (2026-10-21):
-- **TransferX moved him first.** After a completed TransferX deal into his
+TransferEx's own deals count too (2026-10-21):
+- **TransferEx moved him first.** After a completed TransferEx deal into his
   club, games and transfers dated before it are API-Football catching up, not
   a move. A game for the club he was bought from *after* it is a
-  contradiction (`case` "behind_transferx"): either the TransferX deal isn't
+  contradiction (`case` "behind_transferx"): either the TransferEx deal isn't
   real or the data is wrong. Only staff see it; it can be confirmed, never
   applied, since applying would undo a paid transfer.
-- **He's in an open TransferX deal.** If he is at the buying club in real
+- **He's in an open TransferEx deal.** If he is at the buying club in real
   life, the deal is catching up and nothing is reported. Otherwise the deal
   can't complete until staff confirm his registration or collapse the deal
   (`completion_hold`), unless the move is a loan, which doesn't change who
@@ -78,7 +78,7 @@ def season_start(season: str) -> date:
 
 
 async def club_teams(db: AsyncSession) -> dict[uuid.UUID, str]:
-    """{club_id: API-Football team id} for every TransferX club we can match."""
+    """{club_id: API-Football team id} for every TransferEx club we can match."""
     from app.clubs.models import Club
     from app.players.models import Player
     from app.world.models import WorldTeam
@@ -107,7 +107,7 @@ async def club_teams(db: AsyncSession) -> dict[uuid.UUID, str]:
 
 async def check(db: AsyncSession, players, *, today: date | None = None) -> dict[uuid.UUID, dict]:
     """{player_id: mismatch} for the players whose real-world club isn't the
-    one TransferX has them registered to. Players with no club on TransferX,
+    one TransferEx has them registered to. Players with no club on TransferEx,
     or a club we can't match to a team, aren't checked; a move staff have
     dismissed isn't reported again unless it points at a different team."""
     from app.clubs.models import Club
@@ -188,7 +188,7 @@ async def check(db: AsyncSession, players, *, today: date | None = None) -> dict
     for p in players:
         registered = teams[p.current_club_id]
         registered_name = (team_names.get(registered) or club_names.get(p.current_club_id) or "").lower()
-        # His latest TransferX deal, when it brought him to his current club:
+        # His latest TransferEx deal, when it brought him to his current club:
         # evidence from before it is API-Football catching up.
         tx = moved_in.get(p.id)
         tx = tx if tx is not None and tx.buyer_club_id == p.current_club_id else None
@@ -235,8 +235,8 @@ async def check(db: AsyncSession, players, *, today: date | None = None) -> dict
             "fee": _fee(fee) if kind == "transfer" else None,
             "last_played": max((d for (pid, tm), d in last_game.items() if pid == p.id and tm == team), default=None),
             "season": season,
-            # "moved": real football is ahead of TransferX. "behind_transferx":
-            # he plays on for the club TransferX moved him from (staff only).
+            # "moved": real football is ahead of TransferEx. "behind_transferx":
+            # he plays on for the club TransferEx moved him from (staff only).
             "case": "behind_transferx" if behind else "moved",
             "transferx_move": {
                 "from_club": club_names.get(tx.seller_club_id), "on": tx_day.isoformat(),
@@ -258,7 +258,7 @@ def _day(dt) -> date:
 
 
 async def _transferx_deals(db: AsyncSession, ids) -> tuple[dict, dict]:
-    """({player: his latest completed TransferX deal}, {player: his open deal})."""
+    """({player: his latest completed TransferEx deal}, {player: his open deal})."""
     from app.deals.models import Deal, DealStatus
 
     moved_in: dict = {}
@@ -273,8 +273,8 @@ async def _transferx_deals(db: AsyncSession, ids) -> tuple[dict, dict]:
 
 
 def for_viewer(move: dict | None, *, staff: bool) -> dict | None:
-    """What the player page may show: everything for TransferX staff. Anyone
-    else sees no "behind TransferX" case (usually a data error, and it would
+    """What the player page may show: everything for TransferEx staff. Anyone
+    else sees no "behind TransferEx" case (usually a data error, and it would
     alarm the club that just paid for him) and nothing about his deals."""
     if move is None or staff:
         return move
@@ -285,7 +285,7 @@ def for_viewer(move: dict | None, *, staff: bool) -> dict | None:
 
 async def list_moves(db: AsyncSession, *, today: date | None = None) -> dict:
     """Every contracted player whose real-world club differs from his
-    TransferX one, for Admin → Real-world moves."""
+    TransferEx one, for Admin → Real-world moves."""
     from app.players.models import Player, PlayerStatus
 
     players = (await db.execute(select(Player).where(
@@ -313,17 +313,17 @@ async def list_moves(db: AsyncSession, *, today: date | None = None) -> dict:
     }
 
 
-# ── Acting on a move (TransferX staff) ───────────────────────────────────────
+# ── Acting on a move (TransferEx staff) ───────────────────────────────────────
 
-LOAN_OUTSIDE = ("A loan to a club outside TransferX doesn't change his registration: he's still "
+LOAN_OUTSIDE = ("A loan to a club outside TransferEx doesn't change his registration: he's still "
                 "{club}'s player. Dismiss it to stop it being reported.")
-LOAN_INSIDE = ("A loan between TransferX clubs needs terms API-Football doesn't have (dates, wage split, "
+LOAN_INSIDE = ("A loan between TransferEx clubs needs terms API-Football doesn't have (dates, wage split, "
                "options). Record it as a loan deal between the clubs, or dismiss it.")
 
 
-IN_DEAL = ("He's in a deal on TransferX. Collapse the deal and apply the move together, "
+IN_DEAL = ("He's in a deal on TransferEx. Collapse the deal and apply the move together, "
            "or confirm his registration to let the deal complete.")
-BEHIND = ("TransferX moved him from {from_club} on {on}{fee}. Moving him back would undo a paid transfer: "
+BEHIND = ("TransferEx moved him from {from_club} on {on}{fee}. Moving him back would undo a paid transfer: "
           "settle it with both clubs first, or confirm his registration.")
 
 
@@ -351,7 +351,7 @@ async def _blockers(db: AsyncSession, moves: dict[uuid.UUID, dict], *,
         elif not ignore_deal and deal is not None and deal.status.value in ("IN_PROGRESS", "PENDING_COMPLETION"):
             out[pid] = IN_DEAL
         elif pid in loans:
-            out[pid] = "He's on loan on TransferX. End the loan first."
+            out[pid] = "He's on loan on TransferEx. End the loan first."
         elif m["kind"] == "loan":
             out[pid] = (LOAN_INSIDE if m["real_club_on_transferx_id"]
                         else LOAN_OUTSIDE.format(club=m["registered_club"] or "his club"))
@@ -370,12 +370,12 @@ async def _locked_player(db: AsyncSession, player_id: uuid.UUID):
 async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: str,
                      today: date | None = None) -> dict:
     """Correct a player's registration to match his real-world move, as
-    TransferX staff. The move is re-checked here; the client's view of it is
+    TransferEx staff. The move is re-checked here; the client's view of it is
     never trusted. His open offers, listings and enquiries are closed (the
-    budget offers held is released), his TransferX contract ends, and either
-    a contract at the TransferX club he joined starts (unconfirmed, for that
+    budget offers held is released), his TransferEx contract ends, and either
+    a contract at the TransferEx club he joined starts (unconfirmed, for that
     club's "Check your squad") or he becomes a player at a club outside
-    TransferX. Both clubs are told; the change is audited with the reason.
+    TransferEx. Both clubs are told; the change is audited with the reason.
     No money moves. Raises ValueError when it can't be applied. Caller commits."""
     from app.admin import audit as admin_audit
     from app.clubs.models import Club
@@ -428,13 +428,13 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
             await clubs_service.release_budget(db, contract.club_id, Decimal("0"), contract.wage_weekly)
         if contract.end_date is None or contract.end_date > effective:
             contract.end_date = effective
-        contract.notes = ((contract.notes + " ") if contract.notes else "") + f"Ended by TransferX staff: moved to {real}."
+        contract.notes = ((contract.notes + " ") if contract.notes else "") + f"Ended by TransferEx staff: moved to {real}."
 
     team = (await db.execute(select(WorldTeam).where(
         WorldTeam.vendor_id == move["real_team_vendor_id"]))).scalars().first()
     if new_club_id is not None:
         db.add(Contract(player_id=player.id, club_id=new_club_id, is_active=True, start_date=effective,
-                        notes="Started by TransferX staff to match a real-world move; terms to confirm."))
+                        notes="Started by TransferEx staff to match a real-world move; terms to confirm."))
         player.current_club_id = new_club_id
         player.status = PlayerStatus.CONTRACTED
         player.team_name = (await db.execute(select(Club.name).where(Club.id == new_club_id))).scalar_one()
@@ -455,13 +455,13 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
     )
     await notif_service.notify_club(
         db, old_club_id, type=NotificationType.REGISTRATION_UPDATED, related_player_id=player.id,
-        message=f"TransferX staff took {player.name} off your squad: he has joined {real}.",
+        message=f"TransferEx staff took {player.name} off your squad: he has joined {real}.",
         link=f"/players/market/{player.id}",
     )
     if new_club_id is not None:
         await notif_service.notify_club(
             db, new_club_id, type=NotificationType.REGISTRATION_UPDATED, related_player_id=player.id,
-            message=f"TransferX staff added {player.name} to your squad. Check his contract details.",
+            message=f"TransferEx staff added {player.name} to your squad. Check his contract details.",
             link="/club/squad-check",
         )
     return {"player_id": str(player.id), "name": player.name, **details}
@@ -469,7 +469,7 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
 
 async def collapse_and_apply(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: str,
                              today: date | None = None) -> dict:
-    """For a player in an open TransferX deal who has moved in real life: end
+    """For a player in an open TransferEx deal who has moved in real life: end
     the deal (as the staff Collapse tool does: the buyer's budget is released,
     both clubs are told why) and then apply the move. Refused, with nothing
     changed, when the move couldn't be applied anyway. Caller commits."""
@@ -480,7 +480,7 @@ async def collapse_and_apply(db: AsyncSession, admin, player_id: uuid.UUID, *, r
     if move is None:
         raise ValueError("Nothing to apply: his registration matches API-Football (or the move was dismissed).")
     if move["case"] != "moved" or not move["open_deal"]:
-        raise ValueError("He isn't in an open deal on TransferX: apply the move on its own.")
+        raise ValueError("He isn't in an open deal on TransferEx: apply the move on its own.")
     other = (await _blockers(db, {player.id: move}, ignore_deal=True)).get(player.id)
     if other:
         raise ValueError(other)
@@ -493,7 +493,7 @@ async def collapse_and_apply(db: AsyncSession, admin, player_id: uuid.UUID, *, r
 
 # ── An open deal for a player who has moved (2026-10-21) ─────────────────────
 
-HOLD = ("API-Football has {player} playing for {club}. TransferX staff are checking his registration "
+HOLD = ("API-Football has {player} playing for {club}. TransferEx staff are checking his registration "
         "before this deal can complete.")
 LOAN_NOTE = ("API-Football has {player} on loan at {club}. A loan doesn't change who holds his "
              "registration, so this deal can go ahead.")
@@ -575,7 +575,7 @@ async def alert_clubs(db: AsyncSession, *, today: date | None = None) -> int:
         n = len(moves)
         message = (f"API-Football has {n} of your players at other clubs: {named}"
                    + (f" and {more} more" if more > 0 else "") + ". "
-                   "TransferX staff will update your squad; until then they're still listed in it.")
+                   "TransferEx staff will update your squad; until then they're still listed in it.")
         await notif_service.notify_club(
             db, uuid.UUID(club_id), type=NotificationType.REAL_WORLD_MOVES, message=message,
             link=f"/players/market/{moves[0]['player_id']}" if n == 1 else "/club",

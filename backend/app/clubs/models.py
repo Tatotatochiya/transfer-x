@@ -51,12 +51,12 @@ class Club(Base):
         SAEnum(ClubRole, name="clubrole"), nullable=False, default=ClubRole.BOTH
     )
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
-    # Demo mode (app/demo): TransferX plays this club in testers' demos. Only
+    # Demo mode (app/demo): TransferEx plays this club in testers' demos. Only
     # for a club nobody uses; set by staff with a reason.
     house_club: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     house_personality: Mapped[str | None] = mapped_column(String(20), nullable=True)  # hard | fair | eager
     # Whether the club takes part in transfers this season (migration 0119).
-    # A club relegated out of the leagues TransferX runs keeps its account and
+    # A club relegated out of the leagues TransferEx runs keeps its account and
     # history but can't make, answer or list anything, and no one can make it
     # an offer or enquiry (clubs.service.check_playable). Set at season change.
     playable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
@@ -99,7 +99,7 @@ class Club(Base):
 
 
 class PlayerInvitation(Base):
-    """An invitation for a player to create his TransferX account (migration
+    """An invitation for a player to create his TransferEx account (migration
     0082), sent by the club that owns him.
 
     Players join by invitation only (product decision, 2026-09-28): a player
@@ -116,7 +116,7 @@ class PlayerInvitation(Base):
         Uuid(as_uuid=True), ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True
     )
     # Who invited him (migration 0083): the club that owns him, or — for a
-    # free agent, who has no club — his mandated agent or TransferX staff
+    # free agent, who has no club — his mandated agent or TransferEx staff
     # (both null then, with invited_by_user_id the staff member).
     club_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="CASCADE"), nullable=True, index=True
@@ -233,10 +233,10 @@ class ClubStaff(Base):
 
 
 class ClubInvitation(Base):
-    """An invitation for a club to join TransferX (migration 0079).
+    """An invitation for a club to join TransferEx (migration 0079).
 
     Clubs join by invitation only (product decision, 2026-09-27): public
-    sign-up let anyone claim to be any club. TransferX staff invite the club's
+    sign-up let anyone claim to be any club. TransferEx staff invite the club's
     owner by email; accepting sets a password and creates the account, the
     club and its finance record. Like staff invitations, the raw token is
     returned once and only its sha256 hash is stored.

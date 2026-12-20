@@ -1147,7 +1147,7 @@ async def test_obligation_answers_are_for_the_two_clubs_and_conditional_loans(
     assert "no conditional obligation" in resp.json()["detail"]
 
 
-# ── TransferX settles a conditional obligation the clubs could not ───────────
+# ── TransferEx settles a conditional obligation the clubs could not ───────────
 
 
 @pytest_asyncio.fixture

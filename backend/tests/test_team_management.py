@@ -168,7 +168,7 @@ async def test_invite_existing_email_409s_case_insensitively(client: AsyncClient
         headers=_auth_headers(owner),
     )
     assert resp.status_code == 409
-    assert "already has a TransferX account" in resp.json()["detail"]
+    assert "already has a TransferEx account" in resp.json()["detail"]
 
 
 @pytest.mark.asyncio

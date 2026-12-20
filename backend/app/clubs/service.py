@@ -116,7 +116,7 @@ async def get_staff_by_user_id(db: AsyncSession, user_id: uuid.UUID) -> ClubStaf
 
 
 def not_playable(name: str) -> str:
-    return f"{name} isn't taking part in transfers on TransferX this season."
+    return f"{name} isn't taking part in transfers on TransferEx this season."
 
 
 async def check_playable(db: AsyncSession, club_id: uuid.UUID | None, *, theirs: bool = False) -> None:
@@ -128,7 +128,7 @@ async def check_playable(db: AsyncSession, club_id: uuid.UUID | None, *, theirs:
     if club is None or club.playable:
         return
     if theirs:
-        raise ValueError(f"He plays for {club.name}, which isn't taking part in transfers on TransferX "
+        raise ValueError(f"He plays for {club.name}, which isn't taking part in transfers on TransferEx "
                          "this season. Shortlist him to follow his form and contract.")
     raise ValueError(not_playable(club.name))
 
@@ -284,7 +284,7 @@ async def create_staff_invitation(
     ).scalar_one_or_none()
     if existing_user is not None and not await _is_detached_club_user(db, existing_user):
         raise ValueError(
-            "This email already has a TransferX account. Linking existing accounts "
+            "This email already has a TransferEx account. Linking existing accounts "
             "to a club is not supported — the user must join with a new email."
         )
 
@@ -334,7 +334,7 @@ async def get_live_invitation_by_token(
 
 # ── Club invitations (migration 0079) ─────────────────────────────────────────
 #
-# Clubs join by invitation only: TransferX staff invite an owner by email, and
+# Clubs join by invitation only: TransferEx staff invite an owner by email, and
 # accepting creates the account, the club and its finance record. Same token
 # discipline as staff invitations — raw token returned once, hash stored.
 
@@ -343,7 +343,7 @@ async def create_club_invitation(
     db: AsyncSession, *, email: str, club_name: str, invited_by_user_id: uuid.UUID
 ) -> tuple[ClubInvitation, str]:
     """Returns (row, raw_token). Refuses an email that already has an account,
-    a club name already on TransferX, or a still-live invitation to the same
+    a club name already on TransferEx, or a still-live invitation to the same
     email."""
     from app.auth.models import User
 
@@ -352,9 +352,9 @@ async def create_club_invitation(
     if not name:
         raise ValueError("The club needs a name")
     if (await db.execute(select(User.id).where(func.lower(User.email) == email_norm))).first():
-        raise ValueError("This email already has a TransferX account")
+        raise ValueError("This email already has a TransferEx account")
     if (await db.execute(select(Club.id).where(func.lower(Club.name) == name.lower()))).first():
-        raise ValueError(f"{name} is already on TransferX")
+        raise ValueError(f"{name} is already on TransferEx")
     pending = await db.execute(
         select(ClubInvitation).where(
             func.lower(ClubInvitation.email) == email_norm,
@@ -398,14 +398,14 @@ async def accept_club_invitation(db: AsyncSession, raw_token: str, *, password: 
 
     inv = await get_live_club_invitation(db, raw_token)
     if inv is None:
-        raise ValueError("This invitation is no longer valid — ask TransferX for a new one")
+        raise ValueError("This invitation is no longer valid — ask TransferEx for a new one")
     await db.refresh(inv, attribute_names=["accepted_at", "revoked_at"], with_for_update=True)
     if not invitation_is_live(inv):
-        raise ValueError("This invitation is no longer valid — ask TransferX for a new one")
+        raise ValueError("This invitation is no longer valid — ask TransferEx for a new one")
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.CLUB)
     club = await create_club(db, user_id=user.id, name=inv.club_name)
-    # Clubs invited directly by TransferX staff are already vetted and verified.
+    # Clubs invited directly by TransferEx staff are already vetted and verified.
     club.verified = True
     await create_club_finance(db, club_id=club.id)
     inv.accepted_at = datetime.now(timezone.utc)
@@ -448,12 +448,12 @@ async def create_player_invitation(
     - `club_id`: the club that owns him (a loan's parent club, as for listing).
     - `agent_id`: his agent, under an active mandate, and only for a free agent
       — a player at a club is his club's to invite.
-    - `by_staff`: TransferX staff, and only for a free agent.
+    - `by_staff`: TransferEx staff, and only for a free agent.
 
     A free agent here is status FREE_AGENT: a player contracted at a club
-    outside TransferX (EXTERNAL) is not one (ADR 0003) and is not invitable.
+    outside TransferEx (EXTERNAL) is not one (ADR 0003) and is not invitable.
     Also refuses a player who already has an account, an email already on
-    TransferX, and a second live invitation for the same player."""
+    TransferEx, and a second live invitation for the same player."""
     from datetime import date as _date
 
     from app.auth.models import PlayerProfile, User
@@ -491,9 +491,9 @@ async def create_player_invitation(
             if mandate is None:
                 raise LookupError("Player not found")
     if (await db.execute(select(PlayerProfile.id).where(PlayerProfile.player_id == player_id))).first():
-        raise ValueError(f"{player.name} already has a TransferX account")
+        raise ValueError(f"{player.name} already has a TransferEx account")
     if (await db.execute(select(User.id).where(func.lower(User.email) == email_norm))).first():
-        raise ValueError("This email already has a TransferX account")
+        raise ValueError("This email already has a TransferEx account")
     pending = (await db.execute(
         select(PlayerInvitation).where(
             PlayerInvitation.player_id == player_id,
@@ -536,7 +536,7 @@ async def send_player_invitation(db: AsyncSession, inv, raw_token: str) -> str:
 
 
 async def player_invitation_inviter(db: AsyncSession, inv) -> str:
-    """Who sent it, for the join page and emails: the club, the agent, or TransferX."""
+    """Who sent it, for the join page and emails: the club, the agent, or TransferEx."""
     from app.auth.models import AgentProfile
 
     if inv.club_id is not None:
@@ -545,7 +545,7 @@ async def player_invitation_inviter(db: AsyncSession, inv) -> str:
     if inv.agent_id is not None:
         agent = (await db.execute(select(AgentProfile).where(AgentProfile.id == inv.agent_id))).scalar_one_or_none()
         return f"your agent {agent.display_name}" if agent and agent.display_name else "Your agent"
-    return "TransferX"
+    return "TransferEx"
 
 
 async def get_live_player_invitation(db: AsyncSession, raw_token: str):
@@ -575,7 +575,7 @@ async def accept_player_invitation(db: AsyncSession, raw_token: str, *, password
 
     user = await auth_service.create_user(db, email=inv.email, password=password, user_type=UserType.PLAYER)
     await auth_service.create_player_profile(db, user_id=user.id, player_id=inv.player_id)
-    # Vouched when invited by the holding club, by TransferX staff, or by a
+    # Vouched when invited by the holding club, by TransferEx staff, or by a
     # verified agent — never auto-verified when an unverified agent invites a
     # free agent.
     vouched = inv.club_id is not None or inv.agent_id is None
@@ -676,7 +676,7 @@ async def accept_staff_invitation(
     ).scalar_one_or_none()
     if existing is not None:
         if not await _is_detached_club_user(db, existing):
-            raise ValueError("This email already has a TransferX account.")
+            raise ValueError("This email already has a TransferEx account.")
         user = existing
         user.hashed_password = auth_service.hash_password(password)
         user.is_active = True

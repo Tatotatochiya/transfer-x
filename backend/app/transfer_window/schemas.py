@@ -49,7 +49,7 @@ class TransferWindowStatus(BaseModel):
 
 
 class WindowCoverage(BaseModel):
-    """One country with clubs on TransferX, for the admin's reminder."""
+    """One country with clubs on TransferEx, for the admin's reminder."""
     country: str
     own_windows: bool        # False: it follows the windows with no country
     current_window: TransferWindowResponse | None

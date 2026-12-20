@@ -302,7 +302,7 @@ async def test_hide_amounts_shows_only_what_happened(db, user, sent):
     (_e, payload, _h), = sent.calls
     note = payload["notification"]
     assert note["title"] == "New offer received"
-    assert note["body"] == "Open TransferX to see the details."
+    assert note["body"] == "Open TransferEx to see the details."
     assert "actions" not in note
     assert "£" not in str({k: v for k, v in note.items() if k != "data"})
 

@@ -55,7 +55,7 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     if body.user_type == UserType.CLUB and not settings.allow_club_self_registration:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Clubs join TransferX by invitation. Contact TransferX to be invited.",
+            detail="Clubs join TransferEx by invitation. Contact TransferEx to be invited.",
         )
 
     # Players join by invitation from their club, for the same reason: a
@@ -64,7 +64,7 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     if body.user_type == UserType.PLAYER and not settings.allow_player_self_registration:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Players join TransferX by invitation from their club.",
+            detail="Players join TransferEx by invitation from their club.",
         )
 
     # Agents join by invitation/vetting too: an agent can claim mandates and
@@ -73,7 +73,7 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     if body.user_type == UserType.AGENT and not settings.allow_agent_self_registration:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Agents join TransferX by invitation. Contact TransferX to be invited.",
+            detail="Agents join TransferEx by invitation. Contact TransferEx to be invited.",
         )
 
     try:
@@ -197,7 +197,7 @@ async def preview_invitation(token: str, db: AsyncSession = Depends(get_db)) -> 
     )
 
 
-# ── Club invitations: how a club joins TransferX ─────────────────────────────
+# ── Club invitations: how a club joins TransferEx ─────────────────────────────
 
 
 class PasswordResetPreview(BaseModel):
@@ -326,7 +326,7 @@ async def accept_club_invitation(
         action="CLUB_JOINED",
         actor_user_id=user.id,
         payload={"email": user.email},
-        description=f"{club.name} joined TransferX by invitation",
+        description=f"{club.name} joined TransferEx by invitation",
     )
     access_token, refresh_token = await auth_service.start_session(db, user, request.headers.get("user-agent"))
     await db.commit()
@@ -372,7 +372,7 @@ async def accept_player_invitation(
             "club_id": str(inv.club_id) if inv.club_id else None,
             "agent_id": str(inv.agent_id) if inv.agent_id else None,
         },
-        description=f"Player joined TransferX by invitation from {await clubs_service.player_invitation_inviter(db, inv)}",
+        description=f"Player joined TransferEx by invitation from {await clubs_service.player_invitation_inviter(db, inv)}",
     )
     # Tell whoever invited him: the club's owner, or the agent.
     recipient = None
@@ -457,7 +457,7 @@ async def me(
         import uuid as _uuid
 
         staff = await db.get(User, _uuid.UUID(staff_id))
-        resp.viewed_by = staff.display_label if staff else "TransferX staff"
+        resp.viewed_by = staff.display_label if staff else "TransferEx staff"
     from app.demo import service as demo_service
 
     resp.can_demo = demo_service.can_demo(current_user)
@@ -634,7 +634,7 @@ async def export_my_data(
     return Response(
         content=json.dumps(data, indent=2, ensure_ascii=False, default=str),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="transferx-my-data-{day}.json"'},
+        headers={"Content-Disposition": f'attachment; filename="transferex-my-data-{day}.json"'},
     )
 
 

@@ -19,8 +19,8 @@ from app.players.models import (
 
 def has_external_club(player: Player) -> bool:
     """True when a player is attached to a real-world club that isn't on
-    TransferX. `team_name` and `world_team_id` are both vendor-sourced; either
-    one is proof the player is somebody's, so absence of a TransferX contract
+    TransferEx. `team_name` and `world_team_id` are both vendor-sourced; either
+    one is proof the player is somebody's, so absence of a TransferEx contract
     must not be read as "available"."""
     return bool(player.team_name or player.world_team_id)
 
@@ -30,7 +30,7 @@ async def normalize_player_status(db: AsyncSession, player: Player) -> None:
     Derive player.status and player.current_club_id from active contracts.
     Must be called explicitly after any contract change — no signals.
 
-    ADR 0003: no active TransferX contract does NOT imply free agency. A
+    ADR 0003: no active TransferEx contract does NOT imply free agency. A
     vendor-imported player with a real-world club is EXTERNAL — visible and
     scoutable, but not signable. Only a player with no club anywhere is a true
     FREE_AGENT.
@@ -239,7 +239,7 @@ async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club
     # or hand-edited status row can't reopen that hole.
     if player.status == PlayerStatus.EXTERNAL or has_external_club(player):
         raise ValueError(
-            "This player is under contract to a club outside TransferX and cannot "
+            "This player is under contract to a club outside TransferEx and cannot "
             "be signed as a free agent"
         )
     if player.status != PlayerStatus.FREE_AGENT:
@@ -523,7 +523,7 @@ async def list_market_players(
     if open_to_offers is not None:
         q = q.where(Player.open_to_offers == open_to_offers)
     # "Could I actually sign him here?" — under contract to a club on
-    # TransferX (which can answer an offer), or a free agent (signable
+    # TransferEx (which can answer an offer), or a free agent (signable
     # directly). Everyone else is contracted to a club outside the platform:
     # worth scouting, but an offer to them could never be answered. Nor can
     # one to a club not taking part this season (Club.playable).
@@ -815,7 +815,7 @@ PRIVATE_CONTRACT_FIELDS = CONTRACT_PRIVATE_FIELDS + CLUB_INTERNAL_CONTRACT_FIELD
 
 async def can_see_club_internal_contract_terms(db: AsyncSession, user, contract) -> bool:
     """Whether `user` may see the holding club's internal valuation and notes
-    on a contract: the holding club (any member) or TransferX staff only."""
+    on a contract: the holding club (any member) or TransferEx staff only."""
     if user is None or contract is None:
         return False
     if user.is_superuser:
@@ -828,7 +828,7 @@ async def can_see_club_internal_contract_terms(db: AsyncSession, user, contract)
 
 async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
     """Whether `user` may see a contract's employment terms (wage, start date):
-    the club that holds it (any of its members), TransferX staff, the player
+    the club that holds it (any of its members), TransferEx staff, the player
     himself, or his agent under an active mandate. Never a rival club."""
     if user is None or contract is None:
         return False

@@ -1,4 +1,4 @@
-"""Asking TransferX to bring an outside club in (world/bring_in.py): a club
+"""Asking TransferEx to bring an outside club in (world/bring_in.py): a club
 records its interest from a player's page; staff see the demand per club.
 Only the asking club and staff ever see a request."""
 import pytest
@@ -63,9 +63,9 @@ async def test_only_a_player_at_an_outside_club_can_be_asked_about(client: Async
 
     buyer = await _register(client, "bi_b2@test.com", club_name="Buyer Two")
     owner = await _register(client, "bi_owner@test.com", club_name="Owner FC")
-    ours = await _create_player(client, _auth_headers(owner), name="On TransferX")
+    ours = await _create_player(client, _auth_headers(owner), name="On TransferEx")
     r = await client.post(f"/players/{ours['id']}/bring-in", headers=_auth_headers(buyer))
-    assert r.status_code == 400 and "on TransferX already" in r.json()["detail"]
+    assert r.status_code == 400 and "on TransferEx already" in r.json()["detail"]
 
     nowhere = Player(name="Unknown Club", position="MID", status=PlayerStatus.EXTERNAL, team_name="Somewhere")
     db.add(nowhere)

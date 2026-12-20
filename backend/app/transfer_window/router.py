@@ -72,7 +72,7 @@ async def window_coverage(
     db: AsyncSession = Depends(get_db),
     _=Depends(get_current_superuser),
 ):
-    """Each country with clubs on TransferX, and whether its windows are set
+    """Each country with clubs on TransferEx, and whether its windows are set
     up for the next six months."""
     return [
         WindowCoverage(

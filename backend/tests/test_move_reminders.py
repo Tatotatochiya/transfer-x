@@ -126,7 +126,7 @@ async def test_a_non_party_gets_404(client, db):
 async def test_the_third_reminder_escalates_to_the_player_and_the_other_club(client, db):
     ctx = await _agent_deal(client, db, idle=timedelta(days=4))
     deal = ctx["deal"]
-    # Two earlier reminders the agent ignored (TransferX's, since the deal last moved).
+    # Two earlier reminders the agent ignored (TransferEx's, since the deal last moved).
     for hours in (60, 30):
         db.add(MoveReminder(subject_type="deal", subject_id=deal.id, move_key="deal:AGENT_NEGOTIATION:propose-commission",
                             holder_kind="agent", holder_id=deal.commission_agent_id, automatic=True,

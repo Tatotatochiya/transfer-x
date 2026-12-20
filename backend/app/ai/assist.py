@@ -1,4 +1,4 @@
-"""The workflow assistant: AI help at each step a club takes on TransferX.
+"""The workflow assistant: AI help at each step a club takes on TransferEx.
 
 Ground rules, in the order they are enforced here:
 
@@ -7,7 +7,7 @@ Ground rules, in the order they are enforced here:
    allowed to see on the page it is looking at: its own budget, never the
    other club's; the order book only for the selling club; an anonymous buyer
    stays "an undisclosed club".
-2. **TransferX supplies the numbers.** Gaps against the fee model, budget
+2. **TransferEx supplies the numbers.** Gaps against the fee model, budget
    headroom, deadlines, rule-based checks and guide prices are computed here.
    The model phrases and recommends, and any figure it suggests is checked
    against the facts before it reaches the page.
@@ -536,7 +536,7 @@ async def offer_facts(db: AsyncSession, offer, viewer_club_id: uuid.UUID) -> dic
         )).scalars().all()
         fees = [_num(o.fee_amount) for o in rivals if o.fee_amount is not None and o.deal_type == offer.deal_type]
         facts["competing_offers"] = {"count": len(rivals), "best_fee": max(fees) if fees else None}
-    # The one counter fee TransferX suggests (the counter box shows the same
+    # The one counter fee TransferEx suggests (the counter box shows the same
     # figure): the model must use it rather than pick its own.
     if your_turn and not loan:
         from app.lite.service import suggested_counter_fee
@@ -583,7 +583,7 @@ def _validate_suggestion(raw: dict | None, facts: dict) -> dict | None:
 
 
 def _with_suggested_fee(terms: dict | None, facts: dict) -> dict | None:
-    """A counter's fee is TransferX's suggested figure, whatever the model
+    """A counter's fee is TransferEx's suggested figure, whatever the model
     wrote: the advice and the counter box never disagree, and the same facts
     give the same fee."""
     fee = facts.get("suggested_counter_fee")
@@ -692,7 +692,7 @@ async def negotiation_summary(db: AsyncSession, offer_id: uuid.UUID, *, viewer_c
 
     def who(club_id) -> str:
         if club_id is None:
-            return "TransferX"
+            return "TransferEx"
         return "you" if club_id == viewer_club_id else "them"
 
     history = []
@@ -952,7 +952,7 @@ def _figures(value) -> set[float]:
 
 def keep_known_figures(text: str, facts: dict) -> str:
     """Drop any sentence quoting a £ figure that is not in the facts (within
-    5%, for rounding such as £5.7m for 5,700,000): TransferX computes the
+    5%, for rounding such as £5.7m for 5,700,000): TransferEx computes the
     figures, the model only words them (ADR 0006)."""
     known = [f for f in _figures(facts) if f > 0]
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
@@ -1283,7 +1283,7 @@ _TYPICAL_DEPTH = {"GK": 3, "DEF": 8, "MID": 8, "FWD": 6}
 
 async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_id: uuid.UUID,
                            user_id: uuid.UUID) -> dict:
-    """Clubs on TransferX whose squads suggest a need for this player. Uses
+    """Clubs on TransferEx whose squads suggest a need for this player. Uses
     public squad information only — never another club's budget."""
     from app.clubs.models import Club
     from app.players.models import Player
@@ -1303,7 +1303,7 @@ async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_clu
         select(Player.current_club_id, func.count()).where(Player.current_club_id.in_([c.id for c in clubs]))
         .group_by(Player.current_club_id)
     )).all())
-    # A club with no real squad on TransferX (a test or just-joined account)
+    # A club with no real squad on TransferEx (a test or just-joined account)
     # tells us nothing about need.
     clubs = [c for c in clubs if sizes.get(c.id, 0) >= 11]
     players = (await db.execute(
@@ -1343,7 +1343,7 @@ async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_clu
         return "; ".join(bits).capitalize() + "."
 
     fallback = {
-        "summary": None if top else f"No club on TransferX looks short of a {pos} right now — listing him lets any club find him.",
+        "summary": None if top else f"No club on TransferEx looks short of a {pos} right now — listing him lets any club find him.",
         "clubs": [{"club_id": c["club_id"], "club": c["club"], "reason": plain(c)} for c in top[:5]],
     }
     if not top or not ai_available():
@@ -1370,7 +1370,7 @@ async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_clu
         return fallback
 
 
-# ── Phase 3c: Ask TransferX ──────────────────────────────────────────────────
+# ── Phase 3c: Ask TransferEx ──────────────────────────────────────────────────
 
 
 async def ask_facts(db: AsyncSession, club, user) -> dict:
@@ -1504,7 +1504,7 @@ def _norm(text: str) -> str:
 
 
 async def mentioned_players(db: AsyncSession, question: str, club) -> list[dict]:
-    """Players the question names, looked up on TransferX (§7a of the
+    """Players the question names, looked up on TransferEx (§7a of the
     ai-analyst spec). Without this the model answered from its own, out of
     date football knowledge: as Chelsea, "Havertz is already in your
     squad", when he is Arsenal's. A player counts as named when a word of
@@ -1553,8 +1553,8 @@ async def mentioned_players(db: AsyncSession, question: str, club) -> list[dict]
 
 
 def player_fact_line(m: dict) -> str:
-    """A plain answer about a named player, built from TransferX's data."""
-    where = "your player" if m["is_your_player"] else (f"plays for {m['club']}" if m["club"] else "has no club on TransferX")
+    """A plain answer about a named player, built from TransferEx's data."""
+    where = "your player" if m["is_your_player"] else (f"plays for {m['club']}" if m["club"] else "has no club on TransferEx")
     line = f"{m['player']} {'is ' + where if m['is_your_player'] else where}"
     if m.get("contract_ends"):
         line += f", under contract to {date.fromisoformat(m['contract_ends']).strftime('%B %Y')}"
@@ -1670,11 +1670,11 @@ async def resolve_proposal(db: AsyncSession, raw, *, facts: dict, club, user,
         if owner is None or owner == club.id:
             return None, [{"label": player.name, "path": f"/players/market/{player.id}"}], (
                 f"{player.name} is already your player." if owner == club.id
-                else f"{player.name} has no club on TransferX to make an offer to.")
+                else f"{player.name} has no club on TransferEx to make an offer to.")
         price, _, sale = (await player_prices(db, [player], owned={player.id})).get(player.id, (None, None, None))
         if not price:
             return None, [{"label": player.name, "path": f"/players/market/{player.id}"}], (
-                f"TransferX has no price for {player.name} to check a bid against, so make it from his page.")
+                f"TransferEx has no price for {player.name} to check a bid against, so make it from his page.")
         if amount is None:
             amount = _round_half_m(price)
         if not (0.5 * price <= amount <= 2 * price):
@@ -1747,7 +1747,7 @@ async def _log_question(db: AsyncSession, user, question: str, *, input: str, li
 
 
 async def ask(db: AsyncSession, club, user, question: str, *, lite: bool = False, input: str = "text") -> dict:
-    """Ask TransferX. In Lite, the answer is shorter, can link to Lite pages,
+    """Ask TransferEx. In Lite, the answer is shorter, can link to Lite pages,
     and can carry a `proposal` that opens an action card. Every question is
     logged (`assistant_queries`); the caller commits."""
     import hashlib
@@ -1759,7 +1759,7 @@ async def ask(db: AsyncSession, club, user, question: str, *, lite: bool = False
     facts = await ask_facts(db, club, user)
     if lite:
         facts = lite_ask_facts(facts)
-    # The players the question names, as TransferX has them: the model must
+    # The players the question names, as TransferEx has them: the model must
     # not fill gaps from its own (out of date) football knowledge.
     mentioned = await mentioned_players(db, question, club)
     facts = {**facts, "players_named_in_the_question": mentioned}
@@ -1794,7 +1794,7 @@ async def ask(db: AsyncSession, club, user, question: str, *, lite: bool = False
         result = {**result, "answer": reason}
     elif (wrong := contradicts_lookup(result["answer"], mentioned)) is not None:
         # The model put another club's player in this club's squad: say what
-        # TransferX actually has instead.
+        # TransferEx actually has instead.
         result = {**result, "answer": player_fact_line(wrong)}
         if {"label": wrong["player"], "path": wrong["path"]} not in extra:
             extra = [{"label": wrong["player"], "path": wrong["path"]}, *extra]

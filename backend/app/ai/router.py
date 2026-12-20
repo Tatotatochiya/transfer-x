@@ -483,7 +483,7 @@ async def ask(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Ask TransferX: questions about the caller's own club, answered from its
+    """Ask TransferEx: questions about the caller's own club, answered from its
     data. `lite: true` gives Lite's short answers, Lite links and checked
     `proposal`s; `input` ("text" | "voice") is only logged. In Lite, a model
     failure answers with the fallback (shortcuts only) rather than an error."""
@@ -567,9 +567,9 @@ async def analyst(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Ask TransferX as an analyst (AI analyst spec, Phase A): the model calls
+    """Ask TransferEx as an analyst (AI analyst spec, Phase A): the model calls
     read-only, club-scoped tools, and the answer comes with tables built by
-    TransferX from their results. Server-stored conversation history is keyed
+    TransferEx from their results. Server-stored conversation history is keyed
     by `conversation_id`. It never acts."""
     from app.ai.analyst.agent import answer as _answer
     from app.ai.assist import _log_question
@@ -613,13 +613,13 @@ async def analyst_export(
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
-    title = (body.title or "TransferX")[:80]
+    title = (body.title or "TransferEx")[:80]
     columns = [str(c) for c in body.columns][:30]
     headers = body.headers if body.headers is not None else columns
     rows = body.rows
     wb = Workbook()
     ws = wb.active
-    ws.title = (_re.sub(r"[\\/*?:\[\]]", "", title) or "TransferX")[:31]
+    ws.title = (_re.sub(r"[\\/*?:\[\]]", "", title) or "TransferEx")[:31]
     ws.append([str(h) for h in headers[:len(columns)]])
     for cell in ws[1]:
         cell.font = Font(bold=True)
@@ -634,6 +634,6 @@ async def analyst_export(
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
-    name = (_re.sub(r"[^\w]+", "-", title).strip("-").lower() or "transferx") + ".xlsx"
+    name = (_re.sub(r"[^\w]+", "-", title).strip("-").lower() or "transferex") + ".xlsx"
     return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              headers={"Content-Disposition": f'attachment; filename="{name}"'})

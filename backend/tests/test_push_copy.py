@@ -195,7 +195,7 @@ async def test_hidden_amounts_still_apply_to_the_new_wording(client: AsyncClient
     payload = build_payload(n, tier=Tier.YOUR_MOVE, silent=False, hide_amounts=True, badge=None)
     note = payload["notification"]
     assert note["title"] == "New offer received"
-    assert note["body"] == "Open TransferX to see the details."
+    assert note["body"] == "Open TransferEx to see the details."
     assert "actions" not in note
 
 

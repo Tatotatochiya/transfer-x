@@ -28,7 +28,7 @@ class UserPreference(Base):
 
     `lite_mode` null means "use the default": on for every club member
     (settings.lite_default_on, since 2026-10-13), off for agents, players and
-    TransferX staff. The text scale applies inside Lite only (product decision,
+    TransferEx staff. The text scale applies inside Lite only (product decision,
     2026-09-29): the full app uses fixed pixel sizes that would not scale.
     """
     __tablename__ = "user_preferences"

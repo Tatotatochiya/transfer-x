@@ -423,7 +423,7 @@ def _ago(t: datetime, now: datetime) -> str:
 
 
 def _when(t: datetime, now: datetime) -> str:
-    """UK time, as the rest of TransferX's deadlines are."""
+    """UK time, as the rest of TransferEx's deadlines are."""
     from zoneinfo import ZoneInfo
 
     uk = ZoneInfo("Europe/London")
@@ -486,7 +486,7 @@ async def send(
     db: AsyncSession, s: Subject, v: Viewer | None, *, note: str | None = None,
     now: datetime | None = None, holder: Holder | None = None,
 ) -> MoveReminder:
-    """Send a reminder from `v` (or TransferX when `v` is None) to the holder.
+    """Send a reminder from `v` (or TransferEx when `v` is None) to the holder.
     The caller has checked `state_for`; this re-checks nothing and commits nothing."""
     from app.audit import service as audit_service
 
@@ -515,7 +515,7 @@ async def send(
     text = message_for(s, holder, sender, now, escalated)
     await _notify(db, s, holder, v, text, note, escalated, now)
 
-    actor = "TransferX" if v is None else sender
+    actor = "TransferEx" if v is None else sender
     verb = "escalated it to" if escalated else "sent a reminder to"
     await audit_service.emit(
         db, entity_type=_AUDIT_ENTITY[s.type], entity_id=s.obj.id,

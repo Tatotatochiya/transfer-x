@@ -161,7 +161,7 @@ async def test_a_later_transferx_deal_wins_unless_its_a_test(client: AsyncClient
     db.add(deal)
     await db.commit()
     got = (await last_transfer_fees(db, [p.id]))[p.id]
-    assert (got["fee_gbp"], got["source"], got["from"], got["to"]) == (45_000_000, "TransferX", "Fee Sellers", "Fee Buyers")
+    assert (got["fee_gbp"], got["source"], got["from"], got["to"]) == (45_000_000, "TransferEx", "Fee Sellers", "Fee Buyers")
     deal.is_test = True
     await db.commit()
     assert (await last_transfer_fees(db, [p.id]))[p.id]["source"] == "API-Football"
@@ -185,7 +185,7 @@ async def test_transferx_deals_are_not_fees_where_deals_are_tests(client: AsyncC
                 player_id=p.id, agreed_fee=Decimal(30_000_000), status=DealStatus.COMPLETED,
                 stage=DealStage.COMPLETED, completed_at=datetime(2026, 8, 30, 12, tzinfo=timezone.utc)))
     await db.commit()
-    assert (await last_transfer_fees(db, [p.id]))[p.id]["source"] == "TransferX"
+    assert (await last_transfer_fees(db, [p.id]))[p.id]["source"] == "TransferEx"
 
     monkeypatch.setattr(settings, "transferx_deal_fees_enabled", False)
     assert (await last_transfer_fees(db, [p.id]))[p.id]["source"] == "API-Football"

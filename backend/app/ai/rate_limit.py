@@ -50,7 +50,7 @@ def _check_global_daily_limit() -> None:
             loop = asyncio.get_running_loop()
             loop.create_task(
                 slack.post(
-                    f":warning: TransferX AI global daily limit reached ({ceiling} calls on {today}).",
+                    f":warning: TransferEx AI global daily limit reached ({ceiling} calls on {today}).",
                     key=f"ai-daily-cap-{today}",
                     every_seconds=86400,
                 )

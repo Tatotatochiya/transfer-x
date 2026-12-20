@@ -265,7 +265,7 @@ async def answer_obligation_conditions(
     return _to_response(loan, club.id)
 
 
-# ── TransferX staff: conditional obligations the clubs could not settle ──────
+# ── TransferEx staff: conditional obligations the clubs could not settle ──────
 
 
 class StaffObligationDecisionRequest(BaseModel):
@@ -301,7 +301,7 @@ async def staff_decide_obligation(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_superuser),
 ):
-    """TransferX settles it: met starts the purchase, not met returns him."""
+    """TransferEx settles it: met starts the purchase, not met returns him."""
     loan = (
         await db.execute(select(PlayerLoan).where(PlayerLoan.id == loan_id).options(*_LOAN_OPTS))
     ).scalar_one_or_none()

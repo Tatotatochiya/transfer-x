@@ -132,7 +132,7 @@ async def list_club_leagues(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[str]:
-    """The domestic leagues clubs on TransferX play in, A–Z — for a listing's
+    """The domestic leagues clubs on TransferEx play in, A–Z — for a listing's
     "exclude leagues" picker. Cups and European competitions are left out."""
     return await clubs_service.list_domestic_leagues(db)
 
@@ -744,7 +744,7 @@ async def invite_player(
         await audit_service.emit(
             db, entity_type="PLAYER", entity_id=inv.player_id, action="PLAYER_INVITED",
             actor_user_id=current_user.id, payload={"email": inv.email},
-            description=f"{club.name} invited the player to TransferX",
+            description=f"{club.name} invited the player to TransferEx",
         )
         await db.commit()
     except LookupError:

@@ -26,7 +26,7 @@ class PlayerVisibility(str, enum.Enum):
 class PlayerStatus(str, enum.Enum):
     """Three states, not two — see ADR 0003.
 
-    CONTRACTED is specifically "under contract to a club on TransferX".
+    CONTRACTED is specifically "under contract to a club on TransferEx".
     EXTERNAL is the overwhelmingly common case for vendor-imported players:
     contracted in the real world (Barcelona, Bayern...) but to a club that
     isn't on the platform. They are NOT signable and must never be treated as
@@ -239,9 +239,9 @@ class PlayerView(Base):
 
 
 class RealWorldDismissal(Base):
-    """TransferX staff looked at a real-world move (players/real_world.py)
+    """TransferEx staff looked at a real-world move (players/real_world.py)
     and chose to leave the registration as it is: a loan to a club outside
-    TransferX, say, or data they know to be wrong. The move stops being
+    TransferEx, say, or data they know to be wrong. The move stops being
     reported until the evidence points at a different team (migration 0101)."""
     __tablename__ = "real_world_dismissals"
     __table_args__ = (UniqueConstraint("player_id", "real_team_vendor_id", name="uq_real_world_dismissal"),)

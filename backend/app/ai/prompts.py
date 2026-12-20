@@ -120,12 +120,12 @@ Return a JSON array of up to 10 recommended players, each with:
 
 # ── Workflow assistant (offers, deals, briefing, listings, Ask) ──────────────
 #
-# Every figure in these prompts' input was computed by TransferX from data the
+# Every figure in these prompts' input was computed by TransferEx from data the
 # viewing club is allowed to see. The model phrases and recommends; it does not
 # supply numbers of its own. Keep "Only use figures given" in any override.
 
 SYSTEM_ADVISOR = (
-    "You are the transfer assistant inside TransferX, a platform professional football clubs use to buy, "
+    "You are the transfer assistant inside TransferEx, a platform professional football clubs use to buy, "
     "sell and loan players. You advise one club, the viewer. "
     "Only use the facts and figures given to you; never invent a number, a club, a player or an event. "
     "Money is in the currency given; write amounts compactly (e.g. £12.5m, £80k/wk). "
@@ -140,7 +140,7 @@ SYSTEM_ADVISOR = (
 )
 
 OFFER_ADVICE_USER = """\
-The viewer is the {role} club in this negotiation. Facts (computed by TransferX; the viewer may see all of them):
+The viewer is the {role} club in this negotiation. Facts (computed by TransferEx; the viewer may see all of them):
 {facts_json}
 
 Rule-based checks already raised on the current terms:
@@ -160,7 +160,7 @@ Advise the viewer on their next move. Return JSON:
 """
 
 NEGOTIATION_SUMMARY_USER = """\
-Summarise this negotiation for the {role} club. Chronological history (computed by TransferX):
+Summarise this negotiation for the {role} club. Chronological history (computed by TransferEx):
 {facts_json}
 
 "moves_by_you" and "moves_by_them" already list who changed what; do not reassign a move to the other side.
@@ -174,7 +174,7 @@ Return JSON:
 
 DEAL_BRIEF_USER = """\
 Brief the {role} club on this transfer's next steps. Facts, including the outstanding steps already worked out
-by TransferX, with who owns each:
+by TransferEx, with who owns each:
 {facts_json}
 
 Return JSON:
@@ -196,7 +196,7 @@ Return JSON:
 
 LISTING_ADVICE_USER = """\
 The viewer's club is considering listing (or re-pricing) one of its players. Facts, including a guide price
-TransferX computed from the fee model and comparable completed transfers:
+TransferEx computed from the fee model and comparable completed transfers:
 {facts_json}
 
 Return JSON:
@@ -211,8 +211,8 @@ first.
 """
 
 POTENTIAL_BUYERS_USER = """\
-The viewer's club wants to know which clubs on TransferX might want its player. Candidate clubs, each with the
-squad facts TransferX found (public squad information only):
+The viewer's club wants to know which clubs on TransferEx might want its player. Candidate clubs, each with the
+squad facts TransferEx found (public squad information only):
 {facts_json}
 
 Return JSON:
@@ -224,55 +224,55 @@ Return JSON:
 ASK_USER = """\
 A member of {club_name} asks: "{question}"
 
-Everything TransferX may show them that could be relevant (their own club's data only):
+Everything TransferEx may show them that could be relevant (their own club's data only):
 {facts_json}
 
 Answer only from these facts; if they do not contain the answer, say so plainly.
 Your own football knowledge is out of date. Which club a player is at, his contract, and any transfer or listing
-come only from these facts; never from memory. "players_named_in_the_question" is how TransferX has the players
-they named: use it, and if a player they named isn't there, say you can't find him on TransferX.
+come only from these facts; never from memory. "players_named_in_the_question" is how TransferEx has the players
+they named: use it, and if a player they named isn't there, say you can't find him on TransferEx.
 Return JSON:
 - "answer": string, 1-4 sentences
 - "links": list of 0-4 objects {{"label": string, "path": string}}, where every path is copied exactly from a
   "path" field in the facts
-- "proposal": null, unless they ask TransferX to do something it can prepare for them to confirm. Then an object:
+- "proposal": null, unless they ask TransferEx to do something it can prepare for them to confirm. Then an object:
   {{"kind": "bid" | "counter" | "accept" | "reject",
     "player": the player's name as they wrote it (for "bid"),
     "offer_path": a "path" copied exactly from an offer in the facts (for "counter", "accept", "reject"),
     "amount": number in pounds (for "bid" and "counter"; null if they gave none)}}
-  Nothing is sent: TransferX checks it and opens the offer form for them to check and send. For a bid, keep the
+  Nothing is sent: TransferEx checks it and opens the offer form for them to check and send. For a bid, keep the
   answer to one sentence saying it is ready to check.
 """
 
 ASK_LITE_USER = """\
 A member of {club_name} asks, in Lite mode: "{question}"
 
-Everything TransferX may show them that could be relevant (their own club's data only):
+Everything TransferEx may show them that could be relevant (their own club's data only):
 {facts_json}
 
 Answer only from these facts; if they do not contain the answer, say so plainly.
 Your own football knowledge is out of date. Which club a player is at, his contract, and any transfer or listing
-come only from these facts; never from memory. "players_named_in_the_question" is how TransferX has the players
-they named: use it, and if a player they named isn't there, say you can't find him on TransferX.
+come only from these facts; never from memory. "players_named_in_the_question" is how TransferEx has the players
+they named: use it, and if a player they named isn't there, say you can't find him on TransferEx.
 Write plain British English for a busy director: at most three sentences, money like "£8m" or "£35k a week", and no internal terms (no stage or
 status codes, no enum names). Return JSON:
 - "answer": string
 - "links": list of 0-3 objects {{"label": string, "path": string}}, every path copied exactly from a "path" field
   in the facts. Prefer Lite pages (paths starting "/lite") when one fits.
-- "proposal": null, unless they ask TransferX to do something it can prepare for them to confirm. Then an object:
+- "proposal": null, unless they ask TransferEx to do something it can prepare for them to confirm. Then an object:
   {{"kind": "bid" | "counter" | "accept" | "reject",
     "player": the player's name as they wrote it (for "bid"),
     "offer_path": a "path" copied exactly from an offer in the facts (for "counter", "accept", "reject"),
     "amount": number in pounds (for "bid" and "counter"; null if they gave none)}}
   Nothing is sent: they check it on a card and confirm it themselves. For a bid the player need not appear in the
-  facts: TransferX finds him and checks the club and price itself, so give the proposal with his name as they
-  wrote it, and keep the answer to one sentence saying it is ready to check. If TransferX cannot match it, it
+  facts: TransferEx finds him and checks the club and price itself, so give the proposal with his name as they
+  wrote it, and keep the answer to one sentence saying it is ready to check. If TransferEx cannot match it, it
   shows them links instead.
 """
 
 DRAFT_MESSAGE_USER = """\
 Draft a message for {club_name} to send. It is {purpose}.
-Facts (computed by TransferX; everything here may be said to the recipients):
+Facts (computed by TransferEx; everything here may be said to the recipients):
 {facts_json}
 
 What the user wants it to say (may be empty; follow it when given): "{intent}"

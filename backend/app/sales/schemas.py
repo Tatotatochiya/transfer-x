@@ -79,7 +79,7 @@ class SaleResponse(BaseModel):
     # on any listing that publishes an asking price (D7 — never against
     # reserve_price).
     fair_value_signal: ValuationResponse | None = None
-    # Withdrawn by TransferX staff rather than the seller. The reason is for
+    # Withdrawn by TransferEx staff rather than the seller. The reason is for
     # the seller and staff only.
     cancelled_by_staff: bool = False
     staff_cancel_reason: str | None = None

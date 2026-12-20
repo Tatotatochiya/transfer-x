@@ -2,7 +2,7 @@
 
 No test calls a real model: `_llm_json` is replaced by a fake that records
 the facts it was given, so these tests check what matters most — what each
-club's facts contain, that TransferX (not the model) computes the numbers,
+club's facts contain, that TransferEx (not the model) computes the numbers,
 and that model output is validated before it reaches the page.
 """
 
@@ -107,7 +107,7 @@ async def test_deal_next_steps_work_without_a_model(client, buyer, seller, outsi
     resp = await client.get(f"/ai/deals/{deal['id']}/next-steps", headers=_auth_headers(buyer))
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["steps"] == [{"label": "Move the deal on to personal terms", "owner": "either"}]
+    assert body["steps"] == [{"label": "Propose personal terms to the player", "owner": "you"}]
     assert body["brief"] is None
 
     await client.post(f"/deals/{deal['id']}/advance", headers=_auth_headers(buyer))
@@ -187,7 +187,7 @@ async def test_suggested_counter_is_validated(client, buyer, seller, db, fake_mo
     offer = await _offer(client, buyer, seller, db)
     advice = (await client.get(f"/ai/offers/{offer['id']}/advice", headers=_auth_headers(seller))).json()
     assert advice["recommendation"] == "counter"
-    # The model's fee is dropped, and TransferX's own suggestion (10% over the
+    # The model's fee is dropped, and TransferEx's own suggestion (10% over the
     # £5m bid) takes its place: the advisor never names its own fee.
     assert advice["suggested_terms"] == {"fee_amount": 5_500_000, "sell_on_pct": 0.15, "wage_weekly": 25000.0}
 

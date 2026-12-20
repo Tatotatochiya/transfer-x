@@ -426,7 +426,7 @@ async def test_an_agent_signed_in_long_ago_still_answers_but_not_one_signed_in_n
     db.expire_all()
     assert (await db.execute(select(AgentNegotiation).where(AgentNegotiation.deal_id == deal_id))).scalar_one().commission_pct
     r = await client.post(f"/demo/deals/{deal_id}/make", headers=demo["h"])
-    assert r.status_code == 409 and r.json()["detail"].startswith("Nothing for TransferX to do")
+    assert r.status_code == 409 and r.json()["detail"].startswith("Nothing for TransferEx to do")
 
     # An agent last signed in days ago is free for the house to play.
     from app.demo.house import _available

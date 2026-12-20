@@ -411,7 +411,7 @@ async def check_new_offer(
     """Every rule a new offer's terms must pass. Separate from `create_offer`
     so the router can run it before capturing a spending approval — otherwise
     an invalid offer is queued for an approver and only fails once approved."""
-    # An offer needs a club on TransferX to answer it. Most of the market plays
+    # An offer needs a club on TransferEx to answer it. Most of the market plays
     # for clubs that are not on the platform, and an offer to one of them was
     # created with no receiving club — sent, reserved against the buyer's
     # budget, and impossible for anyone ever to accept.
@@ -425,11 +425,11 @@ async def check_new_offer(
         if player.status == PlayerStatus.FREE_AGENT:
             raise ValueError("He is a free agent — sign him from his page rather than making an offer")
         raise ValueError(
-            "He plays for a club that is not on TransferX, so no one could answer an offer. "
+            "He plays for a club that is not on TransferEx, so no one could answer an offer. "
             "Shortlist him to follow his form and contract."
         )
 
-    # Either club may be out of the leagues TransferX runs this season.
+    # Either club may be out of the leagues TransferEx runs this season.
     from app.clubs import service as clubs_service
 
     await clubs_service.check_playable(db, await players_service.get_owning_club_id(db, player), theirs=True)
@@ -1353,7 +1353,7 @@ async def withdraw_offer(
 
 
 async def staff_withdraw_offer(db: AsyncSession, offer: Offer, *, reason: str) -> Offer:
-    """TransferX staff withdraw an open offer (admin panel). Same effect as
+    """TransferEx staff withdraw an open offer (admin panel). Same effect as
     the buyer withdrawing it: the buyer's reserved fee and wage are released.
     Both clubs are told why. The caller writes the audit event."""
     from app.notifications import service as notif_service
@@ -1374,7 +1374,7 @@ async def staff_withdraw_offer(db: AsyncSession, offer: Offer, *, reason: str) -
         await notif_service.notify_club(
             db, uuid.UUID(str(club_id)),
             type=NotificationType.OFFER_WITHDRAWN,
-            message=f"TransferX staff withdrew this offer: {reason}",
+            message=f"TransferEx staff withdrew this offer: {reason}",
             link=f"/offers/{offer.id}",
             related_player_id=offer.player_id,
             group_key=f"offer:{offer.id}",

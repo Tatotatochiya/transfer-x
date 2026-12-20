@@ -2,7 +2,7 @@
 
 No test calls a real model: `_llm_json` is the recording fake from
 test_ai_assist. These check what the model is given (scoped facts, nothing
-private), what TransferX does to its output (unknown figures dropped, hidden
+private), what TransferEx does to its output (unknown figures dropped, hidden
 clubs masked), and that suggestions are counted as shown and used.
 """
 
@@ -121,7 +121,7 @@ async def test_enquiry_reply_masks_an_anonymous_asking_club(client: AsyncClient,
                              headers=_auth_headers(buyer))
     assert resp.status_code == 201, resp.text
     enquiry_id = resp.json()["id"]
-    # The model slips and names the hidden club; TransferX masks it.
+    # The model slips and names the hidden club; TransferEx masks it.
     reply["DRAFT_MESSAGE_USER"] = {"text": "Thank you, Hidden Buyer FC. He is not for sale this window."}
     resp = await client.post("/ai/draft", json={"kind": "enquiry_reply", "id": enquiry_id}, headers=_auth_headers(seller))
     assert resp.status_code == 200, resp.text

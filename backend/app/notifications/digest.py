@@ -1,6 +1,6 @@
 """Daily "waiting on you" digest email.
 
-Clubs use TransferX a few times a week, not daily, and in-app notifications
+Clubs use TransferEx a few times a week, not daily, and in-app notifications
 alone let a seven-day offer expire unseen. Once a day each person who acts for
 a club — the owner, Sporting Directors and Managers, the same people
 role-routed club notifications reach — gets one email listing what is waiting
@@ -114,7 +114,7 @@ async def send_daily_digests(db: AsyncSession, *, now: datetime | None = None) -
                 briefing=briefing,
             )
             subject = (
-                f"{len(items)} {'thing' if len(items) == 1 else 'things'} waiting on you — TransferX"
+                f"{len(items)} {'thing' if len(items) == 1 else 'things'} waiting on you — TransferEx"
             )
             try:
                 await asyncio.to_thread(_send_sync, user.email, subject, html_body)

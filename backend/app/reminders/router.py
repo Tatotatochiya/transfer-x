@@ -43,7 +43,7 @@ async def _load(db: AsyncSession, user: User, subject_type: str, subject_id: uui
 async def _by(db: AsyncSession, s: service.Subject, r, v: service.Viewer) -> str:
     """Who sent `r`, as `v` may see it: an anonymous buyer stays masked."""
     if r.automatic:
-        return "TransferX"
+        return "TransferEx"
     if r.sender_club_id is None:
         from app.auth.models import AgentProfile
 

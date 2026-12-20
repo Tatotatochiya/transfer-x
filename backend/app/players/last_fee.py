@@ -5,7 +5,7 @@ Shown next to the model's value wherever a price is (team feedback,
 permanent move with a known fee wins:
 - API-Football's transfer history (player_transfers), whose fee is a string
   such as "€ 116.6M", converted to pounds at the valuation model's rates;
-- a completed TransferX deal, unless it's a demo or test transfer, or the
+- a completed TransferEx deal, unless it's a demo or test transfer, or the
   environment's deals don't count as fees (`transferx_deal_fees_enabled`).
 Loans, free transfers and moves with no fee on record don't count: they say
 nothing about his price.
@@ -137,7 +137,7 @@ async def last_transfer_fees(db: AsyncSession, player_ids) -> dict[uuid.UUID, di
             for d in deals:
                 offer(d.player_id, {"fee_gbp": round(float(d.agreed_fee)), "fee_display": None,
                                     "date": _day(d.completed_at), "from": names.get(d.seller_club_id),
-                                    "to": names.get(d.buyer_club_id), "source": "TransferX",
+                                    "to": names.get(d.buyer_club_id), "source": "TransferEx",
                                     "source_key": "TRANSFERX", "basis": "PERMANENT"})
     for pid, row in best.items():
         later = [d for d in free_dates.get(pid, []) if (d - row["date"]).days > 60]

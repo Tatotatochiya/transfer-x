@@ -1,11 +1,11 @@
-"""Asking TransferX to bring an outside club in (leagues-and-club-teams spec
+"""Asking TransferEx to bring an outside club in (leagues-and-club-teams spec
 §5.3; product review 2026-11-15 §5.1, option 1).
 
-A player at a club that isn't on TransferX can't be bought: an offer could
+A player at a club that isn't on TransferEx can't be bought: an offer could
 never be answered. His page lets a buying club say it wants that club here.
 Staff see the demand for each outside club and invite the ones clubs want.
 
-Confidential: a request is seen by the club that made it and by TransferX
+Confidential: a request is seen by the club that made it and by TransferEx
 staff. Never by the outside club, and never by another club.
 """
 import uuid
@@ -18,7 +18,7 @@ from app.clubs.models import Club
 from app.players.models import Player, PlayerStatus
 from app.world.models import BringInRequest, WorldTeam
 
-NOT_OUTSIDE = "His club is on TransferX already: make an offer or ask his club."
+NOT_OUTSIDE = "His club is on TransferEx already: make an offer or ask his club."
 NO_TEAM = "We don't know which club he plays for, so we can't ask them."
 
 
@@ -59,7 +59,7 @@ async def request(
     await audit_service.emit(
         db, entity_type="CLUB", entity_id=club.id, action="BRING_IN_REQUESTED", actor_user_id=user_id,
         payload={"world_team_id": str(team.id), "world_team": team.name, "player_id": str(player.id)},
-        description=f"Asked TransferX to bring in {team.name}, for {player.name}",
+        description=f"Asked TransferEx to bring in {team.name}, for {player.name}",
     )
     await db.refresh(row)
     return row, True
@@ -77,7 +77,7 @@ async def demand(db: AsyncSession) -> list[dict]:
         return []
     team_ids = {r.world_team_id for r, _, _ in rows}
     teams = {t.id: t for t in (await db.execute(select(WorldTeam).where(WorldTeam.id.in_(team_ids)))).scalars()}
-    # A team already on TransferX by name: staff may have brought it in since.
+    # A team already on TransferEx by name: staff may have brought it in since.
     names = {t.name.lower() for t in teams.values()}
     on_platform = set((await db.execute(
         select(func.lower(Club.name)).where(func.lower(Club.name).in_(names))

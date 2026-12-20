@@ -1,7 +1,7 @@
 """market-v2 feature provider and comparable-transfers index (DB side).
 
 Turns database state into the plain dataclasses of inputs_v2.py; the engine
-never sees an ORM object. Every input here is data TransferX already holds —
+never sees an ORM object. Every input here is data TransferEx already holds —
 nothing is fetched from a vendor at valuation time.
 
 Confidentiality: the holding club's private contract fields (wage, signing
@@ -192,7 +192,7 @@ class _ContractInfo:
 
 
 async def _contract_info(db: AsyncSession, player: Player, today: date) -> _ContractInfo:
-    """A TransferX contract always beats the vendor's expiry (ADR 0001)."""
+    """A TransferEx contract always beats the vendor's expiry (ADR 0001)."""
     result = await db.execute(
         select(Contract)
         .where(Contract.player_id == player.id, Contract.is_active.is_(True))
@@ -398,9 +398,9 @@ async def build_comparables_index(db: AsyncSession, today: date | None = None) -
     """Every fee-bearing permanent transfer in the lookback window, restated as
     fee-in-today's-GBP against the model's intrinsic value at the time.
 
-    Two sources: completed TransferX deals (agreed fee — verified) and transfer
+    Two sources: completed TransferEx deals (agreed fee — verified) and transfer
     history reported by the stats vendor ("€ 42M"). When both describe the same
-    move (same player, within 60 days) the TransferX deal wins. Built once per
+    move (same player, within 60 days) the TransferEx deal wins. Built once per
     batch run; a single recompute builds it too (one bounded query each)."""
     from app.deals.models import Deal, DealStatus, DealType
 

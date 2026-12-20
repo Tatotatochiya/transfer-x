@@ -1,4 +1,4 @@
-"""Ask is grounded in TransferX's data, not the model's football memory
+"""Ask is grounded in TransferEx's data, not the model's football memory
 (ai-analyst spec §7a). Signed in as Chelsea, ⌘K once said "Havertz is
 already in your squad", when he is Arsenal's."""
 import pytest
@@ -27,7 +27,7 @@ async def test_a_named_player_is_looked_up_and_a_wrong_claim_is_replaced(client:
     named = calls[-1]["facts"]["players_named_in_the_question"]
     assert len(named) == 1 and named[0]["player"] == "K. Havertz"
     assert named[0]["club"] == "Selling Side FC" and named[0]["is_your_player"] is False
-    # The answer is replaced with what TransferX has.
+    # The answer is replaced with what TransferEx has.
     assert got["answer"].startswith("K. Havertz plays for Selling Side FC")
     assert "isn't listed for sale" in got["answer"]
     assert got["links"][0]["label"] == "K. Havertz"

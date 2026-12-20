@@ -72,7 +72,7 @@ class User(Base):
 
 
 class PasswordResetToken(Base):
-    """A one-time link to choose a new password (migration 0089). TransferX
+    """A one-time link to choose a new password (migration 0089). TransferEx
     staff create it from the admin panel, so they never set or see anyone's
     password. Only the hash is stored; it lasts 24 hours and is used once."""
     __tablename__ = "password_reset_tokens"

@@ -115,7 +115,7 @@ HIDDEN_TITLES: dict[T, str] = {
     T.DEADLINE_DAY: "The transfer window closes soon",
     T.REAL_WORLD_MOVES: "Players of yours moved in real life",
 }
-HIDDEN_BODY = "Open TransferX to see the details."
+HIDDEN_BODY = "Open TransferEx to see the details."
 
 
 def hidden_title(type_: T) -> str:

@@ -2,7 +2,7 @@
 
 Reads every audit event, not only admin ones: deal, offer, loan and
 preference events sit beside staff actions, so a dispute can be traced in
-one place. `admin_only` narrows it to what TransferX staff did.
+one place. `admin_only` narrows it to what TransferEx staff did.
 """
 import io
 import uuid
@@ -51,7 +51,7 @@ class AuditFilters:
             if value:
                 rows.append((label, str(value)))
         if self.admin_only:
-            rows.append(("Only", "TransferX staff actions"))
+            rows.append(("Only", "TransferEx staff actions"))
         return rows or [("Filters", "None: every event")]
 
 
@@ -182,7 +182,7 @@ async def export_xlsx(db: AsyncSession, f: AuditFilters, *, exported_by: str) ->
     about = wb.create_sheet("About")
     about.column_dimensions["A"].width = 22
     about.column_dimensions["B"].width = 70
-    about.append(["TransferX audit log export"])
+    about.append(["TransferEx audit log export"])
     about["A1"].font = Font(bold=True, size=13)
     about.append([])
     for label, value in [

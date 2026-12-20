@@ -392,7 +392,7 @@ async def nl_player_search(
         stmt = stmt.where(Player.status.in_([PlayerStatus.CONTRACTED, PlayerStatus.FREE_AGENT]))
     if parsed.league:
         from sqlalchemy import or_
-        # A TransferX club's league, else the vendor team's competition.
+        # A TransferEx club's league, else the vendor team's competition.
         stmt = stmt.where(or_(Club.league_name.ilike(f"%{parsed.league}%"),
                               WorldTeam.league_name.ilike(f"%{parsed.league}%")))
 

@@ -153,7 +153,7 @@ async def _adopted(db: AsyncSession, deal_id: uuid.UUID, run_id: uuid.UUID) -> b
         DemoChange.pk == journal.pk_key({"id": deal_id})).limit(1))).first() is not None
 
 
-# Someone using TransferX refreshes their session at least hourly (access
+# Someone using TransferEx refreshes their session at least hourly (access
 # tokens last 60 minutes), so a sign-in inside this window means they're here.
 SIGNED_IN = timedelta(hours=2)
 
@@ -930,7 +930,7 @@ async def make_deal_move(db: AsyncSession, user, deal_id: uuid.UUID, choice: str
         raise LookupError("Not a deal in your demo.")
     done = await _deal_step(db, deal_id, run_id, chosen=True, choice=choice, values=_clean_values(values))
     if done is None:
-        raise ValueError("Nothing for TransferX to do: it's your move, or a club's that people use.")
+        raise ValueError("Nothing for TransferEx to do: it's your move, or a club's that people use.")
     return done
 
 

@@ -1,7 +1,7 @@
-"""The English divisions TransferX covers, top first (leagues-and-club-teams
+"""The English divisions TransferEx covers, top first (leagues-and-club-teams
 spec §5.3), and which one a club or player is in.
 
-A player's division is his team's league: his club's on TransferX, else the
+A player's division is his team's league: his club's on TransferEx, else the
 real-world team he plays for. Welsh clubs play in the EFL too (Cardiff,
 Swansea, Wrexham, Newport), so a Welsh team in one of these leagues counts.
 Everything else is "other": a league abroad, a cup, or no team at all.

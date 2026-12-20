@@ -1,4 +1,4 @@
-"""The admin audit trail: every change TransferX staff make in the admin
+"""The admin audit trail: every change TransferEx staff make in the admin
 panel, who made it, when, and why.
 
 Each event is an ordinary AuditEvent with an `admin.` action, so it sits in

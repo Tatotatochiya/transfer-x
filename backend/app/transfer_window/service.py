@@ -149,7 +149,7 @@ async def hold_until(db: AsyncSession, deal) -> datetime | None:
 
 
 async def coverage(db: AsyncSession) -> list[dict]:
-    """For each country with clubs on TransferX: its current and next window,
+    """For each country with clubs on TransferEx: its current and next window,
     and whether it has none open or opening in the next six months (the
     admin's reminder to add the dates)."""
     from app.clubs.models import Club
