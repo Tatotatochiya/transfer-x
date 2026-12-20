@@ -324,14 +324,16 @@ export default function AdminUsersPage() {
             emptyTitle="No users found"
             renderCard={(u) => (
               <div className="px-4 py-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-body font-semibold text-text">
-                    {u.full_name ?? u.email}
-                    {u.id === me?.id && <Badge variant="warning" className="ml-2">You</Badge>}
-                  </span>
-                  <span className="text-small text-text-muted">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="break-all text-body font-semibold text-text">
+                      {u.full_name ?? u.email}
+                    </span>
+                    {u.id === me?.id && <Badge variant="warning">You</Badge>}
+                  </div>
+                  <p className="text-small text-text-muted tabular-nums">
                     {u.last_active_at ? `Active ${formatDateTime(u.last_active_at)}` : "Never signed in"}
-                  </span>
+                  </p>
                 </div>
                 <WhoCell user={u} />
                 <div className="flex items-center gap-4 text-small text-text-muted">

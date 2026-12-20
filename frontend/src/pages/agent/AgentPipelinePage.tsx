@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { Link, useNavigate } from "react-router-dom";
 import ClubLink from "../../components/ui/ClubLink";
@@ -301,8 +302,14 @@ function CommissionsTab() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function AgentPipelinePage() {
+  const isTabletUp = useMediaQuery("(min-width: 768px)");
   const [tab, setTab] = useState<"pipeline" | "commissions">("pipeline");
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [view, setView] = useState<"kanban" | "list">(() => (isTabletUp ? "kanban" : "list"));
+  const [stageFilter, setStageFilter] = useState<"all" | StageKey>("all");
+
+  useEffect(() => {
+    if (!isTabletUp && view === "kanban") setView("list");
+  }, [isTabletUp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: pipeline, isLoading } = useQuery<AgentPipelineResponse>({
     queryKey: ["agents", "me", "pipeline"],
@@ -442,9 +449,37 @@ export default function AgentPipelinePage() {
           </div>
         </div>
       ) : (
-        /* List */
-        <div className="space-y-2">
-          {items.map((item) => (
+        /* List with scrollable stage filter chips */
+        <div className="space-y-3">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setStageFilter("all")}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+                stageFilter === "all"
+                  ? "bg-ink text-white"
+                  : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
+              }`}
+            >
+              All ({items.length})
+            </button>
+            {PIPELINE_STAGES.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setStageFilter(s.key)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+                  stageFilter === s.key
+                    ? "bg-ink text-white"
+                    : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
+                }`}
+              >
+                {s.label} ({grouped[s.key].length})
+              </button>
+            ))}
+          </div>
+          <div className="space-y-2">
+          {(stageFilter === "all" ? items : grouped[stageFilter]).map((item) => (
             <CardLink key={item.deal_id} to={`/deals/${item.deal_id}`}>
               <div
                 className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-success-ring ${
@@ -484,6 +519,7 @@ export default function AgentPipelinePage() {
               </div>
             </CardLink>
           ))}
+          </div>
         </div>
       )}
       </>

@@ -370,22 +370,6 @@ export default function MyClubPage() {
           )}
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 whitespace-nowrap sm:shrink-0">
-          {/* Buying and selling first: they're what the club is here to do. */}
-          {canMarketWrite && (
-            <>
-              <Button variant="primary" size="sm" onClick={() => navigate("/players/market")}>
-                Buy a player
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                title="List one of your players for sale"
-                onClick={() => setListing({})}
-              >
-                Sell a player
-              </Button>
-            </>
-          )}
           {can("TEAM_MANAGE") && (
             <Button variant="secondary" size="sm" onClick={() => navigate("/club/team")}>
               Team
@@ -443,11 +427,11 @@ export default function MyClubPage() {
       )}
 
       {/* ── Two-column layout ── */}
-      {/* Wrapping flex: the rail drops below once the main column would be
-          narrower than the squad table (860px), not beside a scrolling table. */}
+      {/* Wrapping flex: compact 680px min width lets SquadTable + right rail
+          sit side-by-side cleanly on a standard 1280px laptop. */}
       <div className="flex flex-wrap items-start gap-6">
         {/* Main content */}
-        <div className="min-w-0 flex-[999_1_880px]">
+        <div className="min-w-0 flex-[999_1_680px]">
           {/* Tabs */}
           <div className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1">
             {tabs.map((t) => (
