@@ -750,6 +750,7 @@ async def list_world_team_squad(
     q = (
         select(Player)
         .where(Player.world_team_id == team_id)
+        .where(Player.current_club_id.is_(None))
         .where(Player.visibility == PlayerVisibility.PUBLIC)
         .options(selectinload(Player.current_club), selectinload(Player.world_team))
     )

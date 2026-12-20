@@ -29,6 +29,10 @@ async def outside_team(db: AsyncSession, player: Player) -> WorldTeam:
     team = await db.get(WorldTeam, player.world_team_id) if player.world_team_id else None
     if team is None:
         raise ValueError(NO_TEAM)
+    from app.world import service as world_service
+
+    if team.id in await world_service.resolve_playable_club_ids(db, [team]):
+        raise ValueError("His club is on TransferEx already; TransferEx staff still need to confirm his squad registration.")
     return team
 
 

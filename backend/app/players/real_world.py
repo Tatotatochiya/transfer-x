@@ -77,23 +77,29 @@ def season_start(season: str) -> date:
     return date(int(season), 6, 1)
 
 
-async def club_teams(db: AsyncSession) -> dict[uuid.UUID, str]:
+async def club_teams(db: AsyncSession, *, playable_only: bool = False) -> dict[uuid.UUID, str]:
     """{club_id: API-Football team id} for every TransferEx club we can match."""
     from app.clubs.models import Club
     from app.players.models import Player
     from app.world.models import WorldTeam
 
-    rows = (await db.execute(
+    vote_q = (
         select(Player.current_club_id, WorldTeam.vendor_id)
         .join(WorldTeam, WorldTeam.id == Player.world_team_id)
         .where(Player.current_club_id.is_not(None))
-    )).all()
+    )
+    if playable_only:
+        vote_q = vote_q.join(Club, Club.id == Player.current_club_id).where(Club.playable.is_(True))
+    rows = (await db.execute(vote_q)).all()
     votes: dict[uuid.UUID, Counter] = defaultdict(Counter)
     for club_id, team in rows:
         votes[club_id][team] += 1
     out = {club_id: c.most_common(1)[0][0] for club_id, c in votes.items()}
 
-    unmatched = [cid for cid in (await db.execute(select(Club.id))).scalars() if cid not in out]
+    clubs_q = select(Club.id)
+    if playable_only:
+        clubs_q = clubs_q.where(Club.playable.is_(True))
+    unmatched = [cid for cid in (await db.execute(clubs_q)).scalars() if cid not in out]
     if unmatched:
         by_name = dict((await db.execute(
             select(func.lower(Club.name), Club.id).where(Club.id.in_(unmatched))

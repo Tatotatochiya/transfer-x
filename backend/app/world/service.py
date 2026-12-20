@@ -31,6 +31,77 @@ async def list_world_teams(
     return list(rows), total
 
 
+async def playable_vendor_to_club(db: AsyncSession) -> dict[str, uuid.UUID]:
+    """{vendor_team_id: club_id} for every playable TransferEx club."""
+    from app.players import real_world
+
+    club_to_vendor = await real_world.club_teams(db, playable_only=True)
+    return {vendor_id: club_id for club_id, vendor_id in club_to_vendor.items()}
+
+
+async def resolve_playable_club_ids(
+    db: AsyncSession, teams: list[WorldTeam]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Map {world_team.id: club_id} for teams matching a playable TransferEx club.
+
+    Uses squad majority vote (via real_world.club_teams(playable_only=True)),
+    falling back to case-insensitive name match against playable clubs.
+    """
+    if not teams:
+        return {}
+    from app.clubs.models import Club
+
+    vendor_to_club = await playable_vendor_to_club(db)
+    out: dict[uuid.UUID, uuid.UUID] = {}
+    unmatched: list[WorldTeam] = []
+    for t in teams:
+        club_id = vendor_to_club.get(t.vendor_id)
+        if club_id is not None:
+            out[t.id] = club_id
+        else:
+            unmatched.append(t)
+
+    if unmatched:
+        lower_names = {t.name.lower() for t in unmatched if t.name}
+        if lower_names:
+            name_to_club = dict(
+                (
+                    await db.execute(
+                        select(func.lower(Club.name), Club.id).where(
+                            Club.playable.is_(True),
+                            func.lower(Club.name).in_(lower_names),
+                        )
+                    )
+                ).all()
+            )
+            for t in unmatched:
+                cid = name_to_club.get((t.name or "").lower())
+                if cid is not None:
+                    out[t.id] = cid
+    return out
+
+
+async def resolve_playable_club_for_player(db: AsyncSession, player) -> uuid.UUID | None:
+    """Resolve the playable TransferEx club matching an EXTERNAL player, if any."""
+    from app.clubs.models import Club
+
+    wt = player.world_team
+    if wt is not None:
+        resolved = await resolve_playable_club_ids(db, [wt])
+        if wt.id in resolved:
+            return resolved[wt.id]
+    ext_name = (wt.name if wt is not None else None) or player.team_name
+    if not ext_name:
+        return None
+    return (
+        await db.execute(
+            select(Club.id)
+            .where(Club.playable.is_(True), func.lower(Club.name) == func.lower(ext_name))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def get_world_team_by_id(db: AsyncSession, team_id: uuid.UUID) -> WorldTeam | None:
     result = await db.execute(select(WorldTeam).where(WorldTeam.id == team_id))
     return result.scalar_one_or_none()
