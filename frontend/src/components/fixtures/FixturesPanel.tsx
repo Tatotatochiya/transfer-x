@@ -68,8 +68,10 @@ function TeamBadge({
 
   const handleClick = useCallback(async () => {
     try {
-      const { data } = await api.get<{ id: string }>(`/world/teams/by-vendor/${vendorId}`);
-      navigate(`/world/teams/${data.id}`);
+      const { data } = await api.get<{ id: string; club_id?: string | null }>(
+        `/world/teams/by-vendor/${vendorId}`,
+      );
+      navigate(data.club_id ? `/clubs/${data.club_id}` : `/world/teams/${data.id}`);
     } catch {
       // Team not indexed — silently ignore
     }

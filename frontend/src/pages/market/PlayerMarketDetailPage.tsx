@@ -567,7 +567,11 @@ export default function PlayerMarketDetailPage() {
   if (clubName) metaItems.push(
     <span key="club" className="flex items-center gap-1.5 font-medium text-text">
       {clubCrest && <FallbackImage src={clubCrest} name={clubName} kind="club" sizeClass="h-4 w-4 text-caption" colorClass="bg-surface-inset text-text-muted" />}
-      <ClubLink id={player.current_club?.id} worldTeamId={player.world_team?.id} name={clubName} />
+      <ClubLink
+        id={player.current_club?.id ?? player.on_platform_club_id}
+        worldTeamId={player.world_team?.id}
+        name={clubName}
+      />
     </span>,
   );
   if (player.age) metaItems.push(<span key="age">{player.age} yrs</span>);
@@ -616,7 +620,8 @@ export default function PlayerMarketDetailPage() {
       else if (key === "pre-contract") void handlePreContract();
     },
   };
-  const clubPath = player.current_club?.id ? `/clubs/${player.current_club.id}`
+  const resolvedClubId = player.current_club?.id ?? player.on_platform_club_id;
+  const clubPath = resolvedClubId ? `/clubs/${resolvedClubId}`
     : player.world_team?.id ? `/world/teams/${player.world_team.id}`
     : clubName ? `/clubs?search=${encodeURIComponent(clubName)}` : null;
   const hasBar = !!(situation.primary || situation.secondary);

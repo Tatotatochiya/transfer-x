@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { FairValueSignal, Paginated, Player, PlayerForm, PlayerStats, WorldTeam } from "../../types/api";
@@ -181,7 +181,7 @@ export default function WorldTeamDetailPage() {
     queryKey: ["world-teams", id, "players", page],
     queryFn: () =>
       api.get<Paginated<Player>>(`/world/teams/${id}/players`, { params: { page, page_size: 50 } }).then((r) => r.data),
-    enabled: !!id,
+    enabled: !!id && !!team && !team.club_id,
   });
 
   const players = squadData?.items ?? [];
@@ -235,6 +235,10 @@ export default function WorldTeamDetailPage() {
         <button onClick={() => navigate(-1)} className="underline">Go back</button>
       </div>
     );
+  }
+
+  if (team.club_id) {
+    return <Navigate to={`/clubs/${team.club_id}`} replace />;
   }
 
   const TABS: { label: string; value: Tab }[] = [

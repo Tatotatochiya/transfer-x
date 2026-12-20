@@ -399,6 +399,7 @@ export interface WorldTeam {
   crest_url: string | null;
   season: string | null;
   created_at: string;
+  club_id?: string | null;
 }
 
 export interface WorldTeamMinimal {
