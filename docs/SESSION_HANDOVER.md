@@ -22,30 +22,43 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 ## Latest Session Summary
 
-## Session Summary — 2026-12-20 (Brand Unification to TransferEx & Enterprise Marketing Page)
+## Session Summary — 2026-12-20 (UI/UX Overhaul, Responsive Polish & P0 Fixes)
 
-**Completed work (branch `brand-unification-and-marketing`, branched from `origin/main` after PR #112):**
-- **Step 1 — Logos, shells, auth pages & PWA (`d85be48`):**
-  - Extended `TransferExLogo` size options (`20 | 22 | 24 | 26 | 28 | 30`).
-  - Replaced legacy blue bolt + `TransferX` with `<TransferExLogo />` in `Sidebar`, `AppShell` (markOnly below 400px), `LiteLayout`, and all 7 auth pages (`LoginPage`, `RegisterPage`, `AcceptInvitePage`, `ForgotPasswordPage`, `ResetPasswordPage`, `JoinClubPage`, `JoinPlayerPage`).
-  - Updated `index.html`, `manifest.webmanifest`, `sw.js`, `tx.svg`, and regenerated all 5 PNG PWA icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `maskable-512.png`, `badge-72.png`) from the `TransferEx` mark.
-- **Step 2 — Frontend user-facing copy unification (`8e4d460`):**
-  - Replaced all user-facing `TransferX` strings with `TransferEx` across 78 frontend files (including tests and download filenames `transferex-*`), keeping `localStorage` keys and API wire field names intact.
-- **Step 3 — Backend user-facing copy unification (`be31a8a`):**
-  - Updated FastAPI `title="TransferEx API"`, `smtp_from_name="TransferEx"`, email header wordmark/templates/subjects, daily digest, push copy, AI prompts/answers/Excel exports (`transferex.xlsx`), and API messages across 74 `backend/app/` files and 23 test files (preserving env vars, DB defaults, and wire keys).
-  - Updated stale pre-D4 assertion in `test_ai_assist.py::test_deal_next_steps_work_without_a_model`.
-- **Step 4 — Enterprise marketing page tightening (`1a38ba9`):**
-  - Tightened `/` (signed out) and `/welcome` from 10 repetitive sections to 6 high-level enterprise sections: `Hero` → `TrustStrip` → `PlatformOverview` → `WhoItsFor` → `Faq` → `DemoSection` + compact `MarketingFooter`.
-  - Removed unused `Values`, `Exchange`, `Features`, `HowItWorks`, `Spotlights`, `Spotlight`, `Vision`, `DealRoomPreview`, and `AskPreview`; updated `BRAND_MARK_FILES` in `designSystem.test.ts` and assertions in `LandingPage.test.tsx`.
-- **Verification:**
-  - Frontend: `tsc -b` 0 errors; full Vitest suite **650 passed across 101 files** (`designSystem.test.ts` `0 files {}`); post-Step-4 marketing + design tests **17/17 passed**.
-  - Backend: **131/131 passed** across all affected suites (`test_push`, `test_push_copy`, `test_notifications`, `test_privacy`, `test_bring_in`, `test_club_invitations`, `test_player_invitations`, `test_ai_assist`, `test_ask_grounding`, `test_admin_deal_tools`, `test_lite_ask`, `test_p0_agent_mandates`, `test_p05_security_baseline`, `test_p3_1`–`test_p3_3`).
-  - Zero stray user-facing `TransferX` matches in `frontend/src/` or `backend/app/`.
-  - Local Docker rebuilt and restarted.
+**Completed work (branch `ui-ux-overhaul`, branched from `origin/main` `5940f98` after PR #113):**
+- **Step 1 (`04863e5`) — P0 live bugs & data consistency:**
+  - Fixed `PlayerPosition` `.value` serialization in `mandates/router.py`, `agents/router.py`, and `agents/service.py` + rendered position badges on `AgentDashboardPage`.
+  - Hid legacy personal-term wage/contract rows on permanent club-to-club offers (`OfferTermsCard`, `BuyerOrderBook`, `SellerOrderBook`).
+  - Added `your_move_items` alongside `your_move` in `board/schemas.py` & `service.py`, updated compact `_money` to uppercase `M`/`K`, updated `BoardPage` & Lite `_names` math.
+  - Added `Total held` reconciliation footer + pending-counter note in `FinancePage.tsx`; updated `PlayerFilters` Transfermarkt EUR label and `TeamPage` invite copy.
+  - Added `backend/tests/test_ui_ux_p0_fixes.py`.
+- **Step 2 (`7aa28bb`) — P1 mobile shell, headers & directional badge tokens:**
+  - Added light+dark `dir-buy-*` / `dir-sell-*` / `dir-loan-*` tokens with 4.5:1 contrast tests in `designSystem.test.ts`, `<DirectionBadge />`, and `<MobileBottomNav />` (5 tabs below `md:`).
+  - Simplified `<AppShell />` and `<LiteLayout />` mobile headers, removed duplicate desktop `"Find players"` in `MarketActions`, and converted `LiteOffersPage` cards into full-width tappable mobile cards.
+- **Step 3 (`f813bcb`) — P1 `My Club`, `SquadTable` & responsive tables:**
+  - Rewrote `SquadTable` using `useMediaQuery("(min-width: 768px)")`: stacked player cards below `768px` (zero horizontal scroll; keeps Contract, Wage/wk, Model, Yours visible on own club) and compact table merging `Model` + `Yours` into one `Valuation` column from `768px` up so `MyClubPage`'s table and right rail fit side-by-side at `1280px`; added public `Contract` + `Model` columns on rival/world squads.
+  - Removed duplicate header buttons on `MyClubPage`, cleaned emojis/vestigial role row from `ClubInfoPanel`, fixed `AdminUsersPage` mobile email/timestamp stacking, auto-defaulted `AgentPipelinePage` to list view below `768px`, and converted `TransferActivityPage` feed to `<ResponsiveTable>`.
+- **Step 4 (`fc2341b`) — P2 exchange polish:**
+  - Created reusable `<BudgetImpactCard />` and wired it on `OfferDetailPage` for active permanent offers.
+  - Added `modelValue` marker support to `<OfferStanding />` and passed `fairValue?.fair_value` from `OfferDetailPage`.
+  - Replaced `BoardColumns` `SideTag` pill with `<DirectionBadge />`, collapsed empty optional facts on `FactsStrip`, added `"Form"` label prefix on `PlayerCard`, and changed `DEFAULT_PLAYER_FILTERS` sort to `price desc`.
+- **Step 5 (`714ddda`) — P3 workflows & IA:**
+  - Rebuilt `SquadCheckPage` as an inline-editable bulk grid (desktop table + mobile cards) with `"Confirm filled rows"` bulk submission.
+  - Moved `<SetupLine />` into a dismissible top banner right below `<ClubBand />` on `DashboardPage`.
+  - Added position filter + sort toolbar on `SaleListPage`, moved shortlist `Delete` into `<MoreMenu>` on `ShortlistListPage`, and batch-fetched model valuations as fallback on `ShortlistDetailPage`.
+  - Replaced duplicated deal pipeline panel on `AgentDashboardPage` with a compact link to `/agent/pipeline` and formatted commissions with `formatCurrency` in `AgentPipelinePage`.
+  - Grouped `AdminLayout` `NAV_LINKS` into 4 collapsible sections without emojis.
+- **Step 6 — Docs & local Docker:**
+  - Updated `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `SESSION_HANDOVER.md`, and marked `docs/feature_spec/ui-ux-overhaul-and-fixes/README.md` as implemented.
+  - Rebuilt and restarted local Docker (`frontend` + `api`).
+
+**Verification:**
+- Backend: 12/12 pytest passing (`test_ui_ux_p0_fixes`, `test_board`, `test_p0_agent_mandates`).
+- Frontend: `tsc -b` 0 errors; full Vitest suite **650/650 passed across 101 files**; `designSystem.test.ts` `0 files {}` (including 4.5:1 light+dark contrast on `dir-*` tokens).
+- Brand guardrails preserved: `TransferEx` logo & copy intact; PR #113 6-section marketing page untouched.
 
 **Outstanding work:**
-- Push `brand-unification-and-marketing` and open a PR for review & merge to `main`.
-- Next planned UI/UX work (from critique): `My Club` & `SquadTable` responsive redesign (Laptop / Tablet / Mobile) + app-wide mobile/tablet table pass.
+- Push `ui-ux-overhaul` and open a PR for review & merge to `main`.
+- Optional follow-ups from spec not included in this pass: `<BudgetImpactCard />` live preview on `CreateOfferPage.tsx`, `SeasonLedger.tsx` mobile competition cards, and `AdminDealsPage` / `AdminJobsPage` mobile card tuning.
 - Remaining ops items: S3/R2 uploads, transactional SMTP, DPA-backed AI provider, staging/production split, 2FA, Lite loan offers, Redis rate-limit/cache.
 
 ## Related documents
