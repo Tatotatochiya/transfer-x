@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { Offer, PlayerDetail, Sale } from "../../types/api";
+import type { Club, Offer, PlayerDetail, Sale } from "../../types/api";
+import BudgetImpactCard from "../../components/offers/BudgetImpactCard";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import CurrencyInput from "../../components/ui/CurrencyInput";
@@ -75,6 +76,13 @@ export default function CreateOfferPage() {
   useEffect(() => {
     if (sale?.availability === "LOAN") setDealType("LOAN");
   }, [sale?.availability]);
+
+  const { data: myClub } = useQuery<Club>({
+    queryKey: ["clubs", "me"],
+    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
+    enabled: !!accessToken,
+    staleTime: 60_000,
+  });
 
   // Check whether the club already has an active offer for this player
   const { data: activeOffer, isLoading: checkLoading } = useQuery<Offer | null>({
@@ -284,11 +292,14 @@ export default function CreateOfferPage() {
   // ── Offer form ────────────────────────────────────────────────────────────
 
   return (
-    <div className="max-w-2xl">
+    <div className={myClub?.finance ? "max-w-5xl" : "max-w-2xl"}>
       <PageHeader
         title="Make an Offer"
         subtitle="Submit a formal offer to begin negotiations"
       />
+
+      <div className={myClub?.finance ? "grid grid-cols-1 gap-6 items-start lg:grid-cols-[minmax(0,1fr)_320px]" : ""}>
+      <div className="min-w-0">
 
       <TransferWindowBanner />
 
@@ -591,6 +602,18 @@ export default function CreateOfferPage() {
           </div>
         </form>
       </Card>
+      </div>
+      {myClub?.finance && (
+        <aside className="lg:sticky lg:top-20">
+          <BudgetImpactCard
+            finance={myClub.finance}
+            side="buyer"
+            feeAmount={dealType === "LOAN" ? (parseFloat(loanFee) || 0) : (parsedFeeValue ?? 0)}
+            clubName={myClub.name}
+          />
+        </aside>
+      )}
+      </div>
     </div>
   );
 }

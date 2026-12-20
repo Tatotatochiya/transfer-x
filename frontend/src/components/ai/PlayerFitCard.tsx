@@ -52,25 +52,28 @@ export function PlayerFitCard({ playerId }: PlayerFitCardProps) {
 
   if (!enabled) {
     return (
-      <div className="rounded-xl bg-surface ring-1 ring-border px-4 py-3">
-        <div className="flex items-center justify-between">
-          <span className="text-body font-semibold text-text">AI Fit Score</span>
-          <button
-            onClick={() => setEnabled(true)}
-            className="rounded-lg bg-ai-bg px-2.5 py-1 text-caption font-semibold text-ai-text ring-1 ring-ai-ring hover:brightness-95 transition-colors"
-          >
-            ✦ Analyse
-          </button>
+      <div className="flex h-full flex-col justify-between rounded-xl bg-ai-bg p-4 ring-1 ring-ai-ring shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <div>
+          <span className="text-caption font-bold text-ai-text">✦ AI Squad Fit</span>
+          <p className="mt-1.5 text-small text-text-secondary">
+            Check how well this player profiles against your squad depth and age curve.
+          </p>
         </div>
-        <p className="mt-1 text-small text-text-muted">Check how well this player fits your squad.</p>
+        <button
+          type="button"
+          onClick={() => setEnabled(true)}
+          className="mt-3 w-full rounded-lg bg-accent px-3 py-2 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors"
+        >
+          ✦ Analyse squad fit
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-surface ring-1 ring-border overflow-hidden">
-      <div className="px-4 py-3 border-b border-rule">
-        <span className="text-body font-semibold text-text">✦ AI Fit Score</span>
+    <div className="rounded-xl bg-surface ring-1 ring-ai-ring overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+      <div className="border-b border-rule bg-ai-bg px-4 py-3">
+        <span className="text-body font-semibold text-ai-text">✦ AI Squad Fit</span>
       </div>
 
       {isFetching && (
