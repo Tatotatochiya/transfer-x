@@ -38,26 +38,28 @@ export default function SetupLine() {
 
   return (
     <>
-      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border">
+      <div className="flex items-center gap-3 rounded-xl bg-accent-bg px-4 py-3 ring-1 ring-accent-ring shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-caption font-bold tabular-nums text-text ring-[3px] ring-inset ring-input-border">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-caption font-bold tabular-nums text-accent ring-2 ring-accent">
             {onboarding.done}/{total}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-body font-semibold text-text">Finish setting up your club</span>
             <span className="block truncate text-small text-text-secondary">{remainingLine(onboarding.steps)}</span>
           </span>
-          <span className="hidden sm:inline shrink-0 text-small font-semibold text-accent">Continue →</span>
+          <span className="hidden sm:inline shrink-0 rounded-lg bg-accent px-3 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors">
+            Continue →
+          </span>
         </button>
         <button
           type="button"
           onClick={dismiss}
           aria-label="Dismiss setup banner"
-          className="shrink-0 rounded-lg px-2 py-1 text-small text-text-muted hover:bg-surface-inset hover:text-text transition-colors"
+          className="shrink-0 rounded-lg px-2 py-1 text-small text-text-secondary hover:bg-surface hover:text-text transition-colors"
         >
           Dismiss
         </button>

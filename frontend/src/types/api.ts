@@ -1490,6 +1490,7 @@ export interface DashboardItem {
   amount: number | null;
   reason: string;
   link: string;
+  side?: "BUYING" | "SELLING" | null;
   /** Null for deals, which have no per-stage deadline. */
   deadline: string | null;
 }

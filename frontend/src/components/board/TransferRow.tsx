@@ -5,6 +5,7 @@ import { countdownLeft } from "../../lib/timeLeft";
 import { useNow } from "../../hooks/useNow";
 import { Estimate } from "../ui/Money";
 import FallbackImage from "../ui/FallbackImage";
+import DirectionBadge from "../transfer/DirectionBadge";
 import { ChasedBadge, StalledBadge, stalledDays } from "../transfer/ReminderBadges";
 import { detailAfterStage, stageStep } from "./boardList";
 import StageSteps from "./StageSteps";
@@ -57,6 +58,13 @@ export default function TransferRow({ card, side, stageLabel, layout, badges = t
   const detail = detailAfterStage(card, stageLabel);
   const left = countdownLeft(card.deadline, now);
   const party = partyText(card, side);
+  const dirBadge = side === "BOTH" ? (
+    <DirectionBadge
+      direction={card.side === "BUYING" ? "BUY" : "SELL"}
+      counterparty={card.counterparty}
+      detail={!card.counterparty && card.kind === "listing" ? "Listed" : undefined}
+    />
+  ) : null;
   const fee = card.amount != null ? formatCompactCurrency(Number(card.amount)) : null;
   const label = [card.player_name, party, fee, stage, detail, left?.text].filter(Boolean).join(", ");
   const due = left && (
@@ -91,10 +99,10 @@ export default function TransferRow({ card, side, stageLabel, layout, badges = t
             <span className="truncate text-body font-semibold text-text">{card.player_name}</span>
             {card.player_position && <span className="shrink-0 text-small text-text-muted">{card.player_position}</span>}
           </span>
-          {(party || left) && (
-            <span className="block truncate text-small text-text-secondary">
-              {party}
-              {left && <>{party ? " · " : ""}<span className={left.urgent || yours ? "font-semibold text-danger-text" : ""}>{left.text}</span></>}
+          {(dirBadge || party || left) && (
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-small text-text-secondary">
+              {dirBadge ?? party}
+              {left && <span className={left.urgent || yours ? "font-semibold text-danger-text" : ""}>{left.text}</span>}
             </span>
           )}
           {shownBadges}
@@ -123,7 +131,7 @@ export default function TransferRow({ card, side, stageLabel, layout, badges = t
             <span className="truncate text-body font-semibold text-text">{card.player_name}</span>
             {card.player_position && <span className="shrink-0 text-small text-text-muted">{card.player_position}</span>}
           </span>
-          {party && <span className="block truncate text-small text-text-secondary">{party}</span>}
+          {dirBadge ? <span className="mt-0.5 block">{dirBadge}</span> : party && <span className="block truncate text-small text-text-secondary">{party}</span>}
           {shownBadges}
         </span>
         <span className="min-w-0">
@@ -154,9 +162,9 @@ export default function TransferRow({ card, side, stageLabel, layout, badges = t
             <span className="shrink-0 text-body font-bold tabular-nums text-text">{fee}<Estimate value={card.amount} /></span>
           )}
         </span>
-        {(party || due) && (
-          <span className="mt-0.5 flex items-baseline justify-between gap-2">
-            <span className="min-w-0 truncate text-small text-text-secondary">{party}</span>
+        {(dirBadge || party || due) && (
+          <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-small text-text-secondary">{dirBadge ?? party}</span>
             {due && <span className="shrink-0">{due}</span>}
           </span>
         )}

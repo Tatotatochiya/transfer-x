@@ -19,6 +19,7 @@ class DashboardItem(BaseModel):
     amount: Decimal | None = None
     reason: str
     link: str
+    side: Literal["BUYING", "SELLING"] | None = None
     # When the chance to act runs out — an approval's TTL, an offer's expiry.
     # Null for deals, which have no per-stage deadline (the
     # `deal_sla` job is the closest thing and doesn't set one). Urgency is half
