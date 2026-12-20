@@ -397,7 +397,7 @@ async def admin_list_deals(
 
 
 async def admin_cancel_sale(db: AsyncSession, sale, *, reason: str):
-    """Cancel an open sale as TransferX staff: the seller's own withdrawal
+    """Cancel an open sale as TransferEx staff: the seller's own withdrawal
     (bids and linked offers released, everyone told), with the reason."""
     from app.sales.models import SaleStatus
     from app.sales.service import withdraw_sale
@@ -659,9 +659,9 @@ async def import_world_team_squad(
     world_team_id: uuid.UUID,
     club_id: uuid.UUID,
 ) -> dict:
-    """Assign all world-team players to a TransferX club as CONTRACTED.
+    """Assign all world-team players to a TransferEx club as CONTRACTED.
     Creates a proper Contract record for each player so normalize_player_status
-    works correctly. Players already assigned to another TransferX club are skipped."""
+    works correctly. Players already assigned to another TransferEx club are skipped."""
     from app.players.models import Player
     from app.players import service as players_service
 
@@ -943,7 +943,7 @@ async def get_health_report(db: AsyncSession) -> dict:
 
 
 async def admin_force_withdraw_offer(db: AsyncSession, offer, *, reason: str) -> None:
-    """Withdraw an open offer as TransferX staff: the buyer's reserved budget
+    """Withdraw an open offer as TransferEx staff: the buyer's reserved budget
     is released and both clubs are told why (offers.service)."""
     from app.offers.service import staff_withdraw_offer
 

@@ -7,8 +7,8 @@ import { formatDate } from "../../lib/utils";
 import FallbackImage from "../ui/FallbackImage";
 
 /**
- * API-Football has the player at another club than the one TransferX has him
- * registered to (a real-world move TransferX doesn't have yet). Says so, and
+ * API-Football has the player at another club than the one TransferEx has him
+ * registered to (a real-world move TransferEx doesn't have yet). Says so, and
  * changes nothing: a registration changes only through a deal or a staff
  * correction.
  */
@@ -23,11 +23,11 @@ export default function RealWorldMoveBanner({ move, isMyPlayer }: { move: RealWo
       )}
       <div className="min-w-0 text-small">
         {move.case === "behind_transferx" && move.transferx_move ? (
-          // Only TransferX staff are sent this case (players/real_world.for_viewer).
+          // Only TransferEx staff are sent this case (players/real_world.for_viewer).
           <>
             <p className="font-semibold text-text">
               API-Football still has him playing for {move.real_club ?? "his old club"}
-              {move.last_played ? ` (last game ${formatDate(move.last_played)})` : ""}, after his TransferX move to{" "}
+              {move.last_played ? ` (last game ${formatDate(move.last_played)})` : ""}, after his TransferEx move to{" "}
               {move.registered_club ?? "his club"} on {formatDate(move.transferx_move.on)}.
             </p>
             <p className="mt-0.5 text-text-secondary">
@@ -39,10 +39,10 @@ export default function RealWorldMoveBanner({ move, isMyPlayer }: { move: RealWo
           <>
             <p className="font-semibold text-text">Moved in real life: {describeMove(move)}</p>
             <p className="mt-0.5 text-text-secondary">
-              On TransferX he&rsquo;s still registered to {move.registered_club ?? "his old club"}. Source: API-Football.
+              On TransferEx he&rsquo;s still registered to {move.registered_club ?? "his old club"}. Source: API-Football.
               {isStaff ? (
                 <>{" "}<Link to="/admin/real-world-moves" className="font-semibold text-accent">Apply or confirm it in Admin → Real-world moves</Link></>
-              ) : isMyPlayer && " If this is right, TransferX staff can update his registration."}
+              ) : isMyPlayer && " If this is right, TransferEx staff can update his registration."}
             </p>
           </>
         )}

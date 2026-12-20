@@ -27,12 +27,12 @@ describe("real-world moves", () => {
     const { rerender } = renderWithProviders(<RealWorldMoveBanner move={senesi} isMyPlayer={false} />);
     expect(screen.getByRole("note")).toHaveTextContent("Moved in real life: Joined Tottenham on 30 Jun 2026 (free transfer).");
     expect(screen.getByRole("note")).toHaveTextContent("still registered to Bournemouth");
-    expect(screen.getByRole("note")).not.toHaveTextContent("TransferX staff");
+    expect(screen.getByRole("note")).not.toHaveTextContent("TransferEx staff");
     rerender(<RealWorldMoveBanner move={senesi} isMyPlayer />);
-    expect(screen.getByRole("note")).toHaveTextContent("TransferX staff can update his registration");
+    expect(screen.getByRole("note")).toHaveTextContent("TransferEx staff can update his registration");
   });
 
-  it("for staff, says when he plays on for the club TransferX moved him from", () => {
+  it("for staff, says when he plays on for the club TransferEx moved him from", () => {
     const rice: RealWorldMove = {
       ...senesi, kind: "playing", registered_club: "Liverpool", real_club: "Arsenal", moved_on: null,
       last_played: "2026-10-13", case: "behind_transferx",
@@ -41,7 +41,7 @@ describe("real-world moves", () => {
     renderWithProviders(<RealWorldMoveBanner move={rice} isMyPlayer={false} />);
     const note = screen.getByRole("note");
     expect(note).toHaveTextContent(
-      `API-Football still has him playing for Arsenal (last game ${formatDate("2026-10-13")}), after his TransferX move to Liverpool on ${formatDate("2026-09-30")}.`);
+      `API-Football still has him playing for Arsenal (last game ${formatDate("2026-10-13")}), after his TransferEx move to Liverpool on ${formatDate("2026-09-30")}.`);
     expect(note).toHaveTextContent("Staff only");
     expect(note).not.toHaveTextContent("Moved in real life");
   });

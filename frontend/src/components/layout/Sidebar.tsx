@@ -8,6 +8,7 @@ import { useUpdatePreferences } from "../../hooks/usePreferences";
 import api from "../../lib/api";
 import Avatar from "../ui/Avatar";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import TransferExLogo from "../brand/TransferExLogo";
 import Icon from "./Icon";
 import type { IconName } from "./Icon";
 import { countByKind, useClubDashboard } from "../../hooks/useClubDashboard";
@@ -57,7 +58,7 @@ const ADMIN_GROUP: NavGroup = {
   ],
 };
 
-/** A TransferX staff account (superuser, no club): the admin panel's pages,
+/** A TransferEx staff account (superuser, no club): the admin panel's pages,
  *  instead of a club's nav that would only fail for them. */
 const STAFF_GROUPS: NavGroup[] = [
   {
@@ -159,8 +160,8 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         { label: "Dashboard", to: "/dashboard", icon: "layout-dashboard" },
         // Every player the club is buying or selling, once (product ADR 0008).
         { label: "Transfers", to: "/board", icon: "columns" },
-        // Ask TransferX as an analyst (AI analyst spec, Phase A).
-        { label: "Ask TransferX", to: "/ask", icon: "bolt" },
+        // Ask TransferEx as an analyst (AI analyst spec, Phase A).
+        { label: "Ask TransferEx", to: "/ask", icon: "bolt" },
       ],
     },
     {
@@ -475,11 +476,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
       >
         {/* Logo, and the notifications bell */}
         <div className="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-border pl-[18px] pr-3">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-accent">
-            <Icon name="bolt" className="h-3.5 w-3.5 text-white" />
-          </div>
-          <Link to="/" className={`flex-1 rounded text-body font-bold text-text whitespace-nowrap no-underline ${FOCUS}`}>
-            TransferX
+          <Link to="/" aria-label="TransferEx home" className={`flex-1 min-w-0 rounded no-underline ${FOCUS}`}>
+            <TransferExLogo size={22} />
           </Link>
           {isAuthenticated && <NotificationBell />}
         </div>

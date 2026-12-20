@@ -124,7 +124,7 @@ function Row({ p, canConfirm }: { p: SquadCheckPlayer; canConfirm: boolean }) {
           <p className="mt-0.5 text-small text-text-muted">
             {c
               ? <>Until {c.end_date ? formatDate(c.end_date) : "—"} · {formatWage(num(c.wage_weekly))} · valued {c.club_valuation != null ? formatCurrency(num(c.club_valuation)) : "—"}</>
-              : "No contract on TransferX"}
+              : "No contract on TransferEx"}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -179,7 +179,7 @@ export default function SquadCheckPage() {
       ) : isError || !data ? (
         <EmptyState title="Couldn't load your squad" body="Try again in a moment." />
       ) : data.total === 0 ? (
-        <EmptyState title="No players yet" body="Players you add, or that TransferX imports for your club, appear here." />
+        <EmptyState title="No players yet" body="Players you add, or that TransferEx imports for your club, appear here." />
       ) : (
         <>
           <Card className="mb-4">

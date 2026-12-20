@@ -323,7 +323,7 @@ export default function AdminPlayerDetailPage() {
           )}
         </Card>
 
-        {/* ── Player account: TransferX invites a free agent ── */}
+        {/* ── Player account: TransferEx invites a free agent ── */}
         <PlayerAccountCard
           playerId={player.id}
           playerName={player.name}

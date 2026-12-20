@@ -16,7 +16,7 @@ one Confirm button.
   since the email went out, confirming is refused (409) with the new state.
 - The card is the same one Lite shows, so an anonymous buyer stays masked.
   Its confidential parts (the club's own valuation of the player, and the
-  counter TransferX suggests from it) go only to the recipient, signed in.
+  counter TransferEx suggests from it) go only to the recipient, signed in.
   Anyone else with the link (it may have been forwarded) sees what the email
   itself showed: the player, the other club, the offer and the time left.
   That holds for a used or expired link too.
@@ -191,7 +191,7 @@ async def confirm(db: AsyncSession, raw: str, action: str, amount: Decimal | Non
     if token.used_at is not None:
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="This link has already been used.")
     if _aware(token.expires_at) < datetime.now(timezone.utc):
-        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This link has expired. Open TransferX to decide.")
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="This link has expired. Open TransferEx to decide.")
     if action not in token.allowed_actions:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That isn't one of this email's choices.")
     _require_recipient(token, current_user)

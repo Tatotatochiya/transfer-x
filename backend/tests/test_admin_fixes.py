@@ -75,13 +75,13 @@ async def test_cancelling_a_sale_releases_offers_tells_everyone_and_is_audited(c
 
     assert (await _finance(db, "Fix Buyers")).transfer_reserved == Decimal("0")
     messages = (await db.execute(select(Notification.message))).scalars().all()
-    assert "TransferX staff cancelled this sale: Listed by mistake" in messages
-    assert "TransferX staff cancelled your listing: Listed by mistake" in messages
+    assert "TransferEx staff cancelled this sale: Listed by mistake" in messages
+    assert "TransferEx staff cancelled your listing: Listed by mistake" in messages
     (event,) = await _audit(db, "admin.sale.cancelled")
     assert event.actor_user_id == admin["id"] and event.payload_json["reason"] == "Listed by mistake"
     assert event.description == "Cancelled the sale of Cancelled Man"
 
-    # The sale reads as cancelled by TransferX; only the seller and staff see why.
+    # The sale reads as cancelled by TransferEx; only the seller and staff see why.
     assert resp.json()["cancelled_by_staff"] is True
     seen_by_seller = (await client.get(f"/sales/{sale_id}", headers=_auth_headers(seller))).json()
     assert seen_by_seller["cancelled_by_staff"] and seen_by_seller["staff_cancel_reason"] == "Listed by mistake"
@@ -107,7 +107,7 @@ async def test_force_withdrawing_an_offer_releases_the_buyers_budget(client: Asy
     assert resp.json()["status"] == "WITHDRAWN"
     assert (await _finance(db, "Fix Buyers Two")).transfer_reserved == Decimal("0")
     told = (await db.execute(select(func.count()).select_from(Notification).where(
-        Notification.message == "TransferX staff withdrew this offer: Duplicate offer"))).scalar_one()
+        Notification.message == "TransferEx staff withdrew this offer: Duplicate offer"))).scalar_one()
     assert told >= 2  # both clubs
     assert len(await _audit(db, "admin.offer.withdrawn")) == 1
 
@@ -209,7 +209,7 @@ async def test_staff_rights_need_a_reason_and_cant_be_removed_from_yourself(clie
                                headers=admin["headers"])
     assert grant.status_code == 200 and grant.json()["is_superuser"] is True
     (event,) = await _audit(db, "admin.user.updated")
-    assert event.description == "fix_staff@test.com: granted TransferX staff rights"
+    assert event.description == "fix_staff@test.com: granted TransferEx staff rights"
     assert event.payload_json["changes"] == {"is_superuser": [False, True]}
 
 
@@ -315,7 +315,7 @@ async def test_the_audit_log_lists_filters_and_exports_to_excel(client: AsyncCli
     first = [c.value for c in sheet[2]]
     assert first[1] == "fix_admin@test.com" and first[2] == "User updated (staff)" and first[7] == "Left the club"
     about = {r[0].value: r[1].value for r in wb["About"].iter_rows(min_row=3) if r[0].value}
-    assert about["Exported by"] == "fix_admin@test.com" and about["Only"] == "TransferX staff actions"
+    assert about["Exported by"] == "fix_admin@test.com" and about["Only"] == "TransferEx staff actions"
     # Taking a copy of the log is itself on the log.
     assert len(await _audit(db, "admin.audit_log.exported")) == 1
 

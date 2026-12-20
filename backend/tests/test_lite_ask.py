@@ -1,7 +1,7 @@
 """Ask anything in Lite (docs/feature_spec/lite-mode, L5, BACKEND.md §3).
 
 The model is the recording fake from test_ai_assist. These check that a
-proposal is only returned once TransferX has checked it (kind, player or
+proposal is only returned once TransferEx has checked it (kind, player or
 offer, amount, role), that Lite links are allowed, and that every question
 is logged.
 """

@@ -11,7 +11,7 @@ the app's own pages (§6):
 
 Each tool returns a `ToolResult`: rows of plain values (with a `path` to open
 and, for players, `player_id` and `photo_url`), the total before the limit,
-the filters it applied and when. TransferX does every count, filter and sort;
+the filters it applied and when. TransferEx does every count, filter and sort;
 the model only chooses tools and words the answer.
 """
 import uuid
@@ -177,7 +177,7 @@ async def get_player(ctx: Ctx, name: str) -> ToolResult:
         })
     return ToolResult("player", out, len(out), {"name": name},
                       ["player", "club", "position", "age", "contract_ends", "fair_value", "listed_for_sale"],
-                      note=None if out else f"No player called {name!r} on TransferX")
+                      note=None if out else f"No player called {name!r} on TransferEx")
 
 
 async def search_listings(ctx: Ctx, position: str | None = None, sale_type: str | None = None,
@@ -387,7 +387,7 @@ async def interest_in_my_players(ctx: Ctx, days: int = 7, player: str | None = N
     rows.sort(key=lambda r: -(r["enquiries"] * 3 + r["offers"] * 4 + r["bids"] * 4 + r["shortlisted_by_clubs"] * 2 + r["viewed_by_clubs"]))
     return ToolResult("interest", rows[:_limit(limit)], len(rows), _clean(dict(days=days, player=player)),
                       ["player", "position", "enquiries", "offers", "bids", "shortlisted_by_clubs", "viewed_by_clubs"],
-                      note="Shortlists and views are counts of other clubs; TransferX never says which clubs")
+                      note="Shortlists and views are counts of other clubs; TransferEx never says which clubs")
 
 
 # ── The catalogue ─────────────────────────────────────────────────────────────
@@ -412,7 +412,7 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
              "contract_ends_within_months": _INT, "name": _STR,
              "sort_by": {"type": "string", "enum": ["value", "age", "name", "goals", "assists", "avg_rating", "form_score"]},
              "sort_dir": {"type": "string", "enum": ["asc", "desc"]}, "limit": _LIM}}, search_players),
-    Tool("get_player", "Look up one player by name: his club on TransferX, contract, listing and fair value. Always "
+    Tool("get_player", "Look up one player by name: his club on TransferEx, contract, listing and fair value. Always "
          "use this before saying anything about a named player.",
          {"type": "object", "properties": {"name": _STR}, "required": ["name"]}, get_player),
     Tool("search_listings", "Open listings across the market (players other clubs are selling or loaning), with "

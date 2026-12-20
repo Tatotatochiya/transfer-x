@@ -70,7 +70,7 @@ def _render_html(message: str, link: str | None, actions: list[tuple[str, str]] 
     button = (
         f'<a href="{html.escape(link)}" style="display:inline-block;margin-top:20px;padding:10px 20px;'
         f'background:#10b981;color:#ffffff;text-decoration:none;border-radius:8px;'
-        f'font-weight:600;">View in TransferX</a>'
+        f'font-weight:600;">View in TransferEx</a>'
         if link else ""
     )
     return _wrap(
@@ -126,8 +126,8 @@ def _wrap(inner_html: str) -> str:
         <td align="center">
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;">
             <tr>
-              <td style="background:#0f172a;padding:20px 28px;">
-                <span style="color:#10b981;font-size:18px;font-weight:700;">TransferX</span>
+              <td style="background:#14171f;padding:20px 28px;">
+                <span style="color:#ffffff;font-size:18px;font-weight:800;letter-spacing:-0.02em;">Transfer<span style="color:#2dd4bf;">Ex</span></span>
               </td>
             </tr>
             <tr>
@@ -138,7 +138,7 @@ def _wrap(inner_html: str) -> str:
             <tr>
               <td style="padding:16px 28px;border-top:1px solid #e5e7eb;">
                 <p style="margin:0;color:#9ca3af;font-size:12px;">
-                  You're receiving this because of your TransferX notification preferences.
+                  You're receiving this because of your TransferEx notification preferences.
                 </p>
               </td>
             </tr>
@@ -178,12 +178,12 @@ async def send_staff_invitation_email(
     manually in dev (D6). Never logs the URL (it embeds the raw token)."""
     try:
         message = (
-            f"{club_name} has invited you to join their TransferX team as "
+            f"{club_name} has invited you to join their TransferEx team as "
             f"{role.replace('_', ' ').title()}. The link expires in 7 days."
         )
         html = _render_html(message, accept_url)
         await asyncio.to_thread(
-            _send_sync, to_email, f"TransferX — {club_name} team invitation", html
+            _send_sync, to_email, f"TransferEx — {club_name} team invitation", html
         )
     except Exception:
         logger.exception("Failed to send staff invitation email")
@@ -191,14 +191,14 @@ async def send_staff_invitation_email(
 
 async def send_player_invitation_email(to_email: str, player_name: str, inviter: str, accept_url: str) -> None:
     """Fire-and-forget player invitation. `inviter` is his club's name, "your
-    agent …" or "TransferX". Never logs the URL (it embeds the raw token)."""
+    agent …" or "TransferEx". Never logs the URL (it embeds the raw token)."""
     try:
         message = (
-            f"{inviter[:1].upper()}{inviter[1:]} has invited you, {player_name}, to TransferX. With your own "
+            f"{inviter[:1].upper()}{inviter[1:]} has invited you, {player_name}, to TransferEx. With your own "
             "account you review and accept the personal terms offered to you. The link expires in 7 days."
         )
         await asyncio.to_thread(
-            _send_sync, to_email, f"TransferX — {inviter[:1].upper()}{inviter[1:]} invites you", _render_html(message, accept_url)
+            _send_sync, to_email, f"TransferEx — {inviter[:1].upper()}{inviter[1:]} invites you", _render_html(message, accept_url)
         )
     except Exception:
         logger.exception("Failed to send player invitation email")
@@ -209,11 +209,11 @@ async def send_club_invitation_email(to_email: str, club_name: str, accept_url: 
     token)."""
     try:
         message = (
-            f"You're invited to bring {club_name} onto TransferX. Set a password to "
+            f"You're invited to bring {club_name} onto TransferEx. Set a password to "
             "create your club's account. The link expires in 7 days."
         )
         await asyncio.to_thread(
-            _send_sync, to_email, f"TransferX — {club_name} is invited", _render_html(message, accept_url)
+            _send_sync, to_email, f"TransferEx — {club_name} is invited", _render_html(message, accept_url)
         )
     except Exception:
         logger.exception("Failed to send club invitation email")
@@ -224,12 +224,12 @@ async def send_password_reset_email(to_email: str, reset_url: str) -> None:
     (it embeds the raw token)."""
     try:
         message = (
-            "TransferX staff have sent you a link to choose a new password. "
+            "TransferEx staff have sent you a link to choose a new password. "
             "It works once and expires in 24 hours. If you didn't ask for this, "
             "you can ignore this email; your password stays as it is."
         )
         await asyncio.to_thread(
-            _send_sync, to_email, "TransferX — choose a new password", _render_html(message, reset_url)
+            _send_sync, to_email, "TransferEx — choose a new password", _render_html(message, reset_url)
         )
     except Exception:
         logger.exception("Failed to send password reset email")
@@ -274,7 +274,7 @@ async def maybe_send_notification_email(
 
         full_link = f"{settings.frontend_base_url}{link}" if link else None
         html_body = _render_html(message, full_link, actions)
-        subject = f"TransferX — {_scrub_subject_amounts(message)}"
+        subject = f"TransferEx — {_scrub_subject_amounts(message)}"
         await asyncio.to_thread(_send_sync, to_email, subject, html_body)
     except Exception:
         logger.exception("Failed to send notification email to user %s", recipient_user_id)

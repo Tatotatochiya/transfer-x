@@ -59,9 +59,9 @@ describe("MoveReminder", () => {
 
   it("offers Escalate once reminders were ignored, and says who else is told", async () => {
     api.get.mockResolvedValue({ data: { ...base, would_escalate: true,
-      last: { at: "2026-11-10T09:00:00Z", by: "TransferX", escalated: false, note: null } } });
+      last: { at: "2026-11-10T09:00:00Z", by: "TransferEx", escalated: false, note: null } } });
     renderWithProviders(<MoveReminder subjectType="deal" subjectId="d1" />);
-    expect(await screen.findByText("TransferX reminded Sofia Reyes on 10 Nov 2026.")).toBeInTheDocument();
+    expect(await screen.findByText("TransferEx reminded Sofia Reyes on 10 Nov 2026.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Escalate" }));
     expect(screen.getByText("The player and the other club are told too.")).toBeInTheDocument();
     expect(screen.getByText("They'll get, by notification and push")).toBeInTheDocument();

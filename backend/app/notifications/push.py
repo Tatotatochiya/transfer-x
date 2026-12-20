@@ -460,7 +460,7 @@ async def _post(sub: PushSubscription, payload: dict, headers: dict) -> int | No
 async def send_test(db: AsyncSession, sub: PushSubscription) -> bool:
     payload = {"web_push": 8030, "notification": {
         "title": "Notifications are working",
-        "body": "This is how TransferX will reach you on this device.",
+        "body": "This is how TransferEx will reach you on this device.",
         "navigate": f"{settings.frontend_base_url.rstrip('/')}/account",
         "tag": "test", "silent": False, "lang": "en-GB", "data": {"tier": "TEST"},
     }}

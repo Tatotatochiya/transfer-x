@@ -607,7 +607,7 @@ async def deactivate_contract(
     await db.commit()
 
 
-# ── Asking TransferX to bring his club in (world/bring_in.py) ────────────────
+# ── Asking TransferEx to bring his club in (world/bring_in.py) ────────────────
 
 
 @router.get("/{player_id}/bring-in", response_model=BringInStatus | None)
@@ -642,7 +642,7 @@ async def request_bring_in(
     db: AsyncSession = Depends(get_db),
     _write: User = Depends(_market_write),
 ) -> BringInStatus:
-    """Ask TransferX to bring his outside club in. 201 when new, 200 when the
+    """Ask TransferEx to bring his outside club in. 201 when new, 200 when the
     club had already asked about him."""
     from app.clubs import service as clubs_service
     from app.world import bring_in
@@ -771,7 +771,7 @@ async def get_player_ledger(
     games missed and availability (signed-in users only, as the injuries
     tab), and his last five games. Same visibility as the player page.
     `real_world` says when API-Football has him at a different club from
-    the one TransferX has him registered to (players/real_world.py)."""
+    the one TransferEx has him registered to (players/real_world.py)."""
     from app.players import real_world
     from app.players.ledger import build_ledger
     from app.players.models import PlayerVisibility
@@ -789,7 +789,7 @@ async def get_player_ledger(
 
     # What a club last paid for him, shown beside the model's value.
     ledger["last_transfer"] = (await last_transfer_fees(db, [player.id])).get(player.id)
-    # Staff see every case; others never the "behind TransferX" one, nor his deals.
+    # Staff see every case; others never the "behind TransferEx" one, nor his deals.
     ledger["real_world"] = real_world.for_viewer((await real_world.check(db, [player])).get(player.id),
                                                  staff=bool(current_user and current_user.is_superuser))
     return ledger
@@ -858,7 +858,7 @@ async def confirm_player_representation(
     db: AsyncSession = Depends(get_db),
 ):
     """Confirm a PENDING representation mandate. Allowed for the player himself,
-    the player's holding club (CLUB_ADMIN), or TransferX staff."""
+    the player's holding club (CLUB_ADMIN), or TransferEx staff."""
     from sqlalchemy import select as sa_select
 
     from app.auth.models import AgentProfile, PlayerProfile
@@ -891,7 +891,7 @@ async def confirm_player_representation(
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the player, their club admin, or TransferX staff can confirm a mandate",
+            detail="Only the player, their club admin, or TransferEx staff can confirm a mandate",
         )
     try:
         mandate = await confirm_mandate(db, mandate_id=mandate_id, player_id=player_id)

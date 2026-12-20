@@ -9,7 +9,7 @@ import { useToast } from "../../context/ToastContext";
 import { formatDateTime, getApiError } from "../../lib/utils";
 
 /**
- * TransferX staff stepping into a stuck deal (backend admin/deal_tools.py).
+ * TransferEx staff stepping into a stuck deal (backend admin/deal_tools.py).
  * Each tool goes through the deal's own rules, asks why, is in the admin
  * audit log, and tells both clubs what staff did and why. Shown on the deal
  * page to staff only.
@@ -145,7 +145,7 @@ export default function DealStaffTools({ deal }: { deal: Deal }) {
         <div className="flex flex-wrap gap-2 border-t border-rule pt-3">
           <Button size="sm" variant="secondary" disabled={run.isPending}
             onClick={() => act("complete", "Complete this transfer",
-              "The fee settles and the player joins the buying club now, skipping any steps left. Use it only when they happened outside TransferX. This can't be undone.",
+              "The fee settles and the player joins the buying club now, skipping any steps left. Use it only when they happened outside TransferEx. This can't be undone.",
               "Complete transfer", {}, true)}>
             Complete transfer
           </Button>

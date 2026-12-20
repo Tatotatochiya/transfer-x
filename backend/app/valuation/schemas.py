@@ -33,11 +33,11 @@ class ValuationDivergence(BaseModel):
 
 class LastTransfer(BaseModel):
     fee_gbp: float
-    fee_display: str | None = None  # as reported, e.g. "€ 116.6M"; None for a TransferX deal
+    fee_display: str | None = None  # as reported, e.g. "€ 116.6M"; None for a TransferEx deal
     date: str
     from_club: str | None = Field(None, alias="from")
     to_club: str | None = Field(None, alias="to")
-    source: str  # "API-Football" | "TransferX" | "Staff-entered"
+    source: str  # "API-Football" | "TransferEx" | "Staff-entered"
     basis: str | None = None  # "PERMANENT" | "RELEASE_CLAUSE"
 
     model_config = {"populate_by_name": True}

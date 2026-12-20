@@ -38,7 +38,7 @@ const FIELDS: Record<string, { label: string; toShown: (v: string) => string; fr
  *   rules (backend demo/house.py `deal_move`, `make_deal_move`);
  * - waiting on the other side with no house move known: make it now;
  * - a deal your club is part of, with a demo open, that isn't in it: add it,
- *   so TransferX plays its agent and player and Reset puts it back
+ *   so TransferEx plays its agent and player and Reset puts it back
  *   (demo/service.py `adopt_deal`).
  * Hidden otherwise.
  */
@@ -62,7 +62,7 @@ export default function DemoDealControls({ dealId, waiting, waitingOn }: {
     mutationFn: () => api.post(`/demo/deals/${dealId}/adopt`),
     onSuccess: () => {
       queryClient.invalidateQueries();
-      addToast("Added to your demo. TransferX plays the agent and the player now.", "success");
+      addToast("Added to your demo. TransferEx plays the agent and the player now.", "success");
     },
     onError: (err) => addToast(getApiError(err, "Couldn't add it to your demo."), "error"),
   });
@@ -84,7 +84,7 @@ export default function DemoDealControls({ dealId, waiting, waitingOn }: {
           <p className="font-semibold text-text">Demo: play the other side of this deal</p>
           <p className="mt-0.5 text-text-secondary">
             {data.can_adopt
-              ? "TransferX plays the agent and the player from now on. Reset puts this deal back as it is now."
+              ? "TransferEx plays the agent and the player from now on. Reset puts this deal back as it is now."
               : data.adopt_reason}
           </p>
         </div>

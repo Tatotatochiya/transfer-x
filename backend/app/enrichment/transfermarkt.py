@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_BASE_URL = "https://www.transfermarkt.co.uk"
 _HEADERS = {
-    "User-Agent": "Mozilla/5.0 (TransferX prototype enrichment; dev only)",
+    "User-Agent": "Mozilla/5.0 (TransferEx prototype enrichment; dev only)",
 }
 
 

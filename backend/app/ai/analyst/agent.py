@@ -1,12 +1,12 @@
 """The analyst loop (AI analyst spec §3, §5, §7).
 
 The model gets the question, the conversation so far and the tool
-catalogue. It calls tools (at most MAX_TOOL_CALLS); TransferX runs each as the
+catalogue. It calls tools (at most MAX_TOOL_CALLS); TransferEx runs each as the
 asking club and returns rows. It then calls `give_answer` with its words, the
 results to show as tables, and follow-up questions.
 
 What reaches the user is checked in code:
-- tables are built by TransferX from the tool results, not copied by the
+- tables are built by TransferEx from the tool results, not copied by the
   model, so every row and figure in a table is real;
 - the text keeps only £ figures found in the results or the conversation
   (`keep_known_figures`);
@@ -74,11 +74,11 @@ def reset_conversations() -> None:
     _conversations.clear()
 
 SYSTEM = """\
-You are TransferX's analyst for {club_name}, a football club. Today is {today}. A sporting director or their staff
+You are TransferEx's analyst for {club_name}, a football club. Today is {today}. A sporting director or their staff
 asks questions in their own words; you answer like a sharp analyst or executive assistant.
 
 How to work:
-- Use the tools to get facts. TransferX runs them as {club_name} and does every filter, count and sort.
+- Use the tools to get facts. TransferEx runs them as {club_name} and does every filter, count and sort.
 - Your own football knowledge is out of date. Which club a player is at, contracts, listings and transfers come
   only from the tools, never from memory. Before saying anything about a named player, call get_player.
 - Call as few tools as you need (at most {max_calls}). If no tool can answer, say so plainly and suggest the
@@ -295,15 +295,15 @@ async def answer(db: AsyncSession, club, user, question: str, history: list[dict
 
     # ── Checks (§7) ──
     def fallback_text() -> str:
-        """Said by TransferX itself when the model's words don't survive the
+        """Said by TransferEx itself when the model's words don't survive the
         checks: what each search found."""
         if not results:
-            return "I couldn't answer that from TransferX's data."
+            return "I couldn't answer that from TransferEx's data."
         parts = []
         for c, r in zip(calls, results):
             label = TOOL_LABEL.get(c["name"], c["name"]).lower()
             parts.append(f"{label}: {r.total} found" if r.total else f"{label}: nothing matched")
-        return "Here's what TransferX found (" + "; ".join(parts) + ")."
+        return "Here's what TransferEx found (" + "; ".join(parts) + ")."
 
     # Only server-stored answers from this conversation feed `known["history"]`,
     # never client-supplied `history`, so forged figures cannot bypass verification.

@@ -145,7 +145,7 @@ export default function PushSoftAsk() {
             {blocked ? (
               <>
                 <p className="text-body leading-normal text-text-secondary">
-                  Notifications are blocked for TransferX. Turn them on in your phone's Settings, then come back.
+                  Notifications are blocked for TransferEx. Turn them on in your phone's Settings, then come back.
                 </p>
                 <button type="button" onClick={close} className="h-12 w-full rounded-xl bg-surface-inset text-body font-semibold text-text">
                   Close

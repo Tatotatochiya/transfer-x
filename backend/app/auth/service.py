@@ -46,12 +46,12 @@ def create_access_token(user_id: uuid.UUID, email: str, sid: uuid.UUID | None = 
 
 VIEW_AS_MINUTES = 30
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-READ_ONLY_DETAIL = "This is a read-only view for TransferX staff. Nothing can be changed here."
+READ_ONLY_DETAIL = "This is a read-only view for TransferEx staff. Nothing can be changed here."
 
 
 def create_view_as_token(club_owner_id: uuid.UUID, email: str, *, staff_user_id: uuid.UUID) -> tuple[str, datetime]:
     """A short-lived, read-only access token that signs in as a club's owner,
-    for TransferX staff to see exactly what the club sees ("view as this
+    for TransferEx staff to see exactly what the club sees ("view as this
     club"). `ro` makes every non-GET request fail (get_current_user); `act`
     names the staff member. No refresh token: it ends after 30 minutes."""
     expire = datetime.now(UTC) + timedelta(minutes=VIEW_AS_MINUTES)

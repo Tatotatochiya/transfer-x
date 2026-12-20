@@ -120,7 +120,7 @@ async def confirm_mandate(
     mandate_id: uuid.UUID,
     player_id: uuid.UUID,
 ) -> Mandate:
-    """Confirm a PENDING mandate (by the player, their club, or TransferX staff),
+    """Confirm a PENDING mandate (by the player, their club, or TransferEx staff),
     activating representation and setting Player.agent_id when exclusive."""
     mandate = await db.get(Mandate, mandate_id)
     if mandate is None:

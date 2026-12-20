@@ -1,7 +1,7 @@
 """Enquiries — "is he available, and what would it take?" (migration 0080).
 
 A real transfer rarely opens with a formal offer. A club asks first, and only
-then makes an offer — which on TransferX reserves budget, may need spending
+then makes an offer — which on TransferEx reserves budget, may need spending
 approval, and starts a clock. An enquiry is the lighter first step: a thread
 between the asking club and the club that owns the player, optionally without
 naming the asking club, that commits nobody to anything and can turn into an

@@ -35,7 +35,7 @@ class AdminUserResponse(BaseModel):
     created_at: datetime
     user_type: str | None = None
     last_active_at: datetime | None = None
-    # Who they are on TransferX: their club and role, agency, or player.
+    # Who they are on TransferEx: their club and role, agency, or player.
     club_name: str | None = None
     club_id: uuid.UUID | None = None
     role: str | None = None
@@ -291,7 +291,7 @@ class ActivityItem(BaseModel):
 
 class BroadcastRequest(BaseModel):
     message: str = Field(min_length=5, max_length=500)
-    # A page inside TransferX ("/sales/…"), never an outside address: a
+    # A page inside TransferEx ("/sales/…"), never an outside address: a
     # broadcast reaches every user, so it must not be usable for phishing.
     link: str | None = Field(default=None, max_length=300, pattern=r"^/[^/\\].*$|^/$")
 
@@ -369,4 +369,4 @@ class ImportSquadRequest(BaseModel):
 
 class ImportSquadResult(BaseModel):
     imported: int
-    skipped: int  # already assigned to a TransferX club
+    skipped: int  # already assigned to a TransferEx club

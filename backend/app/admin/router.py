@@ -119,7 +119,7 @@ async def admin_advance_deal(deal_id: uuid.UUID, body: AdminReasonRequest,
 async def admin_complete_deal(deal_id: uuid.UUID, body: AdminReasonRequest,
                               current_user: User = Depends(get_current_superuser),
                               db: AsyncSession = Depends(get_db)) -> dict:
-    """Complete the transfer now (its last steps happened outside TransferX)."""
+    """Complete the transfer now (its last steps happened outside TransferEx)."""
     from app.admin import deal_tools
 
     return await _deal_tool(db, lambda: deal_tools.complete(db, current_user, deal_id, reason=body.reason))
@@ -185,7 +185,7 @@ async def admin_mark_deal_test(deal_id: uuid.UUID, body: DealTestRequest,
     return {"id": str(deal.id), "is_test": deal.is_test}
 
 
-# ── Outside clubs that clubs have asked TransferX to bring in ────────────────
+# ── Outside clubs that clubs have asked TransferEx to bring in ────────────────
 
 
 @router.get("/bring-in-requests", response_model=list[BringInDemand])
@@ -199,7 +199,7 @@ async def bring_in_requests(
     return [BringInDemand(**row) for row in await bring_in.demand(db)]
 
 
-# ── Real-world moves TransferX does not have yet ─────────────────────────────
+# ── Real-world moves TransferEx does not have yet ─────────────────────────────
 
 
 @router.get("/real-world-moves")
@@ -208,7 +208,7 @@ async def real_world_moves(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Contracted players whose club in API-Football's data isn't the one
-    TransferX has them registered to. Reports only; nothing is changed."""
+    TransferEx has them registered to. Reports only; nothing is changed."""
     from app.players import real_world
 
     return await real_world.list_moves(db)
@@ -382,7 +382,7 @@ async def delete_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if user.is_superuser and user.is_active and await _other_active_superusers(db, user.id) == 0:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete the last active TransferX staff account")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete the last active TransferEx staff account")
     try:
         # Written first, in the same transaction: the event outlives the user.
         await admin_audit.record(
@@ -418,7 +418,7 @@ async def update_user(
     if user.is_superuser and user.is_active and (deactivating or body.is_superuser is False) \
             and await _other_active_superusers(db, user.id) == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="TransferX needs at least one active staff account")
+                            detail="TransferEx needs at least one active staff account")
     reason = " ".join((body.reason or "").split())
     if (rights_change or deactivating) and len(reason) < 5:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -431,7 +431,7 @@ async def update_user(
     if changed:
         what = []
         if "is_superuser" in changed:
-            what.append("granted TransferX staff rights" if user.is_superuser else "removed TransferX staff rights")
+            what.append("granted TransferEx staff rights" if user.is_superuser else "removed TransferEx staff rights")
         if "is_active" in changed:
             what.append("reactivated" if user.is_active else "deactivated")
         await admin_audit.record(
@@ -479,7 +479,7 @@ async def create_club(
     return AdminClubDetailResponse.model_validate(club)
 
 
-# ── Club invitations — how a club joins TransferX ────────────────────────────
+# ── Club invitations — how a club joins TransferEx ────────────────────────────
 
 
 @router.post("/club-invitations", response_model=ClubInvitationResponse, status_code=status.HTTP_201_CREATED)
@@ -499,7 +499,7 @@ async def invite_club(
         )
         await admin_audit.record(
             db, current_user, "club_invitation.created", entity_type="club_invitation", entity_id=inv.id,
-            description=f"Invited {inv.email} to bring {inv.club_name} onto TransferX",
+            description=f"Invited {inv.email} to bring {inv.club_name} onto TransferEx",
         )
         await db.commit()
     except ValueError as exc:
@@ -948,7 +948,7 @@ async def cancel_sale(
     current_user: User = Depends(get_current_superuser),
     db: AsyncSession = Depends(get_db),
 ) -> SaleResponse:
-    """Cancel an open sale as TransferX staff. Same effect as the seller
+    """Cancel an open sale as TransferEx staff. Same effect as the seller
     withdrawing it: every bidder's reservation and every linked offer's
     held budget is released, and the seller and buyers are told why."""
     from app.sales.service import get_sale_by_id
@@ -1084,7 +1084,7 @@ async def force_withdraw_offer(
     current_user: User = Depends(get_current_superuser),
     db: AsyncSession = Depends(get_db),
 ) -> OfferResponse:
-    """Withdraw an open offer as TransferX staff. Same effect as the buyer
+    """Withdraw an open offer as TransferEx staff. Same effect as the buyer
     withdrawing it (the reserved fee and wage are released); both clubs are
     told why."""
     from app.offers.service import get_offer_by_id
@@ -1186,7 +1186,7 @@ async def view_as_club(
     token, expires_at = auth_service.create_view_as_token(owner.id, owner.email, staff_user_id=current_user.id)
     await admin_audit.record(
         db, current_user, "club.viewed_as", entity_type="club", entity_id=club.id,
-        description=f"Viewed TransferX as {club.name} (read-only)", reason=body.reason,
+        description=f"Viewed TransferEx as {club.name} (read-only)", reason=body.reason,
         details={"expires_at": expires_at},
     )
     await db.commit()
@@ -1299,7 +1299,7 @@ async def health_check(
 
 
 # ── Player invitations for free agents (migration 0083) ──────────────────────
-# A free agent has no club to invite him, so TransferX staff can (as can his
+# A free agent has no club to invite him, so TransferEx staff can (as can his
 # agent, from the agent side).
 
 
@@ -1318,7 +1318,7 @@ async def invite_free_agent(
         await audit_service.emit(
             db, entity_type="PLAYER", entity_id=inv.player_id, action="PLAYER_INVITED",
             actor_user_id=current_user.id, payload={"email": inv.email, "by": "STAFF"},
-            description="TransferX invited the free agent to TransferX",
+            description="TransferEx invited the free agent to TransferEx",
         )
         await db.commit()
     except LookupError:
@@ -1458,5 +1458,5 @@ async def audit_log_export(
     return Response(
         content=data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="transferx-audit-log-{stamp}.xlsx"'},
+        headers={"Content-Disposition": f'attachment; filename="transferex-audit-log-{stamp}.xlsx"'},
     )

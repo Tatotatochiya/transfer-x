@@ -23,7 +23,7 @@ interface PlayerAccountStatus {
 }
 
 /** Who is inviting, and so which endpoints: the owning club, the player's
- *  agent (free agents only), or TransferX staff (free agents only). */
+ *  agent (free agents only), or TransferEx staff (free agents only). */
 export type Inviter = "club" | "agent" | "staff";
 
 const ENDPOINTS: Record<Inviter, { status: (id: string) => string; invite: string; revoke: (id: string) => string }> = {
@@ -50,13 +50,13 @@ const NO_ACCOUNT_TEXT: Record<Inviter, (name: string) => string> = {
   agent: (name) =>
     `${name} is a free agent with no account yet. Invite him so he can accept terms himself; you can still answer for him.`,
   staff: (name) =>
-    `${name} has no account yet. TransferX can invite a free agent (so can his agent); a player at a club is invited by his club.`,
+    `${name} has no account yet. TransferEx can invite a free agent (so can his agent); a player at a club is invited by his club.`,
 };
 
 /**
- * Whether a player has a TransferX account, and the way to invite him
+ * Whether a player has a TransferEx account, and the way to invite him
  * (product ADR 0007: players join only by invitation — from their club, or
- * for a free agent from his agent or TransferX). With an account he accepts
+ * for a free agent from his agent or TransferEx). With an account he accepts
  * his own personal terms; his mandated agent can still answer for him.
  */
 export default function PlayerAccountCard({
@@ -110,7 +110,7 @@ export default function PlayerAccountCard({
       <p className="mb-2 text-caption font-semibold text-text-secondary">Player account</p>
       {data.has_account ? (
         <p className="text-body text-text">
-          {playerName} has a TransferX account and accepts his own personal terms.
+          {playerName} has a TransferEx account and accepts his own personal terms.
         </p>
       ) : pending ? (
         <div className="space-y-2 text-small">

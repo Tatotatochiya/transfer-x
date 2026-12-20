@@ -342,7 +342,7 @@ async def import_roster(
 
         else:  # create
             if not can_create_players:
-                errors.append(f"{label}: only verified agents can add new players to TransferX")
+                errors.append(f"{label}: only verified agents can add new players to TransferEx")
                 skipped += 1
                 continue
             if not row.name:
@@ -434,7 +434,7 @@ async def update_commission_status(
 ) -> AgentCommission:
     """Lifecycle advance: CONFIRMED → INVOICED (agent), INVOICED → PAID (paying club or staff only)."""
     if new_status == CommissionStatus.PAID and not allow_mark_paid:
-        raise PermissionError("Only the paying club or TransferX staff can mark a commission paid")
+        raise PermissionError("Only the paying club or TransferEx staff can mark a commission paid")
     valid_transitions = {
         CommissionStatus.CONFIRMED: CommissionStatus.INVOICED,
         CommissionStatus.INVOICED: CommissionStatus.PAID,

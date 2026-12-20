@@ -199,7 +199,7 @@ export function OfferAdvisor({
           )}
           <TermsWarnings warnings={data.checks} title="Rule checks on the current terms" />
           <p className="text-small text-text-muted">
-            Advice only — figures come from TransferX's data; you decide and act.
+            Advice only — figures come from TransferEx's data; you decide and act.
           </p>
         </div>
       )}
@@ -282,7 +282,7 @@ export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
       title="Who might want him?"
       action={!data && <AskButton label="Find clubs" onClick={() => setAsked(true)} loading={isFetching} />}
     >
-      {!asked && <p className="text-small text-text-muted">Clubs on TransferX whose squads look short in his position, from public squad information.</p>}
+      {!asked && <p className="text-small text-text-muted">Clubs on TransferEx whose squads look short in his position, from public squad information.</p>}
       {isFetching && !data && <Loading text="Looking at squads…" />}
       {error != null && <ErrorText error={error} />}
       {data && (

@@ -109,7 +109,7 @@ async def house_clubs(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[dict]:
-    """The clubs TransferX plays, for a tester to deal with or play by hand."""
+    """The clubs TransferEx plays, for a tester to deal with or play by hand."""
     from app.clubs.models import Club
 
     if not service.can_demo(current_user):
@@ -211,7 +211,7 @@ async def adopt_deal(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Add a deal your club is part of to your open demo: TransferX plays the
+    """Add a deal your club is part of to your open demo: TransferEx plays the
     agent and the player from now on, and Reset puts the deal back as it is
     now. 409 with the reason when it can't."""
     from app.demo import service
@@ -405,7 +405,7 @@ async def set_house_club(
     current_user: User = Depends(get_current_superuser),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Make a club a house club (TransferX plays it in demos), or stop. Only
+    """Make a club a house club (TransferEx plays it in demos), or stop. Only
     a club nobody uses can become one. Audited with the reason."""
     from app.admin import audit as admin_audit
     from app.clubs.models import Club
@@ -415,7 +415,7 @@ async def set_house_club(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club not found")
     if body.house_club and await service.club_in_use(db, club):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
-                            detail=f"People use {club.name}, so TransferX can't play it in demos.")
+                            detail=f"People use {club.name}, so TransferEx can't play it in demos.")
     if body.personality is not None and body.personality not in service.PERSONALITIES:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Personality is hard, fair or eager.")
     club.house_club = body.house_club

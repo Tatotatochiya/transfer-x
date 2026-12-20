@@ -189,7 +189,7 @@ class ClubInvitationCreateRequest(BaseModel):
 
 
 class ClubInvitationResponse(BaseModel):
-    """For TransferX staff. `accept_url` carries the raw token and is set only
+    """For TransferEx staff. `accept_url` carries the raw token and is set only
     on the response that creates the invitation."""
     model_config = ConfigDict(from_attributes=True)
 
@@ -227,7 +227,7 @@ class PlayerInvitationResponse(BaseModel):
 
 
 class PlayerAccountStatusResponse(BaseModel):
-    """Whether one of the club's players has a TransferX account, and the
+    """Whether one of the club's players has a TransferEx account, and the
     latest invitation sent to him."""
     has_account: bool
     invitation: PlayerInvitationResponse | None = None
@@ -235,7 +235,7 @@ class PlayerAccountStatusResponse(BaseModel):
 
 class PlayerInvitationPreviewResponse(BaseModel):
     player_name: str
-    # Who invited him: his club's name, "your agent …", or "TransferX".
+    # Who invited him: his club's name, "your agent …", or "TransferEx".
     invited_by: str
     email: str
     expires_at: datetime

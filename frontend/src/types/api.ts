@@ -54,7 +54,7 @@ export interface User {
   first_name?: string | null;
   last_name?: string | null;
   full_name?: string | null;
-  /** Owner or staff of a club. TransferX staff accounts have none. */
+  /** Owner or staff of a club. TransferEx staff accounts have none. */
   has_club?: boolean;
   /** Set in a read-only "view as this club" session: the staff member looking. */
   viewed_by?: string | null;
@@ -567,15 +567,15 @@ export interface ValuationDivergence {
   band: ValuationBand;
 }
 
-/** A player's last permanent transfer with a known fee: API-Football's, a TransferX deal, or a staff-entered one. */
+/** A player's last permanent transfer with a known fee: API-Football's, a TransferEx deal, or a staff-entered one. */
 export interface LastTransfer {
   fee_gbp: number;
-  /** As reported, e.g. "€ 116.6M"; null for a TransferX deal. */
+  /** As reported, e.g. "€ 116.6M"; null for a TransferEx deal. */
   fee_display: string | null;
   date: string;
   from: string | null;
   to: string | null;
-  source: "API-Football" | "TransferX" | "Staff-entered";
+  source: "API-Football" | "TransferEx" | "Staff-entered";
   /** "PERMANENT" | "RELEASE_CLAUSE". Null on figures that predate the field. */
   basis?: string | null;
 }
@@ -1074,7 +1074,7 @@ export interface TransferWindowStatus {
   next_window: TransferWindowResponse | null;
 }
 
-/** One country with clubs on TransferX (admin). */
+/** One country with clubs on TransferEx (admin). */
 export interface WindowCoverage {
   country: string;
   own_windows: boolean;
@@ -1935,7 +1935,7 @@ export interface PotentialBuyers {
 }
 
 /** Something Ask prepared for the user to confirm on a Lite action card,
- *  checked by TransferX first. Nothing is sent until they confirm. */
+ *  checked by TransferEx first. Nothing is sent until they confirm. */
 export interface AskProposal {
   kind: "bid" | "counter" | "accept" | "reject";
   player: string | null;
@@ -2057,26 +2057,26 @@ export interface PlayerLedger {
   /** Null for signed-out visitors. */
   injuries: { periods: LedgerInjury[]; by_season: Record<string, LedgerInjurySeason> } | null;
   form: { score: number | null; trend: number | null; recent: LedgerRecentGame[] };
-  /** API-Football has him at another club than the one TransferX has him registered to. */
+  /** API-Football has him at another club than the one TransferEx has him registered to. */
   real_world?: RealWorldMove | null;
   /** What a club last paid for him (backend players/last_fee.py). */
   last_transfer?: LastTransfer | null;
 }
 
-/** The viewer's club asked TransferX to bring his outside club in (backend world/bring_in.py). */
+/** The viewer's club asked TransferEx to bring his outside club in (backend world/bring_in.py). */
 export interface BringInStatus {
   team_name: string;
   requested_at: string;
 }
 
-/** One outside club clubs have asked TransferX to bring in (staff only). */
+/** One outside club clubs have asked TransferEx to bring in (staff only). */
 export interface BringInDemand {
   world_team_id: string;
   name: string;
   crest_url: string | null;
   league: string | null;
   country: string | null;
-  /** A club of the same name is on TransferX now. */
+  /** A club of the same name is on TransferEx now. */
   on_transferx: boolean;
   clubs: string[];
   players: string[];
@@ -2085,7 +2085,7 @@ export interface BringInDemand {
   last_requested_at: string;
 }
 
-/** A real-world move TransferX doesn't have yet (backend players/real_world.py). */
+/** A real-world move TransferEx doesn't have yet (backend players/real_world.py). */
 export interface RealWorldMove {
   kind: "transfer" | "loan" | "loan_return" | "playing";
   registered_club_id: string;
@@ -2093,17 +2093,17 @@ export interface RealWorldMove {
   real_team_vendor_id: string;
   real_club: string | null;
   real_club_logo: string | null;
-  /** The TransferX club he's now at in real life, when it's on TransferX. */
+  /** The TransferEx club he's now at in real life, when it's on TransferEx. */
   real_club_on_transferx_id: string | null;
   moved_on: string | null;
   fee: string | null;
   last_played: string | null;
   season: string;
-  /** "moved": real football is ahead of TransferX. "behind_transferx": he plays
-   *  on for the club a TransferX deal moved him from (TransferX staff only). */
+  /** "moved": real football is ahead of TransferEx. "behind_transferx": he plays
+   *  on for the club a TransferEx deal moved him from (TransferEx staff only). */
   case: "moved" | "behind_transferx";
-  /** Staff only: the TransferX deal he's playing on after. */
+  /** Staff only: the TransferEx deal he's playing on after. */
   transferx_move: { from_club: string | null; on: string; fee: number | null; deal_id: string } | null;
-  /** Staff only: his open TransferX deal (completion waits on staff unless the move is a loan). */
+  /** Staff only: his open TransferEx deal (completion waits on staff unless the move is a loan). */
   open_deal: { id: string; stage: string; status: string; buyer_club_id: string; buyer_club: string | null; seller_club_id: string | null } | null;
 }

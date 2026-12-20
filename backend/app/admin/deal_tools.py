@@ -1,4 +1,4 @@
-"""TransferX staff stepping into a deal that has stuck (admin panel).
+"""TransferEx staff stepping into a deal that has stuck (admin panel).
 
 A deal can stall with no way out: the other club goes quiet, a step waits
 on a player with no account, or the clubs disagree about the medical. Each
@@ -63,12 +63,12 @@ async def _record_and_tell(db: AsyncSession, admin, deal, *, action: str, what: 
     player = deal.player.name if deal.player else "the player"
     await admin_audit.record(
         db, admin, f"deal.{action}", entity_type="DEAL", entity_id=deal.id, reason=reason,
-        description=f"TransferX staff {what} ({player})", details=details or {},
+        description=f"TransferEx staff {what} ({player})", details=details or {},
     )
     for club_id in {deal.buyer_club_id, deal.seller_club_id} - {None}:
         await notif_service.notify_club(
             db, uuid.UUID(str(club_id)), type=ntype or NotificationType.DEAL_PAPERWORK,
-            message=f"TransferX staff {what} on the deal for {player}: {reason}",
+            message=f"TransferEx staff {what} on the deal for {player}: {reason}",
             link=f"/deals/{deal.id}", related_player_id=deal.player_id,
         )
 
@@ -105,7 +105,7 @@ async def advance(db: AsyncSession, admin, deal_id: uuid.UUID, *, reason: str):
 
 async def complete(db: AsyncSession, admin, deal_id: uuid.UUID, *, reason: str):
     """Complete the transfer now: the fee settles, the player joins the
-    buying club. For a deal whose last steps happened outside TransferX."""
+    buying club. For a deal whose last steps happened outside TransferEx."""
     from app.deals import service as deals_service
     from app.notifications.models import NotificationType
 

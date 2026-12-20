@@ -115,7 +115,7 @@ async def test_invited_club_auto_verified_and_unverified_agent_cannot_verify_fre
     staff_user.is_superuser = True
     await db.commit()
 
-    # Club invited by TransferX staff is automatically verified
+    # Club invited by TransferEx staff is automatically verified
     _inv, raw_club_token = await create_club_invitation(
         db, email="p02_invited@clubs-example.com", club_name="Invited Verified FC", invited_by_user_id=staff_user.id,
     )

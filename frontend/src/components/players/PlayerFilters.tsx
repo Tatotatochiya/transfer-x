@@ -9,7 +9,7 @@ export interface PlayerFilterState {
   position: PlayerPosition | "";
   status: PlayerStatus | "";
   open_to_offers: boolean;
-  /** Only players a club could actually sign here — on a TransferX club, or
+  /** Only players a club could actually sign here — on a TransferEx club, or
    *  free agents. Most of the catalogue plays for clubs outside the platform. */
   buyable: boolean;
   /** lib/divisions.ts keys, comma-joined; "" for every division. */
@@ -133,19 +133,19 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
     <div className="space-y-3">
       {/* Buyable — kept visible: whether a player can be signed here at all is
           the first thing a buying club needs to know, and most of the market
-          plays for clubs that are not on TransferX. */}
+          plays for clubs that are not on TransferEx. */}
       <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 ${sheet ? "" : "lg:min-h-0"}`}>
         <span className="text-small text-text-secondary">
-          Buyable on TransferX only
+          Buyable on TransferEx only
           <span className="block text-small text-text-muted">
-            Clubs on TransferX, and free agents
+            Clubs on TransferEx, and free agents
           </span>
         </span>
         <button
           type="button"
           role="switch"
           aria-checked={filters.buyable}
-          aria-label="Buyable on TransferX only"
+          aria-label="Buyable on TransferEx only"
           onClick={() => set("buyable", !filters.buyable)}
           className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${filters.buyable ? "bg-accent" : "bg-border"}`}
         >
@@ -272,7 +272,7 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
           <div className={fieldCls}>
             <select value={filters.status} onChange={(e) => set("status", e.target.value as PlayerStatus | "")} className={inputCls}>
               <option value="">Any status</option>
-              <option value="CONTRACTED">Contracted (on TransferX)</option>
+              <option value="CONTRACTED">Contracted (on TransferEx)</option>
               <option value="EXTERNAL">Contracted (external club)</option>
               <option value="FREE_AGENT">Free Agent</option>
             </select>

@@ -15,7 +15,7 @@ Steps, each isolated (one league failing doesn't stop the others):
   injuries    current-season injuries for each league
   form        ratings for matches finished since the last run, fixture counts
               for the clubs that played, then form scores
-  transfers   transfer histories for players under contract at TransferX
+  transfers   transfer histories for players under contract at TransferEx
               clubs, so real-world moves are seen before a first game
               (players/real_world.py; 22:00 run only, about one call each)
   valuations  the daily model recompute (22:00 run only)
@@ -113,7 +113,7 @@ def steps_for(slot: int | None, requested: list[str] | None) -> list[str]:
 
 
 async def _leagues(db) -> list[tuple[str, int, str]]:
-    """(league id, season, name) for every league TransferX syncs."""
+    """(league id, season, name) for every league TransferEx syncs."""
     from app.world.models import WorldLeague
 
     rows = (await db.execute(select(WorldLeague))).scalars().all()
@@ -268,7 +268,7 @@ async def step_form(db, client, leagues, summary: dict, failures: list) -> None:
 
 async def step_transfers(db, client, leagues, summary: dict, failures: list) -> None:
     """Re-fetch the transfer history of every player under contract at a
-    TransferX club. The real-world moves check reads it alongside games
+    TransferEx club. The real-world moves check reads it alongside games
     played, so a move shows before he plays for his new club."""
     from types import SimpleNamespace
 

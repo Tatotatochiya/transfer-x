@@ -366,7 +366,7 @@ async def deal_real_world(
     current_user: User = Depends(get_current_user),
 ) -> dict:
     """What completion waits on besides the deal's own steps. `hold`: API-
-    Football has the player at another club, and TransferX staff check his
+    Football has the player at another club, and TransferEx staff check his
     registration first; `note`: a loan elsewhere (nothing waits); `window`:
     the buying club's transfer window is closed, so it completes when the
     next opens (`window_opens_at`). Same access as the deal."""
@@ -942,7 +942,7 @@ async def player_consent_to_terms(
 
     When the player has neither an account nor an agent, the buying club
     records his answer: in a real transfer it agrees personal terms with the
-    player directly, and without this only TransferX staff could move the deal
+    player directly, and without this only TransferEx staff could move the deal
     on. Audited as recorded by the club, and both clubs are notified."""
     from app.auth.models import AgentProfile, PlayerProfile, UserType
 

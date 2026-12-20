@@ -200,7 +200,7 @@ export default function AdminWorldImportPage() {
       <div className="mb-6">
         <h1 className="text-title-sm sm:text-title font-bold text-text">World Import</h1>
         <p className="mt-1 text-small text-text-muted">
-          Promote a world team and its players into TransferX
+          Promote a world team and its players into TransferEx
         </p>
       </div>
 

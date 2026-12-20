@@ -119,7 +119,7 @@ function SearchResults({ q }: { q: string }) {
   if (data.players.length === 0) {
     return (
       <p className="rounded-[20px] bg-surface px-6 py-5 text-lite-section text-text ring-1 ring-border">
-        No one called &ldquo;{data.q}&rdquo;. Check the spelling, or ask TransferX below.
+        No one called &ldquo;{data.q}&rdquo;. Check the spelling, or ask TransferEx below.
       </p>
     );
   }
@@ -201,7 +201,7 @@ export function LiteBuyPage() {
       <div className="flex flex-col gap-2 border-t border-rule pt-6 text-lite-body">
         <span className="text-text-secondary">Not sure who you need?</span>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link to="/lite/ask" className="font-bold text-accent">Ask TransferX →</Link>
+          <Link to="/lite/ask" className="font-bold text-accent">Ask TransferEx →</Link>
           <Link to="/players/market" className="font-bold text-accent">Browse all players →</Link>
         </div>
       </div>

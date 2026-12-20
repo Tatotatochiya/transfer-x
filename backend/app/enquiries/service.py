@@ -92,7 +92,7 @@ async def create_enquiry(
     actor_user_id: uuid.UUID | None = None,
 ) -> Enquiry:
     """Ask the club that owns a player about him. Refused for a player at a
-    club outside TransferX (no one could answer), a free agent (sign him
+    club outside TransferEx (no one could answer), a free agent (sign him
     instead), your own player, or when you already have an open enquiry
     about him (the existing one is returned in the error)."""
     from app.players import service as players_service
@@ -105,7 +105,7 @@ async def create_enquiry(
     if owner is None:
         if player.status == PlayerStatus.FREE_AGENT:
             raise ValueError("He is a free agent — sign him from his page rather than enquiring")
-        raise ValueError("He plays for a club that is not on TransferX, so no one could answer an enquiry")
+        raise ValueError("He plays for a club that is not on TransferEx, so no one could answer an enquiry")
     if owner == from_club_id:
         raise ValueError("He is your own player")
     from app.clubs import service as clubs_service

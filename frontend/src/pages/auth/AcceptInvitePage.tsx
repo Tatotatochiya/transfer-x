@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
 import type { InvitationPreview, TokenResponse, User } from "../../types/api";
 import Button from "../../components/ui/Button";
-import Icon from "../../components/layout/Icon";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 import Spinner from "../../components/ui/Spinner";
 import { getApiError, formatDateTime } from "../../lib/utils";
 import NameFields from "../../components/auth/NameFields";
@@ -78,11 +78,10 @@ export default function AcceptInvitePage() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Join your club's team</h1>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Join your club's team</h1>
         </div>
 
         <div className="rounded-xl bg-surface p-8 ring-1 ring-border">

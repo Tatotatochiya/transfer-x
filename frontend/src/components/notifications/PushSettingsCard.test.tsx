@@ -61,9 +61,9 @@ describe("PushSettingsCard", () => {
   it("explains the Home Screen step on an iPhone tab, and email as the fallback", async () => {
     pushState.value = "needs-install";
     const { unmount } = renderWithProviders(<PushSettingsCard />);
-    expect(screen.getByText("Add TransferX to your Home Screen first")).toBeInTheDocument();
+    expect(screen.getByText("Add TransferEx to your Home Screen first")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show me how" }));
-    expect(screen.getByRole("dialog", { name: "Add TransferX to your Home Screen" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Add TransferEx to your Home Screen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn on notifications" })).not.toBeInTheDocument();
     unmount();
 

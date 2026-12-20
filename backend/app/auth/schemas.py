@@ -72,11 +72,11 @@ class UserResponse(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     full_name: str | None = None
-    # Owner or staff of a club. TransferX staff accounts have none, so the app
+    # Owner or staff of a club. TransferEx staff accounts have none, so the app
     # shows them the admin sidebar and skips club-only requests.
     has_club: bool = False
     # Set when this is a read-only "view as this club" session: the email of
-    # the TransferX staff member looking.
+    # the TransferEx staff member looking.
     viewed_by: str | None = None
     # Demo mode (app/demo): whether this person may start a demo, and in a
     # "play as this house club" tab, the tester playing it.

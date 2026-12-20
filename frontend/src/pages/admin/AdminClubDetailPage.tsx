@@ -98,7 +98,7 @@ export default function AdminClubDetailPage() {
   });
   async function viewAs() {
     const reason = await askReason({
-      title: `View TransferX as ${club?.name ?? "this club"}`,
+      title: `View TransferEx as ${club?.name ?? "this club"}`,
       message: "Opens a new tab showing exactly what the club's owner sees, for 30 minutes. Nothing can be changed there.",
       reasonLabel: "Why do you need to see it?",
       placeholder: "e.g. Club reports it can't see an offer",

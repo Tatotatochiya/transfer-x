@@ -60,7 +60,7 @@ async def _lock(db: AsyncSession, obj, *attributes: str) -> None:
 
 # ── Club-run paperwork (migration 0077) ───────────────────────────────────────
 #
-# PAPERWORK used to be a staff-only stage: every deal waited for TransferX to
+# PAPERWORK used to be a staff-only stage: every deal waited for TransferEx to
 # move it on, and only staff could record the medical. The clubs complete it
 # themselves now. Each step belongs to one club; the last one moves the deal
 # to CONFIRMED. Staff can still advance it directly.
@@ -382,7 +382,7 @@ async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, curre
     """Return an ActiveDealStub scoped to `current_user`.
 
     Completed deals are public history. For an in-progress deal, only deal
-    participants and TransferX staff see the buyer, seller, stage, and agreed
+    participants and TransferEx staff see the buyer, seller, stage, and agreed
     fee; rival clubs and signed-out visitors get only `{id, status}` so the UI
     can pause new offers without leaking confidential negotiations.
     """
@@ -1080,12 +1080,12 @@ async def collapse_deal(
 
     _require_party(deal, actor_club_id, is_staff)
     # D3: once a transfer reaches CONFIRMED (PENDING_COMPLETION), clubs cannot
-    # unilaterally collapse it — requires mutual cancellation via TransferX staff.
+    # unilaterally collapse it — requires mutual cancellation via TransferEx staff.
     if not is_staff and (
         deal.status == DealStatus.PENDING_COMPLETION or deal.stage == DealStage.CONFIRMED
     ):
         raise PermissionError(
-            "This transfer is confirmed and awaiting completion — contact TransferX staff with a reason to cancel it"
+            "This transfer is confirmed and awaiting completion — contact TransferEx staff with a reason to cancel it"
         )
     if (
         not is_staff

@@ -130,7 +130,7 @@ export default function AdminSalesPage() {
                       <Badge variant={STATUS_VARIANT[s.status] ?? "neutral"}>{s.status}</Badge>
                       {s.cancelled_by_staff && (
                         <span className="ml-1" title={s.staff_cancel_reason ?? undefined}>
-                          <Badge variant="danger">Cancelled by TransferX</Badge>
+                          <Badge variant="danger">Cancelled by TransferEx</Badge>
                         </span>
                       )}
                     </td>

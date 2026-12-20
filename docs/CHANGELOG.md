@@ -24,6 +24,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 
 ## [Unreleased]
 
+### Changed
+- **Brand unification to TransferEx:** replaced the legacy lightning-bolt icon and `TransferX` name with `<TransferExLogo />` and `TransferEx` across the sidebar, mobile top bar, Lite shell, all 7 auth screens, browser title/favicon (`/transferex-mark.svg`), PWA manifest/service worker, regenerated PNG home-screen icons, emails/subjects/digests/push copy, AI prompts/answers/Excel exports (`transferex.xlsx`), and API messages. Internal technical identifiers (`localStorage` keys, env vars, DB names, and API wire fields) are intentionally preserved.
+- **Enterprise marketing page tightening:** simplified `/` (signed out) and `/welcome` from 10 repetitive sections into 6 high-level, outcome-focused enterprise sections (`Hero` → `TrustStrip` → `PlatformOverview` → `WhoItsFor` → `Faq` → `DemoSection` + compact `MarketingFooter`). Removed the duplicate `OrderBookPreview`, repeated 5-values strips, 12-card feature catalogue, 6-step deal-room preview, and misleading `AskPreview` valuation line.
+
 ### Added
 - **Transfers feed `deal_type` filter & analytics breakdown (P4.2):** `GET /transfers` supports `?deal_type=` (`PERMANENT`, `LOAN`, `FREE_TRANSFER`, `PRE_CONTRACT`), `TransferActivityItem` includes `deal_type`, and `GET /transfers/analytics` returns `by_deal_type`, replacing the retired Auction/Offer filter and chart on `TransferActivityPage`.
 - **Analyst tool role scoping & LLM disclosure (P3.2):** `Ask TransferX` gates sensitive analyst tools (`team_activity`, `money`, `conversation`) by club capability in both LLM schemas and `run_tool()`, adds external-LLM disclosure notices on `AskPage` and `LiteAskPage`, and adds seller/buyer side-aware colours to `FairValueBadge`.

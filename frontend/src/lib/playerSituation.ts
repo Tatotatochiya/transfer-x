@@ -61,9 +61,9 @@ export interface SituationInput {
   hasReleaseClause: boolean;
   /** The viewer's club's open offer for him, when it has one (one per club). */
   myOffer?: MyOpenOffer | null;
-  /** At an outside club we know: the viewer's club may ask TransferX to bring it in. */
+  /** At an outside club we know: the viewer's club may ask TransferEx to bring it in. */
   canBringIn?: boolean;
-  /** When the viewer's club asked TransferX to bring his outside club in. */
+  /** When the viewer's club asked TransferEx to bring his outside club in. */
   bringInRequestedAt?: string | null;
 }
 
@@ -91,7 +91,7 @@ export function playerSituation(i: SituationInput): PlayerSituation {
       : { tone: "neutral" as const, text: `Your ${i.myOffer.amount} offer is with ${i.myOffer.otherName}.` }
     : undefined;
   const askTransferX = i.isAuthenticated && !i.isAgent && !i.isPlayerAccount;
-  // Compare and "✦ Ask TransferX", then "View {club}" where there is one.
+  // Compare and "✦ Ask TransferEx", then "View {club}" where there is one.
   const base = (withClub: boolean): MoreKey[] => [
     "compare",
     ...(askTransferX ? (["ask-transferx"] as MoreKey[]) : []),
@@ -100,7 +100,7 @@ export function playerSituation(i: SituationInput): PlayerSituation {
   const out = (row: number, s: Partial<PlayerSituation>): PlayerSituation =>
     ({ row, more: [], askLabel, dealBanner: false, ...s });
 
-  // 1. Signed out (a player at a club off TransferX gets row 8's sentence).
+  // 1. Signed out (a player at a club off TransferEx gets row 8's sentence).
   if (!i.isAuthenticated && !i.isOffPlatform) {
     return out(1, { primary: { key: "sign-in", label: "Sign in to make an offer", to: "/login" } });
   }
@@ -142,27 +142,27 @@ export function playerSituation(i: SituationInput): PlayerSituation {
     return out(5, { note, more: base(false) });
   }
 
-  // 8. At a club outside TransferX: an offer could never be answered. A
-  // club can ask TransferX to bring it in (world/bring_in.py), once.
+  // 8. At a club outside TransferEx: an offer could never be answered. A
+  // club can ask TransferEx to bring it in (world/bring_in.py), once.
   if (i.isOffPlatform) {
     const club = i.clubName ?? "His club";
     if (i.bringInRequestedAt) {
       return out(8, {
         note: {
           tone: "info",
-          text: `You asked TransferX to bring ${club} in on ${formatDate(i.bringInRequestedAt)}. Shortlist him to follow his form and contract.`,
+          text: `You asked TransferEx to bring ${club} in on ${formatDate(i.bringInRequestedAt)}. Shortlist him to follow his form and contract.`,
         },
         more: base(true),
       });
     }
     const canAsk = i.isAuthenticated && !!i.canBringIn && i.canMarketWrite;
     return out(8, {
-      primary: canAsk ? { key: "bring-in", label: "Ask TransferX to bring them in" } : undefined,
+      primary: canAsk ? { key: "bring-in", label: "Ask TransferEx to bring them in" } : undefined,
       note: {
         tone: "neutral",
         text: canAsk
-          ? `${club} is not on TransferX, so an offer could not be answered. Ask us to bring them in, or shortlist him to follow his form and contract.`
-          : `${club} is not on TransferX, so an offer could not be answered. Shortlist him to follow his form and contract.`,
+          ? `${club} is not on TransferEx, so an offer could not be answered. Ask us to bring them in, or shortlist him to follow his form and contract.`
+          : `${club} is not on TransferEx, so an offer could not be answered. Shortlist him to follow his form and contract.`,
       },
       more: base(true),
     });

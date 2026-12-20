@@ -136,7 +136,7 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     smtp_from_email: str = "noreply@transferx.local"
-    smtp_from_name: str = "TransferX"
+    smtp_from_name: str = "TransferEx"
     smtp_use_tls: bool = True
     # Where the marketing page's demo requests and messages are emailed
     # (marketing-page §9.2). Unset: they're only listed in Admin.
@@ -188,7 +188,7 @@ class Settings(BaseSettings):
     # new valuation rows are computed and labelled exactly as market-v2. The
     # staff-entered fees and the fee's provenance work either way.
     valuation_fee_anchor_enabled: bool = False
-    # Whether transfers completed on TransferX count as real fees: a player's
+    # Whether transfers completed on TransferEx count as real fees: a player's
     # last transfer, the comparable sales and the anchor. Off while an
     # environment's deals are tests (Railway is a demo environment, and its
     # testers complete deals with real players). Turn on where real clubs

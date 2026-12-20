@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 import Icon from "../../components/layout/Icon";
 import type { IconName } from "../../components/layout/Icon";
 
@@ -40,12 +41,11 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4 py-12">
       <div className="w-full max-w-lg">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Join TransferX</h1>
-          <p className="mt-1 text-small text-text-muted">Every account on TransferX is invited and verified.</p>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Join TransferEx</h1>
+          <p className="mt-1 text-small text-text-muted">Every account on TransferEx is invited and verified.</p>
         </div>
 
         <div className="rounded-xl bg-surface p-8 ring-1 ring-border space-y-5">
@@ -78,9 +78,9 @@ export default function RegisterPage() {
 
           {actorType === "CLUB" && (
             <div className="rounded-lg bg-surface-inset px-4 py-4 ring-1 ring-border">
-              <p className="text-body font-semibold text-text">Clubs join TransferX by invitation</p>
+              <p className="text-body font-semibold text-text">Clubs join TransferEx by invitation</p>
               <p className="mt-1 text-small text-text-muted">
-                Every club on TransferX is invited and verified by our team, so the club you deal with is
+                Every club on TransferEx is invited and verified by our team, so the club you deal with is
                 the club it says it is. If you already have an invitation, use the link in your email.
               </p>
               <Link to="/welcome#demo" className="mt-3 inline-block text-small font-semibold text-accent hover:underline">
@@ -91,10 +91,10 @@ export default function RegisterPage() {
 
           {actorType === "AGENT" && (
             <div className="rounded-lg bg-surface-inset px-4 py-4 ring-1 ring-border">
-              <p className="text-body font-semibold text-text">Agents join TransferX by invitation</p>
+              <p className="text-body font-semibold text-text">Agents join TransferEx by invitation</p>
               <p className="mt-1 text-small text-text-muted">
                 Registered agents are vetted by our team before representing players or negotiating terms in deals.
-                Contact TransferX with your agency and licence details to be invited.
+                Contact TransferEx with your agency and licence details to be invited.
               </p>
               <Link to="/welcome#demo" className="mt-3 inline-block text-small font-semibold text-accent hover:underline">
                 Get in touch →

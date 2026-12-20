@@ -453,7 +453,7 @@ def awaiting_obligation_decision(loan: PlayerLoan, today=None) -> bool:
 async def staff_decide_obligation(
     db: AsyncSession, loan: PlayerLoan, *, met: bool, reason: str, actor_user_id: uuid.UUID | None = None,
 ) -> str:
-    """TransferX staff settle a conditional obligation the clubs could not:
+    """TransferEx staff settle a conditional obligation the clubs could not:
     one of them never answered, or they disagree. Met starts the purchase;
     not met returns the player. Needs a reason, which both clubs see and the
     audit keeps. Returns "converted" or "returned"."""
@@ -471,12 +471,12 @@ async def staff_decide_obligation(
             "met": met, "reason": reason,
             "parent_answer": loan.parent_obligation_answer, "loanee_answer": loan.loanee_obligation_answer,
         },
-        description=f"TransferX decided the obligation's conditions were {'met' if met else 'not met'}: {reason}",
+        description=f"TransferEx decided the obligation's conditions were {'met' if met else 'not met'}: {reason}",
     )
     await _notify_both_clubs(
         db, loan, type=NotificationType.LOAN_CONVERTED if met else NotificationType.LOAN_ENDED,
         message=(
-            f"TransferX has decided the conditions of {player.name}'s obligation to buy were "
+            f"TransferEx has decided the conditions of {player.name}'s obligation to buy were "
             f"{'met — the purchase starts' if met else 'not met — he returns to his club'}. Reason: {reason}"
         ),
     )

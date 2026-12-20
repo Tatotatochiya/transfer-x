@@ -65,7 +65,7 @@ export default function ClubColoursField({ club, primary, secondary, onChange }:
       <legend className="mb-1.5 text-body font-semibold text-text">Club colours</legend>
       <p className="mb-3 text-small text-text-muted">
         Your colours appear on your Dashboard and next to your crest in the sidebar. Buttons, links and statuses keep
-        TransferX&rsquo;s colours, so they mean the same thing everywhere.
+        TransferEx&rsquo;s colours, so they mean the same thing everywhere.
       </p>
 
       {suggestions.length > 0 && (

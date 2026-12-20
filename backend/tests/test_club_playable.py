@@ -1,5 +1,5 @@
 """A club that isn't playable this season (relegated out of the leagues
-TransferX runs) keeps its account and can read, but can't trade, and no one
+TransferEx runs) keeps its account and can read, but can't trade, and no one
 can make it an offer or enquiry."""
 import pytest
 from httpx import AsyncClient
@@ -41,7 +41,7 @@ async def test_a_club_that_isnt_playable_cannot_trade_but_can_read(client: Async
 
     r = await client.post("/offers", json={"player_id": clubs["mine"], "to_club_id": clubs["up_id"], "fee_amount": 1_000_000}, headers=h)
     assert r.status_code == 403
-    assert r.json()["detail"] == "Relegated FC isn't taking part in transfers on TransferX this season."
+    assert r.json()["detail"] == "Relegated FC isn't taking part in transfers on TransferEx this season."
     r = await client.post("/sales", json={"player_id": clubs["theirs"], "sale_type": "OPEN_TO_OFFERS"}, headers=h)
     assert r.status_code == 403
     assert (await client.get(f"/clubs/{clubs['down_id']}/players", headers=h)).status_code == 200

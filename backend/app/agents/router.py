@@ -198,7 +198,7 @@ async def mark_commission_paid(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> AgentCommissionResponse:
-    """P2.3: only the paying club (DEAL_WRITE or FINANCE_WRITE) or TransferX
+    """P2.3: only the paying club (DEAL_WRITE or FINANCE_WRITE) or TransferEx
     staff can confirm an invoiced agent commission as PAID."""
     from app.agents.models import CommissionStatus
     from app.audit import service as audit_service
@@ -322,7 +322,7 @@ async def invite_client(
         await audit_service.emit(
             db, entity_type="PLAYER", entity_id=inv.player_id, action="PLAYER_INVITED",
             actor_user_id=profile.user_id, payload={"email": inv.email, "by": "AGENT"},
-            description=f"{profile.display_name} invited his client to TransferX",
+            description=f"{profile.display_name} invited his client to TransferEx",
         )
         await db.commit()
     except LookupError:

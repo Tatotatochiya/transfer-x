@@ -32,7 +32,8 @@ function Pitch() {
  */
 export default function Hero() {
   return (
-    <Container className="grid items-center gap-10 pt-7 pb-10 sm:pt-12 sm:pb-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:py-[72px]">
+    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-surface">
+    <Container className="grid items-center gap-10 pt-7 pb-14 sm:pt-12 sm:pb-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:py-[72px]">
       <div>
         <p className="inline-flex items-center gap-2 rounded-full bg-surface-inset px-3.5 py-1.5 text-small font-semibold text-text-secondary">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-mark" />
@@ -46,7 +47,7 @@ export default function Hero() {
           <a href="#demo" onClick={() => openDemo("demo")} className={`${buttonClasses("primary", "lg")} lg:min-h-12`}>
             Book a demo <Icon name="arrowRight" size={18} />
           </a>
-          <a href="#platform" className={`${buttonClasses("secondary", "lg")} lg:min-h-12`}>See the platform</a>
+          <a href="#platform" className={`${buttonClasses("secondary", "lg")} lg:min-h-12`}>Explore the platform</a>
         </div>
         <p className="mt-6 text-body text-text-muted">
           Already on TransferEx?{" "}
@@ -62,5 +63,6 @@ export default function Hero() {
         </div>
       </div>
     </Container>
+    </section>
   );
 }

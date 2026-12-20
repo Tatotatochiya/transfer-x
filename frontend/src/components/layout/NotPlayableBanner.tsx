@@ -5,7 +5,7 @@ import type { Club } from "../../types/api";
 
 /**
  * For a club that isn't taking part this season (relegated out of the leagues
- * TransferX runs): it can still see its squad and history, but the server
+ * TransferEx runs): it can still see its squad and history, but the server
  * refuses offers, listings, enquiries and deal actions. Said once, up front,
  * rather than as an error on every button.
  */
@@ -20,7 +20,7 @@ export default function NotPlayableBanner() {
   if (!club || club.playable !== false) return null;
   return (
     <div role="status" className="border-b border-warning-ring bg-warning-bg px-4 py-2.5 text-small text-warning-text lg:px-8">
-      <span className="font-semibold">{club.name} isn't taking part in transfers on TransferX this season</span>
+      <span className="font-semibold">{club.name} isn't taking part in transfers on TransferEx this season</span>
       {club.league_name ? ` (${club.league_name}).` : "."} You can still see your squad, history and finances.
     </div>
   );

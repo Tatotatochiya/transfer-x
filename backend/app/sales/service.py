@@ -89,7 +89,7 @@ async def clean_exclusions(
     if ids:
         found = set((await db.execute(select(Club.id).where(Club.id.in_(ids)))).scalars())
         if len(found) != len(ids):
-            raise ValueError("One of the excluded clubs isn't on TransferX")
+            raise ValueError("One of the excluded clubs isn't on TransferEx")
     names: dict[str, str] = {}
     for name in leagues:
         if _league_key(name) and _league_key(name) not in names:
@@ -278,7 +278,7 @@ async def withdraw_sale(
     """Withdraw an OPEN sale. Releases the budget held by offers made against
     it, and tells everyone affected.
 
-    With `staff_reason`, TransferX staff are cancelling it (admin panel): the
+    With `staff_reason`, TransferEx staff are cancelling it (admin panel): the
     messages say who and why, and the seller is told too. The sale ends
     WITHDRAWN either way (there is no separate cancelled status); the admin
     audit event records that staff did it."""
@@ -295,7 +295,7 @@ async def withdraw_sale(
     from app.notifications.models import NotificationType
     from app.offers.models import Offer, OfferEvent, OfferEventType, OfferStatus
 
-    by_staff = f"TransferX staff cancelled this sale: {staff_reason}" if staff_reason else None
+    by_staff = f"TransferEx staff cancelled this sale: {staff_reason}" if staff_reason else None
 
     # Item 1: direct offers made against this listing (OPEN_TO_OFFERS sales)
     # otherwise survive the withdrawal untouched and remain acceptable.
@@ -330,9 +330,9 @@ async def withdraw_sale(
         await notif_service.notify_club(
             db,
             sale.seller_club_id,
-            # A message from TransferX staff; there is no sale-cancelled type.
+            # A message from TransferEx staff; there is no sale-cancelled type.
             type=NotificationType.SYSTEM_BROADCAST,
-            message=f"TransferX staff cancelled your listing: {staff_reason}",
+            message=f"TransferEx staff cancelled your listing: {staff_reason}",
             link=f"/sales/{sale.id}",
             related_player_id=sale.player_id,
         )

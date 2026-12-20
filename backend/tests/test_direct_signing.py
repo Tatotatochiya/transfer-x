@@ -92,7 +92,7 @@ async def test_cannot_sign_contracted_player_as_free_agent(
 
 async def _make_vendor_player(client: AsyncClient, db, headers: dict, name: str = "Vendor Star") -> dict:
     """A player as the stats vendor imports them: a real-world club in
-    `team_name`, no TransferX contract. Before ADR 0003 this stored as
+    `team_name`, no TransferEx contract. Before ADR 0003 this stored as
     FREE_AGENT, which made them signable for nothing."""
     import uuid as uuid_mod
 
@@ -136,7 +136,7 @@ async def test_cannot_sign_vendor_player_as_free_agent(client: AsyncClient, buye
 async def test_vendor_player_returns_to_external_when_contract_lapses(
     client: AsyncClient, buyer: dict, seller: dict, db,
 ):
-    """A vendor player signed to a TransferX club and then released must fall
+    """A vendor player signed to a TransferEx club and then released must fall
     back to EXTERNAL — not FREE_AGENT, which would make them free to sign."""
     import uuid as uuid_mod
 

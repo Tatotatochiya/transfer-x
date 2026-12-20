@@ -237,7 +237,7 @@ COMPS_MAX_REPORTED = 8  # top comps by weight returned for display
 
 # How far to trust the figure, by who says so.
 FEE_ANCHOR_SOURCE_CREDIBILITY: dict[str, float] = {
-    "TRANSFERX": 1.00,  # completed TransferX deal: the verified agreed fee
+    "TRANSFERX": 1.00,  # completed TransferEx deal: the verified agreed fee
     "MANUAL": 0.80,     # staff-entered, with a source noted
     "REPORTED": 0.65,   # API-Football: a reported figure
 }

@@ -19,14 +19,14 @@ function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Each country with clubs on TransferX: its window now or next, and a
+/** Each country with clubs on TransferEx: its window now or next, and a
  *  warning when nothing is set up for the next six months. */
 function Coverage({ rows }: { rows: WindowCoverage[] }) {
   if (rows.length === 0) return null;
   const missing = rows.filter((r) => r.missing);
   return (
     <div className="mb-6 rounded-xl bg-surface px-5 py-4 ring-1 ring-border">
-      <p className="text-body font-semibold text-text">Countries with clubs on TransferX</p>
+      <p className="text-body font-semibold text-text">Countries with clubs on TransferEx</p>
       {missing.length > 0 && (
         <p role="alert" className="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-body text-text ring-1 ring-warning-ring">
           No window open or set up for the next six months in {missing.map((r) => r.country).join(", ")}.

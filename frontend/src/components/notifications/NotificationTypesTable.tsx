@@ -77,7 +77,7 @@ export const TYPE_LABELS: Record<string, string> = {
   ENQUIRY_RECEIVED: "A club asks about one of your players",
   ENQUIRY_REPLIED: "A reply in one of your enquiries",
   LITE_QUESTION: "A colleague asks you something from Lite",
-  REGISTRATION_UPDATED: "TransferX staff move a player on or off your squad to match a real-world transfer",
+  REGISTRATION_UPDATED: "TransferEx staff move a player on or off your squad to match a real-world transfer",
   DEADLINE_DAY: "The window closes in 24, 6 or 2 hours and you have transfers open",
   REAL_WORLD_MOVES: "External match data has players from your squad at other clubs",
   MOVE_REMINDER: "Someone is waiting on your move in a transfer",

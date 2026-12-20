@@ -232,7 +232,7 @@ async def test_staff_choose_house_clubs_and_testers(client: AsyncClient, db, set
     owner = (await db.execute(select(User).where(User.email == "real@demo-example.com"))).scalar_one()
     owner.last_active_at = datetime.now(timezone.utc)
     await db.commit()
-    # Real Rovers' owner has used TransferX, so it's in use.
+    # Real Rovers' owner has used TransferEx, so it's in use.
     overview = (await client.get("/admin/demo", headers=staff)).json()
     rovers = next(c for c in overview["clubs"] if c["name"] == "Real Rovers")
     assert rovers["in_use"] is True and overview["enabled"] is True

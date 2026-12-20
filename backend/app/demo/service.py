@@ -196,7 +196,7 @@ async def auto_reset(db: AsyncSession) -> int:
 # ── House clubs ──────────────────────────────────────────────────────────────
 
 PERSONALITIES = ("hard", "fair", "eager")
-NOT_HOUSE = ("In a demo you can only deal with house clubs (clubs TransferX plays). {club} isn't one, "
+NOT_HOUSE = ("In a demo you can only deal with house clubs (clubs TransferEx plays). {club} isn't one, "
              "so a real club would be drawn into your demo.")
 
 
@@ -312,7 +312,7 @@ async def adoption(db: AsyncSession, user, deal_id: uuid.UUID) -> tuple[bool, st
 
 async def adopt_deal(db: AsyncSession, user, deal_id: uuid.UUID) -> DemoRun:
     """Adopt a deal your club is part of into your open demo: from now on its
-    changes belong to the run, TransferX plays the agent and the player (and
+    changes belong to the run, TransferEx plays the agent and the player (and
     a house club, if one is party), and Reset puts the deal back as it is
     now. PermissionError with the reason when it can't."""
     from app.audit import service as audit_service
@@ -324,7 +324,7 @@ async def adopt_deal(db: AsyncSession, user, deal_id: uuid.UUID) -> DemoRun:
     db.add(DemoChange(run_id=run.id, table_name="deals", pk=journal.pk_key({"id": deal_id}), op="adopt"))
     await audit_service.emit(
         db, entity_type="DEAL", entity_id=deal_id, action="DEMO_ADOPTED", actor_user_id=user.id,
-        payload={"run_id": str(run.id)}, description="Added to a demo: TransferX plays the other side until it's reset",
+        payload={"run_id": str(run.id)}, description="Added to a demo: TransferEx plays the other side until it's reset",
     )
     await db.commit()
     return run

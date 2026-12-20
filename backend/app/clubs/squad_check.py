@@ -2,7 +2,7 @@
 and valuation, and sees what's missing.
 
 A squad player is one the club holds: an active contract with the club,
-`current_club_id` set to it (players placed by TransferX staff can arrive
+`current_club_id` set to it (players placed by TransferEx staff can arrive
 without a contract row), or a player the club added itself who has no club
 yet (players/service.get_owning_club_id's fallback). A player without a contract, end date or wage can't
 be sold or valued properly, so those are flagged first; a missing valuation
@@ -130,7 +130,7 @@ async def confirm(
         if not in_squad and not _added_by_club(player, await _owner_id(db, club_id)):
             raise PermissionError("He isn't in your squad")
         if any(c.is_active for c in player.contracts):
-            raise ValueError("His active contract is with another club. Contact TransferX to correct it.")
+            raise ValueError("His active contract is with another club. Contact TransferEx to correct it.")
     if end_date < date.today():
         raise ValueError("The contract end date is in the past")
     if start_date and start_date > end_date:

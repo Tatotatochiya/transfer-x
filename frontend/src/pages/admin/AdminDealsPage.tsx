@@ -253,7 +253,7 @@ export default function AdminDealsPage() {
   const completeMutation = useMutation({ mutationFn: ({ id, reason }: Act) => api.post(`/admin/deals/${id}/complete`, { reason }), onSuccess: invalidate });
   const collapseMutation = useMutation({ mutationFn: ({ id, reason }: Act) => api.post(`/admin/deals/${id}/collapse`, { reason }), onSuccess: invalidate });
 
-  // A test transfer (made while trying TransferX) is left out of valuations,
+  // A test transfer (made while trying TransferEx) is left out of valuations,
   // comparable transfers and Recent Transfers; nothing else about it changes.
   const testMutation = useMutation({
     mutationFn: ({ id, is_test, reason }: Act & { is_test: boolean }) => api.post(`/admin/deals/${id}/test`, { is_test, reason }),

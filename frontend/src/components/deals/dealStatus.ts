@@ -117,12 +117,12 @@ function pendingTermsBody(deal: Deal, isBuyer: boolean): string {
   if (terms.agent_id) {
     return terms.player_has_account
       ? `The terms have been sent to the player. He or his agent${agentName ? `, ${agentName},` : ""} can accept them.`
-      : `The player has no TransferX account, so his agent${agentName ? `, ${agentName},` : ""} responds on his behalf.`;
+      : `The player has no TransferEx account, so his agent${agentName ? `, ${agentName},` : ""} responds on his behalf.`;
   }
   if (terms.player_has_account) return "The terms have been sent to the player. The deal moves on once he accepts them.";
   return isBuyer
-    ? "The player has no TransferX account or agent. Record his answer once you have it in writing."
-    : `The player has no TransferX account or agent, so ${buyerName} records his answer.`;
+    ? "The player has no TransferEx account or agent. Record his answer once you have it in writing."
+    : `The player has no TransferEx account or agent, so ${buyerName} records his answer.`;
 }
 
 // ── The table ─────────────────────────────────────────────────────────────────
@@ -267,14 +267,14 @@ function row(deal: Deal, v: StatusViewer): Row {
     }
     if (v.canRecordConsent) {
       return { tone: "you", overline: "Your move", headline: `Record ${P}'s answer to the terms`,
-        body: "He has no TransferX account or agent. Upload the signed terms to record that he agreed.",
+        body: "He has no TransferEx account or agent. Upload the signed terms to record that he agreed.",
         primary: { kind: "record-consent", label: "He agreed" },
         secondary: { kind: "player-consent", agreement: "DECLINED", label: "He declined", danger: true } };
     }
     if (v.isAgent) {
       const t = termsSentence(terms.wage_weekly, terms.length_years);
       return { tone: "you", overline: "Your move", headline: t ? `${B} offers ${P} ${t}` : `Answer for ${P}`,
-        body: terms.player_has_account ? "He can answer himself, or you can answer for him." : "He has no TransferX account, so you answer for him.",
+        body: terms.player_has_account ? "He can answer himself, or you can answer for him." : "He has no TransferEx account, so you answer for him.",
         primary: { kind: "player-consent", agreement: "AGREED", label: "Accept for player" },
         secondary: { kind: "counter-terms", label: "Counter" },
         tertiary: { kind: "player-consent", agreement: "DECLINED", label: "Decline for player", danger: true } };

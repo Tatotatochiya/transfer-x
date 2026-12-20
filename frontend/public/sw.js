@@ -1,4 +1,4 @@
-/* TransferX service worker: shows pushes and opens them. No caching.
+/* TransferEx service worker: shows pushes and opens them. No caching.
  *
  * docs/feature_spec/mobile-notifications §7.1. Registered from main.tsx as
  * /sw.js?api=<API base URL>, because this file is served as-is (Vite does

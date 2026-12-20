@@ -88,7 +88,7 @@ class Sale(Base):
     # picked them. Seller and staff only (sales.router._enrich_sale_response).
     excluded_club_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
     excluded_leagues: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
-    # Set when TransferX staff cancelled the listing from the admin panel, so
+    # Set when TransferEx staff cancelled the listing from the admin panel, so
     # it reads differently from a seller's own withdrawal (migration 0092).
     staff_cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 

@@ -1,26 +1,26 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
 import type { TokenResponse, User } from "../../types/api";
 import Button from "../../components/ui/Button";
-import Icon from "../../components/layout/Icon";
+import TransferExLogo from "../../components/brand/TransferExLogo";
 import Spinner from "../../components/ui/Spinner";
 import { getApiError, formatDateTime } from "../../lib/utils";
 import NameFields from "../../components/auth/NameFields";
 
 interface PlayerInvitationPreview {
   player_name: string;
-  /** His club's name, "your agent …", or "TransferX". */
+  /** His club's name, "your agent …", or "TransferEx". */
   invited_by: string;
   email: string;
   expires_at: string;
 }
 
 /**
- * How a player joins TransferX: by invitation from the club that owns him, or
- * for a free agent from his agent or TransferX (product ADR 0007). His account accepts personal terms, so it
+ * How a player joins TransferEx: by invitation from the club that owns him, or
+ * for a free agent from his agent or TransferEx (product ADR 0007). His account accepts personal terms, so it
  * is never self-claimed. This page, reached from the emailed link, sets a
  * password and creates the account linked to his player record. Mirrors
  * JoinClubPage.
@@ -81,11 +81,10 @@ export default function JoinPlayerPage() {
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-accent-bg">
-            <Icon name="bolt" className="h-7 w-7 text-accent" />
-          </div>
-          <p className="text-caption font-semibold text-accent">TransferX</p>
-          <h1 className="mt-2 text-title-sm sm:text-title font-semibold text-text">Your TransferX account</h1>
+          <Link to="/welcome" aria-label="TransferEx home" className="inline-flex justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <TransferExLogo size={28} />
+          </Link>
+          <h1 className="mt-5 text-title-sm sm:text-title font-semibold text-text">Your TransferEx account</h1>
         </div>
 
         <div className="rounded-xl bg-surface p-8 ring-1 ring-border">
@@ -96,7 +95,7 @@ export default function JoinPlayerPage() {
               <p className="text-body font-medium text-danger-text">
                 This invitation link is invalid, expired, or has already been used.
               </p>
-              <p className="mt-2 text-small text-text-muted">Ask whoever invited you — your club, your agent or TransferX — for a new one.</p>
+              <p className="mt-2 text-small text-text-muted">Ask whoever invited you — your club, your agent or TransferEx — for a new one.</p>
               <Button variant="secondary" size="sm" className="mt-5" onClick={() => navigate("/login")}>
                 Go to sign in
               </Button>

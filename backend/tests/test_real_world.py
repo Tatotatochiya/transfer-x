@@ -1,4 +1,4 @@
-"""Real-world moves TransferX doesn't have yet (app/players/real_world.py)."""
+"""Real-world moves TransferEx doesn't have yet (app/players/real_world.py)."""
 
 import uuid
 from datetime import date
@@ -16,7 +16,7 @@ TODAY = date(2026, 10, 12)  # the 2026/27 season
 
 @pytest_asyncio.fixture
 async def clubs(client: AsyncClient, db) -> dict:
-    """Two TransferX clubs, each matched to an API-Football team by its squad."""
+    """Two TransferEx clubs, each matched to an API-Football team by its squad."""
     from app.world.models import WorldTeam
 
     out = {}
@@ -159,7 +159,7 @@ async def test_ledger_and_admin_list_report_it(client: AsyncClient, db, clubs):
     assert got["counts"]["to_transferx_club"] == 1 and got["checked"] == 1
 
 
-# ── Acting on a move: apply and dismiss (TransferX staff) ────────────────────
+# ── Acting on a move: apply and dismiss (TransferEx staff) ────────────────────
 
 
 async def _admin(client, db) -> dict:
@@ -210,7 +210,7 @@ async def test_apply_moves_him_to_the_transferx_club_and_closes_what_was_open(cl
     assert (await client.get(f"/offers/{offer['id']}", headers=_auth_headers(rival))).json()["status"] == "WITHDRAWN"
     told = (await db.execute(select(Notification).where(
         Notification.type == NotificationType.REGISTRATION_UPDATED))).scalars().all()
-    assert {n.message.split(":")[0] for n in told} >= {"TransferX staff took M. Senesi off your squad"}
+    assert {n.message.split(":")[0] for n in told} >= {"TransferEx staff took M. Senesi off your squad"}
     assert any("added M. Senesi to your squad" in n.message for n in told)
     event = (await db.execute(select(AuditEvent).where(AuditEvent.action == "admin.real_world_move.applied"))).scalar_one()
     assert event.payload_json["reason"] == "Matches the real-world transfer" and event.payload_json["to_club"] == "Tottenham"
@@ -282,7 +282,7 @@ async def test_loans_and_players_in_a_deal_are_skipped_with_the_reason(client: A
     listing = (await client.get("/admin/real-world-moves", headers=_auth_headers(admin))).json()
     blocked = {m["name"]: m["apply_blocked"] for m in listing["mismatches"]}
     assert "still Tottenham's player" in blocked["On Loan Abroad"]
-    assert "in a deal on TransferX" in blocked["Busy Bee"]
+    assert "in a deal on TransferEx" in blocked["Busy Bee"]
     assert blocked["Plain Move"] is None
 
     got = await _apply(client, admin, loaned, busy, moved)
@@ -366,7 +366,7 @@ async def test_clubs_hear_once_per_set_of_moved_players(db, clubs):
     await db.commit()
     first = await alerts()
     assert len(first) >= 1 and "M. Senesi (Tottenham)" in first[0].message
-    assert "TransferX staff will update your squad" in first[0].message
+    assert "TransferEx staff will update your squad" in first[0].message
 
     await real_world.alert_clubs(db)  # the hourly job again: nothing new, nobody told twice
     await db.commit()
@@ -382,11 +382,11 @@ async def test_clubs_hear_once_per_set_of_moved_players(db, clubs):
     assert "2 of your players" in latest[-1].message and "Also Gone" in latest[-1].message
 
 
-# ── TransferX's own deals (2026-10-21) ───────────────────────────────────────
+# ── TransferEx's own deals (2026-10-21) ───────────────────────────────────────
 
 
 async def _bought(db, buyer: dict, seller: dict, name: str, on=date(2026, 9, 30), fee=45_000_000):
-    """A player TransferX moved from `seller` to `buyer`: a completed deal and his new contract."""
+    """A player TransferEx moved from `seller` to `buyer`: a completed deal and his new contract."""
     from datetime import datetime, timezone
     from decimal import Decimal
 
@@ -443,7 +443,7 @@ async def test_playing_on_for_the_old_club_is_for_staff_and_cant_be_applied(clie
     admin = await _admin(client, db)
     rice = await _bought(db, clubs["Tottenham"], clubs["Bournemouth"], "D. Rice")
     db.add_all(_played(rice, "35", "Bournemouth", last=date(2026, 9, 20)))
-    db.add(_game(rice, "35", date(2026, 10, 5), "2"))  # after his TransferX move
+    db.add(_game(rice, "35", date(2026, 10, 5), "2"))  # after his TransferEx move
     await db.commit()
 
     move = await _check(db, rice)
@@ -467,7 +467,7 @@ async def test_playing_on_for_the_old_club_is_for_staff_and_cant_be_applied(clie
 
     # Confirming his registration is how staff close it.
     resp = await client.post(f"/admin/real-world-moves/{rice.id}/dismiss", headers=_auth_headers(admin),
-                             json={"reason": "TransferX registration confirmed"})
+                             json={"reason": "TransferEx registration confirmed"})
     assert resp.status_code == 200, resp.text
     assert await _check(db, rice) is None
 
@@ -486,7 +486,7 @@ async def test_an_open_deal_waits_for_staff_before_it_can_complete(client: Async
     deal_id = await _open_deal(client, db, clubs, saka, rival)
 
     notice = (await client.get(f"/deals/{deal_id}/real-world", headers=_auth_headers(rival))).json()
-    assert "TransferX staff are checking his registration" in notice["hold"]
+    assert "TransferEx staff are checking his registration" in notice["hold"]
     held = await client.post(f"/deals/{deal_id}/advance", headers=_auth_headers(rival))
     assert held.status_code in (400, 409) and "playing for Al-Hilal Saudi FC" in held.text
     listing = (await client.get("/admin/real-world-moves", headers=_auth_headers(admin))).json()
@@ -570,7 +570,7 @@ async def test_collapse_and_apply_ends_the_deal_then_moves_him(client: AsyncClie
     assert float((await _get_finance(client, _auth_headers(rival)))["transfer_committed"]) == 2_000_000
 
     # Applying on its own is refused while the deal is open.
-    assert "in a deal on TransferX" in (await _apply(client, admin, p))["skipped"][0]["reason"]
+    assert "in a deal on TransferEx" in (await _apply(client, admin, p))["skipped"][0]["reason"]
     resp = await client.post(f"/admin/real-world-moves/{pid}/collapse-and-apply", headers=_auth_headers(admin),
                              json={"reason": "He joined Al-Hilal in the summer"})
     assert resp.status_code == 200, resp.text

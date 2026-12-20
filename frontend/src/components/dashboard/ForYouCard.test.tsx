@@ -28,7 +28,7 @@ describe("ForYouCard", () => {
       .toHaveAttribute("href", "/sales/s-A. Garnacho");
     expect(screen.queryByText("B. Other")).toBeNull();
     expect(screen.getByRole("link", { name: "+1 more →" })).toHaveAttribute("href", "/scouting/shortlists");
-    expect(screen.queryByText("✦ Ask TransferX")).toBeNull();
+    expect(screen.queryByText("✦ Ask TransferEx")).toBeNull();
   });
 
   it("with AI and no hits: says so, and the two AI buttons open their sheets", async () => {

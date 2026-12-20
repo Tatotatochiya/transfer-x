@@ -269,7 +269,7 @@ export default function WorldTeamDetailPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-display-sm sm:text-display font-bold text-text">{team.name}</h1>
-                <Badge variant="neutral">Not on TransferX</Badge>
+                <Badge variant="neutral">Not on TransferEx</Badge>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-small text-text-muted">
                 {team.country && <span>{team.country}</span>}

@@ -143,7 +143,7 @@ export default function AdminPlayersPage() {
                       {p.current_club ? (
                         <span className="font-medium text-text">{p.current_club.name}</span>
                       ) : p.world_team ? (
-                        <span className="text-text-muted" title="Vendor world team (no TransferX club)">{p.world_team.name} <span className="text-text-muted">(world)</span></span>
+                        <span className="text-text-muted" title="Vendor world team (no TransferEx club)">{p.world_team.name} <span className="text-text-muted">(world)</span></span>
                       ) : p.team_name ? (
                         <span className="text-text-muted">{p.team_name}</span>
                       ) : (

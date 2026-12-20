@@ -1,6 +1,6 @@
 """Exchange rates for display estimates only.
 
-Every amount in TransferX is stored and agreed in pounds. A club that picks
+Every amount in TransferEx is stored and agreed in pounds. A club that picks
 EUR or USD sees "≈ €21.0m" next to the bigger £ figures; nothing it types or
 agrees to is converted. Rates are the ECB's daily reference rates, fetched at
 most twice a day and kept in memory. If the ECB can't be reached, the last

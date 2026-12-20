@@ -10,7 +10,7 @@ import Spinner from "../../components/ui/Spinner";
 import { formatDate } from "../../lib/utils";
 
 /**
- * Outside clubs that clubs on TransferX have asked us to bring in, from a
+ * Outside clubs that clubs on TransferEx have asked us to bring in, from a
  * player's page (backend world/bring_in.py): the demand for each, most-wanted
  * first. Staff invite a club from Clubs. Confidential: the outside club is
  * never told who asked, and no other club sees a request.
@@ -26,7 +26,7 @@ export default function AdminBringInPage() {
     <div>
       <PageHeader
         title="Bring them in"
-        subtitle="Outside clubs that clubs have asked TransferX to bring in, most-wanted first. Invite one from Clubs."
+        subtitle="Outside clubs that clubs have asked TransferEx to bring in, most-wanted first. Invite one from Clubs."
         actions={<Link to="/admin/clubs" className="text-body font-semibold text-accent hover:text-accent-hover">Invite a club →</Link>}
       />
 
@@ -37,7 +37,7 @@ export default function AdminBringInPage() {
       ) : data.length === 0 ? (
         <div className="rounded-xl bg-surface px-5 py-12 text-center ring-1 ring-border">
           <p className="text-body font-medium text-text">No requests yet</p>
-          <p className="mt-1 text-small text-text-muted">A club asks from the page of a player at a club that isn&rsquo;t on TransferX.</p>
+          <p className="mt-1 text-small text-text-muted">A club asks from the page of a player at a club that isn&rsquo;t on TransferEx.</p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl ring-1 ring-border">
@@ -60,7 +60,7 @@ export default function AdminBringInPage() {
                         <Link to={`/world/teams/${row.world_team_id}`} className="font-medium text-text hover:text-accent">{row.name}</Link>
                         <p className="text-small text-text-muted">{[row.league, row.country].filter(Boolean).join(" · ")}</p>
                       </div>
-                      {row.on_transferx && <Badge variant="success">On TransferX now</Badge>}
+                      {row.on_transferx && <Badge variant="success">On TransferEx now</Badge>}
                     </div>
                   </td>
                   <td className="px-4 py-3">

@@ -17,7 +17,7 @@ export function FilterChips({ filters }: { filters: NLParsedFilters }) {
   if (filters.min_form_score != null) chips.push(`form ≥${filters.min_form_score}`);
   if (filters.nationalities?.length) chips.push(filters.nationalities.join(" / "));
   if (filters.open_to_offers) chips.push("listed");
-  if (filters.buyable) chips.push("buyable on TransferX");
+  if (filters.buyable) chips.push("buyable on TransferEx");
   const m = formatCompact;
   if (filters.max_value === 0) chips.push("free");
   else if (filters.min_value != null && filters.max_value != null) chips.push(`${m(filters.min_value)}–${m(filters.max_value)}`);

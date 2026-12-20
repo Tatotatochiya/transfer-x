@@ -5,7 +5,7 @@ import { isIPad } from "../../lib/push";
 import Icon from "../layout/Icon";
 
 /**
- * "Add TransferX to your Home Screen" (mobile notifications §7.3, 5b). On
+ * "Add TransferEx to your Home Screen" (mobile notifications §7.3, 5b). On
  * iPhone and iPad, only the Home Screen app can get notifications, so this
  * is the first step there. Full screen; Escape or Close dismisses it.
  */
@@ -13,7 +13,7 @@ import Icon from "../layout/Icon";
 const STEPS: { title: string; hint: string }[] = [
   { title: "Tap Share", hint: "The square with an arrow, in Safari's bar" },
   { title: "Tap Add to Home Screen", hint: "Scroll down the list if you can't see it" },
-  { title: "Open TransferX from your Home Screen", hint: "Then tap Turn on notifications" },
+  { title: "Open TransferEx from your Home Screen", hint: "Then tap Turn on notifications" },
 ];
 
 export default function InstallGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -46,7 +46,7 @@ export default function InstallGuide({ open, onClose }: { open: boolean; onClose
       {ipad && <p className="text-right text-body font-semibold text-accent">Share is at the top right ↑</p>}
 
       <div className="mx-auto mt-4 w-full max-w-md flex-1">
-        <h2 id="install-guide-title" className="text-headline sm:text-title font-bold text-text">Add TransferX to your Home Screen</h2>
+        <h2 id="install-guide-title" className="text-headline sm:text-title font-bold text-text">Add TransferEx to your Home Screen</h2>
         <p className="mt-2 text-body leading-relaxed text-text-secondary">
           iPhone only sends notifications to web apps opened from the Home Screen. It takes three taps.
         </p>

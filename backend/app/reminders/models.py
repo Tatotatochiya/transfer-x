@@ -21,9 +21,9 @@ class MoveReminder(Base):
     # "club", "agent" or "player", and that club's, agent profile's or player's id.
     holder_kind: Mapped[str] = mapped_column(String(10), nullable=False)
     holder_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    # Null for an automatic reminder (sent by TransferX).
+    # Null for an automatic reminder (sent by TransferEx).
     sender_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
-    # The club that sent it; null for an agent or TransferX.
+    # The club that sent it; null for an agent or TransferEx.
     sender_club_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     escalated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     automatic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

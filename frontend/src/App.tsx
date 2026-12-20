@@ -196,7 +196,7 @@ function SmartRedirect() {
   if (isBootstrapping) return <LoadingScreen />;
   // Signed out: TransferEx's public page (feature_spec/marketing-page §3).
   if (!accessToken && !refreshToken) return <LandingPage />;
-  // TransferX staff start on the admin panel, whatever their account type.
+  // TransferEx staff start on the admin panel, whatever their account type.
   if (user?.is_superuser) return <Navigate to="/admin" replace />;
   if (user?.user_type === "AGENT") return <Navigate to="/agent/pipeline" replace />;
   if (user?.user_type === "PLAYER") return <Navigate to="/player/profile" replace />;

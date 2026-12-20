@@ -46,9 +46,9 @@ export function useIdentity(): Identity {
     staleTime: 60_000,
   });
 
-  // A TransferX staff account has no club: say so, rather than ask for one.
+  // A TransferEx staff account has no club: say so, rather than ask for one.
   if (isStaffAccount) {
-    return { role: null, name: user?.email ?? null, subLabel: "TransferX staff", crestUrl: null, brandPrimary: null, isSuperuser, isLoading: false };
+    return { role: null, name: user?.email ?? null, subLabel: "TransferEx staff", crestUrl: null, brandPrimary: null, isSuperuser, isLoading: false };
   }
   if (isClub) {
     // TRA-151: staff members see their role in the identity footer —

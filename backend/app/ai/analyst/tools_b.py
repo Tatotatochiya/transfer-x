@@ -111,7 +111,7 @@ async def player_stats(ctx: Ctx, names: list[str] | None = None, our_squad: bool
         rows.sort(key=lambda r: -(r.get(key) or 0))
     note = ("No statistics for: " + ", ".join(missing)) if missing else None
     if any(r.get("season") is None for r in rows):
-        note = (note + ". " if note else "") + "Some players have no statistics on TransferX (their league isn't covered)."
+        note = (note + ". " if note else "") + "Some players have no statistics on TransferEx (their league isn't covered)."
     return ToolResult("stats", rows[:_limit(limit)], len(rows), _clean(dict(
         names=", ".join(names) if names else None, our_squad=our_squad or None, position=position, season=season,
         sort_by=None if names else key)), STAT_COLUMNS, note=note)
@@ -188,7 +188,7 @@ async def injuries(ctx: Ctx, names: list[str] | None = None, our_squad: bool = F
 
 async def recent_transfers(ctx: Ctx, position: str | None = None, club: str | None = None, days: int = 180,
                            min_fee: float | None = None, limit: int = 20) -> ToolResult:
-    """Completed transfers: on TransferX (with the agreed fee) and the wider
+    """Completed transfers: on TransferEx (with the agreed fee) and the wider
     market's history (fee as reported). Public, as on Recent Transfers."""
     from app.deals.models import Deal, DealStatus
     from app.players.models import Player, PlayerTransfer
@@ -209,7 +209,7 @@ async def recent_transfers(ctx: Ctx, position: str | None = None, club: str | No
         rows.append({"player": d.player.name, "player_id": str(d.player_id), "photo_url": d.player.photo_url,
                      "position": _v(d.player.position), "from": d.seller_club.name if d.seller_club else None,
                      "to": d.buyer_club.name if d.buyer_club else None, "fee": _v(d.agreed_fee),
-                     "fee_reported": None, "date": _v(d.completed_at.date()), "source": "TransferX",
+                     "fee_reported": None, "date": _v(d.completed_at.date()), "source": "TransferEx",
                      "path": f"/players/market/{d.player_id}"})
     # Loan returns aren't transfers anyone is asking about.
     ext_q = (select(PlayerTransfer, Player).join(Player, Player.id == PlayerTransfer.player_id)
@@ -236,11 +236,11 @@ async def recent_transfers(ctx: Ctx, position: str | None = None, club: str | No
     if min_fee:
         rows = [r for r in rows if r["fee"] and r["fee"] >= min_fee]
     rows.sort(key=lambda r: r["date"] or "", reverse=True)
-    total = len([r for r in rows if r["source"] == "TransferX"]) + (0 if min_fee else ext_total)
+    total = len([r for r in rows if r["source"] == "TransferEx"]) + (0 if min_fee else ext_total)
     return ToolResult("transfers_market", rows[:_limit(limit)], total, _clean(dict(
         position=position, club=club, days=days, min_fee=min_fee)),
         ["player", "position", "from", "to", "fee", "fee_reported", "date"],
-        note="fee is the agreed fee on TransferX; fee_reported is as published elsewhere (loan, free, or a figure)")
+        note="fee is the agreed fee on TransferEx; fee_reported is as published elsewhere (loan, free, or a figure)")
 
 
 async def comparable_transfers(ctx: Ctx, name: str) -> ToolResult:
@@ -250,12 +250,12 @@ async def comparable_transfers(ctx: Ctx, name: str) -> ToolResult:
 
     players, missing = await _resolve(ctx, [name])
     if not players:
-        return ToolResult("comparables", [], 0, {"name": name}, [], note=f"No player called {name!r} on TransferX")
+        return ToolResult("comparables", [], 0, {"name": name}, [], note=f"No player called {name!r} on TransferEx")
     p = players[0]
     facts = await _player_facts(ctx.db, p.id, ctx.club.id)
     comps = await _comparables(ctx.db, facts, p.id)
-    rows = [{**c, "fee_reported": None, "source": "TransferX", "path": None} for c in comps]
-    # Few deals complete on TransferX yet, so add reported transfers of
+    rows = [{**c, "fee_reported": None, "source": "TransferEx", "path": None} for c in comps]
+    # Few deals complete on TransferEx yet, so add reported transfers of
     # similar players (same position, age now within 3) that carry a fee.
     # Reported fees are sparser, so they look back three years.
     from app.players.models import Player, PlayerPosition, PlayerTransfer
@@ -281,8 +281,8 @@ async def comparable_transfers(ctx: Ctx, name: str) -> ToolResult:
                 break
     return ToolResult("comparables", rows, len(rows), {"name": p.name, "position": facts["position"], "age": facts["age"]},
                       ["player", "age", "fee", "fee_reported", "from", "to", "completed"],
-                      note=("fee is the agreed fee on TransferX; fee_reported is as published elsewhere, in its own currency"
-                            if rows else "No comparable transfers: none on TransferX in 18 months, none reported with a fee in 3 years"))
+                      note=("fee is the agreed fee on TransferEx; fee_reported is as published elsewhere, in its own currency"
+                            if rows else "No comparable transfers: none on TransferEx in 18 months, none reported with a fee in 3 years"))
 
 
 async def loans(ctx: Ctx, direction: str = "both", active_only: bool = True, limit: int = 30) -> ToolResult:
@@ -352,7 +352,7 @@ async def approvals(ctx: Ctx, status: str = "PENDING", limit: int = 30) -> ToolR
 
 
 async def team_activity(ctx: Ctx, days: int = 7, person: str | None = None, limit: int = 40) -> ToolResult:
-    """What the club's own people did on TransferX (its audit trail): who,
+    """What the club's own people did on TransferEx (its audit trail): who,
     what, when. Never another club's activity."""
     from app.audit.models import AuditEvent
     from app.auth.models import User
@@ -419,7 +419,7 @@ PHASE_B = [
      {"type": "object", "properties": {"names": _NAMES, "our_squad": {"type": "boolean"},
                                        "current_only": {"type": "boolean"}, "months": _INT, "limit": _LIM}},
      injuries),
-    ("recent_transfers", "Completed transfers across the market in the last N days (TransferX deals with agreed fees, "
+    ("recent_transfers", "Completed transfers across the market in the last N days (TransferEx deals with agreed fees, "
      "and reported transfers elsewhere). Use for 'recent deals for centre-backs', 'what has Arsenal bought'.",
      {"type": "object", "properties": {"position": _POS, "club": {"type": "string"}, "days": _INT,
                                        "min_fee": {"type": "number", "description": "pounds"}, "limit": _LIM}},
@@ -436,7 +436,7 @@ PHASE_B = [
      {"type": "object", "properties": {"status": {"type": "string", "enum": ["PENDING", "APPROVED_EXECUTED",
                                                                             "APPROVED_FAILED", "REJECTED", "EXPIRED", "CANCELLED"]},
                                        "limit": _LIM}}, approvals),
-    ("team_activity", "What the club's own people did on TransferX in the last N days (offers, listings, approvals, "
+    ("team_activity", "What the club's own people did on TransferEx in the last N days (offers, listings, approvals, "
      "deal steps), optionally one person. Use for 'what did the team do this week'.",
      {"type": "object", "properties": {"days": _INT, "person": {"type": "string"}, "limit": _LIM}}, team_activity),
     ("conversation", "The latest messages on one of the club's transfers, by the player's name: what the other club "

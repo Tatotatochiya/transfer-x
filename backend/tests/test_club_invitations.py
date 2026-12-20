@@ -15,7 +15,7 @@ from tests.conftest import _auth_headers, _register
 async def staff(client: AsyncClient, db) -> dict:
     from app.auth.models import User
 
-    tokens = await _register(client, "staff_inv@test.com", club_name="TransferX Staff")
+    tokens = await _register(client, "staff_inv@test.com", club_name="TransferEx Staff")
     user = (await db.execute(select(User).where(User.email == "staff_inv@test.com"))).scalar_one()
     user.is_superuser = True
     await db.commit()

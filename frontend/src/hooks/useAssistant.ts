@@ -114,7 +114,7 @@ export function useDraft() {
   });
 }
 
-/** Tell TransferX a draft was sent largely as written (suggestion tracking). */
+/** Tell TransferEx a draft was sent largely as written (suggestion tracking). */
 export function reportDraftUsed(kind: DraftKind, ref: string) {
   return api.post("/ai/suggestions/used", { feature: `draft_${kind}`, ref }).catch(() => undefined);
 }

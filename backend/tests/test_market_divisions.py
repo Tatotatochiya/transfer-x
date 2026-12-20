@@ -1,6 +1,6 @@
 """The market's division filter (leagues-and-club-teams spec §5.3): Premier
 League, Championship, League One, League Two and other, from the player's
-club on TransferX, else the real-world team he plays for."""
+club on TransferEx, else the real-world team he plays for."""
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select

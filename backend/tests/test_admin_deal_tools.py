@@ -43,7 +43,7 @@ async def _told(db, deal_id):
     from app.notifications.models import Notification
 
     return [n for n in (await db.execute(select(Notification).where(Notification.link == f"/deals/{deal_id}"))).scalars()
-            if n.message.startswith("TransferX staff")]
+            if n.message.startswith("TransferEx staff")]
 
 
 async def test_collapse_releases_the_budget_and_tells_both_clubs_why(client: AsyncClient, db, parties):

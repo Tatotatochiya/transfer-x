@@ -8,7 +8,7 @@ import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 
 /**
  * Find players and Sell a player, in the full app's top bar on every page:
- * buying and selling are what TransferX is for, so they're never more than a
+ * buying and selling are what TransferEx is for, so they're never more than a
  * tap away (product owner, 2026-10-29). Styled as navigation, never blue: a
  * page's own main action is the only blue button on screen (player-actions
  * D1). Only for club members whose role can trade; not in a read-only

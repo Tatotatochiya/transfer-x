@@ -17,7 +17,7 @@ async def role_default(db: AsyncSession, user) -> bool:
     """Lite's default for someone who has never chosen: on only for trading
     decision-makers (OWNER, SPORTING_DIRECTOR, MANAGER) at playable clubs
     (P3.1). Scouts, Finance, Read-only, non-playable clubs, agents, players,
-    and TransferX staff default to the full app. An explicit choice always wins."""
+    and TransferEx staff default to the full app. An explicit choice always wins."""
     if not settings.lite_default_on or getattr(user, "is_superuser", False):
         return False
     if getattr(user, "user_type", None) is None or user.user_type.value != "CLUB":
@@ -293,7 +293,7 @@ async def _prices(db: AsyncSession, players, owned: set | frozenset = frozenset(
     return out
 
 
-# The price TransferX shows for a player, shared with the AI player search.
+# The price TransferEx shows for a player, shared with the AI player search.
 player_prices = _prices
 
 
@@ -350,7 +350,7 @@ async def _resolve_for_club(db: AsyncSession, club, rows) -> list[dict]:
         if owner == club.id:
             state, note = "yours", "He's already your player."
         elif p.status == PlayerStatus.EXTERNAL or (owner is None and p.status != PlayerStatus.FREE_AGENT):
-            state, note = "outside", "His club isn't on TransferX, so there's no one to send an offer to."
+            state, note = "outside", "His club isn't on TransferEx, so there's no one to send an offer to."
         elif p.id in my_offers:
             state, note, offer_id = "offer_in", "You already have an offer in for him.", my_offers[p.id]
         elif p.id in busy and is_open_deal(busy[p.id]):
@@ -570,7 +570,7 @@ async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
     if owner is None:
         if player.status == PlayerStatus.FREE_AGENT:
             raise ValueError("He is a free agent, so there is no club to make an offer to. Sign him from his page.")
-        raise ValueError("He plays for a club that is not on TransferX, so no one could answer an offer.")
+        raise ValueError("He plays for a club that is not on TransferEx, so no one could answer an offer.")
     from app.clubs.service import check_playable
 
     await check_playable(db, owner, theirs=True)

@@ -52,7 +52,7 @@ async def export_user_data(db: AsyncSession, user: User) -> dict:
 
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "about": "Your personal data on TransferX. Club data (players, deals, finances) belongs to the club.",
+        "about": "Your personal data on TransferEx. Club data (players, deals, finances) belongs to the club.",
         "account": _row(user, ["id", "email", "first_name", "last_name", "user_type", "created_at", "last_active_at"]),
         "club": {"name": club.name, "role": role} if club else None,
         "agent_profile": _row(agent, ["display_name", "agency_name", "licence_no", "country", "verified", "created_at"]) if agent else None,
@@ -106,17 +106,17 @@ async def check_can_close(db: AsyncSession, user: User) -> None:
     from app.mandates.models import Mandate, MandateStatus
 
     if user.is_superuser:
-        raise CannotClose("TransferX staff accounts are closed by another admin.")
+        raise CannotClose("TransferEx staff accounts are closed by another admin.")
     if (await db.execute(select(Club.id).where(Club.user_id == user.id))).first():
         raise CannotClose(
             "You own your club's account, so closing it would close the club. "
-            "Contact TransferX to hand the club to someone else or close it."
+            "Contact TransferEx to hand the club to someone else or close it."
         )
     agent = (await db.execute(select(AgentProfile).where(AgentProfile.user_id == user.id))).scalar_one_or_none()
     if agent is not None and (await db.execute(select(Mandate.id).where(
         Mandate.agent_id == agent.id, Mandate.status == MandateStatus.ACTIVE,
     ))).first():
-        raise CannotClose("You still represent players. End your mandates first, or contact TransferX.")
+        raise CannotClose("You still represent players. End your mandates first, or contact TransferEx.")
 
 
 async def close_account(db: AsyncSession, user: User) -> None:

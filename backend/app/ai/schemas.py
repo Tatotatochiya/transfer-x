@@ -71,7 +71,7 @@ class ShortlistReviewResponse(BaseModel):
 class NLSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=300)
     # Only players a club could sign here (the market's "buyable" filter):
-    # at a club on TransferX, or a free agent. On unless the caller turns it off.
+    # at a club on TransferEx, or a free agent. On unless the caller turns it off.
     buyable: bool = True
 
 
@@ -184,7 +184,7 @@ class AnalystRequest(BaseModel):
 
 
 class AnalystExportRequest(BaseModel):
-    title: str = Field(default="TransferX", max_length=80)
+    title: str = Field(default="TransferEx", max_length=80)
     columns: list[str] = Field(min_length=1, max_length=30)
     headers: list[str] | None = Field(default=None, max_length=30)
     rows: list[dict[str, Any]] = Field(default_factory=list, max_length=500)

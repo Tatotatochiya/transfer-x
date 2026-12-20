@@ -38,7 +38,7 @@ class LeagueResponse(BaseModel):
 
 
 class BringInStatus(BaseModel):
-    """The viewer's club has asked TransferX to bring this outside club in."""
+    """The viewer's club has asked TransferEx to bring this outside club in."""
 
     team_name: str
     requested_at: datetime
@@ -52,7 +52,7 @@ class BringInDemand(BaseModel):
     crest_url: str | None = None
     league: str | None = None
     country: str | None = None
-    # A club of the same name is on TransferX now.
+    # A club of the same name is on TransferEx now.
     on_transferx: bool
     clubs: list[str]
     players: list[str]

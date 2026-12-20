@@ -146,7 +146,7 @@ async def test_invited_player_answers_his_own_terms(client, db):
     assert by_player.json()["player_consent"] == "AGREED"
 
 
-# ── Free agents: invited by TransferX staff or by their agent ────────────────
+# ── Free agents: invited by TransferEx staff or by their agent ────────────────
 
 
 async def _free_agent(db, name="Free Agent Fred"):
@@ -209,7 +209,7 @@ async def test_staff_invite_a_free_agent(client, staff, db):
     )
     assert resp.status_code == 201, resp.text
     token = _token(resp.json())
-    assert (await client.get(f"/auth/player-invitations/{token}")).json()["invited_by"] == "TransferX"
+    assert (await client.get(f"/auth/player-invitations/{token}")).json()["invited_by"] == "TransferEx"
     listed = (await client.get("/admin/player-invitations", headers=_auth_headers(staff))).json()
     assert listed[0]["player_name"] == "Free Agent Fred"
     accepted = await client.post(f"/auth/player-invitations/{token}/accept", json={"password": "password123"})
