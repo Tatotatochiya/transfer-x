@@ -412,6 +412,7 @@ async def buy_search(db: AsyncSession, user, *, q: str) -> dict:
     from sqlalchemy.orm import selectinload
 
     from app.players.models import Player, PlayerVisibility
+    from app.players.service import player_name_search_clause
 
     club = await _club(db, user)
     term = q.strip()
@@ -420,7 +421,7 @@ async def buy_search(db: AsyncSession, user, *, q: str) -> dict:
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = (await db.execute(
         select(Player)
-        .where(Player.name.ilike(f"%{escaped}%", escape="\\"),
+        .where(player_name_search_clause(term),
                (Player.visibility != PlayerVisibility.PRIVATE) | (Player.current_club_id == club.id))
         .options(selectinload(Player.world_team))
         .order_by(case((or_(*(Player.name.ilike(f"{lead}{escaped}%", escape="\\") for lead in WORD_STARTS)), 0),

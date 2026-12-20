@@ -13,6 +13,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.players.models import Player, PlayerVisibility
 from app.players.schemas import PlayerResponse
+from app.players.service import player_name_search_clause
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -32,7 +33,7 @@ async def search(
 
     player_rows = await db.execute(
         select(Player)
-        .where(Player.name.ilike(term))
+        .where(player_name_search_clause(q))
         .where(Player.visibility.in_([PlayerVisibility.PUBLIC, PlayerVisibility.CLUBS_ONLY]))
         .options(selectinload(Player.current_club), selectinload(Player.world_team))
         .order_by(Player.name)

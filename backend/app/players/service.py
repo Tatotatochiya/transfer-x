@@ -409,6 +409,31 @@ async def list_own_players(
     return list(rows.scalars()), total
 
 
+def player_name_search_clause(search: str):
+    """Match a player by display name, first name, or last name.
+
+    Multi-word queries (e.g. "anthony gordon") require every word to match at
+    least one of (name, firstname, lastname), so abbreviated display names like
+    "A. Gordon" with middle names like "Anthony Michael" still match.
+    """
+    tokens = [t for t in search.strip().split() if t]
+    if not tokens:
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return Player.name.ilike(f"%{escaped}%", escape="\\")
+    clauses = []
+    for token in tokens:
+        escaped = token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pat = f"%{escaped}%"
+        clauses.append(
+            or_(
+                Player.name.ilike(pat, escape="\\"),
+                Player.firstname.ilike(pat, escape="\\"),
+                Player.lastname.ilike(pat, escape="\\"),
+            )
+        )
+    return and_(*clauses)
+
+
 def _latest_valuation_expr():
     """Scalar subquery returning a player's most recent fair value.
 
@@ -541,7 +566,7 @@ async def list_market_players(
             ))
         )
     if search:
-        q = q.where(Player.name.ilike(f"%{search}%"))
+        q = q.where(player_name_search_clause(search))
     if min_age is not None:
         q = q.where(Player.age >= min_age)
     if max_age is not None:
