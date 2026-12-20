@@ -5,14 +5,14 @@ import { formatCompactIn, formatCurrency } from "../../../lib/utils";
 import type { FairValueSignal, LastTransfer, PlayerDetail } from "../../../types/api";
 
 /**
- * The facts strip (HANDOFF.md §4): model value, market value, contract, wage,
- * release clause (or, for the player's own club, its private valuation,
- * editable here), and form. Another club never sees his contract wage: the
- * API withholds it, and the strip shows the public estimate instead.
+ * The player profile facts strip (docs/feature_spec/ui-ux-overhaul-and-fixes §4 P2-D):
+ * High-signal populated figures get full cells (Model value, Contract, Form,
+ * own-club Valuation, and any populated Last transfer / Market value / Wage /
+ * Release clause). Unknown/empty optional figures collapse into one compact
+ * muted metadata line below the strip so above-the-fold stays sharp.
  */
 
 const money = (raw: number | string | null | undefined, currency?: string | null) => {
-  // Decimal fields arrive as strings ("196500.00").
   if (raw == null || raw === "" || Number.isNaN(Number(raw))) return "—";
   const v = Number(raw);
   const sym = currency === "EUR" ? "€" : currency === "USD" ? "$" : "£";
@@ -45,7 +45,6 @@ const SOURCE: Record<string, string> = { TRANSFERMARKT: "Transfermarkt", ETV: "E
 export default function FactsStrip({
   player, fairValue, form, isMyPlayer, valuationPending, onSaveValuation, lastTransfer,
 }: {
-  /** What a club last paid for him: a real figure beside the model's. */
   lastTransfer?: LastTransfer | null;
   player: PlayerDetail;
   fairValue: FairValueSignal | null;
@@ -66,82 +65,124 @@ export default function FactsStrip({
 
   const save = () => {
     const value = parseValuation(draft);
-    if (value === undefined) return; // not a figure: leave the box open
+    if (value === undefined) return;
     onSaveValuation(value);
     setEditing(false);
   };
 
+  // Collect empty/unknown optional facts into one muted metadata line.
+  const missing: string[] = [];
+  if (!lastTransfer) missing.push("Last transfer: No fee on record");
+  if (player.market_value == null) missing.push("Market value: Not on record");
+  if (wage == null) missing.push("Wage: Not public");
+  if (!isMyPlayer && contract?.release_clause == null) missing.push("Release clause: None on record");
+
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] overflow-hidden rounded-[10px] bg-surface ring-1 ring-border">
-      <Cell label="Model value" value={fairValue ? money(fairValue.fair_value) : "—"}
-        sub={!fairValue ? "Not enough recent data"
-          : fairValue.free_transfer_likely ? "Free transfer likely"
-          : `Range ${money(fairValue.fair_value_low)}–${money(fairValue.fair_value_high)}`} />
-      <Cell label="Last transfer" value={lastTransfer ? money(lastTransfer.fee_gbp) : "—"}
-        sub={lastTransfer
-          ? [monthYear(lastTransfer.date), lastTransfer.from && lastTransfer.to ? `${lastTransfer.from} → ${lastTransfer.to}` : null,
-              lastTransfer.source]
-            .filter(Boolean).join(" · ")
-          : "No fee on record"} />
-      <Cell label="Market value" value={money(player.market_value, player.market_value_currency)}
-        sub={player.market_value != null ? [SOURCE[player.valuation_source ?? ""] ?? null,
-          player.valuation_as_of ? monthYear(player.valuation_as_of) : null].filter(Boolean).join(" · ") || undefined : undefined} />
-      <Cell label="Contract" value={end ? monthYear(end) : "—"}
-        sub={isMyPlayer && contract?.start_date ? `Started ${monthYear(contract.start_date)}` : end ? timeLeft(end) : undefined} />
-      <Cell label="Wage" value={wage != null ? `${money(wage, ownWage ? undefined : player.wage_currency)}/wk` : "Not public"}
-        valueClass={wage != null ? "text-success-text" : "text-text"} sub={wageSub} />
-      {isMyPlayer ? (
-        <div className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5 shadow-[-1px_0_0_var(--color-rule-faint)]">
-          <span className="text-caption font-semibold text-text-secondary">Club valuation</span>
-          {editing ? (
-            <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); save(); }}>
-              <input
-                autoFocus
-                aria-label="Club valuation in millions of pounds"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }}
-                placeholder="e.g. 22m"
-                className="w-20 rounded-md bg-surface-inset px-2 py-0.5 text-input lg:text-body tabular-nums text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
-              />
-              <span className="text-small text-text-muted">m</span>
-              <button type="submit" disabled={valuationPending} className="text-small font-semibold text-accent">Save</button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(contract?.club_valuation != null ? String(+(contract.club_valuation / 1e6).toFixed(2)) : "");
-                setEditing(true);
-              }}
-              disabled={!contract}
-              title={contract ? "Edit your valuation" : "Record his contract first"}
-              className={contract?.club_valuation != null
-                ? "truncate text-left text-body font-bold tabular-nums text-text hover:text-accent disabled:cursor-default disabled:hover:text-text"
-                : "self-start rounded-md bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent ring-1 ring-accent-ring hover:bg-accent-bg-strong disabled:cursor-not-allowed disabled:opacity-60"}
-            >
-              {contract?.club_valuation != null
-                ? <>{formatCurrency(contract.club_valuation)} <span aria-hidden="true">✎</span></>
-                : "Set valuation"}
-            </button>
-          )}
-          <span className="truncate text-small text-text-muted">
-            {contract ? "Only your club sees this" : "Needs his contract on record"}
-          </span>
-        </div>
-      ) : (
-        <Cell label="Release clause" value={contract?.release_clause != null ? money(contract.release_clause) : "None"}
-          sub={contract?.release_clause != null ? "Can be triggered" : "Not on record"} />
-      )}
-      <Cell label="Form"
-        value={form.score == null ? "—" : (
-          <>
-            {Math.round(form.score)}{" "}
-            {form.trend != null && form.trend !== 0 && <span aria-label={form.trend > 0 ? "rising" : "falling"}>{form.trend > 0 ? "▲" : "▼"}</span>}
-          </>
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] overflow-hidden rounded-[10px] bg-surface ring-1 ring-border">
+        <Cell
+          label="Model value"
+          value={fairValue ? money(fairValue.fair_value) : "—"}
+          sub={
+            !fairValue
+              ? "Not enough recent data"
+              : fairValue.free_transfer_likely
+              ? "Free transfer likely"
+              : `Range ${money(fairValue.fair_value_low)}–${money(fairValue.fair_value_high)}`
+          }
+        />
+        {lastTransfer && (
+          <Cell
+            label="Last transfer"
+            value={money(lastTransfer.fee_gbp)}
+            sub={[
+              monthYear(lastTransfer.date),
+              lastTransfer.from && lastTransfer.to ? `${lastTransfer.from} → ${lastTransfer.to}` : null,
+              lastTransfer.source,
+            ].filter(Boolean).join(" · ")}
+          />
         )}
-        valueClass={form.score == null ? "text-text" : form.score >= 60 ? "text-success-text" : form.score >= 40 ? "text-text" : "text-warning-text"}
-        sub="Last 5 games" />
+        {player.market_value != null && (
+          <Cell
+            label="Market value"
+            value={money(player.market_value, player.market_value_currency)}
+            sub={[SOURCE[player.valuation_source ?? ""] ?? null, player.valuation_as_of ? monthYear(player.valuation_as_of) : null].filter(Boolean).join(" · ") || undefined}
+          />
+        )}
+        <Cell
+          label="Contract"
+          value={end ? monthYear(end) : "—"}
+          sub={isMyPlayer && contract?.start_date ? `Started ${monthYear(contract.start_date)}` : end ? timeLeft(end) : undefined}
+        />
+        {wage != null && (
+          <Cell
+            label="Wage"
+            value={`${money(wage, ownWage ? undefined : player.wage_currency)}/wk`}
+            valueClass="text-success-text"
+            sub={wageSub}
+          />
+        )}
+        {isMyPlayer ? (
+          <div className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5 shadow-[-1px_0_0_var(--color-rule-faint)]">
+            <span className="text-caption font-semibold text-text-secondary">Club valuation</span>
+            {editing ? (
+              <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); save(); }}>
+                <input
+                  autoFocus
+                  aria-label="Club valuation in millions of pounds"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }}
+                  placeholder="e.g. 22m"
+                  className="w-20 rounded-md bg-surface-inset px-2 py-0.5 text-input lg:text-body tabular-nums text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+                />
+                <span className="text-small text-text-muted">m</span>
+                <button type="submit" disabled={valuationPending} className="text-small font-semibold text-accent">Save</button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(contract?.club_valuation != null ? String(+(contract.club_valuation / 1e6).toFixed(2)) : "");
+                  setEditing(true);
+                }}
+                disabled={!contract}
+                title={contract ? "Edit your valuation" : "Record his contract first"}
+                className={contract?.club_valuation != null
+                  ? "truncate text-left text-body font-bold tabular-nums text-text hover:text-accent disabled:cursor-default disabled:hover:text-text"
+                  : "self-start rounded-md bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent ring-1 ring-accent-ring hover:bg-accent-bg-strong disabled:cursor-not-allowed disabled:opacity-60"}
+              >
+                {contract?.club_valuation != null
+                  ? <>{formatCurrency(contract.club_valuation)} <span aria-hidden="true">✎</span></>
+                  : "Set valuation"}
+              </button>
+            )}
+            <span className="truncate text-small text-text-muted">
+              {contract ? "Only your club sees this" : "Needs his contract on record"}
+            </span>
+          </div>
+        ) : contract?.release_clause != null ? (
+          <Cell label="Release clause" value={money(contract.release_clause)} sub="Can be triggered" />
+        ) : null}
+        <Cell
+          label="Form"
+          value={
+            form.score == null ? "—" : (
+              <>
+                {Math.round(form.score)}{" "}
+                {form.trend != null && form.trend !== 0 && <span aria-label={form.trend > 0 ? "rising" : "falling"}>{form.trend > 0 ? "▲" : "▼"}</span>}
+              </>
+            )
+          }
+          valueClass={form.score == null ? "text-text" : form.score >= 60 ? "text-success-text" : form.score >= 40 ? "text-text" : "text-warning-text"}
+          sub="Last 5 games"
+        />
+      </div>
+      {missing.length > 0 && (
+        <p className="px-1 text-caption text-text-muted">
+          {missing.join(" · ")}
+        </p>
+      )}
     </div>
   );
 }

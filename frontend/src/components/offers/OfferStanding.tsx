@@ -19,13 +19,21 @@ interface Marker {
  * In ink only, theirs hollow and mine filled: the labels say who's who.
  * A marker that repeats another's amount is dropped, keeping the later one.
  */
-export function standingMarkers(rounds: OfferRound[], side: "buyer" | "seller", valuation: number | null): Marker[] {
+export function standingMarkers(
+  rounds: OfferRound[],
+  side: "buyer" | "seller",
+  valuation: number | null,
+  modelValue: number | null = null,
+): Marker[] {
   const theirs = rounds.filter((r) => r.side === "them" && r.fee != null);
   const mine = rounds.filter((r) => r.side === "me" && r.fee != null);
   const list: Marker[] = [];
   if (theirs.length) {
     list.push({ key: "first", label: "Their first", value: theirs[0].fee!, dot: "bg-surface ring-2 ring-text-muted", text: "text-text-secondary" });
     list.push({ key: "theirs", label: "Their offer", value: theirs[theirs.length - 1].fee!, dot: "bg-surface ring-2 ring-text-secondary", text: "text-text-secondary" });
+  }
+  if (modelValue != null && modelValue > 0) {
+    list.push({ key: "model", label: "Model", value: modelValue, dot: "bg-accent-soft ring-2 ring-surface", text: "text-accent" });
   }
   if (side === "seller" && valuation != null) {
     list.push({ key: "valuation", label: "Your valuation", value: valuation, dot: "bg-text-secondary", text: "text-text" });
@@ -107,12 +115,13 @@ export function RoundsList({ offer, rounds, other }: { offer: Offer; rounds: Off
  * and every round, once there is more than one. Below 1024px the rounds are a disclosure; from 1024px
  * "all rounds" opens the Offer history tab.
  */
-export default function OfferStanding({ offer, myClubId, side, other, card, desktop, roundsOpen, onToggleRounds, onShowHistory }: {
+export default function OfferStanding({ offer, myClubId, side, other, card, modelValue = null, desktop, roundsOpen, onToggleRounds, onShowHistory }: {
   offer: Offer;
   myClubId: string | undefined;
   side: "buyer" | "seller" | null;
   other: string;
   card?: LiteOfferCard;
+  modelValue?: number | null;
   desktop: boolean;
   roundsOpen: boolean;
   onToggleRounds: () => void;
@@ -122,7 +131,7 @@ export default function OfferStanding({ offer, myClubId, side, other, card, desk
   // One round is just the offer, which the status card already states.
   if (rounds.length < 2) return null;
   const markers = side && !isLoan(offer)
-    ? standingMarkers(rounds, side, side === "seller" ? card?.your_valuation ?? null : null)
+    ? standingMarkers(rounds, side, side === "seller" ? card?.your_valuation ?? null : null, modelValue)
     : [];
   const track = markers.length >= 2 && new Set(markers.map((m) => m.value)).size >= 2 ? <Track markers={markers} /> : null;
   const n = rounds.length;

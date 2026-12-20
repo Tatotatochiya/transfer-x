@@ -29,7 +29,7 @@ describe("FactsStrip last transfer", () => {
   it("says when there's no fee on record", () => {
     renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
       valuationPending={false} onSaveValuation={vi.fn()} lastTransfer={null} />);
-    expect(screen.getByText("No fee on record")).toBeInTheDocument();
+    expect(screen.getByText(/Last transfer: No fee on record/)).toBeInTheDocument();
   });
 
   it("says a free transfer is likely in place of the range when the model does", () => {

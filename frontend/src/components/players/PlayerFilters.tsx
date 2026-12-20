@@ -56,8 +56,8 @@ export const DEFAULT_PLAYER_FILTERS: PlayerFilterState = {
   min_value: "",
   max_value: "",
   contract_expiry_months: "",
-  sort_by: "name",
-  sort_dir: "asc",
+  sort_by: "price",
+  sort_dir: "desc",
 };
 
 const POSITIONS: PlayerPosition[] = ["GK", "DEF", "MID", "FWD"];

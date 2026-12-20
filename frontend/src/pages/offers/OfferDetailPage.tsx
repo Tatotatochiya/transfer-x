@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { Club, Offer, OrderBook, SuggestedTerms } from "../../types/api";
+import type { Club, FairValueSignal, Offer, OrderBook, SuggestedTerms } from "../../types/api";
 import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
 import SegmentedControl from "../../components/ui/SegmentedControl";
@@ -16,6 +16,7 @@ import OfferMoreMenu from "../../components/offers/OfferMoreMenu";
 import OfferStatusCard, { focusOfferHeadline } from "../../components/offers/OfferStatusCard";
 import OfferStanding, { RoundsList } from "../../components/offers/OfferStanding";
 import OfferTermsCard, { OfferAdvice } from "../../components/offers/OfferTermsCard";
+import BudgetImpactCard from "../../components/offers/BudgetImpactCard";
 import CounterForm from "../../components/offers/CounterForm";
 import RaiseOfferForm from "../../components/offers/RaiseOfferForm";
 import ExpiryLine from "../../components/transfer/ExpiryLine";
@@ -27,6 +28,7 @@ import { useLiteOfferCard } from "../../hooks/useLite";
 import { useOfferActions } from "../../hooks/useOfferActions";
 import { useAIStatus, useOfferAdvice } from "../../hooks/useAssistant";
 import { lastChange, offerRounds } from "../../lib/offerChanges";
+import { isLoan } from "../../lib/offerTerms";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
 
@@ -92,6 +94,12 @@ export default function OfferDetailPage() {
   const isParty = isBuyer || isSeller;
 
   const { data: card } = useLiteOfferCard(id, isParty);
+  const { data: fairValue = null } = useQuery<FairValueSignal | null>({
+    queryKey: ["valuation", offer?.player_id],
+    queryFn: () => api.get<FairValueSignal>(`/valuation/players/${offer!.player_id}`).then((r) => r.data).catch(() => null),
+    enabled: isParty && !!offer?.player_id && !isLoan(offer),
+    staleTime: 300_000,
+  });
   const unread = useConversationUnread({ offerId: id }, isParty);
   const actions = useOfferActions(offer);
   const { data: aiStatus } = useAIStatus();
@@ -283,9 +291,20 @@ export default function OfferDetailPage() {
       <div className="mt-3">
         <OfferStanding
           offer={offer} myClubId={myClubId} side={side} other={other} card={card} desktop={isDesktop}
+          modelValue={fairValue?.fair_value ?? null}
           roundsOpen={roundsOpen} onToggleRounds={() => setRoundsOpen((v) => !v)} onShowHistory={showHistory}
         />
       </div>
+
+      {isParty && side && isActive && !isLoan(offer) && offer.fee_amount != null && Number(offer.fee_amount) > 0 && myClub?.finance && (
+        <BudgetImpactCard
+          className="mt-3"
+          finance={myClub.finance}
+          side={side}
+          feeAmount={Number(offer.fee_amount)}
+          alreadyReserved={side === "buyer" ? Number((offer as Offer & { reserved_transfer_amount?: number | string | null }).reserved_transfer_amount ?? 0) : 0}
+        />
+      )}
 
       {!isParty ? (
         <div className="mt-4 max-w-2xl space-y-4">

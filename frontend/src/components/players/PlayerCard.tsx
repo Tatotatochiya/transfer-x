@@ -127,7 +127,10 @@ export default function PlayerCard({ player, formScore, formTrend, fairValueSign
 
         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {formScore != null && (
-            <FormBadge score={formScore} trend={formTrend} size="sm" />
+            <span className="inline-flex items-center gap-1">
+              <span className="hidden sm:inline text-caption text-text-muted">Form</span>
+              <FormBadge score={formScore} trend={formTrend} size="sm" />
+            </span>
           )}
           {/* Compare toggle */}
           <button

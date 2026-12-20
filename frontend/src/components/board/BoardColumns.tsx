@@ -10,6 +10,7 @@ import Modal from "../ui/Modal";
 import ConversationPanel, { type ConversationContext } from "../conversation/ConversationPanel";
 import PlayerLink from "../ui/PlayerLink";
 import { ChasedBadge, StalledBadge, stalledDays } from "../transfer/ReminderBadges";
+import DirectionBadge from "../transfer/DirectionBadge";
 import OtherItems from "./OtherItems";
 import type { Board, BoardCard } from "./types";
 
@@ -26,9 +27,10 @@ export const SIDE_STYLE: Record<BoardCard["side"], { label: string; tag: string;
 
 function SideTag({ side }: { side: BoardCard["side"] }) {
   return (
-    <span className={`mr-1 inline-block rounded px-1.5 py-px text-caption font-semibold ${SIDE_STYLE[side].tag}`}>
-      {SIDE_STYLE[side].label}
-    </span>
+    <DirectionBadge
+      direction={side === "BUYING" ? "BUY" : "SELL"}
+      className="mr-1"
+    />
   );
 }
 
