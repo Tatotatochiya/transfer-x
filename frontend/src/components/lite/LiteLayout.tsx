@@ -52,7 +52,12 @@ export default function LiteLayout({ children }: { children: React.ReactNode }) 
       <PushSoftAsk />
       <header className="flex h-[4.5rem] items-center justify-between border-b border-border bg-surface px-4 sm:px-8">
         <Link to="/lite" aria-label="TransferEx Lite home" className="flex min-w-0 items-center gap-3 no-underline">
-          <TransferExLogo size={24} />
+          <span className="inline-flex sm:hidden">
+            <TransferExLogo size={24} markOnly />
+          </span>
+          <span className="hidden sm:inline-flex">
+            <TransferExLogo size={24} />
+          </span>
           {identity.name && (
             <span className="hidden truncate text-lite-caption text-text-muted sm:inline">{identity.name}</span>
           )}
@@ -86,9 +91,9 @@ function FullAppButton() {
       disabled={update.isPending}
       onClick={() => update.mutate({ lite_mode: false }, { onSuccess: () => navigate("/dashboard") })}
       title="Switch to the full app. You can come back to Lite from your account menu."
-      className="flex min-h-[2.75rem] items-center gap-2 rounded-xl px-4 text-lite-caption font-bold text-text ring-1 ring-border hover:ring-accent disabled:opacity-60"
+      className="flex min-h-[2.75rem] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 sm:px-4 text-lite-caption font-bold text-text ring-1 ring-border hover:ring-accent disabled:opacity-60"
     >
-      <Icon name="layout-dashboard" className="h-5 w-5" />
+      <Icon name="layout-dashboard" className="h-5 w-5 shrink-0" />
       <span><span className="hidden sm:inline">Switch to </span>full app</span>
     </button>
   );

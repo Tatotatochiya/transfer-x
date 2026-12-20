@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useIdentity } from "../../hooks/useIdentity";
 import TransferExLogo from "../brand/TransferExLogo";
 import Sidebar, { NotificationBell } from "./Sidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import Icon from "./Icon";
 import GlobalSearch from "./GlobalSearch";
 import MarketActions from "./MarketActions";
@@ -53,6 +54,8 @@ export default function AppShell({ children }: AppShellProps) {
   // Zero renders no badge at all, matching the per-item nav badges.
   const yourMoveCount = dashboard?.waiting_on_you.length ?? 0;
 
+  const showBottomNav = isAuthenticated && userType === "CLUB" && hasClub;
+
   return (
     <div className="min-h-screen bg-page">
       {viewedBy && <ViewAsBanner />}
@@ -70,23 +73,22 @@ export default function AppShell({ children }: AppShellProps) {
         >
           <Icon name={mobileOpen ? "x" : "menu"} />
         </button>
-        <span className="shrink-0 min-[400px]:hidden">
-          <TransferExLogo size={20} markOnly />
-        </span>
-        <span className="hidden shrink-0 min-[400px]:inline-flex">
+        <span className="inline-flex shrink-0">
           <TransferExLogo size={20} />
         </span>
         {isAuthenticated && yourMoveCount > 0 && (
           <span
             aria-label={`${yourMoveCount} waiting on you`}
             title={`${yourMoveCount} waiting on you`}
-            className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger-bg-badge px-1.5 text-caption font-bold text-danger-heading"
+            className="hidden md:flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger-bg-badge px-1.5 text-caption font-bold text-danger-heading tabular-nums"
           >
             {yourMoveCount > 99 ? "99+" : yourMoveCount}
           </span>
         )}
         <div className="flex-1" />
-        <MarketActions compact />
+        <div className="hidden md:flex">
+          <MarketActions compact />
+        </div>
         <div className="shrink-0">
           <GlobalSearch />
         </div>
@@ -109,7 +111,7 @@ export default function AppShell({ children }: AppShellProps) {
       {isAuthenticated && <PushSoftAsk />}
 
       {/* Main content */}
-      <main className="pt-14 lg:pt-0 lg:ml-[232px]">
+      <main className={`pt-14 lg:pt-0 lg:ml-[232px] ${showBottomNav ? "pb-20 md:pb-0" : ""}`}>
         {/* Desktop top bar, >=1024px: Buy, Sell and search in their own
             bar, apart from the page below (a slim row on the page's own
             background read as part of each page's header). It sits in the
@@ -126,6 +128,8 @@ export default function AppShell({ children }: AppShellProps) {
           {children}
         </div>
       </main>
+
+      {showBottomNav && <MobileBottomNav yourMoveCount={yourMoveCount} />}
     </div>
   );
 }

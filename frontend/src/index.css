@@ -129,6 +129,16 @@
   --color-pos-fwd-text: var(--pos-fwd-text);
   --color-pos-fwd-bg: var(--pos-fwd-bg);
 
+  --color-dir-buy-bg: var(--dir-buy-bg);
+  --color-dir-buy-text: var(--dir-buy-text);
+  --color-dir-buy-ring: var(--dir-buy-ring);
+  --color-dir-sell-bg: var(--dir-sell-bg);
+  --color-dir-sell-text: var(--dir-sell-text);
+  --color-dir-sell-ring: var(--dir-sell-ring);
+  --color-dir-loan-bg: var(--dir-loan-bg);
+  --color-dir-loan-text: var(--dir-loan-text);
+  --color-dir-loan-ring: var(--dir-loan-ring);
+
   --color-ink: var(--ink);
 
   /* The TransferEx logo's teal (marketing-page §4.2, D9): the logo, the
@@ -225,6 +235,17 @@
   --pos-fwd-text: #344054;
   --pos-fwd-bg: #eef0f3;
 
+  /* Directional transfer badges (BUY / SELL / LOAN) */
+  --dir-buy-bg: #eff6ff;
+  --dir-buy-text: #1d4ed8;
+  --dir-buy-ring: #bfdbfe;
+  --dir-sell-bg: #fef3c7;
+  --dir-sell-text: #92400e;
+  --dir-sell-ring: #fde68a;
+  --dir-loan-bg: #f5f3ff;
+  --dir-loan-text: #6d28d9;
+  --dir-loan-ring: #ddd6fe;
+
   /* The one deliberately-inverted element (active filter chip) */
   --ink: #14171f;
 }
@@ -307,6 +328,16 @@
   --pos-mid-bg: #1e293b;
   --pos-fwd-text: #cbd5e1;
   --pos-fwd-bg: #1e293b;
+
+  --dir-buy-bg: #172554;
+  --dir-buy-text: #93c5fd;
+  --dir-buy-ring: #1e3a8a;
+  --dir-sell-bg: #451a03;
+  --dir-sell-text: #fcd34d;
+  --dir-sell-ring: #78350f;
+  --dir-loan-bg: #2e1065;
+  --dir-loan-text: #c4b5fd;
+  --dir-loan-ring: #4c1d95;
 
   --ink: #f8fafc;
 }

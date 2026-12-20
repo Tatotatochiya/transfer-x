@@ -17,13 +17,12 @@ describe("MarketActions", () => {
     api.get.mockReset().mockResolvedValue({ data: { playable: true } });
   });
 
-  it("offers Find players and Sell a player to a club member who can trade, never in blue", () => {
+  it("offers Sell a player on desktop (without duplicating Find players), never in blue", () => {
     renderWithProviders(<MarketActions />);
-    const find = screen.getByRole("link", { name: "Find players" });
+    expect(screen.queryByRole("link", { name: "Find players" })).not.toBeInTheDocument();
     const sell = screen.getByRole("link", { name: "Sell a player" });
-    expect(find).toHaveAttribute("href", "/players/market");
     expect(sell).toHaveAttribute("href", "/sales/new");
-    for (const l of [find, sell]) expect(l.className).not.toMatch(/\bbg-accent\b/);
+    expect(sell.className).not.toMatch(/\bbg-accent\b/);
   });
 
   it("is short on a phone, with the same names", () => {
@@ -39,7 +38,7 @@ describe("MarketActions", () => {
 
   it("hides Sell a player when the club is not playable", async () => {
     api.get.mockResolvedValue({ data: { playable: false } });
-    renderWithProviders(<MarketActions />);
+    renderWithProviders(<MarketActions compact />);
     expect(screen.getByRole("link", { name: "Find players" })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: "Sell a player" })).not.toBeInTheDocument();

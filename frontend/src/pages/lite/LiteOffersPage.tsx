@@ -20,8 +20,11 @@ function deadlineText(iso: string | null): string | null {
 
 /**
  * Answer offers (README "Screen 1" destination): what is waiting, straight
- * from the Dashboard's list. Offers open as Lite action cards (L4); the rest
- * still open their full-app pages.
+ * from the Dashboard's list. Offers open as Lite action cards (L4); approvals
+ * open /lite/approvals/:id; the rest open their full-app pages.
+ *
+ * Full-width tappable cards with clean mobile hierarchy so player/club names
+ * never wrap vertically on 390px phones.
  */
 export default function LiteOffersPage() {
   const { data, isLoading } = useClubDashboard(true);
@@ -32,7 +35,7 @@ export default function LiteOffersPage() {
       <div>
         <h1 className="text-lite-title font-extrabold tracking-[-0.02em] text-text sm:text-lite-title-lg">Answer offers</h1>
         <p className="mt-1 text-lite-section text-text-secondary">
-          {items.length ? "These are waiting for you. Tap one to open it." : ""}
+          {items.length ? `${items.length} item${items.length === 1 ? "" : "s"} waiting for you. Tap one to open it.` : ""}
         </p>
       </div>
       {isLoading ? (
@@ -55,31 +58,57 @@ export default function LiteOffersPage() {
                         ? `/lite/approvals/${item.id}`
                         : item.link
                   }
-                  className="flex flex-wrap items-center gap-4 rounded-3xl bg-surface px-7 py-6 no-underline ring-1 ring-border transition-transform hover:ring-accent active:scale-[0.99]"
+                  className="block rounded-3xl bg-surface px-5 py-5 sm:px-7 sm:py-6 no-underline ring-1 ring-border transition-transform hover:ring-accent active:scale-[0.99]"
                 >
-                  {/* His photo; the card it opens links to his profile. */}
-                  {item.player_name && (
-                    <FallbackImage src={item.player_photo_url} name={item.player_name} sizeClass="h-16 w-16 text-lite-headline" colorClass="bg-surface-inset text-text-muted" className="font-extrabold" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
+                  {/* Row 1: status pills + mobile chevron */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-danger-bg px-3 py-0.5 text-lite-caption font-semibold text-danger-text">
                         {KIND_WORD[item.kind]}
                       </span>
-                      <span className="rounded-full bg-accent-bg px-3 py-0.5 text-lite-caption font-bold text-accent">Your move</span>
+                      <span className="rounded-full bg-accent-bg px-3 py-0.5 text-lite-caption font-bold text-accent">
+                        Your move
+                      </span>
+                    </div>
+                    <span aria-hidden className="text-lite-headline font-bold text-text-muted sm:hidden">›</span>
+                  </div>
+
+                  {/* Row 2: photo + name + fee (+ desktop Open pill) */}
+                  <div className="mt-3 flex items-center gap-3.5 sm:gap-4">
+                    {item.player_name && (
+                      <FallbackImage
+                        src={item.player_photo_url}
+                        name={item.player_name}
+                        sizeClass="h-12 w-12 sm:h-16 sm:w-16 text-lite-section sm:text-lite-headline"
+                        colorClass="bg-surface-inset text-text-muted"
+                        className="shrink-0 font-extrabold"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-lite-section sm:text-lite-headline font-extrabold text-text">
+                          {item.player_name ?? "—"}
+                        </span>
+                        {item.amount != null && (
+                          <span className="shrink-0 text-lite-section sm:text-lite-headline font-extrabold tabular-nums text-text">
+                            {liteMoney(Number(item.amount))}
+                          </span>
+                        )}
+                      </div>
+                      {item.club_name && (
+                        <span className="block truncate text-lite-caption text-text-muted">{item.club_name}</span>
+                      )}
+                    </div>
+                    <span className="hidden sm:flex min-h-[3.25rem] shrink-0 items-center rounded-xl bg-accent px-6 text-lite-body font-bold text-on-accent">
+                      Open →
                     </span>
-                    <span className="mt-2 block text-lite-headline font-extrabold text-text">
-                      {item.player_name ?? "—"}{item.club_name ? ` · ${item.club_name}` : ""}
-                    </span>
-                    <span className="mt-1 block text-lite-body text-text-secondary">
-                      {item.reason}
-                      {item.amount != null ? ` · ${liteMoney(Number(item.amount))}` : ""}
-                    </span>
-                    {due && <span className="mt-1 block text-lite-caption font-semibold text-warning-text">{due}</span>}
-                  </span>
-                  <span className="flex min-h-[3.25rem] items-center rounded-xl bg-accent px-6 text-lite-body font-bold text-on-accent">
-                    Open →
-                  </span>
+                  </div>
+
+                  {/* Row 3: reason + deadline */}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <span className="text-lite-caption sm:text-lite-body text-text-secondary">{item.reason}</span>
+                    {due && <span className="text-lite-caption font-semibold text-warning-text tabular-nums">{due}</span>}
+                  </div>
                 </Link>
               </li>
             );

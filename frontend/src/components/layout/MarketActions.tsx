@@ -32,13 +32,15 @@ export default function MarketActions({ compact = false, divider = false }: { co
   }`;
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      <Link to="/players/market" aria-label={compact ? "Find players" : undefined} className={cls}>
-        <svg aria-hidden className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-          <circle cx="9" cy="8" r="3.5" />
-          <path strokeLinecap="round" d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.6 3 5.2" />
-        </svg>
-        {compact ? "Players" : "Find players"}
-      </Link>
+      {compact && (
+        <Link to="/players/market" aria-label="Find players" className={cls}>
+          <svg aria-hidden className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5" />
+            <path strokeLinecap="round" d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.6 3 5.2" />
+          </svg>
+          Players
+        </Link>
+      )}
       {canSell && (
         <Link to="/sales/new" aria-label={compact ? "Sell a player" : undefined} className={cls}>
           <svg aria-hidden className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
