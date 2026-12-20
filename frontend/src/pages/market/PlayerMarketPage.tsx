@@ -152,15 +152,38 @@ export default function PlayerMarketPage() {
     staleTime: 60_000,
   });
 
+  // Club-only budget line.
+  const { data: myClub, isFetched: myClubFetched } = useQuery<Club>({
+    queryKey: ["clubs", "me"],
+    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
+    enabled: isClub,
+    staleTime: 60_000,
+  });
+
+  // Apply the default saved view — or, for clubs without one, their own
+  // division and the ones either side — before firing the first market query,
+  // avoiding a discarded initial fetch.
+  const [defaultsSettled, setDefaultsSettled] = useState(!isAuthenticated);
   useEffect(() => {
-    if (defaultApplied.current || views.length === 0) return;
-    defaultApplied.current = true;
-    const def = views.find((v) => v.is_default);
-    if (def) {
-      setFilters((f) => applySavedFilters(def.filters, f));
-      setActiveViewId(def.id);
+    if (!isAuthenticated) {
+      setDefaultsSettled(true);
+      return;
     }
-  }, [views]);
+    if (!viewsFetched || (isClub && !myClubFetched)) return;
+    if (!defaultApplied.current) {
+      defaultApplied.current = true;
+      const def = views.find((v) => v.is_default);
+      if (def) {
+        setFilters((f) => applySavedFilters(def.filters, f));
+        setActiveViewId(def.id);
+      } else if (myClub) {
+        const nearby = nearbyDivisions(myClub.division);
+        if (nearby) setFilters((f) => (f.divisions ? f : { ...f, divisions: nearby }));
+      }
+    }
+    setDefaultsSettled(true);
+  }, [isAuthenticated, isClub, viewsFetched, myClubFetched, views, myClub]);
+  const marketEnabled = !isAuthenticated || defaultsSettled;
 
   const createViewMutation = useMutation({
     mutationFn: (body: { name: string; filters: SavedFilters; is_default?: boolean }) =>
@@ -240,7 +263,7 @@ export default function PlayerMarketPage() {
   const paged = useQuery<Paginated<Player>>({
     queryKey: ["players", "market", { ...filters, page, pageSize }],
     queryFn: () => fetchMarket(filters, page, pageSize),
-    enabled: isDesktop,
+    enabled: isDesktop && marketEnabled,
   });
 
   const infinite = useInfiniteQuery({
@@ -248,13 +271,13 @@ export default function PlayerMarketPage() {
     queryFn: ({ pageParam }) => fetchMarket(filters, pageParam, pageSize),
     initialPageParam: 1,
     getNextPageParam: (last: Paginated<Player>) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
-    enabled: !isDesktop,
+    enabled: !isDesktop && marketEnabled,
   });
 
   const pages: Paginated<Player>[] = isDesktop ? (paged.data ? [paged.data] : []) : (infinite.data?.pages ?? []);
   const players = pages.flatMap((p) => p.items);
   const total = pages[0]?.total;
-  const isLoading = isDesktop ? paged.isLoading : infinite.isLoading;
+  const isLoading = !marketEnabled || (isDesktop ? paged.isLoading : infinite.isLoading);
   const isError = isDesktop ? paged.isError : infinite.isError;
 
   // Form and valuation: one batch call per loaded page, keyed by that page's
@@ -294,25 +317,6 @@ export default function PlayerMarketPage() {
     })),
   });
   const fairValues: Record<string, FairValueSignal> = Object.assign({}, ...valuationQueries.map((q) => q.data ?? {}));
-
-  // Club-only budget line.
-  const { data: myClub } = useQuery<Club>({
-    queryKey: ["clubs", "me"],
-    queryFn: () => api.get<Club>("/clubs/me").then((r) => r.data),
-    enabled: isClub,
-    staleTime: 60_000,
-  });
-
-  // A club opens on its own division and the ones either side, unless its
-  // default saved view says otherwise; "Browse all" is one click away.
-  const divisionDefaulted = useRef(false);
-  useEffect(() => {
-    if (divisionDefaulted.current || !myClub || !viewsFetched) return;
-    divisionDefaulted.current = true;
-    if (views.some((v) => v.is_default)) return;
-    const nearby = nearbyDivisions(myClub.division);
-    if (nearby) setFilters((f) => (f.divisions ? f : { ...f, divisions: nearby }));
-  }, [myClub, views, viewsFetched]);
 
   // ── "Show n more": focus the first new row once it lands ─────────────────
 

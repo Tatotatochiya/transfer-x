@@ -409,27 +409,21 @@ async def list_own_players(
     return list(rows.scalars()), total
 
 
-def _latest_valuation_subquery(name: str = "val_latest"):
-    """One row per player: his most recent fair value (pid, s_fair_value)."""
+def _latest_valuation_expr():
+    """Scalar subquery returning a player's most recent fair value.
+
+    Uses the (player_id, computed_at) index instead of partitioning the entire
+    player_valuations history with ROW_NUMBER(), and works identically on
+    PostgreSQL and SQLite.
+    """
     from app.valuation.models import PlayerValuation
 
-    val_rn = (
-        select(
-            PlayerValuation.player_id.label("pid"),
-            PlayerValuation.fair_value.label("s_fair_value"),
-            func.row_number()
-            .over(
-                partition_by=PlayerValuation.player_id,
-                order_by=PlayerValuation.computed_at.desc(),
-            )
-            .label("rn"),
-        )
-        .subquery(f"{name}_rn")
-    )
     return (
-        select(val_rn.c.pid, val_rn.c.s_fair_value)
-        .where(val_rn.c.rn == 1)
-        .subquery(name)
+        select(PlayerValuation.fair_value)
+        .where(PlayerValuation.player_id == Player.id)
+        .order_by(PlayerValuation.computed_at.desc())
+        .limit(1)
+        .scalar_subquery()
     )
 
 
@@ -444,7 +438,6 @@ def _with_price(q):
     """
     from app.sales.models import Sale, SaleStatus, SaleType
 
-    val_latest = _latest_valuation_subquery("price_val")
     sale_rn = (
         select(
             Sale.player_id.label("pid"),
@@ -461,13 +454,10 @@ def _with_price(q):
         .where(sale_rn.c.rn == 1)
         .subquery("open_sale")
     )
-    q = (
-        q.outerjoin(val_latest, Player.id == val_latest.c.pid)
-        .outerjoin(open_sale, Player.id == open_sale.c.pid)
-    )
+    q = q.outerjoin(open_sale, Player.id == open_sale.c.pid)
     price = case(
         (Player.status == PlayerStatus.FREE_AGENT, 0),
-        else_=func.coalesce(open_sale.c.s_asking, val_latest.c.s_fair_value),
+        else_=func.coalesce(open_sale.c.s_asking, _latest_valuation_expr()),
     )
     return q, price
 
@@ -617,6 +607,11 @@ async def list_market_players(
         if max_price is not None:
             q = q.where(price_col <= max_price)
 
+    # Count before adding sort-only outer joins (stats, form, valuation, open
+    # sale), which never affect the matching row count. When min_price or
+    # max_price is set, _with_price was already applied as a filter above.
+    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
+
     # Sorting — stats columns require a left-join to aggregated stats
     stats_sort_cols = ("goals", "assists", "appearances", "avg_rating")
     if sort_by in stats_sort_cols:
@@ -655,9 +650,7 @@ async def list_market_players(
         # minus nominal market_value (desc = most undervalued first); nullslast
         # below handles players with no valuation row or no market_value the
         # same way every other sort here already handles missing data.
-        val_latest = _latest_valuation_subquery()
-        q = q.outerjoin(val_latest, Player.id == val_latest.c.pid)
-        order_col = val_latest.c.s_fair_value - Player.market_value
+        order_col = _latest_valuation_expr() - Player.market_value
     elif sort_by == "price":
         # "Cheapest": what he would cost here (see _with_price).
         if price_col is None:
@@ -668,7 +661,6 @@ async def list_market_players(
 
     order_expr = nullslast(order_col.desc()) if sort_dir == "desc" else nullslast(order_col.asc())
 
-    total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
     rows = await db.execute(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size))
     return list(rows.scalars()), total
 
