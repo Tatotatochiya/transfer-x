@@ -399,6 +399,7 @@ export interface WorldTeam {
   crest_url: string | null;
   season: string | null;
   created_at: string;
+  club_id?: string | null;
 }
 
 export interface WorldTeamMinimal {
@@ -2089,8 +2090,8 @@ export interface BringInDemand {
 
 /** A real-world move TransferEx doesn't have yet (backend players/real_world.py). */
 export interface RealWorldMove {
-  kind: "transfer" | "loan" | "loan_return" | "playing";
-  registered_club_id: string;
+  kind: "transfer" | "loan" | "loan_return" | "playing" | "squad";
+  registered_club_id: string | null;
   registered_club: string | null;
   real_team_vendor_id: string;
   real_club: string | null;
@@ -2102,8 +2103,9 @@ export interface RealWorldMove {
   last_played: string | null;
   season: string;
   /** "moved": real football is ahead of TransferEx. "behind_transferx": he plays
-   *  on for the club a TransferEx deal moved him from (TransferEx staff only). */
-  case: "moved" | "behind_transferx";
+   *  on for the club a TransferEx deal moved him from (TransferEx staff only).
+   *  "arrival": EXTERNAL player appearing at a playable TransferEx club. */
+  case: "moved" | "behind_transferx" | "arrival";
   /** Staff only: the TransferEx deal he's playing on after. */
   transferx_move: { from_club: string | null; on: string; fee: number | null; deal_id: string } | null;
   /** Staff only: his open TransferEx deal (completion waits on staff unless the move is a loan). */

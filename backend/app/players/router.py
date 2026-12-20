@@ -216,19 +216,9 @@ async def player_market_detail(
     data.is_verified_player = await players_service.is_player_verified(db, player_id)
 
     if player.status == PlayerStatus.EXTERNAL:
-        from sqlalchemy import func
-        from app.clubs.models import Club
+        from app.world import service as world_service
 
-        ext_name = (player.world_team.name if player.world_team else None) or player.team_name
-        if ext_name:
-            matched_club_id = (
-                await db.execute(
-                    select(Club.id)
-                    .where(Club.playable.is_(True), func.lower(Club.name) == func.lower(ext_name))
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-            data.on_platform_club_id = matched_club_id
+        data.on_platform_club_id = await world_service.resolve_playable_club_for_player(db, player)
 
     wage_remaining = await _viewer_wage_remaining(db, current_user)
     data.wage_fit = players_service.compute_wage_fit(player.wage_weekly, wage_remaining)

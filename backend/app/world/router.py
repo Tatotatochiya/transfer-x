@@ -22,6 +22,16 @@ from app.world.schemas import LeagueCreateRequest, LeagueResponse, WorldTeamResp
 router = APIRouter(prefix="/world", tags=["world"])
 
 
+async def _serialize_world_teams(db: AsyncSession, teams) -> list[WorldTeamResponse]:
+    club_ids = await service.resolve_playable_club_ids(db, list(teams))
+    out: list[WorldTeamResponse] = []
+    for t in teams:
+        resp = WorldTeamResponse.model_validate(t)
+        resp.club_id = club_ids.get(t.id)
+        out.append(resp)
+    return out
+
+
 # ── World teams ───────────────────────────────────────────────────────────────
 
 @router.get("/teams", response_model=Paginated[WorldTeamResponse])
@@ -36,14 +46,11 @@ async def list_world_teams(
         db, search=search, country=country, page=page, page_size=page_size
     )
     return Paginated(
-        items=[WorldTeamResponse.model_validate(t) for t in teams],
+        items=await _serialize_world_teams(db, teams),
         total=total,
         page=page,
         page_size=page_size,
     )
-
-
-from app.vendor.client import VENDOR
 
 
 @router.get("/teams/by-vendor/{vendor_id}", response_model=WorldTeamResponse)
@@ -55,7 +62,7 @@ async def get_world_team_by_vendor(
     team = await service.get_world_team_by_vendor_id(db, vendor=vendor, vendor_id=vendor_id)
     if team is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
-    return WorldTeamResponse.model_validate(team)
+    return (await _serialize_world_teams(db, [team]))[0]
 
 
 @router.get("/teams/{team_id}", response_model=WorldTeamResponse)
@@ -66,7 +73,7 @@ async def get_world_team(
     team = await service.get_world_team_by_id(db, team_id)
     if team is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Team not found")
-    return WorldTeamResponse.model_validate(team)
+    return (await _serialize_world_teams(db, [team]))[0]
 
 
 @router.get("/teams/{team_id}/players", response_model=Paginated[PlayerResponse])

@@ -77,23 +77,29 @@ def season_start(season: str) -> date:
     return date(int(season), 6, 1)
 
 
-async def club_teams(db: AsyncSession) -> dict[uuid.UUID, str]:
+async def club_teams(db: AsyncSession, *, playable_only: bool = False) -> dict[uuid.UUID, str]:
     """{club_id: API-Football team id} for every TransferEx club we can match."""
     from app.clubs.models import Club
     from app.players.models import Player
     from app.world.models import WorldTeam
 
-    rows = (await db.execute(
+    vote_q = (
         select(Player.current_club_id, WorldTeam.vendor_id)
         .join(WorldTeam, WorldTeam.id == Player.world_team_id)
         .where(Player.current_club_id.is_not(None))
-    )).all()
+    )
+    if playable_only:
+        vote_q = vote_q.join(Club, Club.id == Player.current_club_id).where(Club.playable.is_(True))
+    rows = (await db.execute(vote_q)).all()
     votes: dict[uuid.UUID, Counter] = defaultdict(Counter)
     for club_id, team in rows:
         votes[club_id][team] += 1
     out = {club_id: c.most_common(1)[0][0] for club_id, c in votes.items()}
 
-    unmatched = [cid for cid in (await db.execute(select(Club.id))).scalars() if cid not in out]
+    clubs_q = select(Club.id)
+    if playable_only:
+        clubs_q = clubs_q.where(Club.playable.is_(True))
+    unmatched = [cid for cid in (await db.execute(clubs_q)).scalars() if cid not in out]
     if unmatched:
         by_name = dict((await db.execute(
             select(func.lower(Club.name), Club.id).where(Club.id.in_(unmatched))
@@ -106,17 +112,32 @@ async def club_teams(db: AsyncSession) -> dict[uuid.UUID, str]:
 
 
 async def check(db: AsyncSession, players, *, today: date | None = None) -> dict[uuid.UUID, dict]:
-    """{player_id: mismatch} for the players whose real-world club isn't the
-    one TransferEx has them registered to. Players with no club on TransferEx,
-    or a club we can't match to a team, aren't checked; a move staff have
-    dismissed isn't reported again unless it points at a different team."""
+    """{player_id: mismatch} for players whose real-world club disagrees with
+    TransferEx:
+      - CONTRACTED players who left for another club in real life (departures)
+      - EXTERNAL players who joined a playable TransferEx club in real life (arrivals)
+    Dismissed moves aren't reported again unless the evidence points at another team."""
+    from app.players.models import PlayerStatus
+
+    departing = [p for p in players if p.current_club_id is not None and p.status == PlayerStatus.CONTRACTED]
+    external = [p for p in players if p.current_club_id is None and p.status == PlayerStatus.EXTERNAL]
+    out: dict[uuid.UUID, dict] = {}
+    if departing:
+        out.update(await _check_departures(db, departing, today=today))
+    if external:
+        out.update(await _check_arrivals(db, external, today=today))
+    return out
+
+
+async def _check_departures(db: AsyncSession, players, *, today: date | None = None) -> dict[uuid.UUID, dict]:
+    """{player_id: mismatch} for contracted players whose real-world club isn't
+    the one TransferEx has them registered to."""
     from app.clubs.models import Club
     from app.players.ledger import _countries
-    from app.players.models import Contract, PlayerStatus, PlayerTransfer, RealWorldDismissal
+    from app.players.models import Contract, PlayerTransfer, RealWorldDismissal
     from app.stats.models import PlayerFixtureRating, PlayerStats
     from app.world.models import WorldLeague, WorldTeam
 
-    players = [p for p in players if p.current_club_id is not None and p.status == PlayerStatus.CONTRACTED]
     if not players:
         return {}
     teams = await club_teams(db)
@@ -253,6 +274,148 @@ async def check(db: AsyncSession, players, *, today: date | None = None) -> dict
     return out
 
 
+async def _check_arrivals(db: AsyncSession, players, *, today: date | None = None) -> dict[uuid.UUID, dict]:
+    """{player_id: mismatch} for EXTERNAL players whom API-Football places at a
+    playable TransferEx club (by current-season transfer, appearances, or squad
+    listing), with no TransferEx contract yet."""
+    from app.clubs.models import Club
+    from app.demo.service import active_demo_ids
+    from app.players.ledger import _countries
+    from app.players.models import PlayerTransfer, RealWorldDismissal
+    from app.stats.models import PlayerFixtureRating, PlayerStats
+    from app.world.models import WorldLeague, WorldTeam
+
+    if not players:
+        return {}
+    playable_teams = await club_teams(db, playable_only=True)
+    if not playable_teams:
+        return {}
+    team_to_club = {team: club_id for club_id, team in playable_teams.items()}
+
+    demo_deals = await active_demo_ids(db, "deals")
+    if demo_deals:
+        from app.deals.models import Deal
+
+        in_demo = set((await db.execute(select(Deal.player_id).where(Deal.id.in_(demo_deals)))).scalars())
+        players = [p for p in players if p.id not in in_demo]
+    if not players:
+        return {}
+
+    ids = [p.id for p in players]
+    season = current_season(today)
+    start = season_start(season)
+
+    wt_ids = {p.world_team_id for p in players if p.world_team_id is not None}
+    world_teams = {
+        t.id: t
+        for t in (await db.execute(select(WorldTeam).where(WorldTeam.id.in_(wt_ids)))).scalars()
+    } if wt_ids else {}
+
+    transfers: dict = {}
+    for t in (await db.execute(
+        select(PlayerTransfer).where(PlayerTransfer.player_id.in_(ids), PlayerTransfer.transfer_date.is_not(None))
+        .order_by(PlayerTransfer.transfer_date.desc())
+    )).scalars():
+        transfers.setdefault(t.player_id, t)
+
+    moved_in, _open_deals = await _transferx_deals(db, ids)
+
+    countries = await _countries(db)
+    stats = (await db.execute(select(PlayerStats).where(
+        PlayerStats.player_id.in_(ids), PlayerStats.season == season, PlayerStats.appearances > 0,
+        PlayerStats.team_vendor_id.is_not(None),
+    ))).scalars().all()
+    missing_leagues = {r.league_id for r in stats if r.league_id and not r.league_name}
+    league_names = dict((await db.execute(select(WorldLeague.league_id, WorldLeague.name).where(
+        WorldLeague.league_id.in_(missing_leagues)))).all()) if missing_leagues else {}
+    played: dict = defaultdict(dict)
+    for r in stats:
+        name = r.team_name or ""
+        competition = r.league_name or league_names.get(r.league_id) or ""
+        if _YOUTH.sub("", name).lower() in countries or competition.lower().startswith("friendlies"):
+            continue
+        played[r.player_id].setdefault(r.team_vendor_id, (name, r.team_logo))
+
+    last_game = {(pid, team): day for pid, team, day in (await db.execute(
+        select(PlayerFixtureRating.player_id, PlayerFixtureRating.team_vendor_id, func.max(PlayerFixtureRating.fixture_date))
+        .where(PlayerFixtureRating.player_id.in_(ids), PlayerFixtureRating.fixture_date >= start)
+        .group_by(PlayerFixtureRating.player_id, PlayerFixtureRating.team_vendor_id)
+    )).all()}
+
+    seen = set(team_to_club.keys()) | {team for by_team in played.values() for team in by_team}
+    crests = dict((await db.execute(
+        select(WorldTeam.vendor_id, WorldTeam.crest_url).where(WorldTeam.vendor_id.in_(seen))
+    )).all()) if seen else {}
+    club_names = dict((await db.execute(select(Club.id, Club.name).where(Club.playable.is_(True)))).all())
+    dismissed = set((await db.execute(
+        select(RealWorldDismissal.player_id, RealWorldDismissal.real_team_vendor_id)
+        .where(RealWorldDismissal.player_id.in_(ids))
+    )).all())
+
+    out: dict[uuid.UUID, dict] = {}
+    for p in players:
+        evidence = []
+        for team, (name, logo) in played[p.id].items():
+            day = last_game.get((p.id, team))
+            evidence.append((day or start, 0, "playing", team, name, logo, None, day))
+        t = transfers.get(p.id)
+        if t is not None and t.team_in_vendor_id and t.transfer_date >= start:
+            evidence.append((t.transfer_date, 1, _kind(t), t.team_in_vendor_id, t.team_in_name,
+                             t.team_in_crest_url, t.fee_display, None))
+
+        if evidence:
+            day, _, kind, team, name, logo, fee, _last = max(evidence, key=lambda e: (e[0], e[1]))
+            if team not in team_to_club:
+                continue
+            moved = t if t is not None and t.team_in_vendor_id == team and t.transfer_date >= start else None
+            if kind == "playing" and moved is not None:
+                kind, fee = _kind(moved), moved.fee_display
+            logo = logo or (moved.team_in_crest_url if moved is not None else None) or crests.get(team)
+            moved_on = moved.transfer_date if moved is not None else None
+            lp = max((d for (pid, tm), d in last_game.items() if pid == p.id and tm == team), default=None)
+        else:
+            wt = world_teams.get(p.world_team_id) if p.world_team_id else None
+            if wt is None or wt.vendor_id not in team_to_club:
+                continue
+            day = None
+            kind = "squad"
+            team = wt.vendor_id
+            name = wt.name
+            logo = wt.crest_url or crests.get(team)
+            fee = None
+            moved_on = None
+            lp = None
+
+        if (p.id, team) in dismissed:
+            continue
+        target_club_id = team_to_club[team]
+        # Skip if a completed TransferEx deal already moved him out of this club
+        # on or after the evidence date.
+        tx = moved_in.get(p.id)
+        if tx is not None and tx.seller_club_id == target_club_id:
+            tx_day = _day(tx.completed_at)
+            if day is None or tx_day >= day:
+                continue
+
+        out[p.id] = {
+            "kind": kind,
+            "registered_club_id": None,
+            "registered_club": None,
+            "real_team_vendor_id": team,
+            "real_club": name or club_names.get(target_club_id),
+            "real_club_logo": logo,
+            "real_club_on_transferx_id": str(target_club_id),
+            "moved_on": moved_on.isoformat() if moved_on else None,
+            "fee": _fee(fee) if kind == "transfer" else None,
+            "last_played": lp.isoformat() if lp is not None else None,
+            "season": season,
+            "case": "arrival",
+            "transferx_move": None,
+            "open_deal": None,
+        }
+    return out
+
+
 def _day(dt) -> date:
     return dt.date() if hasattr(dt, "date") else dt
 
@@ -274,22 +437,54 @@ async def _transferx_deals(db: AsyncSession, ids) -> tuple[dict, dict]:
 
 def for_viewer(move: dict | None, *, staff: bool) -> dict | None:
     """What the player page may show: everything for TransferEx staff. Anyone
-    else sees no "behind TransferEx" case (usually a data error, and it would
-    alarm the club that just paid for him) and nothing about his deals."""
+    else sees no "behind TransferEx" or "arrival" case (arrivals show the
+    on_platform_club_id note on the player page instead) and nothing about his deals."""
     if move is None or staff:
         return move
-    if move["case"] == "behind_transferx":
+    if move["case"] in ("behind_transferx", "arrival"):
         return None
     return {**move, "open_deal": None, "transferx_move": None}
 
 
 async def list_moves(db: AsyncSession, *, today: date | None = None) -> dict:
     """Every contracted player whose real-world club differs from his
-    TransferEx one, for Admin → Real-world moves."""
-    from app.players.models import Player, PlayerStatus
+    TransferEx one, plus external players whom API-Football places at a
+    playable TransferEx club, for Admin → Real-world moves."""
+    from sqlalchemy import or_
+    from app.players.models import Player, PlayerStatus, PlayerTransfer
+    from app.stats.models import PlayerStats
+    from app.world.models import WorldTeam
 
-    players = (await db.execute(select(Player).where(
+    contracted = (await db.execute(select(Player).where(
         Player.status == PlayerStatus.CONTRACTED, Player.current_club_id.is_not(None)))).scalars().all()
+
+    season = current_season(today)
+    start = season_start(season)
+    playable_teams = await club_teams(db, playable_only=True)
+    vendor_ids = set(playable_teams.values())
+    external = []
+    if vendor_ids:
+        wt_sq = select(WorldTeam.id).where(WorldTeam.vendor_id.in_(vendor_ids))
+        stats_sq = select(PlayerStats.player_id).where(
+            PlayerStats.season == season,
+            PlayerStats.appearances > 0,
+            PlayerStats.team_vendor_id.in_(vendor_ids),
+        )
+        transfers_sq = select(PlayerTransfer.player_id).where(
+            PlayerTransfer.transfer_date >= start,
+            PlayerTransfer.team_in_vendor_id.in_(vendor_ids),
+        )
+        external = (await db.execute(select(Player).where(
+            Player.status == PlayerStatus.EXTERNAL,
+            Player.current_club_id.is_(None),
+            or_(
+                Player.world_team_id.in_(wt_sq),
+                Player.id.in_(stats_sq),
+                Player.id.in_(transfers_sq),
+            ),
+        ))).scalars().all()
+
+    players = list(contracted) + list(external)
     found = await check(db, players, today=today)
     by_id = {p.id: p for p in players}
     blocked = await _blockers(db, found)
@@ -299,17 +494,19 @@ async def list_moves(db: AsyncSession, *, today: date | None = None) -> dict:
         rows.append({"player_id": str(pid), "name": p.name, "photo_url": p.photo_url,
                      "position": getattr(p.position, "value", p.position) if p.position else None,
                      **m, "apply_blocked": blocked.get(pid)})
-    rows.sort(key=lambda r: (r["registered_club"] or "", r["name"]))
+    rows.sort(key=lambda r: (r["registered_club"] or r["real_club"] or "", r["name"]))
     kinds = Counter(r["kind"] for r in rows)
     return {
-        "season": current_season(today),
-        "checked": len(players),
+        "season": season,
+        "checked": len(contracted),
         "mismatches": rows,
         "counts": {"transfer": kinds["transfer"], "loan": kinds["loan"], "loan_return": kinds["loan_return"],
-                   "playing": kinds["playing"],
+                   "playing": kinds["playing"], "squad": kinds["squad"],
                    "to_transferx_club": sum(1 for r in rows if r["real_club_on_transferx_id"]),
                    "in_deal": sum(1 for r in rows if r["open_deal"] and r["case"] == "moved"),
-                   "behind_transferx": sum(1 for r in rows if r["case"] == "behind_transferx")},
+                   "behind_transferx": sum(1 for r in rows if r["case"] == "behind_transferx"),
+                   "arrivals": sum(1 for r in rows if r["case"] == "arrival"),
+                   "departures": sum(1 for r in rows if r["case"] != "arrival")},
     }
 
 
@@ -319,6 +516,8 @@ LOAN_OUTSIDE = ("A loan to a club outside TransferEx doesn't change his registra
                 "{club}'s player. Dismiss it to stop it being reported.")
 LOAN_INSIDE = ("A loan between TransferEx clubs needs terms API-Football doesn't have (dates, wage split, "
                "options). Record it as a loan deal between the clubs, or dismiss it.")
+LOAN_INCOMING = ("He is on loan from a club outside TransferEx. Registering him as contracted would let "
+                 "the club sell a player it doesn't own. Dismiss it to stop reporting.")
 
 
 IN_DEAL = ("He's in a deal on TransferEx. Collapse the deal and apply the move together, "
@@ -348,6 +547,8 @@ async def _blockers(db: AsyncSession, moves: dict[uuid.UUID, dict], *,
             tx = m["transferx_move"]
             out[pid] = BEHIND.format(from_club=tx["from_club"] or "his old club",
                                      on=date.fromisoformat(tx["on"]).strftime("%-d %b %Y"), fee=_money(tx["fee"]))
+        elif m["case"] == "arrival" and m["kind"] == "loan":
+            out[pid] = LOAN_INCOMING
         elif not ignore_deal and deal is not None and deal.status.value in ("IN_PROGRESS", "PENDING_COMPLETION"):
             out[pid] = IN_DEAL
         elif pid in loans:
@@ -433,8 +634,13 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
     team = (await db.execute(select(WorldTeam).where(
         WorldTeam.vendor_id == move["real_team_vendor_id"]))).scalars().first()
     if new_club_id is not None:
+        contract_note = (
+            "Started by TransferEx staff to match a real-world arrival; terms to confirm."
+            if old_club_id is None
+            else "Started by TransferEx staff to match a real-world move; terms to confirm."
+        )
         db.add(Contract(player_id=player.id, club_id=new_club_id, is_active=True, start_date=effective,
-                        notes="Started by TransferEx staff to match a real-world move; terms to confirm."))
+                        notes=contract_note))
         player.current_club_id = new_club_id
         player.status = PlayerStatus.CONTRACTED
         player.team_name = (await db.execute(select(Club.name).where(Club.id == new_club_id))).scalar_one()
@@ -445,19 +651,26 @@ async def apply_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason: s
     player.world_team_id = team.id if team is not None else None
     await db.flush()
 
-    details = {"player": player.name, "kind": move["kind"], "from_club_id": old_club_id,
-               "from_club": move["registered_club"], "to_club": real, "to_club_id": new_club_id,
+    details = {"player": player.name, "kind": move["kind"], "case": move["case"],
+               "from_club_id": old_club_id, "from_club": move["registered_club"],
+               "to_club": real, "to_club_id": new_club_id,
                "moved_on": move["moved_on"], "closed": closed}
+    audit_desc = (
+        f"Registered {player.name} to {real} to match a real-world arrival"
+        if old_club_id is None
+        else f"Moved {player.name} from {move['registered_club']} to {real} to match a real-world move"
+    )
     await admin_audit.record(
         db, admin, "real_world_move.applied", entity_type="player", entity_id=player.id, reason=reason,
-        description=f"Moved {player.name} from {move['registered_club']} to {real} to match a real-world move",
+        description=audit_desc,
         details=details,
     )
-    await notif_service.notify_club(
-        db, old_club_id, type=NotificationType.REGISTRATION_UPDATED, related_player_id=player.id,
-        message=f"TransferEx staff took {player.name} off your squad: he has joined {real}.",
-        link=f"/players/market/{player.id}",
-    )
+    if old_club_id is not None:
+        await notif_service.notify_club(
+            db, old_club_id, type=NotificationType.REGISTRATION_UPDATED, related_player_id=player.id,
+            message=f"TransferEx staff took {player.name} off your squad: he has joined {real}.",
+            link=f"/players/market/{player.id}",
+        )
     if new_club_id is not None:
         await notif_service.notify_club(
             db, new_club_id, type=NotificationType.REGISTRATION_UPDATED, related_player_id=player.id,
@@ -534,9 +747,14 @@ async def dismiss_move(db: AsyncSession, admin, player_id: uuid.UUID, *, reason:
     db.add(RealWorldDismissal(player_id=player.id, real_team_vendor_id=move["real_team_vendor_id"],
                               real_club=move["real_club"], reason=reason, dismissed_by_user_id=admin.id))
     await db.flush()
+    dismiss_desc = (
+        f"Left {player.name} unregistered on TransferEx despite appearing at {move['real_club']}"
+        if move["registered_club"] is None
+        else f"Left {player.name} registered to {move['registered_club']} despite a move to {move['real_club']}"
+    )
     await admin_audit.record(
         db, admin, "real_world_move.dismissed", entity_type="player", entity_id=player.id, reason=reason,
-        description=f"Left {player.name} registered to {move['registered_club']} despite a move to {move['real_club']}",
+        description=dismiss_desc,
         details={"player": player.name, "kind": move["kind"], "registered_club": move["registered_club"],
                  "real_club": move["real_club"]},
     )
@@ -562,8 +780,8 @@ async def alert_clubs(db: AsyncSession, *, today: date | None = None) -> int:
     by_club: dict[str, list[dict]] = defaultdict(list)
     moves_now = (await list_moves(db, today=today))["mismatches"]
     for move in moves_now:
-        if move["case"] == "behind_transferx":
-            continue  # for staff to check; usually a data error
+        if move["case"] in ("behind_transferx", "arrival") or move["registered_club_id"] is None:
+            continue  # behind_transferx: staff only; arrival: handled via Admin, not "left your club"
         by_club[move["registered_club_id"]].append(move)
     told = 0
     for club_id, moves in by_club.items():

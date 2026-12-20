@@ -583,3 +583,140 @@ async def test_collapse_and_apply_ends_the_deal_then_moves_him(client: AsyncClie
     again = await client.post(f"/admin/real-world-moves/{pid}/collapse-and-apply", headers=_auth_headers(admin),
                               json={"reason": "He joined Al-Hilal in the summer"})
     assert again.status_code == 409
+
+
+# ── Real-world arrivals (EXTERNAL -> playable TransferEx club) ────────────────
+
+async def _external(db, name: str, *, world_team=None, team_name=None):
+    from app.players.models import Player, PlayerStatus, PlayerVisibility
+
+    p = Player(
+        name=name, position="FWD", status=PlayerStatus.EXTERNAL,
+        visibility=PlayerVisibility.PUBLIC, current_club_id=None,
+        world_team_id=world_team.id if world_team else None,
+        team_name=team_name or (world_team.name if world_team else None),
+    )
+    db.add(p)
+    await db.commit()
+    return p
+
+
+@pytest.mark.asyncio
+async def test_arrival_playing_and_squad_flagged_and_outside_newer_move_skipped(client: AsyncClient, db, clubs):
+    from app.players import real_world
+
+    # Match clubs["Bournemouth"] (vendor 35) via a contracted squad anchor.
+    await _contracted(db, clubs["Bournemouth"], "Anchor Andy")
+    playing = await _external(db, "E. Emegha", world_team=clubs["Bournemouth"]["team"])
+    for row in _played(playing, "35", "Bournemouth", season="2026", apps=3, last=date(2026, 10, 5), fixture="901"):
+        db.add(row)
+    squad_only = await _external(db, "Youth Yuri", world_team=clubs["Bournemouth"]["team"])
+    # Listed in Bournemouth's world_team, but newer transfer is to Al-Hilal (outside).
+    left_outside = await _external(db, "Gone Extern", world_team=clubs["Bournemouth"]["team"])
+    db.add(_transfer(left_outside, date(2026, 9, 15), "2932", "Al-Hilal Saudi FC"))
+    await db.commit()
+
+    data = await real_world.list_moves(db, today=TODAY)
+    by_id = {m["player_id"]: m for m in data["mismatches"]}
+    assert str(playing.id) in by_id
+    assert by_id[str(playing.id)]["case"] == "arrival"
+    assert by_id[str(playing.id)]["kind"] == "playing"
+    assert by_id[str(playing.id)]["registered_club_id"] is None
+    assert by_id[str(playing.id)]["real_club_on_transferx_id"] == str(clubs["Bournemouth"]["id"])
+    assert by_id[str(playing.id)]["apply_blocked"] is None
+
+    assert str(squad_only.id) in by_id
+    assert by_id[str(squad_only.id)]["case"] == "arrival"
+    assert by_id[str(squad_only.id)]["kind"] == "squad"
+
+    assert str(left_outside.id) not in by_id
+    assert data["counts"]["arrivals"] == 2
+    assert data["counts"]["squad"] == 1
+
+
+@pytest.mark.asyncio
+async def test_arrival_incoming_loan_blocked_and_non_playable_ignored(client: AsyncClient, db, clubs):
+    from app.clubs.models import Club
+    from app.players import real_world
+    from app.world.models import WorldTeam
+
+    await _contracted(db, clubs["Bournemouth"], "Anchor Two")
+    loaned = await _external(db, "Loaned Leo", world_team=clubs["Bournemouth"]["team"])
+    db.add(_transfer(loaned, date(2026, 8, 20), "35", "Bournemouth", kind="Loan"))
+
+    # Non-playable club (Burnley).
+    relegated_tokens = await _register(client, "burnley@rw-example.com", club_name="Burnley")
+    relegated_id = uuid.UUID(await _get_club_id(client, _auth_headers(relegated_tokens)))
+    (await db.get(Club, relegated_id)).playable = False
+    wt_burnley = WorldTeam(vendor="api-football", vendor_id="44", name="Burnley")
+    db.add(wt_burnley)
+    await db.flush()
+    relegated_p = await _external(db, "Burnley Ben", world_team=wt_burnley)
+    await db.commit()
+
+    data = await real_world.list_moves(db, today=TODAY)
+    by_id = {m["player_id"]: m for m in data["mismatches"]}
+    assert str(loaned.id) in by_id
+    assert by_id[str(loaned.id)]["case"] == "arrival"
+    assert by_id[str(loaned.id)]["kind"] == "loan"
+    assert by_id[str(loaned.id)]["apply_blocked"] == real_world.LOAN_INCOMING
+    assert str(relegated_p.id) not in by_id
+
+    admin = await _admin(client, db)
+    res = await _apply(client, admin, loaned)
+    assert res["applied"] == []
+    assert "on loan from a club outside TransferEx" in res["skipped"][0]["reason"]
+
+
+@pytest.mark.asyncio
+async def test_apply_and_dismiss_arrival_and_viewer_and_alerts(client: AsyncClient, db, clubs):
+    from app.notifications.models import Notification
+    from app.players import real_world
+    from app.players.models import Contract, Player, PlayerStatus, RealWorldDismissal
+
+    await _contracted(db, clubs["Bournemouth"], "Anchor Three")
+    arrival = await _external(db, "New Nate", world_team=clubs["Bournemouth"]["team"])
+    dismissed_p = await _external(db, "Skip Sam", world_team=clubs["Bournemouth"]["team"])
+    for row in _played(arrival, "35", "Bournemouth", season="2026", apps=2, last=date(2026, 10, 4), fixture="902"):
+        db.add(row)
+    await db.commit()
+
+    # for_viewer hides arrivals from non-staff.
+    move = (await real_world.check(db, [arrival], today=TODAY))[arrival.id]
+    assert real_world.for_viewer(move, staff=False) is None
+    assert real_world.for_viewer(move, staff=True)["case"] == "arrival"
+
+    # alert_clubs skips arrivals without error or misleading "at other clubs" notifications.
+    told = await real_world.alert_clubs(db, today=TODAY)
+    assert told == 0
+
+    admin = await _admin(client, db)
+    arrival_id = arrival.id
+    dismissed_id = dismissed_p.id
+    applied = await _apply(client, admin, arrival)
+    assert len(applied["applied"]) == 1
+    db.expire_all()
+    p_after = await db.get(Player, arrival_id)
+    assert p_after.status == PlayerStatus.CONTRACTED
+    assert p_after.current_club_id == clubs["Bournemouth"]["id"]
+    contract = (await db.execute(select(Contract).where(
+        Contract.player_id == arrival_id, Contract.is_active.is_(True)
+    ))).scalar_one()
+    assert "arrival" in (contract.notes or "")
+    notifs = (await db.execute(select(Notification).where(Notification.related_player_id == arrival_id))).scalars().all()
+    assert any(n.link == "/club/squad-check" for n in notifs)
+
+    # Dismissing suppresses future reporting.
+    resp = await client.post(
+        f"/admin/real-world-moves/{dismissed_id}/dismiss",
+        headers=_auth_headers(admin),
+        json={"reason": "Not a first-team squad player"},
+    )
+    assert resp.status_code == 200
+    assert (await db.execute(select(RealWorldDismissal).where(
+        RealWorldDismissal.player_id == dismissed_id
+    ))).scalar_one_or_none() is not None
+
+    after_ids = {m["player_id"] for m in (await real_world.list_moves(db, today=TODAY))["mismatches"]}
+    assert str(arrival_id) not in after_ids
+    assert str(dismissed_id) not in after_ids

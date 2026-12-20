@@ -238,6 +238,20 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(primaries()).toHaveLength(0);
   });
 
+  it("external player whose club IS on TransferEx: links to /clubs/{id} and hides bring-in", async () => {
+    player = playerFixture({
+      status: "EXTERNAL",
+      current_club: null,
+      world_team: { id: "w-chelsea", name: "Chelsea", crest_url: null },
+      on_platform_club_id: "c-chelsea",
+    });
+    renderPage();
+    expect(await screen.findByText(/isn't registered in Chelsea's TransferEx squad yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/Chelsea is not on TransferEx/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask TransferEx to bring them in" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Chelsea" })).toHaveAttribute("href", "/clubs/c-chelsea");
+  });
+
   it.each(["AGENT", "PLAYER"] as const)("a %s account: no bar and no transfer action", async (type) => {
     signIn(type);
     viewport(390);

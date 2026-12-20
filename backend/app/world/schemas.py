@@ -15,6 +15,8 @@ class WorldTeamResponse(BaseModel):
     crest_url: str | None
     season: str | None
     created_at: datetime
+    # Playable TransferEx club ID when this world team is already on TransferEx.
+    club_id: uuid.UUID | None = None
 
 
 class LeagueCreateRequest(BaseModel):
