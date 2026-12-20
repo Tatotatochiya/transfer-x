@@ -494,6 +494,7 @@ export interface PlayerDetail extends Player {
   // is who actually owns him, and who an approach must be addressed to.
   active_loan: ActiveLoanStub | null;
   is_verified_player: boolean;
+  on_platform_club_id?: string | null;
 }
 
 // ── Sales ─────────────────────────────────────────────────────────────────────

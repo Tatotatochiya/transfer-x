@@ -191,9 +191,9 @@ export function dayLabel(iso: string, now = new Date()): string {
   return formatDate(iso);
 }
 
-const CHIP = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-semibold ring-1";
-const CHIP_ON = "bg-accent-bg text-text ring-accent-ring";
-const CHIP_OFF = "bg-surface text-text-secondary ring-input-border hover:text-text";
+const CHIP = "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-semibold ring-1 transition-colors";
+const CHIP_ON = "bg-accent-bg text-accent-active ring-accent-ring";
+const CHIP_OFF = "bg-surface text-text-secondary ring-input-border hover:text-text hover:bg-surface-inset";
 
 function FilterIcon() {
   return (
@@ -269,58 +269,79 @@ function NotificationRow({ notification, onFilterPlayer, onFilterClub }: {
   return (
     <li
       onClick={handleClick}
-      className={`flex items-start gap-3 px-4 py-3 transition-colors ${
+      className={`flex items-start gap-2.5 border-l-4 px-3.5 py-2.5 transition-colors ${
         notification.link ? "cursor-pointer hover:bg-surface-inset" : ""
-      } ${!notification.is_read ? "bg-surface" : "bg-surface-quiet"}`}
+      } ${
+        !notification.is_read
+          ? "border-accent bg-accent-bg"
+          : "border-transparent bg-surface"
+      }`}
     >
       {/* Unread dot */}
       <div className="mt-1.5 shrink-0">
         {!notification.is_read ? (
-          <div className="h-2 w-2 rounded-full bg-success" aria-label="Unread" />
+          <div className="h-2 w-2 rounded-full bg-accent" aria-label="Unread" />
         ) : (
           <div className="h-2 w-2 rounded-full bg-transparent" />
         )}
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className={`text-caption font-semibold ${colour}`}>
-            {TYPE_LABELS[notification.type] ?? notification.type}
-          </span>
-          {notification.type === "MOVE_ESCALATED" && <ChasedBadge escalated />}
-          {notification.type === "MOVE_STALLED" && <Badge variant="warning">Escalated</Badge>}
-          <span className="text-small text-text-muted">
-            {formatDateTime(notification.created_at)}
-          </span>
-        </div>
-        {/* The push wording when there is one (who, how much, by when), else
-            the plain message. */}
-        {notification.title ? (
-          <>
-            <p className="mt-0.5 text-body font-medium text-text">{notification.title}</p>
-            {notification.body && <p className="text-body text-text-secondary">{notification.body}</p>}
-          </>
-        ) : (
-          <p className="mt-0.5 text-body text-text-secondary">{notification.message}</p>
-        )}
-        {(notification.player || notification.club) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-medium text-text">
-            {notification.player && (
-              <span className="inline-flex items-center gap-0.5">
-                <PlayerLink id={notification.player.id} name={notification.player.name} photoUrl={notification.player.image_url} />
-                {subjectFilter(`Show only notifications about ${notification.player.name}`,
-                  () => onFilterPlayer({ id: notification.player!.id, name: notification.player!.name }))}
-              </span>
-            )}
-            {notification.club && (
-              <span className="inline-flex items-center gap-0.5">
-                <ClubLink id={notification.club.id} name={notification.club.name} crestUrl={notification.club.image_url} />
-                {subjectFilter(`Show only notifications about ${notification.club.name}`,
-                  () => onFilterClub({ id: notification.club!.id, name: notification.club!.name }))}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className={`text-caption font-semibold ${colour}`}>
+              {TYPE_LABELS[notification.type] ?? notification.type}
+            </span>
+            {notification.type === "MOVE_ESCALATED" && <ChasedBadge escalated />}
+            {notification.type === "MOVE_STALLED" && <Badge variant="warning">Escalated</Badge>}
+            {!notification.is_read && (
+              <span className="rounded bg-accent px-1.5 py-0.5 text-caption font-semibold text-on-accent">
+                New
               </span>
             )}
           </div>
-        )}
+          <span className="shrink-0 text-caption tabular-nums text-text-muted">
+            {formatDateTime(notification.created_at)}
+          </span>
+        </div>
+
+        <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          {/* The push wording when there is one (who, how much, by when), else
+              the plain message. */}
+          <div className="min-w-0 flex-1">
+            {notification.title ? (
+              <p className={`text-body ${!notification.is_read ? "font-semibold text-text" : "font-medium text-text"}`}>
+                {notification.title}
+                {notification.body && (
+                  <span className="font-normal text-text-secondary"> — {notification.body}</span>
+                )}
+              </p>
+            ) : (
+              <p className={`text-body ${!notification.is_read ? "font-semibold text-text" : "text-text-secondary"}`}>
+                {notification.message}
+              </p>
+            )}
+          </div>
+
+          {(notification.player || notification.club) && (
+            <div className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-caption font-medium text-text">
+              {notification.player && (
+                <span className="inline-flex items-center gap-0.5">
+                  <PlayerLink id={notification.player.id} name={notification.player.name} photoUrl={notification.player.image_url} />
+                  {subjectFilter(`Show only notifications about ${notification.player.name}`,
+                    () => onFilterPlayer({ id: notification.player!.id, name: notification.player!.name }))}
+                </span>
+              )}
+              {notification.club && (
+                <span className="inline-flex items-center gap-0.5">
+                  <ClubLink id={notification.club.id} name={notification.club.name} crestUrl={notification.club.image_url} />
+                  {subjectFilter(`Show only notifications about ${notification.club.name}`,
+                    () => onFilterClub({ id: notification.club!.id, name: notification.club!.name }))}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </li>
   );
@@ -333,6 +354,7 @@ export default function NotificationsPage() {
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
   const [search, setSearch] = useState(filters.q);
+  const [datesOpen, setDatesOpen] = useState(!!(filters.dateFrom || filters.dateTo));
 
   function update(change: (p: URLSearchParams) => void) {
     setParams((p) => { const n = new URLSearchParams(p); change(n); return n; }, { replace: true });
@@ -419,49 +441,57 @@ export default function NotificationsPage() {
         }
       />
 
-      <div className="mb-5 space-y-3">
-        <div role="search" className="relative">
-          <label htmlFor="notif-search" className="sr-only">Search notifications</label>
-          <input
-            id="notif-search"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search a player or club"
-            className="w-full min-h-11 rounded-lg bg-surface px-3 text-input text-text ring-1 ring-input-border focus:outline-none focus:ring-accent sm:max-w-sm lg:min-h-10 lg:text-body"
-          />
-        </div>
+      <div className="mb-4 rounded-xl bg-surface px-3 py-2.5 ring-1 ring-border space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="search" className="relative min-w-0 flex-1 sm:max-w-xs">
+            <label htmlFor="notif-search" className="sr-only">Search notifications</label>
+            <input
+              id="notif-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search a player or club"
+              className="w-full h-8 rounded-lg bg-surface-inset px-2.5 text-small text-text ring-1 ring-input-border placeholder-text-muted focus:bg-surface focus:outline-none focus:ring-accent"
+            />
+          </div>
 
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
-          <button type="button" aria-pressed={filters.unread} onClick={() => set("unread", filters.unread ? null : "1")}
-            className={`${CHIP} ${filters.unread ? CHIP_ON : CHIP_OFF}`}>
-            Unread
-          </button>
-          <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-rule" />
-          <div role="radiogroup" aria-label="Whose move" className="flex gap-2">
-            {TIERS.map((t) => (
-              <button key={t.key} type="button" role="radio" aria-checked={filters.tier === t.key}
-                onClick={() => set("tier", filters.tier === t.key ? null : t.key)}
-                className={`${CHIP} ${filters.tier === t.key ? CHIP_ON : CHIP_OFF}`}>
-                {t.label}
-              </button>
-            ))}
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button type="button" aria-pressed={filters.unread} onClick={() => set("unread", filters.unread ? null : "1")}
+              className={`${CHIP} ${filters.unread ? CHIP_ON : CHIP_OFF}`}>
+              Unread
+            </button>
+            <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-rule" />
+            <div role="radiogroup" aria-label="Whose move" className="flex items-center gap-1.5">
+              {TIERS.map((t) => (
+                <button key={t.key} type="button" role="radio" aria-checked={filters.tier === t.key}
+                  onClick={() => set("tier", filters.tier === t.key ? null : t.key)}
+                  className={`${CHIP} ${filters.tier === t.key ? CHIP_ON : CHIP_OFF}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-rule" />
+            <button
+              type="button"
+              aria-expanded={datesOpen}
+              onClick={() => setDatesOpen((v) => !v)}
+              className={`${CHIP} ${datesOpen || filters.dateFrom || filters.dateTo ? CHIP_ON : CHIP_OFF}`}
+            >
+              {filters.dateFrom || filters.dateTo ? "Date filtered" : "Date"}
+            </button>
           </div>
         </div>
 
-        <div role="radiogroup" aria-label="Category"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {CATEGORIES.map((c) => (
-            <button key={c.key} type="button" role="radio" aria-checked={filters.category === c.key}
-              onClick={() => set("category", filters.category === c.key ? null : c.key)}
-              className={`${CHIP} ${filters.category === c.key ? CHIP_ON : CHIP_OFF}`}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-
-        {(filters.player || filters.club) && (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule-faint pt-2">
+          <div role="radiogroup" aria-label="Category"
+            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {CATEGORIES.map((c) => (
+              <button key={c.key} type="button" role="radio" aria-checked={filters.category === c.key}
+                onClick={() => set("category", filters.category === c.key ? null : c.key)}
+                className={`${CHIP} ${filters.category === c.key ? CHIP_ON : CHIP_OFF}`}>
+                {c.label}
+              </button>
+            ))}
             {filters.player && (
               <button type="button" onClick={() => setSubject("player", null)}
                 aria-label={`Remove filter ${filters.player.name}`} className={`${CHIP} ${CHIP_ON}`}>
@@ -475,13 +505,22 @@ export default function NotificationsPage() {
               </button>
             )}
           </div>
-        )}
+          {filtered && (
+            <button type="button" onClick={clearAll} className="shrink-0 text-caption font-medium text-text-muted hover:text-text">
+              Clear filters
+            </button>
+          )}
+        </div>
 
-        <DateRangeFilter value={dateRange}
-          onChange={(r) => update((p) => {
-            if (r.dateFrom) p.set("from", r.dateFrom); else p.delete("from");
-            if (r.dateTo) p.set("to", r.dateTo); else p.delete("to");
-          })} />
+        {(datesOpen || filters.dateFrom || filters.dateTo) && (
+          <div className="border-t border-rule-faint pt-2">
+            <DateRangeFilter value={dateRange}
+              onChange={(r) => update((p) => {
+                if (r.dateFrom) p.set("from", r.dateFrom); else p.delete("from");
+                if (r.dateTo) p.set("to", r.dateTo); else p.delete("to");
+              })} />
+          </div>
+        )}
       </div>
 
       {list.isLoading && (
@@ -502,10 +541,10 @@ export default function NotificationsPage() {
       )}
 
       {items.length > 0 && (
-        <div className="space-y-5">
+        <div className="space-y-3">
           {days.map((d) => (
             <section key={d.label} aria-label={d.label}>
-              <h2 className="mb-2 text-small font-semibold text-text-secondary">{d.label}</h2>
+              <h2 className="mb-1.5 text-caption font-semibold text-text-secondary">{d.label}</h2>
               <ul className="overflow-hidden rounded-xl ring-1 ring-border divide-y divide-rule-faint">
                 {d.rows.map((n) => (
                   <NotificationRow key={n.id} notification={n}
