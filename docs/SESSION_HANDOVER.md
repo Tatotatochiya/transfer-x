@@ -22,43 +22,24 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 ## Latest Session Summary
 
-## Session Summary — 2026-12-20 (UI/UX Overhaul, Responsive Polish & P0 Fixes)
+## Session Summary — 2026-12-20 (Visual Elevation & Mockup Parity + Offer Cache Fix)
 
 **Completed work (branch `ui-ux-overhaul`, branched from `origin/main` `5940f98` after PR #113):**
-- **Step 1 (`04863e5`) — P0 live bugs & data consistency:**
-  - Fixed `PlayerPosition` `.value` serialization in `mandates/router.py`, `agents/router.py`, and `agents/service.py` + rendered position badges on `AgentDashboardPage`.
-  - Hid legacy personal-term wage/contract rows on permanent club-to-club offers (`OfferTermsCard`, `BuyerOrderBook`, `SellerOrderBook`).
-  - Added `your_move_items` alongside `your_move` in `board/schemas.py` & `service.py`, updated compact `_money` to uppercase `M`/`K`, updated `BoardPage` & Lite `_names` math.
-  - Added `Total held` reconciliation footer + pending-counter note in `FinancePage.tsx`; updated `PlayerFilters` Transfermarkt EUR label and `TeamPage` invite copy.
-  - Added `backend/tests/test_ui_ux_p0_fixes.py`.
-- **Step 2 (`7aa28bb`) — P1 mobile shell, headers & directional badge tokens:**
-  - Added light+dark `dir-buy-*` / `dir-sell-*` / `dir-loan-*` tokens with 4.5:1 contrast tests in `designSystem.test.ts`, `<DirectionBadge />`, and `<MobileBottomNav />` (5 tabs below `md:`).
-  - Simplified `<AppShell />` and `<LiteLayout />` mobile headers, removed duplicate desktop `"Find players"` in `MarketActions`, and converted `LiteOffersPage` cards into full-width tappable mobile cards.
-- **Step 3 (`f813bcb`) — P1 `My Club`, `SquadTable` & responsive tables:**
-  - Rewrote `SquadTable` using `useMediaQuery("(min-width: 768px)")`: stacked player cards below `768px` (zero horizontal scroll; keeps Contract, Wage/wk, Model, Yours visible on own club) and compact table merging `Model` + `Yours` into one `Valuation` column from `768px` up so `MyClubPage`'s table and right rail fit side-by-side at `1280px`; added public `Contract` + `Model` columns on rival/world squads.
-  - Removed duplicate header buttons on `MyClubPage`, cleaned emojis/vestigial role row from `ClubInfoPanel`, fixed `AdminUsersPage` mobile email/timestamp stacking, auto-defaulted `AgentPipelinePage` to list view below `768px`, and converted `TransferActivityPage` feed to `<ResponsiveTable>`.
-- **Step 4 (`fc2341b`) — P2 exchange polish:**
-  - Created reusable `<BudgetImpactCard />` and wired it on `OfferDetailPage` for active permanent offers.
-  - Added `modelValue` marker support to `<OfferStanding />` and passed `fairValue?.fair_value` from `OfferDetailPage`.
-  - Replaced `BoardColumns` `SideTag` pill with `<DirectionBadge />`, collapsed empty optional facts on `FactsStrip`, added `"Form"` label prefix on `PlayerCard`, and changed `DEFAULT_PLAYER_FILTERS` sort to `price desc`.
-- **Step 5 (`714ddda`) — P3 workflows & IA:**
-  - Rebuilt `SquadCheckPage` as an inline-editable bulk grid (desktop table + mobile cards) with `"Confirm filled rows"` bulk submission.
-  - Moved `<SetupLine />` into a dismissible top banner right below `<ClubBand />` on `DashboardPage`.
-  - Added position filter + sort toolbar on `SaleListPage`, moved shortlist `Delete` into `<MoreMenu>` on `ShortlistListPage`, and batch-fetched model valuations as fallback on `ShortlistDetailPage`.
-  - Replaced duplicated deal pipeline panel on `AgentDashboardPage` with a compact link to `/agent/pipeline` and formatted commissions with `formatCurrency` in `AgentPipelinePage`.
-  - Grouped `AdminLayout` `NAV_LINKS` into 4 collapsible sections without emojis.
-- **Step 6 — Docs & local Docker:**
-  - Updated `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `SESSION_HANDOVER.md`, and marked `docs/feature_spec/ui-ux-overhaul-and-fixes/README.md` as implemented.
-  - Rebuilt and restarted local Docker (`frontend` + `api`).
+- **Earlier in branch (`04863e5` → `c6994e1`):** Full 6-step UI/UX overhaul (`docs/feature_spec/ui-ux-overhaul-and-fixes/README.md`) — P0 bug fixes, mobile shell & `MobileBottomNav`, `SquadTable` mobile cards & `1280px` side-by-side rail, P2 exchange polish, P3 workflows & grouped `AdminLayout`, and doc sync.
+- **Commit 0 (`98b7f23`) — Stale `active-for-player` cache fix:** `CreateOfferPage` immediately updates `["offers", "active-for-player", playerId]` and invalidates related keys on send / `202` approval / `409`; `PlayerMarketDetailPage` sets `staleTime: 0` on `active-for-player`; added `CreateOfferPage.test.tsx`.
+- **Step 1 (`bfd2ffc`) — Vivid setup banner & `<DirectionBadge />` everywhere:** Added optional `side: Literal["BUYING", "SELLING"] | None` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); elevated `SetupLine` to a tinted `bg-accent-bg` banner with circular progress badge + primary CTA; wired `<DirectionBadge />` + position badges + cash-flow hints into `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, and `LiteOffersPage`.
+- **Step 2 (`cc06aac`) — Offer Room centerpiece:** Added `<DirectionBadge />`, expiry countdown pill, and fee/type pill in `OfferHeader`; upgraded `StatusCardShell` (`tone === "you"` gets 2px focal ring + live dot) and `OfferStatusCard` (inset fee-change ticket + side-aware `% vs model` pill); upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip (`bg-text text-surface`) + dashed line, blue bid progression fill, and spread pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm`; placed `BudgetImpactCard` in the desktop right rail above `Messages`. Added `BudgetImpactCard.test.tsx`.
+- **Step 3 (`787d2ad`) — Player Profile 3-module hero band & `CreateOfferPage` live impact:** Upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar with active bid pin + inline own-club valuation edit, contract urgency pill + 5-bar CSS form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added sticky live `<BudgetImpactCard />` in the right rail of `CreateOfferPage`.
+- **Step 4 (`2d23482`) — Mobile table-to-card polish:** Added `< 640px` competition cards to `SeasonLedger` (keeping desktop table at `≥ 640px` and fixing `bg-surface-inset/60` opacity tint) and `< 768px` mobile cards to `AdminDealsPage` and `AdminJobsPage` using `useMediaQuery`.
+- **Step 5 — Docs & local Docker:** Updated `CHANGELOG.md`, `IMPLEMENTATION_STATUS.md`, `SESSION_HANDOVER.md`, marked `docs/feature_spec/visual-elevation-and-mockup-parity/README.md` implemented, rebuilt `frontend` and restarted `api`.
 
 **Verification:**
-- Backend: 12/12 pytest passing (`test_ui_ux_p0_fixes`, `test_board`, `test_p0_agent_mandates`).
-- Frontend: `tsc -b` 0 errors; full Vitest suite **650/650 passed across 101 files**; `designSystem.test.ts` `0 files {}` (including 4.5:1 light+dark contrast on `dir-*` tokens).
-- Brand guardrails preserved: `TransferEx` logo & copy intact; PR #113 6-section marketing page untouched.
+- Backend: **7/7 pytest passed** (`test_board.py`, `test_ui_ux_p0_fixes.py`).
+- Frontend: `tsc -b` 0 errors; **653/653 Vitest passed across 103 files**; `designSystem.test.ts` `0 files {}` (light + dark 4.5:1 contrast verified).
+- Guardrails kept: `TransferEx` branding intact, PR #113 marketing page untouched, confirmation dialogs intact.
 
 **Outstanding work:**
 - Push `ui-ux-overhaul` and open a PR for review & merge to `main`.
-- Optional follow-ups from spec not included in this pass: `<BudgetImpactCard />` live preview on `CreateOfferPage.tsx`, `SeasonLedger.tsx` mobile competition cards, and `AdminDealsPage` / `AdminJobsPage` mobile card tuning.
 - Remaining ops items: S3/R2 uploads, transactional SMTP, DPA-backed AI provider, staging/production split, 2FA, Lite loan offers, Redis rate-limit/cache.
 
 ## Related documents
