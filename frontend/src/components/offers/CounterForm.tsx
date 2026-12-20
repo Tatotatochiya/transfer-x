@@ -73,6 +73,8 @@ interface Props {
   onDone: (sent: boolean) => void;
   /** "✦ Suggest a counter"; omitted when the AI is unavailable. */
   suggest?: SuggestState;
+  /** Optional callback to keep BudgetImpactCard synced live while typing a counter fee. */
+  onDraftFeeChange?: (fee: number | null) => void;
   formId: string;
 }
 
@@ -87,7 +89,7 @@ const BIG = "w-full min-h-14 lg:min-h-12 rounded-lg bg-surface px-3 py-2 text-he
  * pinned to the footer; from 1024px it replaces the status card's content.
  */
 export default function CounterForm({
-  offer, side, other, replyBy, prefill, startFee, card, myLastFee, layout, counter, onDone, suggest, formId,
+  offer, side, other, replyBy, prefill, startFee, card, myLastFee, layout, counter, onDone, suggest, onDraftFeeChange, formId,
 }: Props) {
   const confirm = useConfirm();
   const loan = isLoan(offer);
@@ -114,6 +116,14 @@ export default function CounterForm({
   const [recall, setRecall] = useState(offer.recall_allowed);
   const [error, setError] = useState<string | null>(null);
   const [structureOpen, setStructureOpen] = useState(false);
+
+  // Sync live permanent counter fee to OfferDetailPage's BudgetImpactCard.
+  useEffect(() => {
+    if (loan || !onDraftFeeChange) return;
+    const parsed = parseFloat(fee);
+    onDraftFeeChange(fee !== "" && !Number.isNaN(parsed) && parsed > 0 ? parsed : null);
+    return () => onDraftFeeChange(null);
+  }, [loan, fee, onDraftFeeChange]);
 
   // For the discard check: what the form opened with.
   const snapshot = JSON.stringify([fee, structure, loanFee, split, loanStart, loanEnd, option, obligation, conditions, recall]);
