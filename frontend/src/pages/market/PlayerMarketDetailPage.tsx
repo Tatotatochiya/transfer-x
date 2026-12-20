@@ -445,6 +445,7 @@ export default function PlayerMarketDetailPage() {
     queryKey: ["offers", "active-for-player", id],
     queryFn: () => api.get<Offer | null>(`/offers/active-for-player/${id}`).then((r) => r.data),
     enabled: !!id && !!myClub && !isMyPlayer && !isAgent && !isPlayerAccount && !isOffPlatform && !isFreeAgentPlayer,
+    staleTime: 0,
     retry: false,
   });
 

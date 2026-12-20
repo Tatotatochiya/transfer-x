@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Offer, PlayerDetail, Sale } from "../../types/api";
 import Button from "../../components/ui/Button";
@@ -21,6 +21,7 @@ import { useOfferCheck } from "../../hooks/useAssistant";
 
 export default function CreateOfferPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const { accessToken } = useAuthStore();
 
@@ -91,15 +92,28 @@ export default function CreateOfferPage() {
     onSuccess: (offer) => {
       // Phase 5 (D7): 202 means the offer was captured for approval, not sent.
       if ("approval_id" in (offer as object)) {
+        void queryClient.invalidateQueries({ queryKey: ["clubs", "me", "approvals"] });
+        void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
         navigate("/club/approvals");
         return;
       }
+      if (playerId) {
+        queryClient.setQueryData(["offers", "active-for-player", playerId], offer);
+        void queryClient.invalidateQueries({ queryKey: ["offers", "competition", playerId] });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["offers"] });
+      void queryClient.invalidateQueries({ queryKey: ["clubs", "me"] });
+      void queryClient.invalidateQueries({ queryKey: ["board"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       navigate(`/offers/${offer.id}`);
     },
     onError: (err: unknown) => {
       // Backend 409: already has an active offer — redirect to it
       const detail = (err as any)?.response?.data?.detail;
       if ((err as any)?.response?.status === 409 && detail?.offer_id) {
+        if (playerId) {
+          void queryClient.invalidateQueries({ queryKey: ["offers", "active-for-player", playerId] });
+        }
         navigate(`/offers/${detail.offer_id}`, { replace: true });
         return;
       }
