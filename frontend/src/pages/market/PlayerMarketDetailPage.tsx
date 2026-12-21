@@ -72,7 +72,9 @@ function DealBanner({ deal }: { deal: ActiveDealStub }) {
           {deal.buyer_club && deal.seller_club
             ? `${deal.buyer_club.name} signed this player from ${deal.seller_club.name}`
             : "This player was recently transferred."}
-          {deal.agreed_fee != null && ` for ${new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(deal.agreed_fee)}`}
+          {deal.agreed_fee != null
+            ? ` for ${new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(deal.agreed_fee)}`
+            : deal.fee_undisclosed && " for an undisclosed fee"}
           {deal.completed_at && ` on ${new Date(deal.completed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`}
           .
         </p>

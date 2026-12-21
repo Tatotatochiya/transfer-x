@@ -381,7 +381,8 @@ async def get_active_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> 
 async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, current_user):
     """Return an ActiveDealStub scoped to `current_user`.
 
-    Completed deals are public history. For an in-progress deal, only deal
+    Completed deals are public history, except a fee the clubs agreed to
+    keep undisclosed, which only they and staff see. For an in-progress deal, only deal
     participants and TransferEx staff see the buyer, seller, stage, and agreed
     fee; rival clubs and signed-out visitors get only `{id, status}` so the UI
     can pause new offers without leaking confidential negotiations.
@@ -391,10 +392,15 @@ async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, curre
 
     if deal is None:
         return None
-    if deal.status == DealStatus.COMPLETED:
+    if deal.status == DealStatus.COMPLETED and not deal.fee_undisclosed:
         return ActiveDealStub.model_validate(deal)
     if current_user is not None and await room_service.is_deal_participant(db, deal, current_user):
         return ActiveDealStub.model_validate(deal)
+    if deal.status == DealStatus.COMPLETED:
+        # The clubs agreed to keep the fee undisclosed (D1).
+        stub = ActiveDealStub.model_validate(deal)
+        stub.agreed_fee = None
+        return stub
     return ActiveDealStub(id=deal.id, status=deal.status.value)
 
 

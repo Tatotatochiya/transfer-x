@@ -7,6 +7,9 @@ permanent move with a known fee wins:
   such as "€ 116.6M", converted to pounds at the valuation model's rates;
 - a completed TransferEx deal, unless it's a demo or test transfer, or the
   environment's deals don't count as fees (`transferx_deal_fees_enabled`).
+  A deal whose fee the clubs agreed to keep undisclosed (D1) gives no fee:
+  when it's his newest move, he has no known last fee, rather than showing
+  the agreed figure or an older one he has since left behind.
 Loans, free transfers and moves with no fee on record don't count: they say
 nothing about his price.
 
@@ -125,6 +128,7 @@ async def last_transfer_fees(db: AsyncSession, player_ids) -> dict[uuid.UUID, di
                                     "to": t.team_in_name, "source": "API-Football",
                                     "source_key": "REPORTED", "basis": "PERMANENT"})
 
+    undisclosed: dict[uuid.UUID, date] = {}
     for i in range(0, len(ids), _CHUNK):
         chunk = ids[i : i + _CHUNK]
         deals = (await db.execute(select(Deal).where(
@@ -135,10 +139,20 @@ async def last_transfer_fees(db: AsyncSession, player_ids) -> dict[uuid.UUID, di
             names = dict((await db.execute(select(Club.id, Club.name).where(
                 Club.id.in_({c for d in deals for c in (d.buyer_club_id, d.seller_club_id) if c}))) ).all())
             for d in deals:
+                if d.fee_undisclosed:
+                    day = _day(d.completed_at)
+                    if day > undisclosed.get(d.player_id, date.min):
+                        undisclosed[d.player_id] = day
+                    continue
                 offer(d.player_id, {"fee_gbp": round(float(d.agreed_fee)), "fee_display": None,
                                     "date": _day(d.completed_at), "from": names.get(d.seller_club_id),
                                     "to": names.get(d.buyer_club_id), "source": "TransferEx",
                                     "source_key": "TRANSFERX", "basis": "PERMANENT"})
+    # An undisclosed move newer than the best fee hides it. A fee reported
+    # publicly after the move (API-Football, staff) is public already.
+    for pid, day in undisclosed.items():
+        if pid in best and best[pid]["date"] <= day:
+            del best[pid]
     for pid, row in best.items():
         later = [d for d in free_dates.get(pid, []) if (d - row["date"]).days > 60]
         row["later_free_move"] = max(later).isoformat() if later else None
