@@ -716,8 +716,34 @@ async def remove_club_staff(db: AsyncSession, staff: ClubStaff) -> None:
     if user is not None:
         user.is_active = False
         await db.execute(sa_delete(RefreshToken).where(RefreshToken.user_id == user.id))
+        await _clear_club_work(db, user.id)
         await ws_manager.close_user_sessions(user.id)
     await db.flush()
+
+
+async def _clear_club_work(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """What a removed staff member has from the club, kept on their user
+    rather than the club: it mustn't follow them to their next club (P2.2
+    lets them join another; TX-03). Their notifications (offers, fees,
+    players, deal links), push devices and what was pushed to them, unused
+    one-tap email decisions, Lite actions still waiting to be sent, and
+    Lite's "pick up where you left off" link. Their own settings stay."""
+    from sqlalchemy import delete as sa_delete
+    from sqlalchemy import update as sa_update
+
+    from app.lite.models import ActionToken, HeldAction, HeldActionStatus, UserPreference
+    from app.notifications.models import Notification, PushDelivery, PushSubscription
+
+    await db.execute(sa_delete(PushDelivery).where(PushDelivery.user_id == user_id))  # refers to notifications
+    await db.execute(sa_delete(Notification).where(Notification.recipient_user_id == user_id))
+    await db.execute(sa_delete(PushSubscription).where(PushSubscription.user_id == user_id))
+    await db.execute(sa_delete(ActionToken).where(ActionToken.user_id == user_id, ActionToken.used_at.is_(None)))
+    await db.execute(
+        sa_update(HeldAction)
+        .where(HeldAction.user_id == user_id, HeldAction.status == HeldActionStatus.HELD)
+        .values(status=HeldActionStatus.CANCELLED, error="Removed from the club before it was sent.")
+    )
+    await db.execute(sa_update(UserPreference).where(UserPreference.user_id == user_id).values(lite_resume_json=None))
 
 
 def can_sell(role: ClubRole) -> bool:
