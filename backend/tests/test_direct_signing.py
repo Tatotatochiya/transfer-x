@@ -130,7 +130,7 @@ async def test_cannot_sign_vendor_player_as_free_agent(client: AsyncClient, buye
 
     resp = await client.post(f"/players/{player['id']}/sign-free-agent", headers=buy_headers)
     assert resp.status_code == 400
-    assert "outside transferx" in resp.json()["detail"].lower()
+    assert "outside transferex" in resp.json()["detail"].lower()
 
 
 async def test_vendor_player_returns_to_external_when_contract_lapses(

@@ -127,7 +127,8 @@ async def terms_deal(client: AsyncClient, db):
     buyer = await _register(client, "buyer@review.com", club_name="Buyer FC")
     seller = await _register(client, "seller@review.com", club_name="Seller FC")
     deal = await _create_deal_via_offer(client, buyer, seller, db, wage_weekly=80_000)
-    r = await client.post(f"/deals/{deal['id']}/advance", headers=_auth_headers(buyer))
+    # A deal opens at personal terms (product decision D4).
+    r = await client.get(f"/deals/{deal['id']}", headers=_auth_headers(buyer))
     assert r.json()["stage"] == "PERSONAL_TERMS", r.text
     return deal, buyer
 

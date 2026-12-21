@@ -8,9 +8,15 @@ on:
 
 jobs:
   backend:
-    name: Backend (Postgres migrations + pytest)
+    # Every backend test file, split into eight parallel shards so the run
+    # stays short. Each shard has its own Postgres and checks the migrations.
+    name: Backend shard ${{ matrix.shard }}/8 (Postgres migrations + pytest)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16
@@ -54,30 +60,24 @@ jobs:
           "
       - name: Verify Alembic migrations from scratch
         run: alembic upgrade head
-      - name: Run core security, concurrency, and finance suites on Postgres
+      - name: Run this shard's test files on Postgres
+        # Files are dealt round-robin in name order, so a new test file is
+        # picked up without editing this workflow.
         run: |
-          python -m pytest -q -p no:cacheprovider -W ignore \
-            tests/test_p0_confidentiality.py \
-            tests/test_p0_agent_mandates.py \
-            tests/test_p0_public_leaks.py \
-            tests/test_p0_money_approvals.py \
-            tests/test_p05_security_baseline.py \
-            tests/test_p1_1_offers_exclusions.py \
-            tests/test_p1_2_direct_signings.py \
-            tests/test_p1_3_agent_negotiation.py \
-            tests/test_p1_4_stages_reminders_deadline.py \
-            tests/test_p1_5_finance_approvals.py \
-            tests/test_d1_members_only_and_undisclosed.py \
-            tests/test_p2_1_player_portal.py \
-            tests/test_p2_2_roles_governance.py \
-            tests/test_p2_3_admin_agent_cleanup.py \
-            tests/test_p3_1_lite_safety.py \
-            tests/test_p3_2_ai_pricing_and_scoping.py \
-            tests/test_p3_3_notifications_and_demo.py \
-            tests/test_p4_1_board_and_scouting.py \
-            tests/test_auth.py \
-            tests/test_approvals.py \
-            tests/test_capabilities.py
+          files=$(ls tests/test_*.py | sort | awk -v n=8 -v k=${{ matrix.shard }} '(NR - 1) % n == k - 1')
+          echo "$files"
+          python -m pytest -q -p no:cacheprovider -W ignore $files
+
+  backend-tests:
+    # One check to require in branch protection: it passes only if every
+    # backend shard passed.
+    name: Backend tests
+    runs-on: ubuntu-latest
+    needs: backend
+    if: always()
+    steps:
+      - name: All backend shards passed
+        run: test "${{ needs.backend.result }}" = "success"
 
   frontend:
     name: Frontend (TypeScript + Vitest)

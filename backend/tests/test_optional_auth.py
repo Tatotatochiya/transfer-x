@@ -54,11 +54,11 @@ async def test_an_expired_token_is_a_401_not_a_signed_out_viewer(client: AsyncCl
     assert r.status_code == 401 and r.headers["www-authenticate"] == "Bearer"
     assert (await client.get("/players/market", headers={"Authorization": "Bearer not-a-token"})).status_code == 401
 
-    # Signed in: the valuation is there. Signed out (no token): it isn't, and that's fine.
+    # Signed in: the valuation is there. Signed out (no token): the market is
+    # members-only (product decision D1), so there's nothing to see.
     signed_in = await client.get(f"/sales/{sale_id}", headers=_auth_headers(tokens))
     assert signed_in.status_code == 200 and signed_in.json()["fair_value_signal"]["fair_value"] == "26500000.00"
-    signed_out = await client.get(f"/sales/{sale_id}")
-    assert signed_out.status_code == 200 and signed_out.json()["fair_value_signal"] is None
+    assert (await client.get(f"/sales/{sale_id}")).status_code == 401
 
 
 async def test_a_signed_out_session_or_a_deactivated_user_is_a_401(client: AsyncClient, db):

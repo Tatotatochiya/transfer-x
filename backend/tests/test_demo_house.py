@@ -100,8 +100,9 @@ async def test_a_house_club_counters_then_accepts_and_does_its_side_of_the_deal(
     deal = (await db.execute(select(Deal).where(Deal.player_id == uuid.UUID(demo["player"]["id"])))).scalar_one()
     deal_id = str(deal.id)
 
-    # The buyer's own steps stay with the tester; the player agrees terms.
-    assert (await client.post(f"/deals/{deal_id}/advance", headers=demo["h"])).json()["stage"] == "PERSONAL_TERMS"
+    # The deal opens at personal terms (D4). The buyer's own steps stay with
+    # the tester; the player agrees terms.
+    assert (await client.get(f"/deals/{deal_id}", headers=demo["h"])).json()["stage"] == "PERSONAL_TERMS"
     r = await client.put(f"/deals/{deal_id}/personal-terms", headers=demo["h"],
                          json={"wage_weekly": 50000, "signing_bonus": 100000, "length_years": 4})
     assert r.status_code == 200, r.text

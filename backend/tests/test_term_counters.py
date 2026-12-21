@@ -27,7 +27,7 @@ async def test_the_club_counters_the_commission_and_the_agent_accepts(client: As
     # Only the buying club counters, and only once the agent has asked.
     r = await client.post(f"/deals/{deal}/agent-negotiation/club-counter", headers=_headers(ctx["seller"]),
                           json={"commission_pct": 0.04, "commission_payer": "BUYER"})
-    assert r.status_code == 400
+    assert r.status_code == 403  # the seller isn't a party to the commission
     r = await client.post(f"/deals/{deal}/agent-negotiation/club-counter", headers=_headers(ctx["buyer"]),
                           json={"commission_pct": 0.04, "commission_payer": "PLAYER", "note": "Our limit"})
     assert r.status_code == 200, r.text

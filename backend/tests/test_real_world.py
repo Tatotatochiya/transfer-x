@@ -68,6 +68,34 @@ async def _check(db, player):
 
 
 @pytest.mark.asyncio
+async def test_a_clubs_team_ignores_its_loanees_and_breaks_ties_the_same_way(db, clubs):
+    """club_teams: a player on loan at a club still belongs to his parent
+    club's real-world team, so he doesn't vote; and a tie goes to the team
+    named like the club, whatever order the database returns the rows in."""
+    from app.loans.models import LoanStatus, PlayerLoan
+    from app.players import real_world
+
+    bournemouth, tottenham = clubs["Bournemouth"], clubs["Tottenham"]
+    # Tottenham: its own player, and two on loan whom API-Football still has
+    # at Bournemouth. Counted, the loanees would outvote him.
+    await _contracted(db, tottenham, "Anchor T")
+    for name in ("On Loan One", "On Loan Two"):
+        loanee = await _contracted(db, tottenham, name)
+        loanee.world_team_id = bournemouth["team"].id
+        db.add(PlayerLoan(player_id=loanee.id, parent_club_id=bournemouth["id"], loanee_club_id=tottenham["id"],
+                          start_date=TODAY, end_date=date(2027, 6, 30), status=LoanStatus.ACTIVE))
+    # Bournemouth: one player each for Tottenham's team and its own, a tie.
+    await _contracted(db, bournemouth, "Anchor B")
+    stray = await _contracted(db, bournemouth, "Stray")
+    stray.world_team_id = tottenham["team"].id
+    await db.commit()
+
+    teams = await real_world.club_teams(db)
+    assert teams[tottenham["id"]] == "47"
+    assert teams[bournemouth["id"]] == "35"
+
+
+@pytest.mark.asyncio
 async def test_a_free_transfer_to_another_transferx_club_is_reported(db, clubs):
     senesi = await _contracted(db, clubs["Bournemouth"], "M. Senesi")
     db.add(_transfer(senesi, date(2026, 6, 30), "47", "Tottenham", fee="Free agent"))
