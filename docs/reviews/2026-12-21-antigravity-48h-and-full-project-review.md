@@ -117,7 +117,7 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 
 | ID | Sev | Finding | Lens | Origin | Conf. | Decision |
 |---|---|---|---|---|---|---|
-| [TX-01](#tx-01) | P0 | Undisclosed fees still leak through last-fee, the AI and deal summaries | privacy, football | partial | confirmed | ☐ |
+| [TX-01](#tx-01) | P0 | Undisclosed fees still leak through last-fee, the AI and deal summaries | privacy, football | partial | confirmed | fixed in stage 2 |
 | [TX-02](#tx-02) | P0 | Selling club sees the player's personal terms with the buyer | privacy, football | partial | confirmed | ☐ |
 | [TX-03](#tx-03) | P0 | Staff who move clubs keep their old club's notifications | privacy, security | new | confirmed | ☐ |
 | [TX-04](#tx-04) | P0 | Medical notes visible to the seller and to all staff | privacy, business | old | confirmed | ☐ |

@@ -1167,7 +1167,8 @@ def _round_price(v: float) -> float:
 
 async def _comparables(db: AsyncSession, player: dict, exclude_player_id: uuid.UUID) -> list[dict]:
     """Completed permanent transfers of similar players in the last 18
-    months — public on Recent Transfers. Not demo or test transfers."""
+    months — public on Recent Transfers. Not demo or test transfers, nor
+    ones whose fee the clubs kept undisclosed (D1)."""
     from app.deals.models import Deal, DealStatus, DealType
     from app.demo.service import shared_deals as _shared_deals
     from app.players.models import Player, PlayerPosition
@@ -1178,7 +1179,7 @@ async def _comparables(db: AsyncSession, player: dict, exclude_player_id: uuid.U
     q = (
         select(Deal, Player).join(Player, Player.id == Deal.player_id)
         .where(await _shared_deals(db), Deal.status == DealStatus.COMPLETED, Deal.deal_type == DealType.PERMANENT,
-               Deal.completed_at >= since, Deal.agreed_fee > 0,
+               Deal.completed_at >= since, Deal.agreed_fee > 0, Deal.fee_undisclosed.is_(False),
                Player.position == PlayerPosition(player["position"]), Player.id != exclude_player_id)
     )
     age = player.get("age")

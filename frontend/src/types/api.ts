@@ -478,6 +478,9 @@ export interface ActiveDealStub {
   buyer_club: ClubMinimal | null;
   seller_club: ClubMinimal | null;
   agreed_fee: number | null;
+  // The clubs agreed to keep the fee undisclosed (D1): agreed_fee is null
+  // for everyone but them and staff.
+  fee_undisclosed?: boolean;
   completed_at: string | null;
 }
 
