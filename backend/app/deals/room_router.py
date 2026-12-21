@@ -40,6 +40,19 @@ async def _require_participant(db: AsyncSession, deal, current_user: User) -> No
 # ── Versioned terms ────────────────────────────────────────────────────────────
 
 
+async def _hidden_terms_fields(db: AsyncSession, deal, current_user: User) -> set[str]:
+    """The selling club doesn't see the player's wage on a permanent deal
+    (D2, TX-02); on a loan the wage and its split are a term between the clubs."""
+    from app.deals.models import DealType
+
+    if current_user.is_superuser or deal.deal_type == DealType.LOAN:
+        return set()
+    viewer = await service.get_viewer_club_id(db, deal, current_user)
+    if viewer is not None and viewer == deal.seller_club_id and viewer != deal.buyer_club_id:
+        return {"agreed_wage_weekly"}
+    return set()
+
+
 @router.get("/deals/{deal_id}/versions", response_model=list[DealTermsVersionResponse])
 async def list_versions(
     deal_id: uuid.UUID,
@@ -49,10 +62,12 @@ async def list_versions(
     deal = await _get_deal_or_404(db, deal_id)
     await _require_participant(db, deal, current_user)
 
+    hidden = await _hidden_terms_fields(db, deal, current_user)
     versions = await service.list_terms_versions(db, deal_id)
     responses = []
     for v in versions:
         resp = DealTermsVersionResponse.model_validate(v)
+        resp.terms_snapshot = {k: val for k, val in (resp.terms_snapshot or {}).items() if k not in hidden}
         resp.changed_by_label = await service.label_for_user(db, v.changed_by_user_id)
         responses.append(resp)
     return responses
@@ -70,6 +85,8 @@ async def diff_versions(
     await _require_participant(db, deal, current_user)
 
     from_v, to_v, changes = await service.diff_versions(db, deal_id, from_version, to_version)
+    hidden = await _hidden_terms_fields(db, deal, current_user)
+    changes = [c for c in changes if (c["field"] if isinstance(c, dict) else c.field) not in hidden]
     return TermsDiffResponse(from_version=from_v, to_version=to_v, changes=changes)
 
 

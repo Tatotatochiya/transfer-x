@@ -154,29 +154,51 @@ async def _get_deal_or_404(db: AsyncSession, deal_id: uuid.UUID):
     return deal
 
 
+def _is_seller_only(deal, viewer_club_id: uuid.UUID | None) -> bool:
+    return (
+        viewer_club_id is not None
+        and deal.seller_club_id is not None
+        and viewer_club_id == deal.seller_club_id
+        and viewer_club_id != deal.buyer_club_id
+    )
+
+
+async def _viewer_club_id(db: AsyncSession, current_user) -> uuid.UUID | None:
+    if current_user is None or current_user.is_superuser:
+        return None
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    return club.id if club else None
+
+
 async def _build_deal_response(
     db: AsyncSession,
     deal,
     *,
     caller_user_type: str | None = None,
     viewer_club_id: uuid.UUID | None = None,
+    current_user=None,
 ) -> DealResponse:
     """TRA-137: field-scoped like `_build_neg_response` — commission terms (what
     the buying club pays the agent) are hidden from the player and from the
-    selling club, matching `term_proposals`. Everything else here is already
-    gated to real participants by the caller.
+    selling club, matching `term_proposals`. Personal terms (D2, TX-02) are
+    the buying club's and the player's business: the selling club sees that
+    they exist and where they stand, not the wage, bonus or length. Pass
+    `current_user` (or `viewer_club_id`) so the right fields are hidden.
+    Everything else here is already gated to real participants by the caller.
     """
+    if current_user is not None:
+        caller_user_type = caller_user_type or current_user.user_type.value
+        if viewer_club_id is None:
+            viewer_club_id = await _viewer_club_id(db, current_user)
     is_player = caller_user_type == "PLAYER"
-    is_seller_only = (
-        viewer_club_id is not None
-        and deal.seller_club_id is not None
-        and viewer_club_id == deal.seller_club_id
-        and viewer_club_id != deal.buyer_club_id
-    )
+    is_seller_only = _is_seller_only(deal, viewer_club_id)
     hide_commission = is_player or is_seller_only
+    hide_terms = is_seller_only
+    # On a loan the wage and its split are a term between the clubs.
+    hide_wage = hide_terms and deal.deal_type != DealType.LOAN
     personal_terms = None
     if deal.personal_terms is not None:
-        personal_terms = await _build_personal_terms_response(db, deal.personal_terms, deal)
+        personal_terms = await _build_personal_terms_response(db, deal.personal_terms, deal, redact=hide_terms)
     collapse_reason, collapsed_by = await service.collapse_details(db, deal)
     return DealResponse(
         id=deal.id,
@@ -187,7 +209,7 @@ async def _build_deal_response(
         seller_club_id=deal.seller_club_id,
         player_id=deal.player_id,
         agreed_fee=deal.agreed_fee,
-        agreed_wage_weekly=deal.agreed_wage_weekly,
+        agreed_wage_weekly=None if hide_wage else deal.agreed_wage_weekly,
         status=deal.status,
         stage=deal.stage,
         deal_type=deal.deal_type,
@@ -202,8 +224,8 @@ async def _build_deal_response(
         option_to_buy=deal.option_to_buy,
         obligation_to_buy=deal.obligation_to_buy,
         obligation_conditions=deal.obligation_conditions,
-        signing_bonus=deal.signing_bonus,
-        contract_length_years=deal.contract_length_years,
+        signing_bonus=None if hide_terms else deal.signing_bonus,
+        contract_length_years=None if hide_terms else deal.contract_length_years,
         agreement_signed_by_buyer_at=deal.agreement_signed_by_buyer_at,
         agreement_signed_by_seller_at=deal.agreement_signed_by_seller_at,
         registration_submitted_at=deal.registration_submitted_at,
@@ -442,7 +464,7 @@ async def advance_deal(
 
     deal = await service.get_deal_by_id(db, deal_id)
     await _notify_deal_parties(db, deal_id)
-    return await _build_deal_response(db, deal)
+    return await _build_deal_response(db, deal, current_user=current_user)
 
 
 # ── Collapse ──────────────────────────────────────────────────────────────────
@@ -480,7 +502,7 @@ async def collapse_deal(
 
     deal = await service.get_deal_by_id(db, deal_id)
     await _notify_deal_parties(db, deal_id)
-    return await _build_deal_response(db, deal)
+    return await _build_deal_response(db, deal, current_user=current_user)
 
 
 # ── Notes ─────────────────────────────────────────────────────────────────────
@@ -536,7 +558,7 @@ async def staff_complete_deal(
 
     deal = await service.get_deal_by_id(db, deal_id)
     await _notify_deal_parties(db, deal_id)
-    return await _build_deal_response(db, deal)
+    return await _build_deal_response(db, deal, current_user=current_user)
 
 
 @router.post("/deals/{deal_id}/staff/collapse", response_model=DealResponse)
@@ -567,7 +589,7 @@ async def staff_collapse_deal(
 
     deal = await service.get_deal_by_id(db, deal_id)
     await _notify_deal_parties(db, deal_id)
-    return await _build_deal_response(db, deal)
+    return await _build_deal_response(db, deal, current_user=current_user)
 
 
 # ── TRA-56: update deal terms (loan / sell-on) ────────────────────────────────
@@ -599,7 +621,7 @@ async def update_deal(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     deal = await service.get_deal_by_id(db, deal_id)
-    return await _build_deal_response(db, deal)
+    return await _build_deal_response(db, deal, current_user=current_user)
 
 
 # ── TRA-57: deal clauses ──────────────────────────────────────────────────────
@@ -816,14 +838,16 @@ async def complete_paperwork_step(
 # ── TRA-60: personal terms ───────────────────────────────────────────────────
 
 
-async def _build_personal_terms_response(db: AsyncSession, pt, deal) -> PersonalTermsResponse:
+async def _build_personal_terms_response(db: AsyncSession, pt, deal, *, redact: bool = False) -> PersonalTermsResponse:
+    """`redact`: for the selling club (D2, TX-02), which sees where the terms
+    stand but not the wage, bonus, length or the signed copy."""
     return PersonalTermsResponse(
         id=pt.id,
         deal_id=pt.deal_id,
         agent_id=pt.agent_id,
-        wage_weekly=pt.wage_weekly,
-        signing_bonus=pt.signing_bonus,
-        length_years=pt.length_years,
+        wage_weekly=None if redact else pt.wage_weekly,
+        signing_bonus=None if redact else pt.signing_bonus,
+        length_years=None if redact else pt.length_years,
         player_consent=pt.player_consent,
         proposed_by=pt.proposed_by or "BUYER",
         player_has_account=await players_service.player_has_account(db, deal.player_id),
@@ -831,7 +855,7 @@ async def _build_personal_terms_response(db: AsyncSession, pt, deal) -> Personal
         created_at=pt.created_at,
         buyer_club_id=deal.buyer_club_id,
         buyer_club_name=deal.buyer_club.name if deal.buyer_club else "Unknown club",
-        consent_evidence_attachment_id=pt.consent_evidence_attachment_id,
+        consent_evidence_attachment_id=None if redact else pt.consent_evidence_attachment_id,
     )
 
 
@@ -847,7 +871,8 @@ async def get_personal_terms(
     pt = await service.get_personal_terms(db, deal.id)
     if pt is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No personal terms found")
-    return await _build_personal_terms_response(db, pt, deal)
+    redact = _is_seller_only(deal, await _viewer_club_id(db, current_user))
+    return await _build_personal_terms_response(db, pt, deal, redact=redact)
 
 
 @router.put("/deals/{deal_id}/personal-terms", response_model=PersonalTermsResponse)
@@ -1289,19 +1314,25 @@ async def term_proposals(
 ):
     """Every round of the commission and personal-terms negotiations, oldest
     first. Commission rounds are the buying club's and the agent's business
-    (hidden from the player and the selling club, as the commission is)."""
+    (hidden from the player and the selling club, as the commission is), and
+    personal-terms rounds are hidden from the selling club (D2)."""
     from app.auth.models import UserType
 
     deal = await _get_deal_or_404(db, deal_id)
     if not await room_service.is_deal_participant(db, deal, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a party to this deal")
-    kinds = ["PERSONAL_TERMS"]
+    # Personal-terms rounds are hidden from the selling club too (D2, TX-02).
+    kinds = []
     if current_user.is_superuser or current_user.user_type == UserType.AGENT:
-        kinds.append("COMMISSION")
+        kinds = ["PERSONAL_TERMS", "COMMISSION"]
     elif current_user.user_type == UserType.CLUB:
         club = await clubs_service.get_club_for_user(db, current_user.id)
         if club is not None and club.id == deal.buyer_club_id:
-            kinds.append("COMMISSION")
+            kinds = ["PERSONAL_TERMS", "COMMISSION"]
+    else:
+        kinds = ["PERSONAL_TERMS"]  # the player
+    if not kinds:
+        return []
     return [TermProposalResponse.model_validate(r) for r in await service.list_term_proposals(db, deal.id, kinds=kinds)]
 
 
