@@ -19,6 +19,17 @@ def demo_on(monkeypatch):
     monkeypatch.setattr(settings, "demo_enabled", True)
 
 
+async def _seller_is_a_house_club(db: AsyncSession, deal_id: str) -> None:
+    """Only a deal with a house club on the other side can be adopted (P3.3),
+    so a demo never draws a real club in."""
+    from app.clubs.models import Club
+    from app.deals.models import Deal
+
+    deal = await db.get(Deal, uuid.UUID(deal_id))
+    await db.execute(update(Club).where(Club.id == deal.seller_club_id).values(house_club=True))
+    await db.commit()
+
+
 async def _tick(db_engine) -> int:
     from app.demo.house import tick
 
@@ -32,6 +43,7 @@ async def test_a_stuck_deal_is_adopted_played_and_put_back(client: AsyncClient, 
 
     ctx = await _setup_invited_deal(client, db)  # a seeded-style deal, waiting on the agent
     deal, buyer = ctx["deal_id"], _headers(ctx["buyer"])
+    await _seller_is_a_house_club(db, deal)
     await db.execute(update(User).where(User.email == "buyer@negterms.com").values(can_demo=True))
     await db.execute(update(User).where(User.email == "invited@negterms.com").values(last_active_at=None))
     await db.commit()
@@ -81,6 +93,7 @@ async def test_an_adopted_deal_can_be_forced_and_a_reminder_moves_it(client: Asy
 
     ctx = await _setup_invited_deal(client, db)
     deal, buyer = ctx["deal_id"], _headers(ctx["buyer"])
+    await _seller_is_a_house_club(db, deal)
     from datetime import datetime, timezone
 
     await db.execute(update(User).where(User.email == "buyer@negterms.com").values(can_demo=True))

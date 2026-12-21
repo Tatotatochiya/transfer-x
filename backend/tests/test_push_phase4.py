@@ -150,7 +150,8 @@ async def test_one_morning_summary_a_day_when_something_is_waiting(client: Async
     note = pushes[-1]["notification"]
     assert note["title"] == "1 thing waiting on you"
     assert note["body"].startswith("1 offer · first deadline ")
-    assert note["tag"] == "digest" and note["navigate"].endswith("/dashboard?from=push")
+    # The club's owner hasn't chosen, so they get Lite by default (P3.1) and the summary opens it.
+    assert note["tag"] == "digest" and note["navigate"].endswith("/lite?from=push")
     assert await push.send_morning_summaries(db, morning + timedelta(hours=2)) == 0  # once a day
     assert (await db.execute(select(PushDelivery).where(PushDelivery.group_key == "digest"))).scalars().first()
 

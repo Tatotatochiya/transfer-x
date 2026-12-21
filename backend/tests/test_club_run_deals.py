@@ -36,8 +36,9 @@ async def _audit(db, entity_id: str, action: str):
 
 
 async def _deal_at_personal_terms(client, buyer, seller, db) -> str:
+    # A deal opens at personal terms: there's no separate agreement stage (product decision D4).
     deal = await _create_deal_via_offer(client, buyer, seller, db)
-    resp = await client.post(f"/deals/{deal['id']}/advance", headers=_auth_headers(buyer))
+    resp = await client.get(f"/deals/{deal['id']}", headers=_auth_headers(buyer))
     assert resp.status_code == 200, resp.text
     assert resp.json()["stage"] == "PERSONAL_TERMS"
     return deal["id"]

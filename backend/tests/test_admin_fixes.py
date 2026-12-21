@@ -307,7 +307,7 @@ async def test_the_audit_log_lists_filters_and_exports_to_excel(client: AsyncCli
     resp = await client.get("/admin/audit-log/export.xlsx", params={"admin_only": True}, headers=admin["headers"])
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("application/vnd.openxmlformats")
-    assert "transferx-audit-log-" in resp.headers["content-disposition"]
+    assert "transferex-audit-log-" in resp.headers["content-disposition"]
     wb = load_workbook(io.BytesIO(resp.content))
     sheet = wb["Audit log"]
     header = [c.value for c in sheet[1]]

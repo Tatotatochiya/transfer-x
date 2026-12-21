@@ -80,21 +80,40 @@ def season_start(season: str) -> date:
 async def club_teams(db: AsyncSession, *, playable_only: bool = False) -> dict[uuid.UUID, str]:
     """{club_id: API-Football team id} for every TransferEx club we can match."""
     from app.clubs.models import Club
+    from app.loans.models import LoanStatus, PlayerLoan
     from app.players.models import Player
     from app.world.models import WorldTeam
 
+    # Each player votes for his real-world team. A player on loan at the club
+    # doesn't: his real-world team is still his parent club's.
+    on_loan_here = select(PlayerLoan.id).where(
+        PlayerLoan.player_id == Player.id,
+        PlayerLoan.loanee_club_id == Player.current_club_id,
+        PlayerLoan.status == LoanStatus.ACTIVE,
+    ).exists()
     vote_q = (
-        select(Player.current_club_id, WorldTeam.vendor_id)
+        select(Player.current_club_id, WorldTeam.vendor_id, WorldTeam.name)
         .join(WorldTeam, WorldTeam.id == Player.world_team_id)
-        .where(Player.current_club_id.is_not(None))
+        .where(Player.current_club_id.is_not(None), ~on_loan_here)
     )
     if playable_only:
         vote_q = vote_q.join(Club, Club.id == Player.current_club_id).where(Club.playable.is_(True))
     rows = (await db.execute(vote_q)).all()
     votes: dict[uuid.UUID, Counter] = defaultdict(Counter)
-    for club_id, team in rows:
+    team_names: dict[str, str] = {}
+    for club_id, team, team_name in rows:
         votes[club_id][team] += 1
-    out = {club_id: c.most_common(1)[0][0] for club_id, c in votes.items()}
+        team_names[team] = (team_name or "").lower()
+    club_names = dict((await db.execute(
+        select(Club.id, func.lower(Club.name)).where(Club.id.in_(list(votes)))
+    )).all()) if votes else {}
+
+    def winner(club_id: uuid.UUID, counts: Counter) -> str:
+        # Most votes; a tie goes to the team named like the club, then the
+        # lowest team id, so the answer doesn't depend on row order.
+        return min(counts, key=lambda t: (-counts[t], team_names.get(t) != club_names.get(club_id), t))
+
+    out = {club_id: winner(club_id, c) for club_id, c in votes.items()}
 
     clubs_q = select(Club.id)
     if playable_only:

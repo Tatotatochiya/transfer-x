@@ -18,6 +18,8 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture(autouse=True)
 def demo_on(monkeypatch):
     monkeypatch.setattr(settings, "demo_enabled", True)
+    # "End, keep changes" is off by default (P3.3); these tests cover what keeping does.
+    monkeypatch.setattr(settings, "demo_allow_keep", True)
 
 
 async def _staff(client, db, email="demo_staff@demo-example.com"):

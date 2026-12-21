@@ -87,9 +87,9 @@ Each item was checked against the code on 2026-10-11 unless it says otherwise.
 
 ## Test totals
 
-As of 2026-12-19:
+As of 2026-12-21:
 
-- **Backend:** 951+ tests (CI runs Postgres 16 migrations from scratch + all P0–P4 security, confidentiality, concurrency, governance, Lite, AI, notification, and board suites).
+- **Backend:** 1,189 tests in 113 files. CI runs every file on Postgres 16, in eight parallel shards, after running the migrations from scratch. Until 2026-12-21 CI ran only 21 of the files, and 23 tests had been failing unnoticed; they now pass (see [`engineering/testing-strategy.md`](./engineering/testing-strategy.md)).
 - **Frontend:** vitest 650 passed (101 files), including the design-system guard (`0 files {}`) and contrast tests.
 - **Lint:** not run; the repo has no eslint.
 

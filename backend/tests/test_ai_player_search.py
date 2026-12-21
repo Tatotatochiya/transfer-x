@@ -53,9 +53,9 @@ async def test_ai_search_shows_buyable_players_unless_turned_off(client: AsyncCl
 
 @pytest.mark.asyncio
 async def test_ai_search_filters_by_price_and_contract_and_says_why(client: AsyncClient, db, monkeypatch):
-    """Price comes from the fee model (as the Lite buy flow prices him, 30%
-    off when his contract ends within a year), the contract from his record,
-    and each result says why it matched."""
+    """Price comes from the fee model as the Lite buy flow prices him (the
+    model already allows for a short contract, so P3.2 dropped the extra 30%
+    off), the contract from his record, and each result says why it matched."""
     from datetime import date, timedelta
 
     from app.ai import service
@@ -87,6 +87,6 @@ async def test_ai_search_filters_by_price_and_contract_and_says_why(client: Asyn
     players = resp.json()["players"]
     assert [p["name"] for p in players] == ["Cheap Soon"]
     hit = players[0]
-    assert (hit["price"], hit["price_basis"]) == (4_200_000, "model, contract ending")
+    assert (hit["price"], hit["price_basis"]) == (6_000_000, "model")
     assert hit["contract_ends"] == soon.isoformat()
     assert "DEF" in hit["why"] and any(w.startswith("contract ends") for w in hit["why"])
