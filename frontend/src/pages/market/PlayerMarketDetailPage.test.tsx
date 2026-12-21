@@ -196,6 +196,15 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(primaries()).toHaveLength(0);
   });
 
+  it("a recent transfer with an undisclosed fee says so instead of a figure", async () => {
+    player = playerFixture({ active_deal: { id: "d1", status: "COMPLETED", stage: "COMPLETED", agreed_fee: null,
+      fee_undisclosed: true, completed_at: "2026-12-01T12:00:00Z",
+      buyer_club: { id: "arsenal", name: "Arsenal" }, seller_club: { id: "chelsea", name: "Chelsea" } } });
+    renderPage();
+    expect(await screen.findByText("Recently transferred")).toBeInTheDocument();
+    expect(screen.getByText(/^Arsenal signed this player from Chelsea for an undisclosed fee on 1 Dec 2026\.$/)).toBeInTheDocument();
+  });
+
   it("without MARKET_WRITE: no primary, the role sentence, and no disabled button", async () => {
     caps.marketWrite = false;
     renderPage();
