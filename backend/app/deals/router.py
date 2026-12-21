@@ -170,6 +170,37 @@ async def _viewer_club_id(db: AsyncSession, current_user) -> uuid.UUID | None:
     return club.id if club else None
 
 
+async def _can_read_medical_notes(db: AsyncSession, deal, current_user) -> bool:
+    """Medical notes are health data (TX-04). The buying club runs the
+    medical: its members who run the deal (OWNER, SPORTING_DIRECTOR, MANAGER:
+    the DEAL_WRITE roles) read the notes, as do the player and staff. The
+    selling club, agents, and scouts, finance and read-only staff see the
+    status only. Callers have already checked the user is a participant."""
+    from app.auth.models import UserType
+    from app.clubs.capabilities import ROLE_CAPABILITIES, Capability
+
+    if current_user is None:
+        return False
+    if current_user.is_superuser or current_user.user_type == UserType.PLAYER:
+        return True
+    if current_user.user_type != UserType.CLUB:
+        return False
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    if club is None or club.id != deal.buyer_club_id:
+        return False
+    role = await clubs_service.get_club_membership_role(db, current_user.id)
+    return role is not None and Capability.DEAL_WRITE in ROLE_CAPABILITIES.get(role, frozenset())
+
+
+def _medical_response(mc, *, notes: bool) -> MedicalCheckResponse | None:
+    if mc is None:
+        return None
+    out = MedicalCheckResponse.model_validate(mc)
+    if not notes:
+        out.notes = None
+    return out
+
+
 async def _build_deal_response(
     db: AsyncSession,
     deal,
@@ -238,7 +269,9 @@ async def _build_deal_response(
         commission_payer=None if hide_commission else deal.commission_payer,
         commission_agent_id=None if hide_commission else deal.commission_agent_id,
         personal_terms=personal_terms,
-        medical_check=deal.medical_check,
+        medical_check=_medical_response(deal.medical_check, notes=bool(
+            deal.medical_check is not None and deal.medical_check.notes
+            and await _can_read_medical_notes(db, deal, current_user))),
         notes=deal.notes,
         completed_at=deal.completed_at,
         created_at=deal.created_at,
@@ -358,7 +391,7 @@ async def list_deals(
         page=page, page_size=page_size,
     )
     return Paginated(
-        items=[await _build_deal_response(db, d, viewer_club_id=club.id) for d in deals],
+        items=[await _build_deal_response(db, d, viewer_club_id=club.id, current_user=current_user) for d in deals],
         total=total, page=page, page_size=page_size,
     )
 
@@ -377,7 +410,7 @@ async def get_deal(
     viewer = await clubs_service.get_club_for_user(db, current_user.id)
     return await _build_deal_response(
         db, deal, caller_user_type=current_user.user_type.value,
-        viewer_club_id=viewer.id if viewer else None,
+        viewer_club_id=viewer.id if viewer else None, current_user=current_user,
     )
 
 
@@ -773,7 +806,7 @@ async def get_medical_check(
     mc = await service.get_medical_check(db, deal.id)
     if mc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No medical check found")
-    return mc
+    return _medical_response(mc, notes=await _can_read_medical_notes(db, deal, current_user))
 
 
 @router.put("/deals/{deal_id}/medical-check", response_model=MedicalCheckResponse)
@@ -832,7 +865,7 @@ async def complete_paperwork_step(
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     deal = await service.get_deal_by_id(db, deal_id)
-    return await _build_deal_response(db, deal, viewer_club_id=club.id)
+    return await _build_deal_response(db, deal, viewer_club_id=club.id, current_user=current_user)
 
 
 # ── TRA-60: personal terms ───────────────────────────────────────────────────
@@ -1367,7 +1400,7 @@ async def set_deal_fee_visibility(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     deal = await service.get_deal_by_id(db, deal_id)
-    return await _build_deal_response(db, deal, viewer_club_id=club.id if club else None)
+    return await _build_deal_response(db, deal, viewer_club_id=club.id if club else None, current_user=current_user)
 
 
 @router.patch("/deals/{deal_id}/instalments/{instalment_id}/paid", response_model=DealInstalmentResponse)
