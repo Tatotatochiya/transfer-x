@@ -116,6 +116,7 @@ class ActiveDealStub(BaseModel):
     buyer_club: ClubMinimal | None = None
     seller_club: ClubMinimal | None = None
     agreed_fee: Decimal | None = None
+    fee_undisclosed: bool = False
     completed_at: datetime | None = None
 
 

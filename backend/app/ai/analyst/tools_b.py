@@ -206,10 +206,12 @@ async def recent_transfers(ctx: Ctx, position: str | None = None, club: str | No
     for d in deals:
         if d.player is None:
             continue
+        # An undisclosed fee (D1) stays with the two clubs.
+        hidden = d.fee_undisclosed and ctx.club.id not in (d.buyer_club_id, d.seller_club_id)
         rows.append({"player": d.player.name, "player_id": str(d.player_id), "photo_url": d.player.photo_url,
                      "position": _v(d.player.position), "from": d.seller_club.name if d.seller_club else None,
-                     "to": d.buyer_club.name if d.buyer_club else None, "fee": _v(d.agreed_fee),
-                     "fee_reported": None, "date": _v(d.completed_at.date()), "source": "TransferEx",
+                     "to": d.buyer_club.name if d.buyer_club else None, "fee": None if hidden else _v(d.agreed_fee),
+                     "fee_reported": "Undisclosed" if hidden else None, "date": _v(d.completed_at.date()), "source": "TransferEx",
                      "path": f"/players/market/{d.player_id}"})
     # Loan returns aren't transfers anyone is asking about.
     ext_q = (select(PlayerTransfer, Player).join(Player, Player.id == PlayerTransfer.player_id)

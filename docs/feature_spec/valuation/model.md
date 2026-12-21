@@ -86,7 +86,8 @@ The anchor is skipped, with the reason exposed as `fee_anchor.reason`, when:
 
 - there is no fee, or it is zero/unparseable — free, loan, undisclosed;
 - fewer than 450 minutes were on record before the move (the fee was for potential);
-- he has moved on a permanent free transfer since the fee (`later_free_move`): the old fee no longer describes his market. A loan or an undisclosed ("N/A") move does not trigger this;
+- he has moved on a permanent free transfer since the fee (`later_free_move`): the old fee no longer describes his market. A loan or an undisclosed ("N/A") move reported by API-Football does not trigger this;
+- his newest move is a TransferEx deal whose fee the clubs kept undisclosed (D1): `last_transfer_fees` returns no fee for him, so neither that fee nor an older one anchors. A fee reported publicly after that move still counts. Undisclosed TransferEx deals are also left out of the comparables index;
 - the weight falls below 0.25. The reason names the weakest multiplier, so a recent fee is never called "too old":
   - release-clause basis — "The {year} fee was a release clause, which says little about his market price";
   - evidence weight — "The {year} fee was paid on little playing time on record";

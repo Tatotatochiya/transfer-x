@@ -419,6 +419,8 @@ async def build_comparables_index(db: AsyncSession, today: date | None = None) -
                 Deal.status == DealStatus.COMPLETED,
                 Deal.deal_type == DealType.PERMANENT,
                 Deal.agreed_fee > 0,
+                # An undisclosed fee (D1) isn't evidence: the model's figure would give it away.
+                Deal.fee_undisclosed.is_(False),
                 Deal.completed_at.is_not(None),
                 Player.position.is_not(None),
             )
