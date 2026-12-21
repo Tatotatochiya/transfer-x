@@ -1460,7 +1460,9 @@ def order_book_entries(offers: list[Offer], my_club_id: uuid.UUID | None) -> lis
             id=offer.id,
             club=_order_book_club(offer, my_club_id),
             fee_amount=offer.fee_amount,
-            wage_weekly=offer.wage_weekly,
+            # A loan's wage is a term between the clubs; a permanent offer's
+            # is the buying club's and the player's business (D2, TX-02).
+            wage_weekly=offer.wage_weekly if offer.deal_type == DealType.LOAN else None,
             deal_type=offer.deal_type.value,
             loan_fee=offer.loan_fee,
             status=offer.status.value,
