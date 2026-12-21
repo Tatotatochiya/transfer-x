@@ -120,7 +120,7 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 | [TX-01](#tx-01) | P0 | Undisclosed fees still leak through last-fee, the AI and deal summaries | privacy, football | partial | confirmed | ☐ |
 | [TX-02](#tx-02) | P0 | Selling club sees the player's personal terms with the buyer | privacy, football | partial | confirmed | fixed in stage 2 |
 | [TX-03](#tx-03) | P0 | Staff who move clubs keep their old club's notifications | privacy, security | new | confirmed | ☐ |
-| [TX-04](#tx-04) | P0 | Medical notes visible to the seller and to all staff | privacy, business | old | confirmed | ☐ |
+| [TX-04](#tx-04) | P0 | Medical notes visible to the seller and to all staff | privacy, business | old | confirmed | fixed in stage 2 (view audit open) |
 | [TX-05](#tx-05) | P0 | Sign-in: no throttle, no 2FA, long-lived token in browser storage | security | still-open | confirmed | ☐ |
 | [TX-06](#tx-06) | P0 | Deal documents still saved on the container's disk | ops | still-open | confirmed | ☐ |
 | [TX-07](#tx-07) | P0 | No terms of service, privacy policy or data agreement | business | still-open | confirmed | ☐ |
