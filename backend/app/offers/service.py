@@ -296,11 +296,18 @@ async def loan_wage_basis(db: AsyncSession, player_id: uuid.UUID) -> Decimal:
 
 
 def reject_client_loan_wage(deal_type: DealType, wage_weekly: Decimal | None) -> None:
-    """A loan's wage is his contract wage, never a proposed figure. Clubs
-    negotiate the share (`wage_split_pct`), not the salary."""
+    """No offer names a wage. A loan's wage is his contract wage: clubs
+    negotiate the share (`wage_split_pct`), not the salary. A permanent
+    transfer's wage is agreed with the player in personal terms, after the
+    clubs agree the fee (D2; product owner, 2026-12-22), and is reserved
+    against the buyer's wage budget then (deals/service._apply_consented_terms)."""
     if deal_type == DealType.LOAN and wage_weekly is not None:
         raise ValueError(
             "A loan's wage is his current contract wage — propose the share you pay, not a figure"
+        )
+    if deal_type == DealType.PERMANENT and wage_weekly is not None:
+        raise ValueError(
+            "The wage is agreed with the player in personal terms, once the clubs agree a fee"
         )
 
 

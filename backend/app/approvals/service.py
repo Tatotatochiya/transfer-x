@@ -304,7 +304,9 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
             to_club_id=uuid.UUID(payload["to_club_id"]) if payload.get("to_club_id") else None,
             sale_id=uuid.UUID(payload["sale_id"]) if payload.get("sale_id") else None,
             fee_amount=_dec("fee_amount"),
-            wage_weekly=_dec("wage_weekly"),
+            # Offers never name a wage now; an approval saved before that
+            # rule could still hold one, which is dropped rather than refused.
+            wage_weekly=None,
             contract_years=payload.get("contract_years"),
             contract_end_date=_day("contract_end_date"),
             add_ons=payload.get("add_ons"),
@@ -381,7 +383,9 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
             offer,
             actor_club_id=club_id,
             fee_amount=_dec("fee_amount"),
-            wage_weekly=_dec("wage_weekly"),
+            # Offers never name a wage now; an approval saved before that
+            # rule could still hold one, which is dropped rather than refused.
+            wage_weekly=None,
             contract_years=payload.get("contract_years"),
             contract_end_date=_day("contract_end_date"),
             add_ons=payload.get("add_ons"),
@@ -435,7 +439,9 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
             offer,
             actor_club_id=club_id,
             fee_amount=_dec("fee_amount"),
-            wage_weekly=_dec("wage_weekly"),
+            # Offers never name a wage now; an approval saved before that
+            # rule could still hold one, which is dropped rather than refused.
+            wage_weekly=None,
             add_ons=payload.get("add_ons"),
             loan_fee=_dec("loan_fee"),
         )

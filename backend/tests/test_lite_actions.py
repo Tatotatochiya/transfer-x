@@ -58,7 +58,7 @@ def _over_warned(check: dict) -> bool:
 async def _send(client, buyer, seller, player_id, fee, *, anonymous=False) -> dict:
     resp = await client.post("/offers", json={
         "player_id": player_id, "to_club_id": await _get_club_id(client, _auth_headers(seller)),
-        "fee_amount": fee, "wage_weekly": 20_000, "contract_years": 3, "is_anonymous": anonymous,
+        "fee_amount": fee, "contract_years": 3, "is_anonymous": anonymous,
     }, headers=_auth_headers(buyer))
     assert resp.status_code == 201, resp.text
     return resp.json()
@@ -74,12 +74,13 @@ async def test_money_agrees_with_warnings_and_refusal(client: AsyncClient, buyer
     await _budget(db, 10_000_000, wage=100_000)
     player = await _create_player_for_seller(client, _auth_headers(seller))
     to_club = await _get_club_id(client, _auth_headers(seller))
-    base = {"player_id": player["id"], "to_club_id": to_club, "wage_weekly": 20_000, "contract_years": 3}
+    base = {"player_id": player["id"], "to_club_id": to_club, "contract_years": 3}
 
     inside = await _check(client, buyer, {"terms": {**base, "fee_amount": 8_000_000}})
     m = inside["money"]
     assert (m["transfer_before"], m["this_action"], m["transfer_after"]) == (10_000_000, 8_000_000, 2_000_000)
-    assert (m["wage_before_weekly"], m["wage_after_weekly"]) == (100_000, 80_000)
+    # No wage is held for a bid: it's agreed in personal terms.
+    assert (m["wage_before_weekly"], m["wage_after_weekly"]) == (100_000, 100_000)
     assert m["transfer_budget"] == 10_000_000
     assert m["over_budget"] is False and not _over_warned(inside)
 
@@ -92,9 +93,10 @@ async def test_money_agrees_with_warnings_and_refusal(client: AsyncClient, buyer
                                 headers=_auth_headers(buyer))
     assert refused.status_code == 400 and "Insufficient transfer budget" in refused.text
 
-    over_wage = await _check(client, buyer, {"terms": {**base, "fee_amount": 1_000_000, "wage_weekly": 150_000}})
-    assert over_wage["money"]["over_budget"] is True
-    assert {w["code"] for w in over_wage["warnings"]} >= {"over_wage_budget"}
+    # A bid can't name a wage at all.
+    with_wage = await client.post("/offers", json={**base, "fee_amount": 1_000_000, "wage_weekly": 150_000},
+                                  headers=_auth_headers(buyer))
+    assert with_wage.status_code == 400 and "personal terms" in with_wage.text
 
     # A counter only needs the difference: £8m held, £9m asked needs £1m more
     # of the £2m left.
@@ -134,7 +136,7 @@ async def test_requires_approval_follows_the_club_rule(client: AsyncClient, buye
     resp = await client.patch("/clubs/me/approval-policy", json={"approval_threshold": 5_000_000},
                               headers=_auth_headers(buyer))
     assert resp.status_code == 200, resp.text
-    terms = {"player_id": player["id"], "wage_weekly": 20_000}
+    terms = {"player_id": player["id"]}
 
     assert (await _check(client, manager, {"terms": {**terms, "fee_amount": 6_000_000}}))["money"]["requires_approval"] is True
     assert (await _check(client, manager, {"terms": {**terms, "fee_amount": 4_000_000}}))["money"]["requires_approval"] is False

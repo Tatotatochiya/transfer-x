@@ -21,7 +21,7 @@ async def test_the_filters(client: AsyncClient, buyer, seller, outsider, db):  #
     named = await _offer(client, buyer, seller, db)  # from Hidden Buyer FC, named
     other = await client.post("/offers", headers=_auth_headers(outsider), json={
         "player_id": named["player_id"], "to_club_id": named["to_club_id"], "fee_amount": 6_000_000,
-        "wage_weekly": 20000, "contract_years": 3})
+        "contract_years": 3})
     assert other.status_code == 201, other.text
 
     everything = await _list(client, seller)
