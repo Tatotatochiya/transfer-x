@@ -46,8 +46,39 @@ async def get_current_user(
     from app.monitoring.context import set_user
 
     set_user(user.id)  # error tracking: which user a request's errors were for
+    if not payload.get("ro"):
+        await _require_two_factor_if_due(db, user, request)
     await _join_demo_run(db, user, payload, request)
     return user
+
+
+# What someone can still reach while two-factor is required and not set up:
+# who they are, setting it up, and signing out.
+_TWO_FACTOR_SETUP_PATHS = ("/auth/me", "/auth/2fa/", "/auth/logout")
+TWO_FACTOR_REQUIRED_DETAIL = "Set up two-factor sign-in to continue"
+
+
+async def _require_two_factor_if_due(db: AsyncSession, user: User, request: Request) -> None:
+    """TX-05: after the grace period, an owner, approver or staff member
+    without two-factor is held at set-up. No queries unless the clock ran out."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.auth import two_factor
+
+    at = user.two_factor_prompted_at
+    if at is None or two_factor.is_enabled(user):
+        return
+    at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) < at + timedelta(days=two_factor.TWO_FACTOR_GRACE_DAYS):
+        return
+    if any(request.url.path.startswith(p) for p in _TWO_FACTOR_SETUP_PATHS):
+        return
+    if not await two_factor.role_needs_two_factor(db, user):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN, detail=TWO_FACTOR_REQUIRED_DETAIL,
+        headers={"X-Two-Factor": "required"},
+    )
 
 
 async def _join_demo_run(db: AsyncSession, user: User, payload: dict, request: Request) -> None:

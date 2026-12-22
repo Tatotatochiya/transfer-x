@@ -13,6 +13,7 @@ import {
 import TransferExLogo from "../brand/TransferExLogo";
 import Icon from "../layout/Icon";
 import NotPlayableBanner from "../layout/NotPlayableBanner";
+import TwoFactorPrompt from "../layout/TwoFactorPrompt";
 import PushSoftAsk from "../notifications/PushSoftAsk";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import FallbackImage from "../ui/FallbackImage";
@@ -75,6 +76,7 @@ export default function LiteLayout({ children }: { children: React.ReactNode }) 
           <ProfileMenu scale={scale} />
         </div>
       </header>
+      <TwoFactorPrompt />
       <NotPlayableBanner />
       <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-14 sm:py-11">{children}</main>
     </div>

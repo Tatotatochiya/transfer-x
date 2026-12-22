@@ -62,6 +62,11 @@ export interface User {
   can_demo?: boolean;
   /** Demo mode, in a "play as this house club" tab: the tester playing it. */
   demo_played_by?: string | null;
+  /** Two-factor sign-in (TX-05): on; asked for by this person's role; from when it's required; required now. */
+  two_factor_enabled?: boolean;
+  two_factor_needed?: boolean;
+  two_factor_required_from?: string | null;
+  two_factor_required?: boolean;
 }
 
 /** A demo run (backend app/demo): what reset would put back. */
@@ -82,6 +87,14 @@ export interface TokenResponse {
   access_token: string;
   refresh_token: string;
   token_type: string;
+}
+
+/** /auth/login: tokens, or (two-factor on) a challenge for /auth/login/2fa. */
+export interface LoginResponse {
+  access_token?: string;
+  refresh_token?: string;
+  token_type?: string;
+  two_factor_challenge?: string;
 }
 
 export interface AgentProfileResponse {
@@ -985,6 +998,10 @@ export interface Deal {
   /** A collapsed deal: the reason given, if any, and the club that called it off (null for a staff override). */
   collapse_reason?: string | null;
   collapsed_by_club_id?: string | null;
+  /** TX-17: a mutual cancellation one club asked for, waiting on the other. */
+  cancellation_requested_by_club_id?: string | null;
+  cancellation_reason?: string | null;
+  cancellation_requested_at?: string | null;
 }
 
 export interface DealInvitationDealSummary {

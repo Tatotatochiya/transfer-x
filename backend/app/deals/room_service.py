@@ -370,17 +370,21 @@ def validate_attachment(filename: str, size_bytes: int) -> str:
     return safe_name or "attachment"
 
 
-def save_attachment_bytes(deal_id: uuid.UUID, safe_filename: str, content: bytes) -> str:
-    """Writes to disk and returns the storage path (relative to the uploads root)."""
-    deal_dir = _UPLOAD_ROOT / str(deal_id)
-    deal_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid.uuid4()}_{safe_filename}"
-    (deal_dir / stored_name).write_bytes(content)
-    return f"{deal_id}/{stored_name}"
+async def save_attachment_bytes(db: AsyncSession, deal_id: uuid.UUID, safe_filename: str, content: bytes) -> str:
+    """Stores the file in Postgres (TX-06) and returns its storage path."""
+    from app.common import stored_files
+
+    path = f"{deal_id}/{uuid.uuid4()}_{safe_filename}"
+    await stored_files.save(db, path, content)
+    return path
 
 
-def read_attachment_bytes(storage_path: str) -> bytes:
-    return (_UPLOAD_ROOT / storage_path).read_bytes()
+async def read_attachment_bytes(db: AsyncSession, storage_path: str) -> bytes | None:
+    """The file, from Postgres, or from the old upload folder for files saved
+    there before TX-06. None if it's gone."""
+    from app.common import stored_files
+
+    return await stored_files.read(db, storage_path, disk_root=_UPLOAD_ROOT)
 
 
 async def create_attachment(

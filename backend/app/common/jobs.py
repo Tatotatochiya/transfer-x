@@ -185,3 +185,50 @@ def every(trigger) -> str:
             n = seconds // size
             return f"{n} {unit}{'s' if n != 1 else ''}"
     return f"{seconds} seconds"
+
+
+# ── One instance at a time (TX-24) ──────────────────────────────────────────
+# APScheduler runs inside the web process, so during an overlapping deploy, or
+# with a second replica, each instance would run every job. Each run first
+# takes a Postgres advisory lock named after the job, and an instance that
+# can't get it skips that run. Jobs are written to be safe to run again
+# (expiry checks state first), so this stops overlap, not every repeat.
+import zlib as _zlib
+from functools import wraps as _wraps
+
+from apscheduler.schedulers.asyncio import AsyncIOScheduler as _AsyncIOScheduler
+
+
+def _lock_key(job_id: str) -> int:
+    # A stable key per job, as the bigint Postgres takes; the high bits keep
+    # it apart from any other advisory lock.
+    return (0x7E5A0000 << 32) | _zlib.crc32(job_id.encode())
+
+
+def single_instance(job_id: str, func):
+    @_wraps(func)
+    async def run(*args, **kwargs):
+        from sqlalchemy import text
+
+        from app.database import engine
+
+        if engine.dialect.name != "postgresql":
+            return await func(*args, **kwargs)
+        async with engine.connect() as conn:
+            conn = await conn.execution_options(isolation_level="AUTOCOMMIT")
+            key = _lock_key(job_id)
+            if not (await conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": key})).scalar():
+                logger.info("Skipping %s: another instance is running it", job_id)
+                return None
+            try:
+                return await func(*args, **kwargs)
+            finally:
+                await conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": key})
+    return run
+
+
+class SingleInstanceScheduler(_AsyncIOScheduler):
+    """An AsyncIOScheduler whose every job runs on one instance at a time."""
+
+    def add_job(self, func, *args, id=None, **kwargs):  # noqa: A002 (APScheduler's name)
+        return super().add_job(single_instance(id or getattr(func, "__name__", "job"), func), *args, id=id, **kwargs)

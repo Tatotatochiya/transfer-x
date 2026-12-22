@@ -1,8 +1,6 @@
 import asyncio
-import time
 import uuid
-from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -16,10 +14,16 @@ from app.auth.schemas import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
+    LoginResponse,
     PasswordStr,
     RefreshRequest,
     RegisterRequest,
     TokenResponse,
+    TwoFactorCodeRequest,
+    TwoFactorDisableRequest,
+    TwoFactorEnabledResponse,
+    TwoFactorLoginRequest,
+    TwoFactorSetupResponse,
     UpdateMeRequest,
     UserResponse,
 )
@@ -125,28 +129,170 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
-@router.post("/login", response_model=TokenResponse)
-async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+# TX-05: failed sign-ins per account and per address, kept in Postgres.
+_LOGIN_WINDOW = timedelta(minutes=15)
+_LOGIN_MAX_PER_ACCOUNT = 5
+_LOGIN_MAX_PER_IP = 30
+_TOO_MANY = "Too many sign-in attempts. Wait 15 minutes, or reset your password."
+_BAD_LOGIN = "Incorrect email, username or password"
+
+
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail,
+                         headers={"WWW-Authenticate": "Bearer"})
+
+
+async def _issue_tokens(db: AsyncSession, user: User, request: Request) -> LoginResponse:
+    from app.auth import two_factor
+
+    access_token, refresh_token = await auth_service.start_session(db, user, request.headers.get("user-agent"))
+    user.last_active_at = datetime.now(timezone.utc)
+    await two_factor.status(db, user, start_clock=True)  # asks for set-up; starts the grace period
+    await db.commit()
+    return LoginResponse(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post("/login", response_model=LoginResponse, response_model_exclude_none=True)
+async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)) -> LoginResponse:
     """Sign in with an email address or a username (the part of the email
-    before the "@")."""
+    before the "@"). With two-factor on, the answer is a challenge for
+    /auth/login/2fa instead of tokens.
+
+    Five wrong passwords for one account, or thirty from one address, in 15
+    minutes and further attempts are refused for the rest of the window.
+    An ambiguous username gets the same answer as a wrong password, so the
+    answer doesn't say which usernames exist."""
+    from app.auth import two_factor
+    from app.common import rate_limit
+
+    acct_key = f"login:acct:{body.email.strip().lower()}"
+    ip_key = f"login:ip:{client_ip(request) or 'unknown'}"
+    if (await rate_limit.count(db, acct_key, _LOGIN_WINDOW) >= _LOGIN_MAX_PER_ACCOUNT
+            or await rate_limit.count(db, ip_key, _LOGIN_WINDOW) >= _LOGIN_MAX_PER_IP):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=_TOO_MANY)
     try:
         user = await auth_service.authenticate_user(db, email=body.email, password=body.password)
     except auth_service.AmbiguousUsername:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="More than one account uses that username — sign in with your email address",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        user = None
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email, username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    access_token, refresh_token = await auth_service.start_session(db, user, request.headers.get("user-agent"))
-    user.last_active_at = datetime.now(timezone.utc)
+        await rate_limit.hit(db, acct_key)
+        await rate_limit.hit(db, ip_key)
+        await db.commit()
+        raise _unauthorized(_BAD_LOGIN)
+    await rate_limit.clear(db, acct_key)
+    if two_factor.is_enabled(user):
+        await db.commit()
+        return LoginResponse(two_factor_challenge=auth_service.create_two_factor_challenge(user.id))
+    return await _issue_tokens(db, user, request)
+
+
+@router.post("/login/2fa", response_model=LoginResponse, response_model_exclude_none=True)
+async def login_two_factor(body: TwoFactorLoginRequest, request: Request, db: AsyncSession = Depends(get_db)) -> LoginResponse:
+    """The second step: the code from the authenticator app, or a recovery code."""
+    from app.auth import two_factor
+    from app.common import rate_limit
+
+    try:
+        user_id = auth_service.decode_two_factor_challenge(body.challenge)
+    except Exception:
+        raise _unauthorized("That sign-in has expired. Start again.")
+    key = f"login:2fa:{user_id}"
+    if await rate_limit.count(db, key, _LOGIN_WINDOW) >= _LOGIN_MAX_PER_ACCOUNT:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=_TOO_MANY)
+    user = await auth_service.get_user_by_id(db, user_id)
+    if user is None or not user.is_active or not two_factor.is_enabled(user):
+        raise _unauthorized("That sign-in has expired. Start again.")
+    if not two_factor.verify(user, body.code):
+        await rate_limit.hit(db, key)
+        await db.commit()
+        raise _unauthorized("That code isn't right. Check your authenticator app and try again.")
+    await rate_limit.clear(db, key)
+    return await _issue_tokens(db, user, request)
+
+
+# ── Two-factor set-up (TX-05) ────────────────────────────────────────────────
+
+
+@router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
+async def two_factor_setup(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """A new secret to add to an authenticator app. Nothing changes until a
+    code from it is confirmed at /auth/2fa/enable."""
+    from app.auth import two_factor
+
+    if two_factor.is_enabled(current_user):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Two-factor sign-in is already on")
+    secret = two_factor.new_secret()
+    current_user.totp_pending_enc = two_factor.encrypt(secret)
     await db.commit()
-    return TokenResponse(access_token=access_token, refresh_token=refresh_token)
+    return TwoFactorSetupResponse(secret=secret, otpauth_uri=two_factor.otpauth_uri(secret, current_user.email))
+
+
+@router.post("/2fa/enable", response_model=TwoFactorEnabledResponse)
+async def two_factor_enable(
+    body: TwoFactorCodeRequest, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    """Confirm the app works with one of its codes; turns two-factor on and
+    returns ten one-time recovery codes, shown once."""
+    from app.audit import service as audit_service
+    from app.auth import two_factor
+
+    secret = two_factor.decrypt(current_user.totp_pending_enc)
+    if secret is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Start set-up first")
+    step = two_factor.matching_step(secret, body.code)
+    if step is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="That code isn't right. Check the time on your phone and try again.")
+    codes, hashes = two_factor.new_recovery_codes()
+    current_user.totp_secret_enc = current_user.totp_pending_enc
+    current_user.totp_pending_enc = None
+    current_user.totp_enabled_at = datetime.now(timezone.utc)
+    current_user.totp_last_step = step
+    current_user.totp_recovery_hashes = hashes
+    await audit_service.emit(db, entity_type="user", entity_id=current_user.id, action="two_factor_enabled",
+                             actor_user_id=current_user.id, description="Turned on two-factor sign-in")
+    await db.commit()
+    return TwoFactorEnabledResponse(recovery_codes=codes)
+
+
+@router.post("/2fa/recovery-codes", response_model=TwoFactorEnabledResponse)
+async def two_factor_new_recovery_codes(
+    body: TwoFactorCodeRequest, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    """Replace the recovery codes (the old ones stop working)."""
+    from app.auth import two_factor
+
+    if not two_factor.is_enabled(current_user) or not two_factor.verify(current_user, body.code):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That code isn't right")
+    codes, hashes = two_factor.new_recovery_codes()
+    current_user.totp_recovery_hashes = hashes
+    await db.commit()
+    return TwoFactorEnabledResponse(recovery_codes=codes)
+
+
+@router.post("/2fa/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def two_factor_disable(
+    body: TwoFactorDisableRequest, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> None:
+    """Turn two-factor off, with the password and a code. Not for roles that
+    need it (owners, approvers, TransferEx staff)."""
+    from app.audit import service as audit_service
+    from app.auth import two_factor
+
+    if not two_factor.is_enabled(current_user):
+        return None
+    if await two_factor.role_needs_two_factor(db, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Your role needs two-factor sign-in, so it can't be turned off")
+    if not auth_service.verify_password(body.password, current_user.hashed_password) or not two_factor.verify(current_user, body.code):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The password or code isn't right")
+    current_user.totp_secret_enc = None
+    current_user.totp_enabled_at = None
+    current_user.totp_recovery_hashes = None
+    current_user.totp_last_step = None
+    await audit_service.emit(db, entity_type="user", entity_id=current_user.id, action="two_factor_disabled",
+                             actor_user_id=current_user.id, description="Turned off two-factor sign-in")
+    await db.commit()
 
 
 @router.post("/refresh", response_model=TokenResponse)
@@ -210,23 +356,8 @@ class PasswordResetRequest(BaseModel):
     new_password: PasswordStr
 
 
-_RESET_WINDOW_SECONDS = 900  # 15 minutes
+_RESET_WINDOW = timedelta(minutes=15)
 _RESET_MAX_PER_KEY = 5
-_reset_hits: dict[str, deque[float]] = defaultdict(deque)
-
-
-def _check_reset_rate_limit(key: str) -> bool:
-    now = time.monotonic()
-    if len(_reset_hits) > 2000:
-        for k in [k for k, w in _reset_hits.items() if not w or now - w[-1] > _RESET_WINDOW_SECONDS]:
-            del _reset_hits[k]
-    win = _reset_hits[key]
-    while win and now - win[0] > _RESET_WINDOW_SECONDS:
-        win.popleft()
-    if len(win) >= _RESET_MAX_PER_KEY:
-        return False
-    win.append(now)
-    return True
 
 
 @router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)
@@ -243,7 +374,13 @@ async def request_password_reset(
     email_norm = body.email.strip().lower()
     ip = client_ip(request) or "unknown"
     neutral = {"detail": "If that email matches an active account, a reset link has been sent."}
-    if not _check_reset_rate_limit(f"ip:{ip}") or not _check_reset_rate_limit(f"email:{email_norm}"):
+    from app.common import rate_limit
+
+    # Kept in Postgres (TX-24): the in-memory limit reset on every deploy.
+    ok_ip = await rate_limit.allow(db, f"reset:ip:{ip}", limit=_RESET_MAX_PER_KEY, window=_RESET_WINDOW)
+    ok_email = await rate_limit.allow(db, f"reset:email:{email_norm}", limit=_RESET_MAX_PER_KEY, window=_RESET_WINDOW)
+    await db.commit()
+    if not ok_ip or not ok_email:
         return neutral
 
     user = await auth_service.get_user_by_login(db, email_norm)
@@ -461,6 +598,15 @@ async def me(
     from app.demo import service as demo_service
 
     resp.can_demo = demo_service.can_demo(current_user)
+    from app.auth import two_factor
+
+    # Start the grace period on first sight, not only at password sign-in:
+    # someone who joined through an invitation link may never have signed in.
+    tf = await two_factor.status(db, current_user, start_clock=not staff_id)
+    if db.is_modified(current_user):
+        await db.commit()
+    resp.two_factor_enabled, resp.two_factor_needed = tf["enabled"], tf["needed"]
+    resp.two_factor_required_from, resp.two_factor_required = tf["required_from"], tf["required"]
     tester_id = getattr(request.state, "demo_play_as_by", None)
     if tester_id:
         import uuid as _uuid

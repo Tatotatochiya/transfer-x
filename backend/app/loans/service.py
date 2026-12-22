@@ -407,6 +407,9 @@ async def _start_conversion(db: AsyncSession, loan: PlayerLoan, *, player: Playe
     from app.deals.models import Deal, DealStage, DealStatus, DealType
 
     fee = loan.option_to_buy or Decimal("0")
+    from app.deals.service import require_no_committed_deal
+
+    await require_no_committed_deal(db, loan.player_id)  # TX-13
 
     # The wage he is already on at the loanee is the natural starting point;
     # personal terms can still move it in the deal room.

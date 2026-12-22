@@ -67,6 +67,7 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   APPROVAL_DECIDED:           "Approval decided",
   HELD_ACTION_FAILED:         "Couldn't send",
   PRE_CONTRACT_NOTICE:        "Pre-contract notice",
+  DEAL_CANCELLATION_REQUESTED: "Cancellation asked",
 };
 
 // Folded onto the app's 7-hue semantic token vocabulary (danger/success/
@@ -121,6 +122,7 @@ const TYPE_COLOURS: Record<NotificationType, string> = {
   APPROVAL_DECIDED:         "text-success-text",
   HELD_ACTION_FAILED:       "text-danger-text",
   PRE_CONTRACT_NOTICE:      "text-warning-text",
+  DEAL_CANCELLATION_REQUESTED: "text-danger-text",
 };
 
 // ── Filters (kept in the URL) ────────────────────────────────────────────────

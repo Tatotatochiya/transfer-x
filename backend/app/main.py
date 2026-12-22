@@ -2,7 +2,6 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -48,12 +47,16 @@ from app.board import router as board_router  # after the models it reads are re
 from app.conversation import router as conversation_router
 from app.monitoring import router as monitoring_router
 from app.demo import journal as _demo_journal  # noqa: F401  (registers the demo change journal)
+from app.common import rate_limit as _rate_limit, stored_files as _stored_files  # noqa: F401  (register their tables)
 from app.demo import router as demo_router
 from app.reminders import router as reminders_router
 
 logger = logging.getLogger(__name__)
 
-_scheduler = AsyncIOScheduler()
+# TX-24: every job takes a Postgres advisory lock first (app/common/jobs.py).
+from app.common.jobs import SingleInstanceScheduler  # noqa: E402
+
+_scheduler = SingleInstanceScheduler()
 
 
 async def _close_expired_sales_job() -> None:
@@ -505,6 +508,19 @@ async def lifespan(app: FastAPI):
     _scheduler.add_listener(on_job_submitted, EVENT_JOB_SUBMITTED)
     _scheduler.start()
     logger.info("APScheduler started")
+
+    # TX-06: copy deal documents still on this container's disk into Postgres.
+    try:
+        from app.common import stored_files
+        from app.database import AsyncSessionLocal
+        from app.deals.room_service import _UPLOAD_ROOT
+
+        async with AsyncSessionLocal() as _db:
+            moved = await stored_files.import_disk_files(_db, _UPLOAD_ROOT)
+        if moved:
+            logger.info("Copied %d deal documents from disk into Postgres", moved)
+    except Exception:
+        logger.exception("Couldn't copy deal documents from disk")
 
     # Monitoring (docs/feature_spec/scheduled-data-refresh.md): error
     # tracking, run logs for manual refreshes, and per-minute request health.

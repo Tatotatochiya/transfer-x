@@ -33,6 +33,8 @@ from app.audit.models import AuditEvent  # noqa: F401
 from app.agents.models import AgentDealInvitation, AgentCommission, NegotiationMessage  # noqa: F401
 from app.verification.models import VerificationRequest  # noqa: F401
 from app.deals.room_models import DealTermsVersion, DealComment, DealAttachment  # noqa: F401
+from app.common.rate_limit import RateLimitHit  # noqa: F401
+from app.common.stored_files import StoredFile  # noqa: F401
 from app.loans.models import PlayerLoan  # noqa: F401
 from app.enquiries.models import Enquiry, EnquiryMessage  # noqa: F401
 from app.lite.models import UserPreference  # noqa: F401

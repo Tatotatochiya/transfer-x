@@ -26,7 +26,7 @@ Out of scope: which specific endpoints have permission gaps today (tracked in th
 
 ## Authentication
 
-JWT-based. Verified against `app/auth/` and `frontend/src/store/auth.ts` on 2026-10-11.
+JWT-based. Verified against `app/auth/` and `frontend/src/store/auth.ts` on 2026-12-22.
 
 **Tokens**
 - **Access token:** 60 minutes (`JWT_ACCESS_TOKEN_EXPIRE_MINUTES`), held in memory on the frontend.
@@ -35,12 +35,19 @@ JWT-based. Verified against `app/auth/` and `frontend/src/store/auth.ts` on 2026
 **Sessions.** Each sign-in is a session (`sid` claim, `RefreshToken.session_id`). Account settings → Signed-in devices lists them. Signing out a device, or "Sign out everywhere else", takes effect at once: `get_current_user` checks the session on every request.
 
 **Sign-in.**
-- By email, or by username (the part before the "@"). A username shared by two accounts asks for the email.
+- By email, or by username (the part before the "@"). A username shared by two accounts gets the same answer as a wrong password, so the answer doesn't say which usernames exist (TX-05).
+- **Throttle (TX-05).** Five wrong passwords for one account, or thirty from one address, in 15 minutes, and further attempts get 429 for the rest of the window. The counts live in Postgres (`rate_limit_hits`, `app/common/rate_limit.py`), so they survive deploys and hold across processes. The password-reset limit (five per address and per email in 15 minutes) uses the same table.
 - Accounts come from invitations: clubs at `/join`, staff from the club's Team page, players from their club at `/join/player`. Self-registration is refused unless the `ALLOW_*_SELF_REGISTRATION` settings are on, which they are only in tests.
 
 **Password reset.** A one-time link (hashed, 24 hours) that signs the person out everywhere once used.
 
-**Two-factor sign-in:** not built (deferred in the [phased plan](../feature_spec/phased-plan-2026-q4/README.md)).
+**Two-factor sign-in (TX-05, `app/auth/two_factor.py`).** Authenticator-app codes (TOTP, RFC 6238: six digits, 30 seconds, one step of clock drift either way).
+- **Who.** Anyone can turn it on in Account settings. Club owners, staff roles with `APPROVE_ACTIONS` (Sporting Director, Finance) and TransferEx staff are asked to. The first time they're asked (sign-in or `/auth/me`) starts a 14-day grace period; after it, until it's on, `get_current_user` refuses everything except `/auth/me`, `/auth/2fa/*` and `/auth/logout` (403, header `X-Two-Factor: required`) and the app goes to set-up. They can't turn it off.
+- **Set-up.** `POST /auth/2fa/setup` gives a secret and an `otpauth://` link; `POST /auth/2fa/enable` with a code turns it on and returns ten one-time recovery codes, shown once (stored as bcrypt hashes). `POST /auth/2fa/recovery-codes` replaces them; `POST /auth/2fa/disable` takes the password and a code.
+- **Sign-in.** With it on, `POST /auth/login` returns a five-minute `two_factor_challenge` instead of tokens; `POST /auth/login/2fa` with the challenge and a code (or a recovery code) returns them. A code can't be used twice. Wrong codes are throttled like passwords.
+- **Secrets** are encrypted with a key derived from `JWT_SECRET_KEY`: rotating that secret means everyone sets two-factor up again.
+
+> **TODO (TX-05, deferred):** move the refresh token from `localStorage` to an HttpOnly, SameSite cookie. In production the app and API are on different `*.up.railway.app` sites, which browsers treat as third-party, so the cookie would be blocked. Do it once both are on one custom domain (decided 2026-12-22).
 
 ## Account types
 

@@ -15,6 +15,7 @@ import CollapseDealDialog from "../../components/deals/CollapseDealDialog";
 import DealHeader from "../../components/deals/DealHeader";
 import ExpiryLine from "../../components/transfer/ExpiryLine";
 import DealMoreMenu from "../../components/deals/DealMoreMenu";
+import { AskToCancelDialog, CancellationRequestBanner, canAskToCancel } from "../../components/deals/DealCancellation";
 import DealNotes from "../../components/deals/DealNotes";
 import DealProgress from "../../components/deals/DealProgress";
 import { useDealRealWorld } from "../../components/deals/DealRealWorldNotice";
@@ -88,6 +89,7 @@ export default function DealDetailPage() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [medicalOpen, setMedicalOpen] = useState(false);
   const [collapseOpen, setCollapseOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const actions = useDealActions(id, { onDone: focusHeadline });
 
   const { data: deal, isLoading, isError } = useQuery<Deal>({
@@ -258,6 +260,8 @@ export default function DealDetailPage() {
       canAsk={isParty}
       canCollapse={!!clubCanCollapse}
       onCollapse={() => setCollapseOpen(true)}
+      canAskToCancel={canAskToCancel(deal, isParty, canDealWrite)}
+      onAskToCancel={() => setCancelOpen(true)}
     />
   );
 
@@ -270,6 +274,11 @@ export default function DealDetailPage() {
         <div className="mt-2"><ExpiryLine at={deal.expires_at} label="Collapses unless completed by" /></div>
       )}
 
+      {isParty && deal.cancellation_requested_by_club_id && (
+        <div className="mt-4">
+          <CancellationRequestBanner deal={deal} myClubId={myClub?.id} canDealWrite={canDealWrite} />
+        </div>
+      )}
       <div className="mt-4">
         <DealStatusCard
           view={view} deal={deal} viewerSide={isAgent ? null : viewerSide} actions={actions}
@@ -350,6 +359,7 @@ export default function DealDetailPage() {
 
       <MedicalResultDialog open={medicalOpen} onClose={() => setMedicalOpen(false)} medicalCheck={deal.medical_check} actions={actions} />
       <CollapseDealDialog open={collapseOpen} onClose={() => setCollapseOpen(false)} actions={actions} />
+      <AskToCancelDialog deal={deal} open={cancelOpen} onClose={() => setCancelOpen(false)} />
     </div>
   );
 }

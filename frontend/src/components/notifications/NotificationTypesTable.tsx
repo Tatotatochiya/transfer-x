@@ -87,6 +87,7 @@ export const TYPE_LABELS: Record<string, string> = {
   DAILY_DIGEST: "A morning email of what is waiting on you — sent only when something is",
   APPROVAL_DECIDED: "Your spending request is decided",
   HELD_ACTION_FAILED: "A bid, counter or answer you confirmed in Lite couldn't be sent",
+  DEAL_CANCELLATION_REQUESTED: "The other club asks to cancel a confirmed transfer",
   PRE_CONTRACT_NOTICE: "A club tells you it has opened pre-contract talks with one of your players (FIFA Art. 18.3)",
 };
 
@@ -101,7 +102,7 @@ const TYPE_GROUPS: { label: string; types: string[]; userTypes?: string[] }[] = 
   },
   {
     label: "Deals",
-    types: ["DEAL_COMPLETED", "DEAL_COLLAPSED", "DEAL_PERSONAL_TERMS_SENT", "PERSONAL_TERMS_DECISION", "DEAL_PAPERWORK", "DEAL_SLA_BREACHED", "DEAL_EXPIRING", "INSTALMENT_DUE", "DEAL_CLAUSE_TRIGGERED", "DEAL_SELL_ON", "NEGOTIATION_MESSAGE", "DEAL_AGENT_INVITED", "PRE_CONTRACT_NOTICE"],
+    types: ["DEAL_COMPLETED", "DEAL_COLLAPSED", "DEAL_PERSONAL_TERMS_SENT", "PERSONAL_TERMS_DECISION", "DEAL_PAPERWORK", "DEAL_SLA_BREACHED", "DEAL_EXPIRING", "INSTALMENT_DUE", "DEAL_CLAUSE_TRIGGERED", "DEAL_SELL_ON", "NEGOTIATION_MESSAGE", "DEAL_AGENT_INVITED", "PRE_CONTRACT_NOTICE", "DEAL_CANCELLATION_REQUESTED"],
   },
   { label: "Scouting", types: ["PLAYER_AVAILABLE"], userTypes: ["CLUB"] },
   { label: "Representation", types: ["REPRESENTATION_STARTED", "REPRESENTATION_REVOKED", "REPRESENTATION_EXPIRED"], userTypes: ["AGENT", "PLAYER"] },

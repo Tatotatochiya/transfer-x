@@ -164,6 +164,9 @@ async def trigger_release_clause(db: AsyncSession, player: Player, *, buyer_club
         raise ValueError("Cannot trigger a release clause against your own player")
 
     from app import clubs as clubs_module
+    from app.deals.service import require_no_committed_deal
+
+    await require_no_committed_deal(db, player.id)  # TX-13
     await clubs_module.service.reserve_budget(db, club_id=buyer_club_id, transfer_amount=release_clause)
     await clubs_module.service.commit_budget(db, club_id=buyer_club_id, transfer_amount=release_clause)
 
@@ -244,6 +247,9 @@ async def create_free_agent_deal(db: AsyncSession, player: Player, *, buyer_club
         )
     if player.status != PlayerStatus.FREE_AGENT:
         raise ValueError("This player is not a free agent")
+    from app.deals.service import require_no_committed_deal
+
+    await require_no_committed_deal(db, player.id)  # TX-13
 
     deal = Deal(
         buyer_club_id=buyer_club_id,
@@ -324,6 +330,9 @@ async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_cl
             f"Pre-contract agreements are only permitted in the final "
             f"{_PRE_CONTRACT_WINDOW_DAYS} days of a contract"
         )
+    from app.deals.service import require_no_committed_deal
+
+    await require_no_committed_deal(db, player.id)  # TX-13
 
     deal = Deal(
         buyer_club_id=buyer_club_id,

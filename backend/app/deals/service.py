@@ -344,6 +344,44 @@ async def get_deals_by_offer_ids(
 OPEN_DEAL_STATUSES = (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION)
 
 
+# TX-13: one deal per player past personal terms. Before that, rival deals
+# can run side by side (P1.2: free agents and pre-contracts stay open to every
+# club until the player agrees terms); once one reaches paperwork the rest
+# are called off, and nothing new can start. Migration 0130 enforces it.
+_COMMITTED_STAGES = (DealStage.PAPERWORK, DealStage.CONFIRMED)
+
+
+async def committed_deal_for_player(db: AsyncSession, player_id: uuid.UUID, *, exclude_id: uuid.UUID | None = None) -> Deal | None:
+    """The player's open deal past personal terms (paperwork, or confirmed and
+    waiting to complete), if he has one."""
+    q = select(Deal).where(
+        Deal.player_id == player_id,
+        Deal.status.in_(OPEN_DEAL_STATUSES),
+        or_(Deal.stage.in_(_COMMITTED_STAGES), Deal.status == DealStatus.PENDING_COMPLETION),
+    )
+    if exclude_id is not None:
+        q = q.where(Deal.id != exclude_id)
+    return (await db.execute(q.limit(1))).scalar_one_or_none()
+
+
+async def require_no_committed_deal(db: AsyncSession, player_id: uuid.UUID, *, exclude_id: uuid.UUID | None = None) -> None:
+    if await committed_deal_for_player(db, player_id, exclude_id=exclude_id) is not None:
+        raise ValueError(
+            "He has already agreed terms in another transfer that is going through, "
+            "so a new one can't start unless that one is called off"
+        )
+
+
+async def collapse_rival_deals(db: AsyncSession, deal: Deal, *, reason: str) -> int:
+    """Call off the player's other open deals. Returns how many."""
+    others = list((await db.execute(
+        select(Deal).where(Deal.player_id == deal.player_id, Deal.id != deal.id, Deal.status.in_(OPEN_DEAL_STATUSES))
+    )).scalars())
+    for other in others:
+        await collapse_deal(db, other, actor_club_id=other.buyer_club_id, is_staff=True, by_club=False, reason=reason)
+    return len(others)
+
+
 def is_open(deal: Deal | None) -> bool:
     """Whether a deal is still running (OPEN_DEAL_STATUSES)."""
     return deal is not None and getattr(deal.status, "value", deal.status) in {s.value for s in OPEN_DEAL_STATUSES}
@@ -859,31 +897,20 @@ async def advance_deal(
             raise ValueError("Personal terms have not been set yet")
         if pt.player_consent != AgreementStatus.AGREED:
             raise ValueError("Player has not consented to the personal terms")
+        # TX-13: another deal already past personal terms wins; this one can't follow.
+        await require_no_committed_deal(db, deal.player_id, exclude_id=deal.id)
         await _apply_consented_terms(db, deal, pt, actor_user_id=actor_user_id)
         deal.stage = DealStage.PAPERWORK
-        # P1.2: for free agents and pre-contracts, rival offers and parallel
-        # approaches stay open until the player consents to personal terms;
-        # once consented, reject open offers and collapse competing deals.
+        # P1.2 for free agents and pre-contracts, and since TX-13 for every
+        # deal: rival offers and parallel deals stay open until the player
+        # consents to personal terms; once he has, they're rejected and
+        # called off. (A January sale reaching paperwork ends a pre-contract
+        # still at personal terms, and the other way round.)
         if deal.deal_type in (DealType.FREE_TRANSFER, DealType.PRE_CONTRACT):
             from app.offers.service import reject_offers_for_player
 
             await reject_offers_for_player(db, deal.player_id)
-            competing = list((await db.execute(
-                select(Deal).where(
-                    Deal.player_id == deal.player_id,
-                    Deal.id != deal.id,
-                    Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
-                )
-            )).scalars())
-            for other in competing:
-                await collapse_deal(
-                    db,
-                    other,
-                    actor_club_id=other.buyer_club_id,
-                    is_staff=True,
-                    by_club=False,
-                    reason="Player agreed personal terms with another club",
-                )
+        await collapse_rival_deals(db, deal, reason="Player agreed personal terms with another club")
 
     elif stage == DealStage.PAPERWORK:
         # The clubs complete the checklist, and its last step moves the deal
@@ -1086,12 +1113,13 @@ async def collapse_deal(
 
     _require_party(deal, actor_club_id, is_staff)
     # D3: once a transfer reaches CONFIRMED (PENDING_COMPLETION), clubs cannot
-    # unilaterally collapse it — requires mutual cancellation via TransferEx staff.
+    # unilaterally collapse it. Both clubs agreeing cancels it (TX-17,
+    # request_cancellation); otherwise TransferEx staff.
     if not is_staff and (
         deal.status == DealStatus.PENDING_COMPLETION or deal.stage == DealStage.CONFIRMED
     ):
         raise PermissionError(
-            "This transfer is confirmed and awaiting completion — contact TransferEx staff with a reason to cancel it"
+            "This transfer is confirmed, so it's cancelled only if both clubs agree. Ask the other club to cancel it with you."
         )
     if (
         not is_staff
@@ -1159,6 +1187,120 @@ async def collapse_deal(
         .values(conversion_deal_id=None)
     )
 
+    await db.flush()
+    return deal
+
+
+# ── Mutual cancellation of a confirmed transfer (TX-17) ──────────────────────
+# D3: once a transfer is confirmed, neither club can call it off alone. One
+# club asks, with a reason; the other agrees, and the deal collapses as any
+# other would (budgets released, sale reopened), or declines. Each step is
+# audited and the other club is told. A transfer with no selling club, or
+# one the current club can't veto (pre-contract, release clause), isn't the
+# clubs' to cancel between them: that stays with TransferEx staff.
+
+
+def _require_cancellable(deal: Deal, club_id: uuid.UUID) -> None:
+    if deal.status not in OPEN_DEAL_STATUSES:
+        raise ValueError(f"This deal is already {deal.status.value.lower()}")
+    if deal.seller_club_id is None or _seller_has_no_veto(deal):
+        raise PermissionError("This transfer can only be cancelled by TransferEx staff. Contact them with a reason.")
+    if club_id not in (deal.buyer_club_id, deal.seller_club_id):
+        raise PermissionError("Only the two clubs can cancel this transfer")
+    if not (deal.stage == DealStage.CONFIRMED or deal.status == DealStatus.PENDING_COMPLETION):
+        raise ValueError("Until the transfer is confirmed, either club can call it off from the deal page")
+
+
+def _other_club(deal: Deal, club_id: uuid.UUID) -> uuid.UUID:
+    return deal.seller_club_id if club_id == deal.buyer_club_id else deal.buyer_club_id
+
+
+async def _tell_other_club(db: AsyncSession, deal: Deal, club_id: uuid.UUID, ntype, message: str) -> None:
+    from app.notifications import service as notif_service
+
+    await notif_service.notify_club(
+        db, _other_club(deal, club_id), type=ntype, message=message, link=f"/deals/{deal.id}",
+        related_player_id=deal.player_id, related_club_id=club_id,
+    )
+
+
+async def request_cancellation(db: AsyncSession, deal: Deal, *, actor_club_id: uuid.UUID,
+                               actor_user_id: uuid.UUID, reason: str) -> Deal:
+    from app.audit import service as audit_service
+    from app.notifications.models import NotificationType
+
+    await _lock(db, deal, "status", "stage")
+    _require_cancellable(deal, actor_club_id)
+    if deal.cancellation_requested_by_club_id is not None:
+        raise ValueError("A cancellation has already been asked for on this transfer")
+    deal.cancellation_requested_by_club_id = actor_club_id
+    deal.cancellation_reason = reason.strip()
+    deal.cancellation_requested_at = datetime.now(timezone.utc)
+    await audit_service.emit(
+        db, entity_type="DEAL", entity_id=deal.id, action="DEAL_CANCELLATION_REQUESTED", actor_user_id=actor_user_id,
+        payload={"club_id": str(actor_club_id), "reason": deal.cancellation_reason},
+        description=f"Asked the other club to cancel the transfer: {deal.cancellation_reason}",
+    )
+    name = deal.player.name if deal.player else "the player"
+    await _tell_other_club(db, deal, actor_club_id, NotificationType.DEAL_CANCELLATION_REQUESTED,
+                           f"The other club asks to cancel the transfer of {name}: {deal.cancellation_reason}")
+    await db.flush()
+    return deal
+
+
+async def answer_cancellation(db: AsyncSession, deal: Deal, *, actor_club_id: uuid.UUID, actor_user_id: uuid.UUID,
+                              agree: bool, note: str | None = None) -> Deal:
+    from app.audit import service as audit_service
+    from app.notifications.models import NotificationType
+
+    await _lock(db, deal, "status", "stage")
+    _require_cancellable(deal, actor_club_id)
+    asked_by = deal.cancellation_requested_by_club_id
+    if asked_by is None:
+        raise ValueError("No one has asked to cancel this transfer")
+    if asked_by == actor_club_id:
+        raise PermissionError("The other club has to answer your request. You can take it back instead.")
+    reason = deal.cancellation_reason
+    name = deal.player.name if deal.player else "the player"
+    note = (note or "").strip() or None
+    await audit_service.emit(
+        db, entity_type="DEAL", entity_id=deal.id,
+        action="DEAL_CANCELLATION_AGREED" if agree else "DEAL_CANCELLATION_DECLINED", actor_user_id=actor_user_id,
+        payload={"club_id": str(actor_club_id), "reason": reason, "note": note},
+        description=("Agreed to cancel the transfer" if agree else "Declined to cancel the transfer") + (f": {note}" if note else ""),
+    )
+    deal.cancellation_requested_by_club_id = None
+    deal.cancellation_reason = None
+    deal.cancellation_requested_at = None
+    if agree:
+        # Both clubs have now agreed: the D3 block is met, so collapse as staff would.
+        await collapse_deal(db, deal, actor_club_id=actor_club_id, is_staff=True, actor_user_id=actor_user_id,
+                            reason=f"Cancelled by both clubs: {reason}")
+    else:
+        await _tell_other_club(db, deal, actor_club_id, NotificationType.NEGOTIATION_MESSAGE,
+                               f"The other club declined to cancel the transfer of {name}" + (f": {note}" if note else ""))
+    await db.flush()
+    return deal
+
+
+async def withdraw_cancellation(db: AsyncSession, deal: Deal, *, actor_club_id: uuid.UUID, actor_user_id: uuid.UUID) -> Deal:
+    from app.audit import service as audit_service
+    from app.notifications.models import NotificationType
+
+    await _lock(db, deal, "status", "stage")
+    _require_cancellable(deal, actor_club_id)
+    if deal.cancellation_requested_by_club_id != actor_club_id:
+        raise ValueError("There's no cancellation request of yours to take back")
+    deal.cancellation_requested_by_club_id = None
+    deal.cancellation_reason = None
+    deal.cancellation_requested_at = None
+    await audit_service.emit(
+        db, entity_type="DEAL", entity_id=deal.id, action="DEAL_CANCELLATION_WITHDRAWN", actor_user_id=actor_user_id,
+        payload={"club_id": str(actor_club_id)}, description="Took back the request to cancel the transfer",
+    )
+    name = deal.player.name if deal.player else "the player"
+    await _tell_other_club(db, deal, actor_club_id, NotificationType.NEGOTIATION_MESSAGE,
+                           f"The other club no longer asks to cancel the transfer of {name}")
     await db.flush()
     return deal
 
@@ -1296,6 +1438,8 @@ async def staff_collapse(db: AsyncSession, deal: Deal, *, actor_user_id: uuid.UU
 
 async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
     """Execute the transfer: settle finance for both clubs, then swap the contract."""
+    # TX-13: whatever else was open for him ends here; he can't move twice.
+    await collapse_rival_deals(db, deal, reason="The player completed a transfer with another club")
     # A LOAN moves the registration without moving ownership, so it takes its
     # own path (feature_spec/loan-transfers.md phase 2). Everything in the
     # permanent path below would be wrong for one, irreversibly: it deactivates
