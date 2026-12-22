@@ -101,6 +101,8 @@ The worker always exits 0 after a refresh, failed or not: the failure is on Admi
 
 The image's `entrypoint.sh` runs a command it's given instead of migrations and the web server. Without one, it runs migrations, checks the app imports (a failed import stops the deploy, so the previous instance keeps serving), and starts uvicorn at `LOG_LEVEL` (default `info`; set `debug` only while debugging).
 
+**Two-factor switch.** `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (default `false`) decides whether owners, approvers and TransferEx staff are asked for two-factor and, 14 days after first being asked, required to have it. It's off in production until the product owner turns it on. Migration 0132 cleared the 14-day clocks stage 4 had already started, so turning it on starts everyone's 14 days afresh.
+
 Railway's cron is UTC: the job exits within a second unless it's 17:00 or 22:00 in London, so exactly two runs happen a day through the clock changes.
 
 **Set up (done 2026-10-11)**

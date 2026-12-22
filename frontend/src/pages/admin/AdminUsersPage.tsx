@@ -115,6 +115,41 @@ function ResetLinkButton({ user }: { user: AdminUser }) {
   );
 }
 
+/**
+ * For someone who lost their phone and recovery codes: turns two-factor off
+ * and signs them out everywhere, so they sign in with their password and set
+ * it up again. Asks why (audited); they're emailed. Never your own.
+ */
+function ResetTwoFactorButton({ user }: { user: AdminUser }) {
+  const askReason = useAskReason();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (reason: string) => api.post(`/admin/users/${user.id}/two-factor/reset`, { reason }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+  });
+
+  async function start() {
+    const reason = await askReason({
+      title: "Reset two-factor",
+      message: `Turn off two-factor sign-in for ${user.email} and sign them out on every device? They'll sign in with their password and set it up again. Only do this once you're sure it's them.`,
+      reasonLabel: "How did you check it's them?",
+      confirmLabel: "Reset two-factor",
+      danger: true,
+    });
+    if (reason) mutation.mutate(reason);
+  }
+
+  return (
+    <>
+      <button onClick={start} disabled={mutation.isPending}
+        className="text-small text-text-muted hover:text-warning-text transition-colors disabled:opacity-40">
+        Reset two-factor
+      </button>
+      {mutation.isError && <span className="ml-2 text-caption text-danger-text">{getApiError(mutation.error, "Failed")}</span>}
+    </>
+  );
+}
+
 const TYPE_LABEL: Record<string, string> = { CLUB: "Club", AGENT: "Agent", PLAYER: "Player" };
 
 /** Who someone is on TransferEx: their club and role, agency, or player. */
@@ -261,8 +296,13 @@ export default function AdminUsersPage() {
       ),
     },
     {
-      key: "password", header: "Password",
-      render: (u) => (u.id === me?.id ? null : <ResetLinkButton user={u} />),
+      key: "password", header: "Sign-in",
+      render: (u) => (u.id === me?.id ? null : (
+        <span className="flex flex-wrap items-center gap-3">
+          <ResetLinkButton user={u} />
+          {u.two_factor_enabled && <ResetTwoFactorButton user={u} />}
+        </span>
+      )),
     },
     {
       key: "uuid", header: "",
@@ -357,6 +397,7 @@ export default function AdminUsersPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {u.id !== me?.id && <ResetLinkButton user={u} />}
+                    {u.id !== me?.id && u.two_factor_enabled && <ResetTwoFactorButton user={u} />}
                     <CopyUuid id={u.id} />
                   </div>
                   {u.id !== me?.id && (

@@ -121,7 +121,12 @@ def verify(user, code: str) -> bool:
 
 
 async def role_needs_two_factor(db: AsyncSession, user) -> bool:
-    """TransferEx staff, club owners, and staff roles that can approve spending."""
+    """TransferEx staff, club owners, and staff roles that can approve spending,
+    when `TWO_FACTOR_REQUIRED_FOR_APPROVERS` is on. Off, no one needs it."""
+    from app.config import settings
+
+    if not settings.two_factor_required_for_approvers:
+        return False
     if user.is_superuser:
         return True
     from app.clubs.capabilities import ROLE_CAPABILITIES, Capability
@@ -151,3 +156,15 @@ async def status(db: AsyncSession, user, *, start_clock: bool = False) -> dict:
             required_from = at + timedelta(days=TWO_FACTOR_GRACE_DAYS)
     required = bool(required_from and datetime.now(timezone.utc) >= required_from)
     return {"enabled": enabled, "needed": needed, "required_from": required_from, "required": required}
+
+
+def reset(user) -> None:
+    """Turn two-factor off for someone who lost their phone and recovery codes
+    (staff only, admin/router.py). If their role needs it, the 14 days start
+    again from now, so they aren't locked out the moment they sign in."""
+    user.totp_secret_enc = None
+    user.totp_pending_enc = None
+    user.totp_enabled_at = None
+    user.totp_last_step = None
+    user.totp_recovery_hashes = None
+    user.two_factor_prompted_at = None

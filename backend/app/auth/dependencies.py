@@ -65,8 +65,10 @@ async def _require_two_factor_if_due(db: AsyncSession, user: User, request: Requ
 
     from app.auth import two_factor
 
+    from app.config import settings
+
     at = user.two_factor_prompted_at
-    if at is None or two_factor.is_enabled(user):
+    if not settings.two_factor_required_for_approvers or at is None or two_factor.is_enabled(user):
         return
     at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
     if datetime.now(timezone.utc) < at + timedelta(days=two_factor.TWO_FACTOR_GRACE_DAYS):
