@@ -148,6 +148,7 @@ async def start_real_world_loan(
     loanee_club_id: uuid.UUID | None = None,
     parent_world_team_id: uuid.UUID | None = None,
     loanee_world_team_id: uuid.UUID | None = None,
+    loanee_wage_weekly: Decimal | None = None,
 ) -> PlayerLoan:
     """Record a real-world loan (no TransferEx deal).
 
@@ -203,16 +204,25 @@ async def start_real_world_loan(
         parent_contract = active_contract
     elif parent_club_id is None and loanee_club_id is not None:
         # Outside -> TransferEx: loanee gets squad registration, zero ownership.
+        # Its wage, when staff enter one, is held against its wage budget and
+        # released by end_loan like any loanee share (TX-23).
+        if loanee_wage_weekly is not None and loanee_wage_weekly > 0:
+            loanee_wage_share = Decimal(loanee_wage_weekly).quantize(Decimal("0.01"))
         loanee_contract = Contract(
             player_id=player.id,
             club_id=loanee_club_id,
             is_active=True,
             start_date=start_date,
             end_date=end_date,
+            wage_weekly=loanee_wage_share if loanee_wage_share > 0 else None,
             notes="Incoming loan from outside club; not owned by this club.",
         )
         db.add(loanee_contract)
         await db.flush()
+        if loanee_wage_share > 0:
+            loanee_fin = await clubs_module.service.get_finance_for_update(db, loanee_club_id)
+            if loanee_fin:
+                loanee_fin.wage_reserved_weekly += loanee_wage_share
         player.current_club_id = loanee_club_id
         player.status = PlayerStatus.CONTRACTED
     else:

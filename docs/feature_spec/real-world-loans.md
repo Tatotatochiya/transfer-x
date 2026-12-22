@@ -1,7 +1,7 @@
 ---
 title: "Feature Spec: Recording real-world loans"
 last_updated: 2026-12-22
-status: Implemented 2026-12-20 (PR #119); written after the fact, 2026-12-22 (review TX-23)
+status: Implemented 2026-12-20 (PR #119); written after the fact and completed 2026-12-22 (review TX-23)
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -17,7 +17,7 @@ When the data feed shows a player out on loan in real life, TransferEx staff rec
 |---|---|---|
 | **TransferEx → TransferEx** | The parent's contract is paused. The loanee gets a loan contract ending on the loan's end date, with the parent's wage × the wage split. Each club's wage budget moves by that share. | The loan contract ends. The parent's contract comes back if it hasn't expired, and the share goes back to the parent. |
 | **TransferEx → outside club** | The parent's contract stays active, and it can still sell him. The outside team is stored as `loanee_world_team_id`. | Nothing changes on TransferEx. |
-| **Outside club → TransferEx** | The loanee gets a registration contract with no wage and no ownership: it can't sell him (`parent_club_id` is empty). The outside team is stored as `parent_world_team_id`. | The registration ends and **he goes back to the outside club**: his world team is set back from the loan record, so he is external, never a free agent. |
+| **Outside club → TransferEx** | The loanee gets a registration contract with no ownership: it can't sell him (`parent_club_id` is empty). Its wage is the one staff enter, if any, held against its wage budget. The outside team is stored as `parent_world_team_id`. | The registration ends and **he goes back to the outside club**: his world team is set back from the loan record, so he is external, never a free agent. |
 
 ## Rules
 
@@ -26,9 +26,8 @@ When the data feed shows a player out on loan in real life, TransferEx staff rec
 - **Not recorded:** a player in an open TransferEx deal, one already on a TransferEx loan, or a move the feed doesn't show as a loan.
 - **Every recording is audited** (`real_world_loan.recorded`, with its reason). The TransferEx clubs involved are notified.
 
-> **TODO (TX-23):** an inbound loan carries no wage, so the loanee's wage budget doesn't show what he costs it. Decide whether staff enter the club's share when recording.
->
-> **TODO (TX-23):** the bulk action applies one end date and one wage split to every player chosen (up to 200). Decide whether it should be limited to loans that share the same terms.
+- **An inbound loan's wage** (decided 2026-12-22): staff can enter the weekly wage the borrowing club pays (`loanee_wage_weekly`, single loans only). It's held against that club's wage budget and released when the loan ends. It's refused for other directions, where the wage comes from his contract.
+- **Recording several at once** (decided 2026-12-22): up to 200, with one end date, wage split and reason. Staff first see each player, where he's going and on what terms, then confirm. Inbound loans recorded this way have no wage; to add one, record the loan on its own.
 
 ## Related documents
 

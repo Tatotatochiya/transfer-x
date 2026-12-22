@@ -53,9 +53,9 @@ completion deadline (`deal_sla`).
 
 > **TODO:** Keep this table in sync with the actual stage machine as it evolves — see [`../../architecture/data-model.md`](../../architecture/data-model.md) for the authoritative technical definition.
 
-## Rules D1 to D5 (as built, not yet confirmed)
+## Rules D1 to D5
 
-Five product rules shipped in P1 and P2 on Antigravity's defaults. The code does the following today. Each still needs the product owner's confirmation and a decision record (review TX-15).
+Five product rules shipped in P1 and P2. The product owner confirmed each on 2026-12-22 ([ADR 0015](../decisions/0015-market-and-deal-rules-d1-to-d5.md)).
 
 | Rule | As built |
 |---|---|
