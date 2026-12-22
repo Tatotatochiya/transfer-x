@@ -1212,19 +1212,24 @@ async def listing_advice(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_
     fair = model.get("fair_value")
     comp_fees = sorted(c["fee"] for c in comps if c["fee"])
     comp_median = comp_fees[len(comp_fees) // 2] if comp_fees else None
+    # A player who can leave for nothing within a year sells for less. The
+    # fee model already prices in the years left (engine_v2, as the Lite and
+    # AI-search prices use it, P3.2), so only comparable transfers are cut:
+    # cutting the model's figure again quoted 30% under every other screen (TX-38).
+    months = player.get("months_left_on_contract")
+    short = months is not None and months <= 12
+    comp_part = comp_median * 0.7 if comp_median and short else comp_median
     if fair and comp_median:
-        guide = 0.6 * fair + 0.4 * comp_median
+        guide = 0.6 * fair + 0.4 * comp_part
         basis = "model and comparable transfers"
     elif fair:
         guide, basis = fair, "model"
     elif comp_median:
-        guide, basis = comp_median, "comparable transfers"
+        guide, basis = comp_part, "comparable transfers"
     else:
         guide, basis = None, None
-    months = player.get("months_left_on_contract")
-    if guide and months is not None and months <= 12:
-        guide *= 0.7  # a player who can leave for nothing within a year sells for less
-        basis += ", reduced for his contract ending within 12 months"
+    if comp_median and short:
+        basis += ", comparables reduced for his contract ending within 12 months"
     guide = _round_price(guide) if guide else None
 
     listing = None

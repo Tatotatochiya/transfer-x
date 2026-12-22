@@ -75,6 +75,11 @@ class NotificationType(str, enum.Enum):
     # An escalation, told to someone who can help but isn't holding it up
     # (an agent's player, the other club): informed, not on the hook.
     MOVE_STALLED = "MOVE_STALLED"
+    # A Lite action confirmed in the undo window couldn't be sent (lite/held.py).
+    HELD_ACTION_FAILED = "HELD_ACTION_FAILED"
+    # FIFA RSTP Art. 18.3: a club told the player's current club it has opened
+    # pre-contract talks (players/service.py). Notice, not an offer: no reply is due.
+    PRE_CONTRACT_NOTICE = "PRE_CONTRACT_NOTICE"
 
 
 class Notification(Base):

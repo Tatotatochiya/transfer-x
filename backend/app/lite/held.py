@@ -154,6 +154,12 @@ async def hold(db: AsyncSession, user, *, kind: str, payload: dict, ai_assisted:
     await _check(db, user, club, kind, payload)
 
     # P3.1: prevent conflicting concurrent HELD rows on the same offer or bid target.
+    # Lock the club's finance row first (the lock every budget change takes), so
+    # two quick taps or two devices queue here: the second sees the first's
+    # HELD row and is refused, instead of both passing the check and sending twice (TX-25).
+    from app.clubs.service import get_finance_for_update
+
+    await get_finance_for_update(db, club.id)
     existing_held = (await db.execute(
         select(HeldAction).where(
             HeldAction.club_id == club.id,
@@ -338,7 +344,7 @@ async def _fail(db: AsyncSession, action_id: uuid.UUID, now: datetime, detail: s
     await notif_service.create_notification(
         db,
         recipient_user_id=action.user_id,
-        type=NotificationType.APPROVAL_DECIDED,
+        type=NotificationType.HELD_ACTION_FAILED,
         message=f"Your {action.kind} couldn't be sent: {action.error}",
         link=f"/lite/actions/{action.id}",
         title=f"Couldn't send your {action.kind}",

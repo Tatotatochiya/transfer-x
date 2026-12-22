@@ -211,7 +211,9 @@ export default function OfferDetailPage() {
     if (sent) focusOfferHeadline();
   }
   async function withdraw() {
-    const label = isSeller ? "Retract your counter?" : "Withdraw this offer?";
+    const label = isSeller
+      ? "Take back your counter? Their previous offer stands again, and it's your decision."
+      : "Withdraw this offer?";
     const btn = isSeller ? "Retract" : "Withdraw";
     if (await confirm({ message: label, confirmLabel: btn, variant: "danger" })) {
       actions.withdraw.mutate(undefined, { onSuccess: () => focusOfferHeadline() });

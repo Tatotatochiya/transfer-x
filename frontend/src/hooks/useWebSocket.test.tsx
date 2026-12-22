@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useWebSocket } from "./useWebSocket";
+import { _resetWsRefresh, useWebSocket } from "./useWebSocket";
 
+const refresh = vi.fn(() => Promise.resolve("t2"));
 vi.mock("../store/auth", () => ({ useAuthStore: () => ({ accessToken: "t" }) }));
+vi.mock("../lib/api", () => ({ refreshAccessToken: () => refresh() }));
 
 class FakeSocket {
   static last: FakeSocket;
@@ -43,5 +45,28 @@ describe("useWebSocket", () => {
     const keys = spy.mock.calls.map(([f]) => JSON.stringify((f as { queryKey: unknown }).queryKey));
     expect(keys).toContain(JSON.stringify(["reminders", "offer", "o1"]));
     expect(keys).toContain(JSON.stringify(["reminders", "deal", "d1"]));
+  });
+
+  it("an expired token (4001) refreshes it once; a sign-out (4003) doesn't (TX-16)", () => {
+    vi.useFakeTimers();
+    refresh.mockClear();
+    _resetWsRefresh();
+    const qc = new QueryClient();
+    const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    renderHook(() => useWebSocket(), { wrapper });
+    const first = FakeSocket.last;
+    first.onclose?.({ code: 4001 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    // A second refusal straight after doesn't refresh again, so it can't loop.
+    first.onclose?.({ code: 4001 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    renderHook(() => useWebSocket(), { wrapper });
+    const second = FakeSocket.last;
+    second.onclose?.({ code: 4003 });
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.last).toBe(second); // no reconnect after a sign-out
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

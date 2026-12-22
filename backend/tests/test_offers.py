@@ -422,8 +422,9 @@ async def test_receiver_cannot_withdraw(client: AsyncClient, buyer: dict, seller
 async def test_seller_can_withdraw_own_counter_without_waiting(
     client: AsyncClient, buyer: dict, seller: dict, db
 ):
-    """Item 2: a seller who just countered can walk away immediately — they
-    don't have to wait for the buyer to respond first."""
+    """Item 2: a seller who just countered can take it back at once — they
+    don't have to wait for the buyer to respond first. TX-08: taking it back
+    ends only the counter; the buyer's offer stands and it's the seller's call."""
     await _give_budget(db)
     sel_headers = _auth_headers(seller)
     buy_headers = _auth_headers(buyer)
@@ -439,7 +440,8 @@ async def test_seller_can_withdraw_own_counter_without_waiting(
     # It's the buyer's turn now, but the seller (who just acted) can still retract.
     resp = await client.post(f"/offers/{offer['id']}/withdraw", headers=sel_headers)
     assert resp.status_code == 200
-    assert resp.json()["status"] == "WITHDRAWN"
+    assert resp.json()["status"] == "SENT"
+    assert float(resp.json()["fee_amount"]) == float(offer["fee_amount"])
 
 
 @pytest.mark.asyncio

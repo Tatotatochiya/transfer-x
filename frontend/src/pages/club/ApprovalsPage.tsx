@@ -70,8 +70,17 @@ function DecisionRow({
         </div>
         {budgetAfter != null && (
           <div className="basis-[150px] shrink">
-            <p className="text-small text-text-muted">Budget after</p>
-            <p className="text-section font-bold text-success-text">{formatCurrency(budgetAfter)}</p>
+            {budgetAfter < 0 ? (
+              <>
+                <p className="text-small text-text-muted">Over budget by</p>
+                <p className="text-section font-bold text-danger-text">{formatCurrency(-budgetAfter)}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-small text-text-muted">Budget after</p>
+                <p className="text-section font-bold text-success-text">{formatCurrency(budgetAfter)}</p>
+              </>
+            )}
           </div>
         )}
         <div className="flex shrink-0 gap-2">

@@ -1,6 +1,25 @@
-import type { Offer } from "../types/api";
+import type { Offer, OfferEvent } from "../types/api";
 import { formatCurrency, formatDate, formatWage } from "./utils";
 import { isLoan } from "./offerTerms";
+
+/**
+ * The moves that still stand: the offer, each counter and each raise, less
+ * any counter the selling club took back (COUNTER_RETRACTED drops the
+ * latest counter before it, TX-08). Oldest first.
+ */
+export function standingMoves(events: OfferEvent[] | undefined): OfferEvent[] {
+  const out: OfferEvent[] = [];
+  for (const e of events ?? []) {
+    if (e.event_type === "SENT" || e.event_type === "COUNTERED" || e.event_type === "IMPROVED") {
+      out.push(e);
+    } else if (e.event_type === "COUNTER_RETRACTED") {
+      for (let i = out.length - 1; i >= 0; i--) {
+        if (out[i].event_type === "COUNTERED" && out[i].actor_club_id === e.actor_club_id) { out.splice(i, 1); break; }
+      }
+    }
+  }
+  return out;
+}
 
 /** One term the latest counter or raise changed: what it was and what it is now. */
 export interface TermChange {
@@ -54,8 +73,7 @@ const LOAN: [string, string, (v: unknown) => string][] = [
  * fee, so for those the old fee is rebuilt from the events before.
  */
 export function lastChange(offer: Offer): LastChange | null {
-  const events = (offer.events ?? []).filter((e) =>
-    e.event_type === "SENT" || e.event_type === "COUNTERED" || e.event_type === "IMPROVED");
+  const events = standingMoves(offer.events);
   let last = -1;
   events.forEach((e, i) => { if (e.event_type !== "SENT") last = i; });
   if (last < 0) return null;
@@ -113,8 +131,7 @@ export interface OfferRound {
 export function offerRounds(offer: Offer, myClubId: string | undefined): OfferRound[] {
   const party = !!myClubId && (myClubId === offer.from_club_id || myClubId === offer.to_club_id);
   let fee: number | null = null;
-  return (offer.events ?? [])
-    .filter((e) => e.event_type === "SENT" || e.event_type === "COUNTERED" || e.event_type === "IMPROVED")
+  return standingMoves(offer.events)
     .map((e) => {
       const p = e.payload ?? {};
       const raw = isLoan(offer) && e.event_type === "IMPROVED" ? p.loan_fee : p.fee_amount;

@@ -124,15 +124,15 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 | [TX-05](#tx-05) | P0 | Sign-in: no throttle, no 2FA, long-lived token in browser storage | security | still-open | confirmed | ☐ |
 | [TX-06](#tx-06) | P0 | Deal documents still saved on the container's disk | ops | still-open | confirmed | ☐ |
 | [TX-07](#tx-07) | P0 | No terms of service, privacy policy or data agreement | business | still-open | confirmed | ☐ |
-| [TX-08](#tx-08) | P1 | "Retract counter" ends the whole offer | user, money | new | confirmed | ☐ |
+| [TX-08](#tx-08) | P1 | "Retract counter" ends the whole offer | user, money | new | confirmed | fixed in stage 3 |
 | [TX-09](#tx-09) | P1 | Domestic English pre-contract rule looks wrong; matching on country text | football | new | verify | ☐ |
-| [TX-10](#tx-10) | P1 | Approval sheet hides an overspend as "£0 left" | money, user | new | confirmed | ☐ |
-| [TX-11](#tx-11) | P1 | Finance role can approve but is never told about approvals | user, business | new | confirmed | ☐ |
+| [TX-10](#tx-10) | P1 | Approval sheet hides an overspend as "£0 left" | money, user | new | confirmed | fixed in stage 3 |
+| [TX-11](#tx-11) | P1 | Finance role can approve but is never told about approvals | user, business | new | confirmed | fixed in stage 3 |
 | [TX-12](#tx-12) | P1 | Whoever spends can also set the budget; approvals only apply to one role | business, money | old | confirmed | ☐ |
 | [TX-13](#tx-13) | P1 | A player can have two live deals at once | money, football | new | likely | ☐ |
 | [TX-14](#tx-14) | P1 | CI runs 21 of 113 test files; 23 tests broken on `main`; `main` unprotected | process, engineering | new | confirmed | ☐ |
 | [TX-15](#tx-15) | P1 | P0 to P4 shipped with no spec or ADR; D1 to D5 decided by defaults | process, business | new | confirmed | ☐ |
-| [TX-16](#tx-16) | P1 | Live updates stop on a tab left open for an hour | user | new | confirmed | ☐ |
+| [TX-16](#tx-16) | P1 | Live updates stop on a tab left open for an hour | user | new | confirmed | fixed in stage 3 |
 | [TX-17](#tx-17) | P1 | Confirmed deals can't be cancelled in the app | user, football | new | confirmed | ☐ |
 | [TX-18](#tx-18) | P2 | Scouts and read-only users see the club's full finances | privacy, business | old | confirmed | ☐ |
 | [TX-19](#tx-19) | P2 | Either club can publish a fee on its own; fees are public by default | football, business | new | confirmed | ☐ |
@@ -141,7 +141,7 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 | [TX-22](#tx-22) | P2 | `/sales` loads every listing to apply exclusions | performance | new | confirmed | ☐ |
 | [TX-23](#tx-23) | P2 | Real-world loans: no spec, and an inbound loan's end can create a "free agent" | football, money | new | likely | ☐ |
 | [TX-24](#tx-24) | P2 | Background jobs and in-memory state live in the web process | ops | old | confirmed | ☐ |
-| [TX-25](#tx-25) | P2 | Lite double-send race; wrong notification types | user, engineering | new | likely | ☐ |
+| [TX-25](#tx-25) | P2 | Lite double-send race; wrong notification types | user, engineering | new | likely | fixed in stage 3 |
 | [TX-26](#tx-26) | P2 | Agent commission doesn't follow FIFA's agent regulations | football | new | verify | ☐ |
 | [TX-27](#tx-27) | P2 | Finance model is too simple for a real club | business, football, money | old | confirmed | ☐ |
 | [TX-28](#tx-28) | P2 | Emails hide amounts in the subject only; existing users still get amounts in pushes | privacy | partial | confirmed | ☐ |
@@ -154,7 +154,7 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 | [TX-35](#tx-35) | P3 | Docs have drifted from the code | process | new | confirmed | ☐ |
 | [TX-36](#tx-36) | P2 | Nothing regulatory: TMS/ITC, work permits, solidarity, training compensation | football, business | still-open | confirmed | ☐ |
 | [TX-37](#tx-37) | P1 | The business is still undecided: vision, market, pricing | business | still-open | confirmed | ☐ |
-| [TX-38](#tx-38) | P2 | The AI's price guide still takes 30% off a short contract; AI search doesn't | money, football | partial | confirmed | ☐ |
+| [TX-38](#tx-38) | P2 | The AI's price guide still takes 30% off a short contract; AI search doesn't | money, football | partial | confirmed | fixed in stage 3 |
 | [TX-39](#tx-39) | P3 | A club's real-world team counted its loanees and broke ties by row order | football, engineering | old | confirmed | fixed in stage 1 |
 
 ---
