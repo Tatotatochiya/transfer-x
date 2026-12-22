@@ -84,6 +84,10 @@ export default function AdminRealWorldMovesPage() {
   const [loanEndDate, setLoanEndDate] = useState(defaultLoanEndDate);
   const [loanWagePct, setLoanWagePct] = useState("0");
   const [loanReason, setLoanReason] = useState("");
+  // A loan in from an outside club: what the borrowing club pays a week (optional).
+  const [loanWage, setLoanWage] = useState("");
+  // Several loans at once are checked on a list before they're recorded.
+  const [reviewingLoans, setReviewingLoans] = useState(false);
   const queryClient = useQueryClient();
   const askReason = useAskReason();
   const { addToast } = useToast();
@@ -147,9 +151,11 @@ export default function AdminRealWorldMovesPage() {
     onError: (err) => addToast(getApiError(err, "Couldn't dismiss it."), "error"),
   });
   const recordLoan = useMutation({
-    mutationFn: ({ ids, end_date, wage_split_pct, reason }: { ids: string[]; end_date: string; wage_split_pct: number; reason: string }) => {
+    mutationFn: ({ ids, end_date, wage_split_pct, reason, loanee_wage_weekly }: {
+      ids: string[]; end_date: string; wage_split_pct: number; reason: string; loanee_wage_weekly?: number | null;
+    }) => {
       if (ids.length === 1) {
-        return api.post(`/admin/real-world-moves/${ids[0]}/record-loan`, { end_date, wage_split_pct, reason })
+        return api.post(`/admin/real-world-moves/${ids[0]}/record-loan`, { end_date, wage_split_pct, reason, loanee_wage_weekly })
           .then((r) => ({ recorded: [r.data], skipped: [] as { player_id: string; reason: string }[] }));
       }
       return api.post<{ recorded: { player_id: string; name: string }[]; skipped: { player_id: string; reason: string }[] }>(
@@ -161,6 +167,8 @@ export default function AdminRealWorldMovesPage() {
       setLoanRows([]);
       setLoanReason("");
       setLoanWagePct("0");
+      setLoanWage("");
+      setReviewingLoans(false);
       refresh();
       const done = `${r.recorded.length} loan${r.recorded.length === 1 ? "" : "s"} recorded. Ownership stays with each parent club.`;
       addToast(
@@ -322,6 +330,8 @@ export default function AdminRealWorldMovesPage() {
                     setLoanEndDate(defaultLoanEndDate());
                     setLoanWagePct("0");
                     setLoanReason("");
+                    setLoanWage("");
+                    setReviewingLoans(false);
                   }}
                 >
                   Record {chosenLoans.length} loan{chosenLoans.length === 1 ? "" : "s"}
@@ -431,6 +441,8 @@ export default function AdminRealWorldMovesPage() {
                                 setLoanEndDate(defaultLoanEndDate());
                                 setLoanWagePct("0");
                                 setLoanReason("");
+                                setLoanWage("");
+                                setReviewingLoans(false);
                               }}
                             >
                               Record loan
@@ -479,17 +491,54 @@ export default function AdminRealWorldMovesPage() {
                     : `Keeps ${single.name} owned by ${single.registered_club ?? "his club"} and records his loan to ${single.real_club ?? "the outside club"}.`
                 : `Records all ${loanRows.length} selected loans with the same end date and reason. Ownership stays with each parent club.`}
             </p>
+            {reviewingLoans && !single ? (
+              <div className="mt-4">
+                <h3 className="text-body font-semibold text-text">Check before recording</h3>
+                <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto rounded-lg ring-1 ring-border" aria-label="Loans to record">
+                  {loanRows.map((r) => (
+                    <li key={r.player_id} className="px-3 py-2">
+                      <p className="text-body font-medium text-text">{r.name}</p>
+                      <p className="text-small text-text-secondary">
+                        {r.registered_club ?? "Outside club"} → {r.real_club ?? "outside club"}, until {formatDate(loanEndDate)}
+                        {r.real_club_on_transferx_id && r.case !== "arrival" && Number(loanWagePct) > 0 ? `, they pay ${Number(loanWagePct)}% of his wage` : ""}
+                      </p>
+                      {r.case === "arrival" && (
+                        <p className="text-caption text-text-muted">No wage is recorded. To add one, record this loan on its own.</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-small text-text-secondary">Reason: {loanReason.trim()}</p>
+                <div className="flex justify-end gap-2 pt-3">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setReviewingLoans(false)}>Back</Button>
+                  <Button type="button" variant="primary" size="sm" loading={recordLoan.isPending}
+                    onClick={() => recordLoan.mutate({
+                      ids: loanRows.map((r) => r.player_id),
+                      end_date: loanEndDate,
+                      wage_split_pct: Math.min(100, Math.max(0, Number(loanWagePct) || 0)) / 100,
+                      reason: loanReason.trim(),
+                    })}>
+                    {`Record ${loanRows.length} loans`}
+                  </Button>
+                </div>
+              </div>
+            ) : (
             <form
               className="mt-4 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!loanReason.trim()) return;
+                if (!single) {
+                  setReviewingLoans(true);
+                  return;
+                }
                 const pct = Math.min(100, Math.max(0, Number(loanWagePct) || 0)) / 100;
                 recordLoan.mutate({
-                  ids: loanRows.map((r) => r.player_id),
+                  ids: [single.player_id],
                   end_date: loanEndDate,
                   wage_split_pct: pct,
                   reason: loanReason.trim(),
+                  loanee_wage_weekly: single.case === "arrival" && loanWage.trim() ? Number(loanWage) : null,
                 });
               }}
             >
@@ -523,6 +572,23 @@ export default function AdminRealWorldMovesPage() {
                   />
                 </div>
               )}
+              {single?.case === "arrival" && (
+                <div>
+                  <label htmlFor="loan-wage" className="mb-1 block text-caption font-medium text-text-secondary">
+                    Weekly wage {single.real_club ?? "the club"} pays (optional)
+                  </label>
+                  <input
+                    id="loan-wage"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={loanWage}
+                    onChange={(e) => setLoanWage(e.target.value)}
+                    className="w-full rounded-lg bg-surface-inset px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+                  />
+                  <p className="mt-1 text-caption text-text-muted">Held against their wage budget until the loan ends.</p>
+                </div>
+              )}
               <div>
                 <label htmlFor="loan-reason" className="mb-1 block text-caption font-medium text-text-secondary">
                   Reason
@@ -542,10 +608,11 @@ export default function AdminRealWorldMovesPage() {
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" size="sm" loading={recordLoan.isPending} disabled={!loanReason.trim()}>
-                  {single ? "Record loan" : `Record ${loanRows.length} loans`}
+                  {single ? "Record loan" : "Check the loans"}
                 </Button>
               </div>
             </form>
+            )}
           </div>
         </div>
         );

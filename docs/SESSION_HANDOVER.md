@@ -41,17 +41,17 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Branch protection on `main` was declined (2026-12-21).
 
 **Outstanding work:**
-- Waiting on the product owner: confirm D1 to D5 (TX-15; written up as built in [`transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md)), the business model (TX-37), terms, privacy policy and data agreement (TX-07), and the finance and governance items TX-12, 18, 19, 27.
-- Waiting on a regulations expert: TX-09, 26, 29, 36. On a sporting director: the low-bid guard (TX-34).
-- A wage is still accepted on permanent offers at the API. Refusing it is a bigger change than it looked: Lite sends one, it seeds personal terms, and the buyer's wage reservation comes from it. It needs its own change.
-- Real-world loans (TX-23): inbound loans carry no wage; the bulk action uses one set of terms for every player ([spec](./feature_spec/real-world-loans.md)).
+- D1 to D5 confirmed 2026-12-22 ([ADR 0015](./product/decisions/0015-market-and-deal-rules-d1-to-d5.md)), with the low-bid threshold (half) and real-world loan wages.
+- Waiting on the product owner: the business model (TX-37), terms, privacy policy and data agreement (TX-07), and the finance and governance items TX-12, 18, 19, 27.
+- Waiting on a regulations expert: TX-09, 26, 29, 36.
+- Offers name no wage since 2026-12-22 (#132); it's set in personal terms.
 - Still in memory, so still one API process: the WebSocket connection list and the AI assistant's history and cache.
 
 **Risks:**
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- Remove the wage from permanent offers: it's first set in personal terms (product owner, 2026-12-22).
+- Run the read-only production check (migrations 0130 to 0132, two-factor off, documents copied into Postgres).
 
 ## Related documents
 

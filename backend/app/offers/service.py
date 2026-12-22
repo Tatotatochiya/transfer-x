@@ -1589,13 +1589,19 @@ def loan_summary_parts(active_offers: list[Offer]) -> list[str]:
     return [f"{loans} loan {'approach' if loans == 1 else 'approaches'}"] if loans else []
 
 
+# A bid must be at least this share of the asking price (or reference value)
+# to see where it stands against rival bids (TX-34: 25% until 2026-12-22,
+# when the product owner raised it to half).
+SERIOUS_BID_SHARE = Decimal("0.5")
+
+
 def is_serious_permanent_bid(fee: Decimal | None, reference_price: Decimal | None) -> bool:
-    """Reject tiny lowball probes (e.g. £1 or <25% of asking/top bid) from
-    unlocking rival price bands in the buyer order book."""
+    """Reject lowball probes (£1, or under half the asking price or top bid)
+    from unlocking rival price bands in the buyer order book."""
     if fee is None or fee <= 0:
         return False
     if reference_price is not None and reference_price > 0:
-        return fee >= (reference_price * Decimal("0.25"))
+        return fee >= (reference_price * SERIOUS_BID_SHARE)
     return True
 
 

@@ -772,6 +772,7 @@ async def record_loan(
     reason: str,
     end_date: date,
     wage_split_pct: Decimal = Decimal("0"),
+    loanee_wage_weekly: Decimal | None = None,
     today: date | None = None,
 ) -> dict:
     """Record a real-world loan on player_loans without turning it into a permanent transfer.
@@ -840,6 +841,10 @@ async def record_loan(
         parent_world_team_id = None
         loanee_world_team_id = target_team.id if target_team is not None else None
 
+    if loanee_wage_weekly is not None and move["case"] != "arrival":
+        # Between TransferEx clubs the wage is his contract's, split by
+        # wage_split_pct; a loan out pays nothing on TransferEx.
+        raise ValueError("A weekly wage is entered only for a loan in from an outside club.")
     if parent_club_id is not None:
         # TX-23: as for loan offers, a loan can't outlast his contract with
         # the parent club, or he'd come back to no contract.
@@ -861,6 +866,7 @@ async def record_loan(
         loanee_club_id=loanee_club_id,
         parent_world_team_id=parent_world_team_id,
         loanee_world_team_id=loanee_world_team_id,
+        loanee_wage_weekly=loanee_wage_weekly,
     )
 
     details = {
@@ -872,6 +878,7 @@ async def record_loan(
         "loanee_world_team_id": str(loanee_world_team_id) if loanee_world_team_id else None,
         "end_date": end_date.isoformat(),
         "wage_split_pct": str(wage_split_pct),
+        "loanee_wage_weekly": str(loanee_wage_weekly) if loanee_wage_weekly is not None else None,
     }
     await admin_audit.record(
         db, admin, "real_world_loan.recorded", entity_type="player", entity_id=player.id, reason=reason,

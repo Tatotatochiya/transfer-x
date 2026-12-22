@@ -142,3 +142,49 @@ describe("AdminRealWorldMovesPage arrivals", () => {
     );
   });
 });
+
+describe("AdminRealWorldMovesPage loans (TX-23)", () => {
+  const loanOut = {
+    ...payload.mismatches[0], player_id: "dep-loan", name: "Lent Lenny", kind: "loan",
+    real_club: "Ajax", case: "moved",
+  };
+  beforeEach(() => {
+    api.get.mockReset().mockResolvedValue({ data: { ...payload, mismatches: [...payload.mismatches, loanOut] } });
+    api.post.mockReset().mockResolvedValue({ data: { recorded: [{ player_id: "x", name: "x" }], skipped: [] } });
+    addToast.mockReset();
+  });
+
+  it("records an inbound loan with the wage the borrowing club pays", async () => {
+    renderWithProviders(<AdminRealWorldMovesPage />);
+    const row = (await screen.findByText("Loaned Leo")).closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Record loan" }));
+    const dialog = await screen.findByRole("dialog", { name: "Record loan for Loaned Leo" });
+    await userEvent.type(within(dialog).getByLabelText(/Weekly wage Chelsea pays/), "40000");
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Season-long loan confirmed");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Record loan" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+      "/admin/real-world-moves/arr-loan/record-loan",
+      expect.objectContaining({ loanee_wage_weekly: 40000, reason: "Season-long loan confirmed" }),
+    ));
+  });
+
+  it("lists several loans for checking before recording them", async () => {
+    renderWithProviders(<AdminRealWorldMovesPage />);
+    await userEvent.click(await screen.findByLabelText("Select Loaned Leo"));
+    await userEvent.click(screen.getByLabelText("Select Lent Lenny"));
+    await userEvent.click(screen.getByRole("button", { name: "Record 2 loans" }));
+    const dialog = await screen.findByRole("dialog", { name: "Record 2 loans" });
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Loans confirmed");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Check the loans" }));
+    expect(api.post).not.toHaveBeenCalled();
+    const list = within(dialog).getByRole("list", { name: "Loans to record" });
+    expect(within(list).getByText("Loaned Leo")).toBeInTheDocument();
+    expect(within(list).getByText("Lent Lenny")).toBeInTheDocument();
+    expect(within(list).getByText(/record this loan on its own/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Record 2 loans" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+      "/admin/real-world-moves/record-loans",
+      expect.objectContaining({ player_ids: ["arr-loan", "dep-loan"], reason: "Loans confirmed" }),
+    ));
+  });
+});

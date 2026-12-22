@@ -269,9 +269,15 @@ async def collapse_and_apply_real_world_move(
 class RealWorldRecordLoanRequest(AdminReasonRequest):
     end_date: date
     wage_split_pct: Decimal = Field(default=Decimal("0"), ge=0, le=1)
+    # A loan in from an outside club: what the borrowing club pays him a
+    # week, held against its wage budget until the loan ends (TX-23).
+    loanee_wage_weekly: Decimal | None = Field(default=None, ge=0)
 
 
-class RealWorldBulkRecordLoanRequest(RealWorldRecordLoanRequest):
+class RealWorldBulkRecordLoanRequest(AdminReasonRequest):
+    end_date: date
+    wage_split_pct: Decimal = Field(default=Decimal("0"), ge=0, le=1)
+    # No wage here: each inbound loan's wage is its own, so it's recorded one at a time.
     player_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
 
 
@@ -322,6 +328,7 @@ async def record_real_world_loan(
             reason=body.reason,
             end_date=body.end_date,
             wage_split_pct=body.wage_split_pct,
+            loanee_wage_weekly=body.loanee_wage_weekly,
         )
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
