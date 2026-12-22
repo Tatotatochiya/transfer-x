@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class AdminReasonRequest(BaseModel):
@@ -40,6 +40,16 @@ class AdminUserResponse(BaseModel):
     club_id: uuid.UUID | None = None
     role: str | None = None
     profile_label: str | None = None
+    two_factor_enabled: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _two_factor(cls, data):
+        if not isinstance(data, dict) and hasattr(data, "totp_enabled_at"):
+            # From the User row: whether two-factor is on, not its secret.
+            return {**{k: getattr(data, k, None) for k in cls.model_fields if k != "two_factor_enabled"},
+                    "two_factor_enabled": data.totp_enabled_at is not None}
+        return data
 
 
 class AdminUserUpdateRequest(BaseModel):
@@ -47,6 +57,10 @@ class AdminUserUpdateRequest(BaseModel):
     is_superuser: bool | None = None
     # Required when deactivating someone or changing their staff rights.
     reason: str | None = Field(default=None, max_length=500)
+
+
+class AdminTwoFactorResetRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
 
 
 class AdminResetLinkRequest(BaseModel):

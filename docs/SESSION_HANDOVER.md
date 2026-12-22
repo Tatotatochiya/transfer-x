@@ -33,7 +33,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
 
 **Important decisions:**
-- Two-factor: optional for everyone, asked of owners, Sporting Directors, Finance and TransferEx staff, and required 14 days after each is first asked. Rotating `JWT_SECRET_KEY` resets everyone's two-factor.
+- Two-factor: optional for everyone. Asking owners, Sporting Directors, Finance and TransferEx staff, and requiring it 14 days later, waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS`, which stays off in production for now (product owner, 2026-12-22). Staff can reset a lost two-factor from Admin → Users. Rotating `JWT_SECRET_KEY` resets everyone's two-factor.
 - The refresh-token cookie waits for a custom domain (the app and API are different `*.up.railway.app` sites).
 - Deal documents are stored in Postgres, not object storage.
 - Migration 0131 sets "Hide amounts" on for every existing user: nothing records who chose to show them.
@@ -48,11 +48,10 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Still in memory, so still one API process: the WebSocket connection list and the AI assistant's history and cache.
 
 **Risks:**
-- After the stage 4 deploy, approvers see a two-factor banner; it becomes required 14 days later. Anyone who loses their phone and recovery codes needs staff to reset it, and there's no staff tool for that yet.
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- Add a staff action to reset a person's two-factor (audited), before the 14 days run out.
+- Remove the wage from permanent offers: it's first set in personal terms (product owner, 2026-12-22).
 
 ## Related documents
 

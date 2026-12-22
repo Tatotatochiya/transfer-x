@@ -38,6 +38,14 @@ from tests.test_deals import (
 pytestmark = pytest.mark.asyncio
 
 
+@pytest.fixture(autouse=True)
+def _two_factor_required(monkeypatch):
+    # Off by default (production isn't asking yet); these tests cover it on.
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "two_factor_required_for_approvers", True)
+
+
 async def _login(client, email, password="password123"):
     return await client.post("/auth/login", json={"email": email, "password": password})
 

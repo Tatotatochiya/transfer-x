@@ -1259,6 +1259,8 @@ export interface AdminUser {
   club_id?: string | null;
   role?: string | null;
   profile_label?: string | null;
+  /** Two-factor sign-in is on (staff can reset it). */
+  two_factor_enabled?: boolean;
 }
 
 export interface AdminClubFinance {

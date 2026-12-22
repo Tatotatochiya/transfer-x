@@ -32,6 +32,7 @@ from app.admin.schemas import (
     AdminResetLinkRequest,
     AdminResetLinkResponse,
     AdminStatsResponse,
+    AdminTwoFactorResetRequest,
     AdminUserResponse,
     AdminUserUpdateRequest,
     BroadcastRequest,
@@ -424,6 +425,45 @@ async def create_reset_link(
     if emailed:
         asyncio.create_task(send_password_reset_email(user.email, url))
     return AdminResetLinkResponse(url=url, expires_at=expires_at, emailed=emailed)
+
+
+@router.post("/users/{user_id}/two-factor/reset", response_model=AdminUserResponse)
+async def reset_two_factor(
+    user_id: uuid.UUID,
+    body: AdminTwoFactorResetRequest,
+    current_user: User = Depends(get_current_superuser),
+    db: AsyncSession = Depends(get_db),
+) -> AdminUserResponse:
+    """For someone who lost their phone and their recovery codes: turn their
+    two-factor off and sign them out everywhere, so they sign in with their
+    password and set it up again. Needs a reason (audited), is emailed to
+    them, and can't be done to yourself: another member of staff does it."""
+    from sqlalchemy import delete
+
+    from app.auth import two_factor
+    from app.auth.models import RefreshToken
+    from app.config import settings
+    from app.notifications.email import send_two_factor_reset_email
+
+    if user_id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Ask another member of TransferEx staff to reset your two-factor")
+    user = await admin_service.get_user_by_id(db, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if not two_factor.is_enabled(user):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Two-factor isn't on for this account")
+    two_factor.reset(user)
+    await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
+    await admin_audit.record(
+        db, current_user, "user.two_factor_reset", entity_type="user", entity_id=user.id,
+        description=f"Two-factor reset for {user.email}; signed out everywhere", reason=body.reason,
+    )
+    await db.commit()
+    await db.refresh(user)
+    if settings.smtp_host:
+        asyncio.create_task(send_two_factor_reset_email(user.email))
+    return AdminUserResponse.model_validate(user)
 
 
 async def _other_active_superusers(db: AsyncSession, user_id: uuid.UUID) -> int:

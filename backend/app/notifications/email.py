@@ -267,6 +267,23 @@ async def send_password_reset_email(to_email: str, reset_url: str) -> None:
         logger.exception("Failed to send password reset email")
 
 
+async def send_two_factor_reset_email(to_email: str) -> None:
+    """Fire-and-forget: tells the person staff turned their two-factor off,
+    so a reset they didn't ask for doesn't go unnoticed."""
+    try:
+        message = (
+            "TransferEx staff have turned off two-factor sign-in on your account and signed you out "
+            "everywhere. Sign in with your password and set two-factor up again in Account settings. "
+            "If you didn't ask for this, contact TransferEx straight away."
+        )
+        await asyncio.to_thread(
+            _send_sync, to_email, "TransferEx — two-factor sign-in was reset",
+            _render_html(message, f"{settings.frontend_base_url}/login"),
+        )
+    except Exception:
+        logger.exception("Failed to send two-factor reset email")
+
+
 async def maybe_send_notification_email(
     recipient_user_id: uuid.UUID,
     type_: NotificationType,

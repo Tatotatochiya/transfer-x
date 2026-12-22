@@ -160,6 +160,10 @@ class Settings(BaseSettings):
     # club sign-up is off unless this is set — the test suite sets it, since
     # its fixtures register clubs directly; real environments leave it off.
     allow_club_self_registration: bool = False
+    # Two-factor for owners, approvers and TransferEx staff (TX-05). Off: no
+    # one is asked or held at set-up, though anyone can still turn it on. On:
+    # they're asked, and it's required 14 days later (auth/two_factor.py).
+    two_factor_required_for_approvers: bool = False
     # Players join by invitation from their club (a player account can accept
     # personal terms). The test suite turns this on to register players directly.
     allow_player_self_registration: bool = False

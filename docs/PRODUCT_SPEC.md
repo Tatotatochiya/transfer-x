@@ -49,7 +49,7 @@ TransferX is a web platform for professional football transfers. It connects **s
 |---|---|---|
 | Backend | Python 3.12, FastAPI, SQLAlchemy (async), PostgreSQL | [`architecture/backend-architecture.md`](./architecture/backend-architecture.md) |
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, TanStack Query | [`architecture/frontend-architecture.md`](./architecture/frontend-architecture.md) |
-| Migrations | Alembic, head `0131` (local; Railway catches up on deploy) | [`engineering/database-migrations.md`](./engineering/database-migrations.md) |
+| Migrations | Alembic, head `0132` (local; Railway catches up on deploy) | [`engineering/database-migrations.md`](./engineering/database-migrations.md) |
 | Accounts | Club (owner and five staff roles: Sporting Director, Transfer Manager, Finance, Scout, Read-only), Agent, Player; TransferEx staff are superusers. Everyone joins by invitation | [`product/personas.md`](./product/personas.md) |
 | Deal stages | AGENT_NEGOTIATION (with a mandate) → PERSONAL_TERMS → PAPERWORK → CONFIRMED → COMPLETED (new non-mandated deals start at PERSONAL_TERMS; legacy AGREEMENT rows still advance); clubs cannot unilaterally collapse once CONFIRMED, and selling clubs have no veto on free agents, pre-contracts, or release-clause buyouts | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
 | Deal types | PERMANENT and LOAN (offered); FREE_TRANSFER and PRE_CONTRACT (from the signing paths) | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
