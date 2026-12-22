@@ -119,7 +119,7 @@ New helper in `notifications/service.py`: `club_recipient_user_ids(db, club_id, 
 |---|---|
 | Deal, offer, bid, negotiation, instalment/clause events | OWNER, SPORTING_DIRECTOR, MANAGER |
 | Scouting / market-hit / shortlist events | OWNER, SPORTING_DIRECTOR, MANAGER, SCOUT |
-| Account, verification, team-management, approval events | OWNER (+ SPORTING_DIRECTOR for approval requests) |
+| Account, verification, team-management, approval events | OWNER (+ every role with APPROVE_ACTIONS — SPORTING_DIRECTOR and FINANCE — for approval requests, not the requester; TX-11) |
 
 Sweep every call site that resolves a club to its owner today (`_db_notify_deal_parties`, `_db_notify_offer`, and siblings — grep `notify` across services for the definitive list) and route through the helper. Existing per-user `NotificationPreference` opt-outs and email subordination are applied per recipient by the existing `create_notification` path — no preference-model changes.
 

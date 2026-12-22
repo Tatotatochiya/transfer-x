@@ -32,7 +32,8 @@ export type OfferEventType =
   | "REJECTED"
   | "WITHDRAWN"
   | "EXPIRED"
-  | "MESSAGE";
+  | "MESSAGE"
+  | "COUNTER_RETRACTED";
 
 export type DealStatus =
   | "IN_PROGRESS"
@@ -108,7 +109,9 @@ export type NotificationType =
   | "REAL_WORLD_MOVES"
   | "MOVE_REMINDER"
   | "MOVE_ESCALATED"
-  | "MOVE_STALLED";
+  | "MOVE_STALLED"
+  | "HELD_ACTION_FAILED"
+  | "PRE_CONTRACT_NOTICE";
 
 // TRA-151 — club roles & capabilities (server matrix is the only truth; the
 // UI only ever consumes the capability list from GET /clubs/me/membership)

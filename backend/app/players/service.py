@@ -346,7 +346,7 @@ async def create_pre_contract_deal(db: AsyncSession, player: Player, *, buyer_cl
     await notif_service.notify_club(
         db,
         current_club_id,
-        type=NotificationType.OFFER_RECEIVED,
+        type=NotificationType.PRE_CONTRACT_NOTICE,
         message=(
             f"FIFA Art. 18.3 written notice: {buyer_name} has opened pre-contract talks "
             f"with {player.name} ahead of his contract expiry on {end_date.isoformat()}"

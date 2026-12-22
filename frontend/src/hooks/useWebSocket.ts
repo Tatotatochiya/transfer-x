@@ -6,15 +6,28 @@
  * (`{"type":"auth","token":...}`), never in the URL query string so tokens
  * never land in proxy or access logs.
  *
- * Reconnect: exponential backoff capped at 30s.
+ * Reconnect: exponential backoff capped at 30s. 4001 means the access token
+ * expired: refresh it and the new token reconnects (at most once a minute, so
+ * a token the server keeps refusing can't loop). 4003 means signed out or
+ * deactivated: stay closed (TX-16).
  */
 
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
+import { refreshAccessToken } from "../lib/api";
 
 const BASE_URL = import.meta.env.VITE_WS_URL ?? "";  // falls back to same host
 const MAX_BACKOFF_MS = 30_000;
+const CLOSE_TOKEN_EXPIRED = 4001;
+const CLOSE_SIGNED_OUT = 4003;
+const REFRESH_EVERY_MS = 60_000;
+let lastRefreshAt = 0;
+
+/** Test hook: forget the last refresh. */
+export function _resetWsRefresh(): void {
+  lastRefreshAt = 0;
+}
 
 function wsUrl(): string {
   if (BASE_URL) {
@@ -110,8 +123,15 @@ export function useWebSocket(): void {
 
       ws.onclose = (event) => {
         socketRef.current = null;
-        // 4001 = auth failure — don't reconnect
-        if (unmountedRef.current || event.code === 4001) return;
+        if (unmountedRef.current || event.code === CLOSE_SIGNED_OUT) return;
+        if (event.code === CLOSE_TOKEN_EXPIRED) {
+          // A new token changes accessToken, which reruns this effect and reconnects.
+          const now = Date.now();
+          if (now - lastRefreshAt < REFRESH_EVERY_MS) return;
+          lastRefreshAt = now;
+          refreshAccessToken().catch(() => {});
+          return;
+        }
 
         timeoutRef.current = setTimeout(() => {
           backoffRef.current = Math.min(backoffRef.current * 2, MAX_BACKOFF_MS);

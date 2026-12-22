@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Offer, OfferEvent } from "../types/api";
-import { diffDraft, lastChange, offerRounds } from "./offerChanges";
+import { diffDraft, lastChange, offerRounds, standingMoves } from "./offerChanges";
 
 const ev = (event_type: OfferEvent["event_type"], payload: Record<string, unknown>, actor = "seller"): OfferEvent =>
   ({ id: `${event_type}-${Math.random()}`, offer_id: "o", event_type, actor_club_id: actor, payload, created_at: "2026-11-07T10:00:00Z" });
@@ -9,6 +9,21 @@ const offer = (over: Partial<Offer>): Offer => ({
   deal_type: "PERMANENT", fee_amount: 9_000_000, wage_weekly: 20_000, contract_years: 3, contract_end_date: null,
   instalments: [], clauses: [], sell_on_pct: null, events: [], ...over,
 } as unknown as Offer);
+
+describe("standingMoves", () => {
+  it("drops a counter the seller took back, and only that one (TX-08)", () => {
+    const sent = ev("SENT", { fee_amount: "6000000" }, "buyer");
+    const first = ev("COUNTERED", { fee_amount: "9000000" });
+    const buyerBack = ev("COUNTERED", { fee_amount: "7000000" }, "buyer");
+    const second = ev("COUNTERED", { fee_amount: "8000000" });
+    const moves = standingMoves([sent, first, buyerBack, second, ev("COUNTER_RETRACTED", {})]);
+    expect(moves).toEqual([sent, first, buyerBack]);
+    // With the counter gone, the latest change is the buyer's again.
+    const o = offer({ fee_amount: 7_000_000, events: [sent, first, buyerBack, second, ev("COUNTER_RETRACTED", {})] });
+    expect(lastChange(o)?.actorClubId).toBe("buyer");
+    expect(offerRounds(o, "seller").map((r) => r.fee)).toEqual([6_000_000, 9_000_000, 7_000_000]);
+  });
+});
 
 describe("lastChange", () => {
   it("is null before anyone counters", () => {

@@ -64,7 +64,7 @@ Lite (`pages/lite/`, `LiteLayout`) is a big-type interface for directors: decide
 
 ## State and data
 
-**Server state.** All server data goes through TanStack Query, keyed by resource, with `api.ts` adding the token and refreshing it. Live updates arrive over the WebSocket and invalidate the matching queries.
+**Server state.** All server data goes through TanStack Query, keyed by resource, with `api.ts` adding the token and refreshing it. Live updates arrive over the WebSocket and invalidate the matching queries. The socket authenticates in its first message. A 4001 close (token expired) refreshes the token and reconnects, at most once a minute; a 4003 close (signed out or deactivated) stays closed.
 
 **Client state.**
 - Zustand holds the auth tokens and user, preferences, and FX rates.

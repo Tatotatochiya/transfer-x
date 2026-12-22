@@ -673,16 +673,48 @@ async def _lock_offer(db: AsyncSession, offer: Offer) -> None:
 SNAPSHOT_TERMS = (
     "fee_amount", "wage_weekly", "contract_years", "contract_end_date", "loan_fee", "wage_split_pct",
     "loan_start", "loan_end", "option_to_buy", "obligation_to_buy", "recall_allowed", "sell_on_pct",
-    "instalments", "clauses",
+    "instalments", "clauses", "add_ons", "obligation_conditions",
 )
+
+_SNAPSHOT_DECIMALS = {"fee_amount", "wage_weekly", "loan_fee", "wage_split_pct", "option_to_buy", "sell_on_pct"}
+_SNAPSHOT_DATES = {"contract_end_date", "loan_start", "loan_end"}
 
 
 def terms_snapshot(offer: Offer) -> dict:
-    """The offer's terms as JSON: money as strings, dates as ISO, lists as stored."""
+    """The offer's terms as JSON: money as strings, dates as ISO, lists and dicts as stored."""
     out = {}
     for field in SNAPSHOT_TERMS:
         v = getattr(offer, field)
-        out[field] = v if v is None or isinstance(v, (bool, int, list)) else str(v)
+        out[field] = v if v is None or isinstance(v, (bool, int, list, dict)) else str(v)
+    return out
+
+
+def _restore_terms(offer: Offer, snapshot: dict) -> None:
+    """Put back terms from `terms_snapshot`. Only the fields it holds."""
+    from datetime import date as _date
+
+    for field, v in snapshot.items():
+        if field not in SNAPSHOT_TERMS:
+            continue
+        if v is not None and field in _SNAPSHOT_DECIMALS:
+            v = Decimal(str(v))
+        elif v is not None and field in _SNAPSHOT_DATES:
+            v = _date.fromisoformat(str(v)[:10])
+        setattr(offer, field, v)
+
+
+def standing_moves(events) -> list:
+    """The moves that still stand, oldest first: the offer, each counter and
+    each raise, less any counter the selling club took back (TX-08)."""
+    out: list = []
+    for e in events:
+        if e.event_type in (OfferEventType.SENT, OfferEventType.COUNTERED, OfferEventType.IMPROVED):
+            out.append(e)
+        elif e.event_type == OfferEventType.COUNTER_RETRACTED:
+            for i in range(len(out) - 1, -1, -1):
+                if out[i].event_type == OfferEventType.COUNTERED and out[i].actor_club_id == e.actor_club_id:
+                    del out[i]
+                    break
     return out
 
 
@@ -691,8 +723,7 @@ def last_change(offer: Offer) -> dict | None:
 
     Events written before the snapshot was kept carry only the new fee, so
     for those the previous fee is rebuilt from the events before it."""
-    events = [e for e in offer.events if e.event_type in (
-        OfferEventType.SENT, OfferEventType.COUNTERED, OfferEventType.IMPROVED)]
+    events = standing_moves(offer.events)
     changes = [e for e in events if e.event_type != OfferEventType.SENT]
     if not changes:
         return None
@@ -863,6 +894,7 @@ async def counter_offer(
     # Update terms. `deal_type` is deliberately absent: countering a loan with
     # a permanent offer is a different proposal, not a counter.
     previous = terms_snapshot(offer)
+    previous_status = offer.status.value
     if fee_amount is not None:
         offer.fee_amount = fee_amount
     if wage_weekly is not None:
@@ -912,6 +944,7 @@ async def counter_offer(
         # changes no fee at all, and its audit entry used to record nothing.
         payload={
             "previous": previous,
+            "previous_status": previous_status,  # what a retracted counter returns to (TX-08)
             "fee_amount": str(fee_amount) if fee_amount else None,
             "changes": {
                 **{
@@ -1316,6 +1349,68 @@ async def reject_offer(
         payload={},
     ))
     await db.flush()
+    return offer
+
+
+async def retract_counter(db: AsyncSession, offer: Offer, *, actor_club_id: uuid.UUID) -> Offer:
+    """The selling club takes back its counter (TX-08): the buyer's previous
+    terms stand again and the decision is the seller's once more, as if the
+    counter hadn't been made. The buyer's offer isn't ended, and nothing moves
+    in either budget: a seller's counter never changed the buyer's reservation.
+
+    Only the latest move, only a counter, only while nothing has happened
+    since. A counter recorded before its previous terms were kept in full
+    can't be taken back: decline the offer or counter again instead."""
+    await _lock_offer(db, offer)
+    _require_party(offer, actor_club_id)
+    if actor_club_id != offer.to_club_id:
+        raise ValueError("Only the selling club can retract its counter")
+    if offer.status != OfferStatus.COUNTERED or offer.last_actor_club_id != actor_club_id:
+        raise ValueError("There's no counter of yours to retract")
+    moves = list((await db.execute(
+        select(OfferEvent).where(OfferEvent.offer_id == offer.id, OfferEvent.event_type.in_((
+            OfferEventType.SENT, OfferEventType.COUNTERED, OfferEventType.IMPROVED, OfferEventType.COUNTER_RETRACTED)))
+        .order_by(OfferEvent.created_at, OfferEvent.id)
+    )).scalars())
+    # Turn-taking already makes the seller's latest counter the last move:
+    # any reply from the buyer would have handed the turn back. Only a raise
+    # (IMPROVED) can come in without doing that. Event times are coarse (one
+    # per transaction), so a raise at or after the counter's time blocks it.
+    mine = [e for e in moves if e.event_type == OfferEventType.COUNTERED and e.actor_club_id == actor_club_id]
+    if not mine:
+        raise ValueError("There's no counter of yours to retract")
+    last = mine[-1]
+    if any(e.event_type == OfferEventType.IMPROVED and e.created_at >= last.created_at for e in moves):
+        raise ValueError("The buyer has raised their offer since your counter, so it can't be taken back. "
+                         "Answer their offer instead.")
+    payload = last.payload or {}
+    previous = payload.get("previous")
+    changed = set((payload.get("changes") or {}).keys())
+    if not previous or not changed <= set(previous):
+        raise ValueError(
+            "This counter was made before its previous terms were kept in full, so it can't be "
+            "taken back. Counter again, or decline the offer."
+        )
+    _check_not_expired(offer)
+
+    countered = terms_snapshot(offer)
+    _restore_terms(offer, previous)
+    # Back to how it stood: SENT, unless the buyer's terms were themselves a counter.
+    before = payload.get("previous_status")
+    if before is None:  # counters recorded before the status was kept
+        earlier = [e for e in standing_moves(moves) if e is not last]
+        before = (OfferStatus.COUNTERED.value if any(e.event_type == OfferEventType.COUNTERED for e in earlier)
+                  else OfferStatus.SENT.value)
+    offer.status = OfferStatus(before)
+    offer.last_actor_club_id = offer.from_club_id  # the buyer's terms, the seller's decision
+    db.add(OfferEvent(
+        offer_id=offer.id,
+        event_type=OfferEventType.COUNTER_RETRACTED,
+        actor_club_id=actor_club_id,
+        payload={"retracted": countered, "restored": previous},
+    ))
+    await db.flush()
+    await db.refresh(offer, ["events"])  # the loaded history, with the retraction in it
     return offer
 
 

@@ -93,18 +93,24 @@ async def maybe_capture(
 
 
 async def _notify_approvers(db: AsyncSession, approval: PendingApproval, club: Club) -> None:
-    """D5: approval requests reach OWNER + SPORTING_DIRECTORs."""
+    """Approval requests reach everyone who can decide them: the owner and
+    every staff role holding APPROVE_ACTIONS in the capability matrix
+    (SPORTING_DIRECTOR, and FINANCE since D5; TX-11). Not the requester."""
+    from app.clubs.capabilities import ROLE_CAPABILITIES, Capability
     from app.clubs.models import ClubStaff, StaffRole
     from app.notifications.service import create_notification
 
+    approver_roles = [r for r in StaffRole if Capability.APPROVE_ACTIONS in ROLE_CAPABILITIES.get(r.value, frozenset())]
     recipient_ids = [club.user_id]
     staff_result = await db.execute(
         select(ClubStaff.user_id).where(
             ClubStaff.club_id == uuid.UUID(str(club.id)),
-            ClubStaff.role == StaffRole.SPORTING_DIRECTOR,
+            ClubStaff.role.in_(approver_roles),
         )
     )
     recipient_ids += [uuid.UUID(str(uid)) for uid in staff_result.scalars()]
+    requested_by = uuid.UUID(str(approval.requested_by_user_id)) if approval.requested_by_user_id else None
+    recipient_ids = list(dict.fromkeys(uid for uid in recipient_ids if uid != requested_by))
     from app.notifications import copy as push_copy
 
     push = await push_copy.approval_requested(db, approval, club)

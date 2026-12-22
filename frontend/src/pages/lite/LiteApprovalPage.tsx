@@ -92,7 +92,9 @@ export default function LiteApprovalPage() {
           money={
             <div className="flex flex-col gap-1">
               <FactRow label="Amount">{liteMoney(Number(a.amount))}</FactRow>
-              {a.budget_after != null && <FactRow label="Budget after">{liteMoney(Number(a.budget_after))}</FactRow>}
+              {a.budget_after != null && (Number(a.budget_after) < 0
+                ? <FactRow label="Over budget by"><span className="text-danger-text">{liteMoney(-Number(a.budget_after))}</span></FactRow>
+                : <FactRow label="Budget after">{liteMoney(Number(a.budget_after))}</FactRow>)}
             </div>
           }
         >

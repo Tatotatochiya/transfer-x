@@ -115,7 +115,8 @@ async def load_subject(db: AsyncSession, subject_type: str, subject_id: uuid.UUI
         moved = (await db.execute(
             select(func.max(OfferEvent.created_at)).where(
                 OfferEvent.offer_id == o.id,
-                OfferEvent.event_type.in_([OfferEventType.SENT, OfferEventType.COUNTERED, OfferEventType.IMPROVED]),
+                OfferEvent.event_type.in_([OfferEventType.SENT, OfferEventType.COUNTERED, OfferEventType.IMPROVED,
+                                           OfferEventType.COUNTER_RETRACTED]),
             )
         )).scalar()
         fee = o.loan_fee if getattr(o, "loan_fee", None) else o.fee_amount

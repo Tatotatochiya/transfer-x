@@ -53,6 +53,14 @@ describe("LiteApprovalPage", () => {
     expect(screen.getByRole("link", { name: "Next ›" })).toHaveAttribute("href", "/lite/offers/o2?from=push");
   });
 
+  it("shows an overspend as how far over budget it goes, not as budget left (TX-10)", async () => {
+    api.get.mockReset().mockResolvedValue({ data: { ...approval, budget_after: -2100000 } });
+    renderPage();
+    expect(await screen.findByText("Over budget by")).toBeInTheDocument();
+    expect(screen.getByText("£2.1M")).toBeInTheDocument();
+    expect(screen.queryByText("Budget after")).not.toBeInTheDocument();
+  });
+
   it("asks once more before approving, and declines with a reason", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));

@@ -509,7 +509,24 @@ async def reject_offer(db: AsyncSession, user: User, club, offer, *, ai_assisted
 
 
 async def withdraw_offer(db: AsyncSession, user: User, club, offer) -> ActionResult:
+    """The buyer withdraws its offer. The seller's "Retract counter" comes
+    here too: for the selling club it takes back only its counter, and the
+    buyer's previous terms stand (TX-08)."""
     offer_id = offer.id
+    if club.id == offer.to_club_id and club.id != offer.from_club_id:
+        try:
+            await service.retract_counter(db, offer, actor_club_id=club.id)
+            await notify_offer(
+                db, offer, recipient_club_id=offer.from_club_id, ntype=NotificationType.OFFER_MESSAGE,
+                message="The selling club took back its counter. Your previous offer stands, and it's their decision again.",
+            )
+            await db.commit()
+        except ValueError as exc:
+            await db.rollback()
+            raise OfferActionError(400, str(exc))
+        offer = await service.get_offer_by_id(db, offer_id)
+        await broadcast(db, offer_id)
+        return ActionResult(offer=offer)
     try:
         await service.withdraw_offer(db, offer, actor_club_id=club.id)
         other_club_id = offer.to_club_id if offer.from_club_id == club.id else offer.from_club_id

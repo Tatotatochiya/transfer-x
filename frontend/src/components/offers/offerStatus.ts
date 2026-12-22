@@ -2,7 +2,7 @@ import type { Offer, OfferEvent, OrderBook } from "../../types/api";
 import type { LiteOfferCard } from "../../hooks/useLite";
 import { buyerLabel } from "../../lib/buyerIdentity";
 import { offerStatusLabel } from "../../lib/badges";
-import { lastChange, type TermChange } from "../../lib/offerChanges";
+import { lastChange, standingMoves, type TermChange } from "../../lib/offerChanges";
 import { isLoan, loanPeriod, offerHeadline } from "../../lib/offerTerms";
 import { formatCompact, formatCurrency, formatDate } from "../../lib/utils";
 
@@ -155,10 +155,8 @@ export function otherName(offer: Offer, side: "buyer" | "seller" | null, card?: 
   return card?.other_club ?? buyerLabel(offer, "the buying club");
 }
 
-const MOVES = new Set(["SENT", "COUNTERED", "IMPROVED"]);
-
 function lastMove(offer: Offer, actor: (e: OfferEvent) => boolean): OfferEvent | undefined {
-  const moves = (offer.events ?? []).filter((e) => MOVES.has(e.event_type) && actor(e));
+  const moves = standingMoves(offer.events).filter(actor);
   return moves[moves.length - 1];
 }
 

@@ -16,9 +16,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["ws"])
 
 _AUTH_TIMEOUT_SECONDS = 5.0
+# Close codes (TX-16). The client refreshes its access token and reconnects on
+# TOKEN_EXPIRED; on SIGNED_OUT (session ended, account deactivated) it stays closed.
+CLOSE_TOKEN_EXPIRED = 4001
+CLOSE_SIGNED_OUT = 4003
 _RECHECK_INTERVAL_SECONDS = 300.0
 # Overridable in tests so WS checks hit the test session factory instead of Postgres.
 session_factory = None
+
+
+async def _close_code(user_id: uuid.UUID, sid: str | None, exp: float | int | None) -> int | None:
+    """None while the socket may stay open; else the code to close it with."""
+    if not await _session_and_user_valid(user_id, sid, None):
+        return CLOSE_SIGNED_OUT
+    if exp is not None and time.time() >= float(exp):
+        return CLOSE_TOKEN_EXPIRED
+    return None
 
 
 async def _session_and_user_valid(user_id: uuid.UUID, sid: str | None, exp: float | int | None) -> bool:
@@ -44,8 +57,9 @@ async def websocket_endpoint(ws: WebSocket, token: str | None = None) -> None:
         {"type": "auth", "token": "<access_token>"}
 
     Access tokens in the URL query string are rejected so credentials never
-    land in proxy/access logs. On auth failure, inactive account, or ended
-    session, the socket is closed with code 4001.
+    land in proxy/access logs. A bad or expired token closes the socket with
+    4001 (the client refreshes and reconnects); a signed-out session or an
+    inactive account closes it with 4003 (it doesn't).
     """
     if token is not None:
         await ws.close(code=4001, reason="Do not pass token in URL")
@@ -71,8 +85,9 @@ async def websocket_endpoint(ws: WebSocket, token: str | None = None) -> None:
 
     sid = payload.get("sid")
     exp = payload.get("exp")
-    if not await _session_and_user_valid(user_id, sid, exp):
-        await ws.close(code=4001, reason="Signed out or inactive")
+    code = await _close_code(user_id, sid, exp)
+    if code is not None:
+        await ws.close(code=code, reason="Signed out or inactive" if code == CLOSE_SIGNED_OUT else "Token expired")
         return
 
     manager.connect(user_id, ws, sid=sid)
@@ -84,8 +99,9 @@ async def websocket_endpoint(ws: WebSocket, token: str | None = None) -> None:
             try:
                 await asyncio.wait_for(ws.receive_text(), timeout=_RECHECK_INTERVAL_SECONDS)
             except asyncio.TimeoutError:
-                if not await _session_and_user_valid(user_id, sid, exp):
-                    await ws.close(code=4001, reason="Session expired")
+                code = await _close_code(user_id, sid, exp)
+                if code is not None:
+                    await ws.close(code=code, reason="Signed out" if code == CLOSE_SIGNED_OUT else "Token expired")
                     return
     except WebSocketDisconnect:
         pass

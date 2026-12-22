@@ -45,37 +45,52 @@ async def _compute_budget_after(
     approval: PendingApproval,
     finance: ClubFinance | None,
 ) -> Decimal | None:
-    """Compute remaining transfer budget if this pending approval executes.
+    """The transfer budget left if this pending approval executes. Negative
+    when it would overspend (TX-10): the approver needs the shortfall, not "£0".
 
-    - Outright new spends (CREATE_OFFER, EXERCISE_OPTION, TRIGGER_RELEASE_CLAUSE)
-      subtract the full approval amount.
-    - Offer revisions (IMPROVE_OFFER, buyer COUNTER_OFFER) and buyer ACCEPT_OFFER
-      subtract only the incremental delta above what the offer already reserved,
-      avoiding double-counting.
+    Measured as the offer paths reserve it (`offers.service._reservation`:
+    fee or loan fee plus add-ons and clauses), so it matches what executing
+    would take:
+    - CREATE_OFFER: the new offer's reservation.
+    - IMPROVE_OFFER, buyer COUNTER_OFFER, buyer ACCEPT_OFFER: the offer's
+      reservation on the new terms, less what it already holds (a lower
+      counter frees budget).
+    - EXERCISE_OPTION, TRIGGER_RELEASE_CLAUSE: the price.
     - Seller-side ACCEPT_OFFER / COUNTER_OFFER bring cash in rather than spending
       transfer budget, so budget_after is None.
     """
     if finance is None or approval.status != ApprovalStatus.PENDING:
         return None
 
+    from app.deals.models import DealType
+    from app.offers import service as offers_service
+
+    payload = approval.payload_json or {}
+
+    def _dec(key: str) -> Decimal | None:
+        v = payload.get(key)
+        return Decimal(str(v)) if v not in (None, "None") else None
+
     action = approval.action_type
-    if action in (
-        ApprovalActionType.CREATE_OFFER,
-        ApprovalActionType.EXERCISE_OPTION,
-        ApprovalActionType.TRIGGER_RELEASE_CLAUSE,
-    ):
-        return max(finance.transfer_remaining - approval.amount, Decimal("0"))
+    if action == ApprovalActionType.CREATE_OFFER:
+        transfer, _ = offers_service._reservation(
+            deal_type=DealType(payload.get("deal_type", DealType.PERMANENT.value)),
+            fee_amount=_dec("fee_amount"), loan_fee=_dec("loan_fee"), add_ons=payload.get("add_ons"),
+            wage_weekly=_dec("wage_weekly"), wage_split_pct=_dec("wage_split_pct"), clauses=payload.get("clauses"),
+        )
+        return finance.transfer_remaining - transfer
+
+    if action in (ApprovalActionType.EXERCISE_OPTION, ApprovalActionType.TRIGGER_RELEASE_CLAUSE):
+        return finance.transfer_remaining - approval.amount
 
     if action in (
         ApprovalActionType.IMPROVE_OFFER,
         ApprovalActionType.COUNTER_OFFER,
         ApprovalActionType.ACCEPT_OFFER,
     ):
-        raw_offer_id = (approval.payload_json or {}).get("offer_id")
+        raw_offer_id = payload.get("offer_id")
         if not raw_offer_id:
             return None
-        from app.offers import service as offers_service
-
         try:
             offer = await offers_service.get_offer_by_id(db, uuid.UUID(str(raw_offer_id)))
         except ValueError:
@@ -85,9 +100,15 @@ async def _compute_budget_after(
         # Only the buying club spends transfer budget; selling club receives funds.
         if str(offer.from_club_id) != str(club_id):
             return None
+        if action == ApprovalActionType.ACCEPT_OFFER:
+            transfer, _ = offers_service._offer_reservation(offer)  # the seller's counter, as it stands
+        else:
+            transfer, _ = offers_service._offer_reservation(
+                offer, fee_amount=_dec("fee_amount"), loan_fee=_dec("loan_fee"), add_ons=payload.get("add_ons"),
+                wage_weekly=_dec("wage_weekly"), wage_split_pct=_dec("wage_split_pct"), clauses=payload.get("clauses"),
+            )
         already_reserved = offer.reserved_transfer_amount or Decimal("0")
-        delta = max(approval.amount - already_reserved, Decimal("0"))
-        return max(finance.transfer_remaining - delta, Decimal("0"))
+        return finance.transfer_remaining - (transfer - already_reserved)
 
     return None
 

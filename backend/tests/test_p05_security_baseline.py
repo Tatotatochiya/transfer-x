@@ -154,13 +154,13 @@ async def test_websocket_rejects_url_token_and_inactive_users_and_accepts_first_
     assert ws_ok.accepted
     assert ws_ok.closed_code is None
 
-    # Logging out closes the live socket with 4001
+    # Logging out closes the live socket with 4003 (signed out: don't reconnect)
     out = await client.post("/auth/logout", json={"refresh_token": tokens["refresh_token"]})
     assert out.status_code == 204
     await asyncio.wait_for(task, timeout=2.0)
-    assert ws_ok.closed_code == 4001
+    assert ws_ok.closed_code == 4003
 
-    # 3. Deactivated user is rejected on connect with 4001
+    # 3. Deactivated user is rejected on connect with 4003
     tokens2 = (await client.post("/auth/login", json={"email": "ws_user@example.com", "password": "password123"})).json()
     user = (await db.execute(select(User).where(User.email == "ws_user@example.com"))).scalar_one()
     user.is_active = False
@@ -168,7 +168,7 @@ async def test_websocket_rejects_url_token_and_inactive_users_and_accepts_first_
 
     ws_inactive = _FakeWS(first_json={"type": "auth", "token": tokens2["access_token"]})
     await ws_router.websocket_endpoint(ws_inactive)
-    assert ws_inactive.closed_code == 4001
+    assert ws_inactive.closed_code == 4003
     assert user.id not in manager._connections
 
 

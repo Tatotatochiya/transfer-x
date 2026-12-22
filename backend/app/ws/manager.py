@@ -51,7 +51,7 @@ class ConnectionManager:
                 continue
             self.disconnect(user_id, ws)
             try:
-                await ws.close(code=4001, reason="Signed out")
+                await ws.close(code=4003, reason="Signed out")  # router.CLOSE_SIGNED_OUT: don't reconnect
             except Exception:
                 pass
 

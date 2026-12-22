@@ -20,6 +20,7 @@ const EVENT_LABELS: Record<OfferEventType, string> = {
   WITHDRAWN: "Offer withdrawn",
   EXPIRED:   "Offer expired",
   MESSAGE:   "Message",
+  COUNTER_RETRACTED: "Counter taken back",
 };
 
 const EVENT_COLOURS: Record<OfferEventType, string> = {
@@ -32,6 +33,7 @@ const EVENT_COLOURS: Record<OfferEventType, string> = {
   WITHDRAWN: "text-text-muted",
   EXPIRED:   "text-text-muted",
   MESSAGE:   "text-text-muted",
+  COUNTER_RETRACTED: "text-text-muted",
 };
 
 /** The offer's events (sent, countered, raised…) as conversation timeline rows. */

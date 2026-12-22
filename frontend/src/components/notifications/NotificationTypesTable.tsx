@@ -86,6 +86,8 @@ export const TYPE_LABELS: Record<string, string> = {
   DEAL_PAPERWORK: "The other club completes a paperwork step, or the paperwork is done",
   DAILY_DIGEST: "A morning email of what is waiting on you — sent only when something is",
   APPROVAL_DECIDED: "Your spending request is decided",
+  HELD_ACTION_FAILED: "A bid, counter or answer you confirmed in Lite couldn't be sent",
+  PRE_CONTRACT_NOTICE: "A club tells you it has opened pre-contract talks with one of your players (FIFA Art. 18.3)",
 };
 
 const TYPE_GROUPS: { label: string; types: string[]; userTypes?: string[] }[] = [
@@ -94,12 +96,12 @@ const TYPE_GROUPS: { label: string; types: string[]; userTypes?: string[] }[] = 
   { label: "Daily summary", types: ["DAILY_DIGEST"] },
   {
     label: "Offers",
-    types: ["SALE_REOPENED", "ENQUIRY_RECEIVED", "ENQUIRY_REPLIED", "OFFER_RECEIVED", "OFFER_ACCEPTED", "OFFER_REJECTED", "OFFER_COUNTERED", "OFFER_WITHDRAWN", "OFFER_EXPIRING", "OFFER_COMPETITION", "OFFER_MESSAGE", "RELEASE_CLAUSE_TRIGGERED"],
+    types: ["SALE_REOPENED", "ENQUIRY_RECEIVED", "ENQUIRY_REPLIED", "OFFER_RECEIVED", "OFFER_ACCEPTED", "OFFER_REJECTED", "OFFER_COUNTERED", "OFFER_WITHDRAWN", "OFFER_EXPIRING", "OFFER_COMPETITION", "OFFER_MESSAGE", "RELEASE_CLAUSE_TRIGGERED", "HELD_ACTION_FAILED"],
     userTypes: ["CLUB"],
   },
   {
     label: "Deals",
-    types: ["DEAL_COMPLETED", "DEAL_COLLAPSED", "DEAL_PERSONAL_TERMS_SENT", "PERSONAL_TERMS_DECISION", "DEAL_PAPERWORK", "DEAL_SLA_BREACHED", "DEAL_EXPIRING", "INSTALMENT_DUE", "DEAL_CLAUSE_TRIGGERED", "DEAL_SELL_ON", "NEGOTIATION_MESSAGE", "DEAL_AGENT_INVITED"],
+    types: ["DEAL_COMPLETED", "DEAL_COLLAPSED", "DEAL_PERSONAL_TERMS_SENT", "PERSONAL_TERMS_DECISION", "DEAL_PAPERWORK", "DEAL_SLA_BREACHED", "DEAL_EXPIRING", "INSTALMENT_DUE", "DEAL_CLAUSE_TRIGGERED", "DEAL_SELL_ON", "NEGOTIATION_MESSAGE", "DEAL_AGENT_INVITED", "PRE_CONTRACT_NOTICE"],
   },
   { label: "Scouting", types: ["PLAYER_AVAILABLE"], userTypes: ["CLUB"] },
   { label: "Representation", types: ["REPRESENTATION_STARTED", "REPRESENTATION_REVOKED", "REPRESENTATION_EXPIRED"], userTypes: ["AGENT", "PLAYER"] },

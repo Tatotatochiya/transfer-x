@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import JSON, Boolean, DateTime, Date, ForeignKey, Integer, Numeric, String, Text, Uuid, func
@@ -31,6 +31,8 @@ class OfferEventType(str, enum.Enum):
     WITHDRAWN = "WITHDRAWN"
     EXPIRED = "EXPIRED"
     MESSAGE = "MESSAGE"
+    # The selling club took back its counter; the buyer's previous terms stand (TX-08).
+    COUNTER_RETRACTED = "COUNTER_RETRACTED"
 
 
 class Offer(Base):
@@ -189,8 +191,11 @@ class OfferEvent(Base):
         Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="SET NULL"), nullable=True
     )
     payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    # Set here to the microsecond, not by the database: Postgres's now() is the
+    # transaction's start and SQLite's is to the second, so two moves could
+    # tie and the order of a counter and its retraction be lost (TX-08).
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
     offer: Mapped["Offer"] = relationship("Offer", back_populates="events")
