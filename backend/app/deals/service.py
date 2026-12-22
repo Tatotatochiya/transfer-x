@@ -416,7 +416,8 @@ async def get_active_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> 
     return result.scalar_one_or_none()
 
 
-async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, current_user):
+async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, current_user, *,
+                                      viewer_club_id=None, viewer_club_known: bool = False):
     """Return an ActiveDealStub scoped to `current_user`.
 
     Completed deals are public history, except a fee the clubs agreed to
@@ -432,7 +433,8 @@ async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, curre
         return None
     if deal.status == DealStatus.COMPLETED and not deal.fee_undisclosed:
         return ActiveDealStub.model_validate(deal)
-    if current_user is not None and await room_service.is_deal_participant(db, deal, current_user):
+    if current_user is not None and await room_service.is_deal_participant(
+            db, deal, current_user, viewer_club_id=viewer_club_id, viewer_club_known=viewer_club_known):
         return ActiveDealStub.model_validate(deal)
     if deal.status == DealStatus.COMPLETED:
         # The clubs agreed to keep the fee undisclosed (D1).

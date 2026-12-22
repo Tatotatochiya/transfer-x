@@ -1,6 +1,6 @@
 ---
 title: "Feature Specs"
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 status: Active
 owner: "TODO — assign a Product Owner"
 ---
@@ -61,6 +61,7 @@ Statuses verified against the code and `CHANGELOG.md` on 2026-10-11. Once a spec
 | [`player-profile-ledger/`](./player-profile-ledger/README.md) (with `HANDOFF.md`, cited by the code): the season ledger | 2026-10-01 |
 | [`my-club-compact-squad/`](./my-club-compact-squad/README.md) | 2026-10-02 |
 | [`compact-sidebar/`](./compact-sidebar/README.md) | 2026-10-02 |
+| [`real-world-loans.md`](./real-world-loans.md): recording real-world loans in three directions, and what happens when each ends (written after the fact) | 2026-12-20 |
 | [`loan-transfers.md`](./loan-transfers.md) | 2026-08-25 to 09-28 |
 | [`club-team-roles-and-onboarding.md`](./club-team-roles-and-onboarding.md) | 2026-07-10 |
 | [`valuation/fair-value-vs-asking-signal.md`](./valuation/fair-value-vs-asking-signal.md): the signal, endpoints and rules (the engine is now v2) | 2026-07-07 |

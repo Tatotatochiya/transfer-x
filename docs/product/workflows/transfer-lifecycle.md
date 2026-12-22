@@ -39,7 +39,7 @@ A transfer begins with a selling club listing a player (see [`negotiation-and-of
 | `PAPERWORK` | The clubs' checklist: each signs the transfer agreement, and the buying club records a passed medical and submits the registration. The last step confirms the deal; staff can override. See [`deal-completion.md`](./deal-completion.md). |
 | `CONFIRMED` | Paperwork complete; ready for the transfer to be executed. Neither club can call it off alone (D3). One club asks the other to cancel, with a reason; if the other agrees, the deal collapses as below; if it declines, the transfer goes on. Both clubs are told and each step is audited (TX-17). Pre-contracts, release-clause buyouts and signings with no selling club are cancelled by TransferEx staff. |
 | `COMPLETED` | The transfer is finalized. For a **permanent** deal the player's contract moves to the buying club. For a **loan** the registration moves but ownership does not — see [Deal types](#deal-types) below. |
-| `COLLAPSED` | A deal status rather than a stage: any deal not yet completed can collapse. **One deal per player past personal terms (TX-13):** rival deals for a player (a pre-contract and a January sale, say) can run side by side until he agrees terms in one; when that one reaches `PAPERWORK` the others collapse, no new deal can start or offer be accepted for him while it's open, and completing it collapses anything left. A database index (migration 0130) holds the rule. That happens when either party withdraws, when a required consent is declined, or when the buying club's transfer window closes before the deal completes ([product ADR 0014](../decisions/0014-offers-and-deals-run-out-at-the-window-close.md)). Reserved money is released. Every answer that ends a transfer is confirmed first, with an optional reason both sides see. |
+| `COLLAPSED` | A deal status rather than a stage: any deal not yet completed can collapse. That happens when either party withdraws, when a required consent is declined, or when the buying club's transfer window closes before the deal completes ([product ADR 0014](../decisions/0014-offers-and-deals-run-out-at-the-window-close.md)). Reserved money is released. Every answer that ends a transfer is confirmed first, with an optional reason both sides see. **One deal per player past personal terms (TX-13):** rival deals for a player (a pre-contract and a January sale, say) can run side by side until he agrees terms in one; when that one reaches `PAPERWORK` the others collapse, no new deal can start or offer be accepted for him while it's open, and completing it collapses anything left. A database index (migration 0130) holds the rule. |
 
 **When a transfer stalls.** Whoever is waiting can remind whoever holds the move: the other club,
 a club with paperwork outstanding, the agent, or the player ([`move-reminders`](../../feature_spec/move-reminders/README.md)).
@@ -52,6 +52,20 @@ completion deadline (`deal_sla`).
 **When the window closes.** A deal between two clubs collapses if it hasn't completed when the buying club's window closes. A deal made between windows has until the next window closes. When it collapses, the budget is released and the listing re-opens. Both clubs are warned two days before. The deal page shows the time with a live countdown, and so does the deal's row on the board. Free agents and pre-contracts don't expire (job `expire_deals`, [product ADR 0014](../decisions/0014-offers-and-deals-run-out-at-the-window-close.md)).
 
 > **TODO:** Keep this table in sync with the actual stage machine as it evolves — see [`../../architecture/data-model.md`](../../architecture/data-model.md) for the authoritative technical definition.
+
+## Rules D1 to D5 (as built, not yet confirmed)
+
+Five product rules shipped in P1 and P2 on Antigravity's defaults. The code does the following today. Each still needs the product owner's confirmation and a decision record (review TX-15).
+
+| Rule | As built |
+|---|---|
+| **D1** | `/sales` and `/transfers` are for signed-in members only. The clubs can mark a completed fee undisclosed (`Deal.fee_undisclosed`); then only they and TransferEx staff see it, everywhere a completed fee shows (TX-01). |
+| **D2** | Personal terms (wage, signing bonus, length) are between the buying club and the player's side. The selling club sees where they stand, never the figures (TX-02). |
+| **D3** | Neither club can collapse a `CONFIRMED` deal alone; they cancel it together (TX-17), or TransferEx staff do. |
+| **D4** | A deal opens at agent negotiation or personal terms, skipping `AGREEMENT`. Deal writes need `DEAL_WRITE`, so scouts and read-only staff can see a deal but not move it. |
+| **D5** | A `FINANCE` staff role: it approves spending, records instalments and clauses, and edits club details (`APPROVE_ACTIONS`, `FINANCE_WRITE`, `CLUB_ADMIN`), but can't make offers or move deals. |
+
+Pre-contracts (a player in the last months of his contract signing for next season) follow a timing rule a regulations expert still needs to check (TX-09).
 
 ## Deal types
 

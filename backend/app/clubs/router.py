@@ -558,10 +558,13 @@ async def get_club_squad(
     for player in players:
         data = PlayerDetailResponse.model_validate(player)
         active = next((c for c in player.contracts if c.is_active), None)
-        data.active_contract = await players_service.contract_for_viewer(db, current_user, active)
+        # TX-20: the viewer's club was looked up once above; don't repeat it per player.
+        data.active_contract = await players_service.contract_for_viewer(
+            db, current_user, active, viewer_club_id=viewer_club_id)
         deal = deal_map.get(uuid.UUID(str(player.id)))
         if deal:
-            data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
+            data.active_deal = await deals_service.active_deal_stub_for_viewer(
+                db, deal, current_user, viewer_club_id=viewer_club_id, viewer_club_known=True)
         loan = loan_map.get(uuid.UUID(str(player.id)))
         if loan:
             data.active_loan = ActiveLoanStub.model_validate(loan)

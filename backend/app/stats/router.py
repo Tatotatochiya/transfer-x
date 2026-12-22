@@ -34,16 +34,48 @@ async def _get_player_or_404(db: AsyncSession, player_id: uuid.UUID):
 # ── Batch endpoints (must be declared before parameterised routes) ─────────────
 
 
+# TX-31: at most this many players per call (a squad, or a market page).
+_BATCH_MAX = 200
+
+
+async def _visible_batch_ids(db: AsyncSession, player_ids: str, user: User | None) -> list[uuid.UUID]:
+    """The players asked for that this viewer may see, by the market's rule:
+    signed out, public players only; signed in, clubs-only ones too; private
+    ones only for staff, their creator and their own club (TX-31)."""
+    from sqlalchemy import or_, select
+
+    from app.clubs import service as clubs_service
+    from app.players.models import Player, PlayerVisibility
+
+    try:
+        ids = list(dict.fromkeys(uuid.UUID(i.strip()) for i in player_ids.split(",") if i.strip()))
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID in player_ids")
+    if len(ids) > _BATCH_MAX:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"At most {_BATCH_MAX} players at a time")
+    if not ids:
+        return []
+    allowed = [Player.visibility == PlayerVisibility.PUBLIC]
+    if user is not None:
+        allowed.append(Player.visibility == PlayerVisibility.CLUBS_ONLY)
+        if user.is_superuser:
+            allowed.append(Player.visibility == PlayerVisibility.PRIVATE)
+        else:
+            allowed.append(Player.created_by_user_id == user.id)
+            club = await clubs_service.get_club_for_user(db, user.id)
+            if club is not None:
+                allowed.append(Player.current_club_id == club.id)
+    return list((await db.execute(select(Player.id).where(Player.id.in_(ids), or_(*allowed)))).scalars())
+
+
 @router.get("/players/stats/batch", response_model=dict[str, list[PlayerStatsResponse]])
 async def batch_get_player_stats(
     player_ids: str = Query(..., description="Comma-separated player UUIDs"),
     db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
 ):
     """Return stats for multiple players in a single DB query."""
-    try:
-        ids = [uuid.UUID(i.strip()) for i in player_ids.split(",") if i.strip()]
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID in player_ids")
+    ids = await _visible_batch_ids(db, player_ids, current_user)
     if not ids:
         return {}
     results = await service.batch_get_stats(db, ids)
@@ -54,12 +86,10 @@ async def batch_get_player_stats(
 async def batch_get_player_form(
     player_ids: str = Query(..., description="Comma-separated player UUIDs"),
     db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
 ):
     """Return form scores for multiple players in a single DB query."""
-    try:
-        ids = [uuid.UUID(i.strip()) for i in player_ids.split(",") if i.strip()]
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid UUID in player_ids")
+    ids = await _visible_batch_ids(db, player_ids, current_user)
     if not ids:
         return {}
     results = await service.batch_get_form(db, ids)

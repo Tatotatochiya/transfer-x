@@ -146,8 +146,10 @@ async def get_club_for_user(db: AsyncSession, user_id: uuid.UUID) -> Club | None
 
 async def get_club_and_role_for_user(
     db: AsyncSession, user_id: uuid.UUID
-) -> tuple["Club | None", str]:
-    """Return (club, role) where role is 'OWNER', 'MANAGER', or 'READONLY'."""
+) -> tuple["Club | None", str | None]:
+    """Return (club, role): 'OWNER' or a StaffRole value. (None, None) for
+    someone with no club: it used to say "OWNER", which a caller that didn't
+    check the club first would have read as owner rights (TX-32)."""
     club = await get_club_by_user_id(db, user_id)
     if club:
         return club, "OWNER"
@@ -155,7 +157,7 @@ async def get_club_and_role_for_user(
     if staff:
         club = await get_club_by_id(db, staff.club_id)
         return club, staff.role.value
-    return None, "OWNER"
+    return None, None
 
 
 async def get_club_membership_role(db: AsyncSession, user_id: uuid.UUID) -> str | None:
@@ -927,16 +929,21 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
     `clubs` at module level already.
     """
 
-    from app.deals import service as deals_service
-    from app.deals.models import DealStatus, DealType
-    from app.offers import service as offers_service
-    from app.offers.models import OfferStatus
+    from sqlalchemy import or_
+    from sqlalchemy.orm import selectinload
+
+    from app.deals.models import Deal, DealInstalment, DealStatus, DealType
+    from app.offers.models import Offer, OfferStatus
 
     items: list[CommitmentItem] = []
 
-    offers, _ = await offers_service.list_offers(
-        db, club_id=club_id, direction="sent", page=1, page_size=200
-    )
+    # TX-33: every row that holds money, not the first 200 offers and deals.
+    offers = (await db.execute(
+        select(Offer)
+        .where(Offer.from_club_id == club_id, Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED]))
+        .options(selectinload(Offer.player))
+        .order_by(Offer.created_at.desc(), Offer.id)
+    )).scalars().all()
     for o in offers:
         if o.status not in (OfferStatus.SENT, OfferStatus.COUNTERED):
             continue
@@ -951,7 +958,23 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
             link=f"/offers/{o.id}",
         ))
 
-    deals, _ = await deals_service.list_deals(db, club_id=club_id, page=1, page_size=200)
+    has_unpaid = (
+        select(DealInstalment.id)
+        .where(DealInstalment.deal_id == Deal.id, DealInstalment.paid.is_(False))
+        .exists()
+    )
+    deals = (await db.execute(
+        select(Deal)
+        .where(
+            Deal.buyer_club_id == club_id,
+            or_(
+                Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
+                (Deal.status == DealStatus.COMPLETED) & has_unpaid,
+            ),
+        )
+        .options(selectinload(Deal.player), selectinload(Deal.instalments), selectinload(Deal.clauses))
+        .order_by(Deal.created_at.desc(), Deal.id)
+    )).scalars().all()
     for d in deals:
         if d.buyer_club_id != club_id:
             continue  # committed budget is a buyer-side concept

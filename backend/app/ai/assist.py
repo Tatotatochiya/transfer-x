@@ -1643,7 +1643,10 @@ async def resolve_proposal(db: AsyncSession, raw, *, facts: dict, club, user,
     from app.clubs.service import get_club_and_role_for_user
 
     _, role = await get_club_and_role_for_user(db, user.id)
-    if not user.is_superuser and Capability.MARKET_WRITE not in capabilities_for_role(role or "OWNER"):
+    if not user.is_superuser and role is None:
+        # TX-32: no club used to read as "OWNER" here.
+        return None, [], "Offers are sent by clubs, and you're not part of one."
+    if not user.is_superuser and Capability.MARKET_WRITE not in capabilities_for_role(role):
         return None, [], "Your role can't send or answer offers. Ask your club's owner."
     kind = raw["kind"]
     try:

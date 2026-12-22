@@ -333,10 +333,30 @@ async def end_loan(
     loan.end_reason = reason.value
     await db.flush()
 
+    # TX-23: an inbound loan from an outside club ends with him going back to
+    # it, never as a free agent. The data feed may have moved him to the
+    # loanee meanwhile, so put his world team back from the loan record.
+    inbound = loan.parent_club_id is None and loan.loanee_club_id is not None
+    if restore_parent and inbound and loan.parent_world_team_id is not None:
+        from app.world.models import WorldTeam
+
+        parent_team = await db.get(WorldTeam, loan.parent_world_team_id)
+        player.world_team_id = loan.parent_world_team_id
+        if parent_team is not None:
+            player.team_name = parent_team.name
+
     # Only normalize when the player is actually settling somewhere now. In the
     # not-going-home cases the caller creates the new owner's contract straight
     # after, and normalizing here would briefly mark him a free agent.
-    if restore_parent:
+    if restore_parent and inbound and loan.parent_world_team_id is None and not player.team_name \
+            and player.world_team_id is None:
+        # An older inbound loan with no parent club on record: he is still
+        # somebody's, so he is external, not free (TX-23). Staff fix the club.
+        from app.players.models import PlayerStatus
+
+        player.status = PlayerStatus.EXTERNAL
+        player.current_club_id = None
+    elif restore_parent:
         from app.players import service as players_service
 
         await players_service.normalize_player_status(db, player)
