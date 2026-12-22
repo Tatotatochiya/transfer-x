@@ -34,7 +34,8 @@ describe("LandingPage routing", () => {
     at("/");
     expect(await screen.findByRole("link", { name: "TransferEx home" }, { timeout: 5000 })).toHaveAttribute("href", "#top");
     expect(window.location.pathname).toBe("/");
-    expect(document.title).toBe("TransferEx · The digital transfer exchange for football");
+    // The title is set in an effect, just after the page renders: wait for it.
+    await waitFor(() => expect(document.title).toBe("TransferEx · The digital transfer exchange for football"));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Bringing financial-market trading technology into the professional football transfer market.");
     // The OrderBook preview renders once (in the Hero only).
