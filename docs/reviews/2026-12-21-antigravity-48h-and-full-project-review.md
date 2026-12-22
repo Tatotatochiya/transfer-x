@@ -130,28 +130,28 @@ Mark the last column as you go: **F** fix, **D** defer, **W** won't fix, **?** d
 | [TX-11](#tx-11) | P1 | Finance role can approve but is never told about approvals | user, business | new | confirmed | fixed in stage 3 |
 | [TX-12](#tx-12) | P1 | Whoever spends can also set the budget; approvals only apply to one role | business, money | old | confirmed | ☐ |
 | [TX-13](#tx-13) | P1 | A player can have two live deals at once | money, football | new | likely | fixed in stage 4 |
-| [TX-14](#tx-14) | P1 | CI runs 21 of 113 test files; 23 tests broken on `main`; `main` unprotected | process, engineering | new | confirmed | ☐ |
+| [TX-14](#tx-14) | P1 | CI runs 21 of 113 test files; 23 tests broken on `main`; `main` unprotected | process, engineering | new | confirmed | fixed in stage 1 (branch protection declined, 2026-12-21) |
 | [TX-15](#tx-15) | P1 | P0 to P4 shipped with no spec or ADR; D1 to D5 decided by defaults | process, business | new | confirmed | ☐ |
 | [TX-16](#tx-16) | P1 | Live updates stop on a tab left open for an hour | user | new | confirmed | fixed in stage 3 |
 | [TX-17](#tx-17) | P1 | Confirmed deals can't be cancelled in the app | user, football | new | confirmed | fixed in stage 4 |
 | [TX-18](#tx-18) | P2 | Scouts and read-only users see the club's full finances | privacy, business | old | confirmed | ☐ |
 | [TX-19](#tx-19) | P2 | Either club can publish a fee on its own; fees are public by default | football, business | new | confirmed | ☐ |
-| [TX-20](#tx-20) | P2 | The squad page runs hundreds of queries per page | performance | old | confirmed | ☐ |
-| [TX-21](#tx-21) | P2 | Market list paging can repeat or skip players | performance, user | old | confirmed | ☐ |
-| [TX-22](#tx-22) | P2 | `/sales` loads every listing to apply exclusions | performance | new | confirmed | ☐ |
-| [TX-23](#tx-23) | P2 | Real-world loans: no spec, and an inbound loan's end can create a "free agent" | football, money | new | likely | ☐ |
+| [TX-20](#tx-20) | P2 | The squad page runs hundreds of queries per page | performance | old | confirmed | fixed in stage 5 |
+| [TX-21](#tx-21) | P2 | Market list paging can repeat or skip players | performance, user | old | confirmed | fixed in stage 5 |
+| [TX-22](#tx-22) | P2 | `/sales` loads every listing to apply exclusions | performance | new | confirmed | fixed in stage 5 (paged by id; the league rule stays in Python) |
+| [TX-23](#tx-23) | P2 | Real-world loans: no spec, and an inbound loan's end can create a "free agent" | football, money | new | likely | partly fixed in stage 5 (loan end, parent club, contract end, spec; inbound wage and bulk terms still open) |
 | [TX-24](#tx-24) | P2 | Background jobs and in-memory state live in the web process | ops | old | confirmed | partly fixed in stage 4 (WebSocket list and AI history still in memory) |
 | [TX-25](#tx-25) | P2 | Lite double-send race; wrong notification types | user, engineering | new | likely | fixed in stage 3 |
 | [TX-26](#tx-26) | P2 | Agent commission doesn't follow FIFA's agent regulations | football | new | verify | ☐ |
 | [TX-27](#tx-27) | P2 | Finance model is too simple for a real club | business, football, money | old | confirmed | ☐ |
-| [TX-28](#tx-28) | P2 | Emails hide amounts in the subject only; existing users still get amounts in pushes | privacy | partial | confirmed | ☐ |
+| [TX-28](#tx-28) | P2 | Emails hide amounts in the subject only; existing users still get amounts in pushes | privacy | partial | confirmed | fixed in stage 5 |
 | [TX-29](#tx-29) | P2 | Loans may run 18 months; FIFA's limit is one year, and loan counts aren't enforced | football | old | verify | ☐ |
-| [TX-30](#tx-30) | P3 | Player ledger uses the old private-player rule | user | partial | confirmed | ☐ |
-| [TX-31](#tx-31) | P3 | Stats batch endpoints have no sign-in and no size limit | security, performance | old | confirmed | ☐ |
-| [TX-32](#tx-32) | P3 | A role helper returns "OWNER" for someone with no club | engineering, security | old | confirmed | ☐ |
-| [TX-33](#tx-33) | P3 | Commitments list stops at 200 deals | money | new | confirmed | ☐ |
-| [TX-34](#tx-34) | P3 | The low-bid guard is weak | football | new | confirmed | ☐ |
-| [TX-35](#tx-35) | P3 | Docs have drifted from the code | process | new | confirmed | ☐ |
+| [TX-30](#tx-30) | P3 | Player ledger uses the old private-player rule | user | partial | confirmed | fixed in stage 5 |
+| [TX-31](#tx-31) | P3 | Stats batch endpoints have no sign-in and no size limit | security, performance | old | confirmed | fixed in stage 5 (cap 200; visibility-filtered, sign-in not required for public players) |
+| [TX-32](#tx-32) | P3 | A role helper returns "OWNER" for someone with no club | engineering, security | old | confirmed | fixed in stage 5 |
+| [TX-33](#tx-33) | P3 | Commitments list stops at 200 deals | money | new | confirmed | fixed in stage 5 |
+| [TX-34](#tx-34) | P3 | The low-bid guard is weak | football | new | confirmed | waiting for a sporting director's view |
+| [TX-35](#tx-35) | P3 | Docs have drifted from the code | process | new | confirmed | fixed in stage 5 |
 | [TX-36](#tx-36) | P2 | Nothing regulatory: TMS/ITC, work permits, solidarity, training compensation | football, business | still-open | confirmed | ☐ |
 | [TX-37](#tx-37) | P1 | The business is still undecided: vision, market, pricing | business | still-open | confirmed | ☐ |
 | [TX-38](#tx-38) | P2 | The AI's price guide still takes 30% off a short contract; AI search doesn't | money, football | partial | confirmed | fixed in stage 3 |

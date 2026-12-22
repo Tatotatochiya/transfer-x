@@ -41,7 +41,11 @@ def serialize_deal_terms(deal: Deal) -> dict:
 # ── Authorization ─────────────────────────────────────────────────────────────
 
 
-async def is_deal_participant(db: AsyncSession, deal: Deal, current_user: User) -> bool:
+async def is_deal_participant(db: AsyncSession, deal: Deal, current_user: User, *, viewer_club_id=None,
+                              viewer_club_known: bool = False) -> bool:
+    """`viewer_club_id` with `viewer_club_known=True`: the caller already
+    looked up the viewer's club (None for no club), so a list doesn't look
+    it up again per row (TX-20)."""
     if current_user.is_superuser:
         return True
 
@@ -50,11 +54,13 @@ async def is_deal_participant(db: AsyncSession, deal: Deal, current_user: User) 
         # TRA-146: owner-or-staff — staff of the buyer/seller club are deal
         # participants too. Writes stay gated by DEAL_WRITE (TRA-151/D4), so
         # this visibility widening grants no write access to SCOUT/READONLY.
-        club = await clubs_service.get_club_for_user(db, current_user.id)
+        if not viewer_club_known:
+            club = await clubs_service.get_club_for_user(db, current_user.id)
+            viewer_club_id = club.id if club is not None else None
         parties = {deal.buyer_club_id}
         if deal.seller_club_id:
             parties.add(deal.seller_club_id)
-        return club is not None and club.id in parties
+        return viewer_club_id is not None and viewer_club_id in parties
 
     if current_user.user_type == UserType.AGENT:
         from app.agents.models import AgentDealInvitation, AgentNegotiation, InvitationStatus

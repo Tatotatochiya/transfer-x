@@ -414,7 +414,7 @@ async def list_own_players(
         .options(selectinload(Player.current_club))
     )
     total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
-    rows = await db.execute(q.order_by(Player.name).offset((page - 1) * page_size).limit(page_size))
+    rows = await db.execute(q.order_by(Player.name, Player.id).offset((page - 1) * page_size).limit(page_size))
     return list(rows.scalars()), total
 
 
@@ -695,7 +695,10 @@ async def list_market_players(
 
     order_expr = nullslast(order_col.desc()) if sort_dir == "desc" else nullslast(order_col.asc())
 
-    rows = await db.execute(q.order_by(order_expr).offset((page - 1) * page_size).limit(page_size))
+    # TX-21: ties (free agents at £0, players with no valuation) came back in
+    # any order, so page 2 could repeat or skip page 1's players. The id
+    # makes the order total.
+    rows = await db.execute(q.order_by(order_expr, Player.id).offset((page - 1) * page_size).limit(page_size))
     return list(rows.scalars()), total
 
 
@@ -737,7 +740,7 @@ async def list_club_squad(
     )
     total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
     rows = await db.execute(
-        q.order_by(position_order, Player.name).offset((page - 1) * page_size).limit(page_size)
+        q.order_by(position_order, Player.name, Player.id).offset((page - 1) * page_size).limit(page_size)
     )
     return list(rows.scalars()), total
 
@@ -765,7 +768,7 @@ async def list_world_team_squad(
     )
     total = (await db.execute(select(func.count()).select_from(q.subquery()))).scalar_one()
     rows = await db.execute(
-        q.order_by(position_order, Player.name).offset((page - 1) * page_size).limit(page_size)
+        q.order_by(position_order, Player.name, Player.id).offset((page - 1) * page_size).limit(page_size)
     )
     return list(rows.scalars()), total
 
@@ -840,32 +843,46 @@ CLUB_INTERNAL_CONTRACT_FIELDS = ("club_valuation", "notes")
 PRIVATE_CONTRACT_FIELDS = CONTRACT_PRIVATE_FIELDS + CLUB_INTERNAL_CONTRACT_FIELDS
 
 
-async def can_see_club_internal_contract_terms(db: AsyncSession, user, contract) -> bool:
+# "Not worked out yet": a list endpoint passes the viewer's club id (or None
+# for no club) so these checks don't look it up again for every row (TX-20).
+UNRESOLVED = object()
+
+
+async def viewer_club_id_for(db: AsyncSession, user, viewer_club_id=UNRESOLVED):
+    if viewer_club_id is not UNRESOLVED:
+        return viewer_club_id
+    from app.clubs.service import get_club_for_user
+
+    club = await get_club_for_user(db, user.id)
+    return club.id if club is not None else None
+
+
+async def can_see_club_internal_contract_terms(db: AsyncSession, user, contract,
+                                               *, viewer_club_id=UNRESOLVED) -> bool:
     """Whether `user` may see the holding club's internal valuation and notes
     on a contract: the holding club (any member) or TransferEx staff only."""
     if user is None or contract is None:
         return False
     if user.is_superuser:
         return True
-    from app.clubs.service import get_club_for_user
-
-    club = await get_club_for_user(db, user.id)
-    return club is not None and club.id == contract.club_id
+    club_id = await viewer_club_id_for(db, user, viewer_club_id)
+    return club_id is not None and club_id == contract.club_id
 
 
-async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
+async def can_see_contract_terms(db: AsyncSession, user, contract, *, viewer_club_id=UNRESOLVED) -> bool:
     """Whether `user` may see a contract's employment terms (wage, start date):
     the club that holds it (any of its members), TransferEx staff, the player
     himself, or his agent under an active mandate. Never a rival club."""
     if user is None or contract is None:
         return False
-    if await can_see_club_internal_contract_terms(db, user, contract):
+    if not user.is_superuser:
+        viewer_club_id = await viewer_club_id_for(db, user, viewer_club_id)
+    if await can_see_club_internal_contract_terms(db, user, contract, viewer_club_id=viewer_club_id):
         return True
     from app.auth.models import AgentProfile, PlayerProfile
-    from app.clubs.service import get_club_for_user
     from app.mandates.models import Mandate, MandateStatus
 
-    if await get_club_for_user(db, user.id) is not None:
+    if viewer_club_id is not None:
         return False
     if (await db.execute(select(PlayerProfile.id).where(
             PlayerProfile.user_id == user.id, PlayerProfile.player_id == contract.player_id))).first():
@@ -877,7 +894,7 @@ async def can_see_contract_terms(db: AsyncSession, user, contract) -> bool:
     )).first() is not None
 
 
-async def contract_for_viewer(db: AsyncSession, user, contract):
+async def contract_for_viewer(db: AsyncSession, user, contract, *, viewer_club_id=UNRESOLVED):
     """The contract as `user` may see it: club-internal fields blanked outside
     the holding club/staff; employment terms blanked unless `can_see_contract_terms`.
     None for a signed-out visitor."""
@@ -886,10 +903,12 @@ async def contract_for_viewer(db: AsyncSession, user, contract):
     if contract is None or user is None:
         return None
     data = ContractResponse.model_validate(contract)
-    if not await can_see_club_internal_contract_terms(db, user, contract):
+    if not user.is_superuser:
+        viewer_club_id = await viewer_club_id_for(db, user, viewer_club_id)
+    if not await can_see_club_internal_contract_terms(db, user, contract, viewer_club_id=viewer_club_id):
         for field in CLUB_INTERNAL_CONTRACT_FIELDS:
             setattr(data, field, None)
-    if not await can_see_contract_terms(db, user, contract):
+    if not await can_see_contract_terms(db, user, contract, viewer_club_id=viewer_club_id):
         for field in CONTRACT_PRIVATE_FIELDS:
             setattr(data, field, None)
     return data

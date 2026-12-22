@@ -786,6 +786,7 @@ async def record_loan(
     from app.loans import service as loans_service
     from app.notifications import service as notif_service
     from app.notifications.models import NotificationType
+    from app.players.models import Contract
     from app.world.models import WorldTeam
 
     if wage_split_pct < 0 or wage_split_pct > 1:
@@ -822,6 +823,10 @@ async def record_loan(
         loanee_club_id = uuid.UUID(move["real_club_on_transferx_id"])
         parent_world_team_id = player.world_team_id
         loanee_world_team_id = None
+        if parent_world_team_id is None:
+            # TX-23: at the end of the loan he goes back to this club. With
+            # none on record he'd have nowhere to go back to.
+            raise ValueError("We don't know which club he's on loan from. Set his club first, then record the loan.")
     elif move["real_club_on_transferx_id"]:
         # TransferEx -> TransferEx
         parent_club_id = player.current_club_id
@@ -834,6 +839,17 @@ async def record_loan(
         loanee_club_id = None
         parent_world_team_id = None
         loanee_world_team_id = target_team.id if target_team is not None else None
+
+    if parent_club_id is not None:
+        # TX-23: as for loan offers, a loan can't outlast his contract with
+        # the parent club, or he'd come back to no contract.
+        parent_contract = (await db.execute(
+            select(Contract).where(Contract.player_id == player.id, Contract.is_active.is_(True))
+        )).scalars().first()
+        if parent_contract is not None and parent_contract.end_date is not None \
+                and end_date > parent_contract.end_date:
+            raise ValueError(
+                f"The loan can't end after his contract with his club ends ({parent_contract.end_date:%d %b %Y}).")
 
     loan = await loans_service.start_real_world_loan(
         db,

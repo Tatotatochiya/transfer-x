@@ -786,11 +786,8 @@ async def get_player_ledger(
     player = await players_service.get_player_by_id(db, player_id)
     if player is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    if player.visibility == PlayerVisibility.PRIVATE and (
-            current_user is None or player.created_by_user_id != current_user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    if player.visibility == PlayerVisibility.CLUBS_ONLY and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+    # TX-30: the shared rule (owning club, the player, staff), not only the creator.
+    await _require_player_visible(db, player, current_user)
     ledger = await build_ledger(db, player, include_injuries=current_user is not None)
     from app.players.last_fee import last_transfer_fees
 

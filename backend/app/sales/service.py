@@ -238,36 +238,46 @@ async def list_sales(
     and those open to either. Likewise TRANSFER. EITHER matches EITHER only."""
     from sqlalchemy import func
 
-    q = select(Sale).options(
+    def filtered(stmt):
+        if status:
+            stmt = stmt.where(Sale.status == status)
+        if sale_type:
+            stmt = stmt.where(Sale.sale_type == sale_type)
+        if available_for in (ListingAvailability.LOAN, ListingAvailability.TRANSFER):
+            stmt = stmt.where(Sale.availability.in_([available_for, ListingAvailability.EITHER]))
+        elif available_for == ListingAvailability.EITHER:
+            stmt = stmt.where(Sale.availability == ListingAvailability.EITHER)
+        if seller_club_id:
+            stmt = stmt.where(Sale.seller_club_id == seller_club_id)
+        return apply_date_range(stmt, Sale.created_at, date_from, date_to)
+
+    q = filtered(select(Sale).options(
         selectinload(Sale.player),
         selectinload(Sale.seller_club),
-    )
-    if status:
-        q = q.where(Sale.status == status)
-    if sale_type:
-        q = q.where(Sale.sale_type == sale_type)
-    if available_for in (ListingAvailability.LOAN, ListingAvailability.TRANSFER):
-        q = q.where(Sale.availability.in_([available_for, ListingAvailability.EITHER]))
-    elif available_for == ListingAvailability.EITHER:
-        q = q.where(Sale.availability == ListingAvailability.EITHER)
-    if seller_club_id:
-        q = q.where(Sale.seller_club_id == seller_club_id)
-    q = apply_date_range(q, Sale.created_at, date_from, date_to)
+    ))
 
+    order = (Sale.created_at.desc(), Sale.id)
     if viewer_club is not None:
-        all_rows = list((await db.execute(q.order_by(Sale.created_at.desc()))).scalars())
-        visible = [
-            s for s in all_rows
-            if s.seller_club_id == viewer_club.id or not excludes(s, viewer_club)
+        # TX-22: the exclusion rule (named clubs, leagues by normalised name)
+        # runs on four small columns, and only the page asked for is loaded
+        # with its player and club, instead of every listing.
+        cols = filtered(select(Sale.id, Sale.seller_club_id, Sale.excluded_club_ids, Sale.excluded_leagues))
+        visible_ids = [
+            r.id for r in (await db.execute(cols.order_by(*order))).all()
+            if r.seller_club_id == viewer_club.id or not excludes(r, viewer_club)
         ]
         start = (page - 1) * page_size
-        return visible[start : start + page_size], len(visible)
+        page_ids = visible_ids[start: start + page_size]
+        if not page_ids:
+            return [], len(visible_ids)
+        by_id = {x.id: x for x in (await db.execute(q.where(Sale.id.in_(page_ids)))).scalars()}
+        return [by_id[i] for i in page_ids if i in by_id], len(visible_ids)
 
     total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
 
     rows = await db.execute(
-        q.order_by(Sale.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
+        q.order_by(*order).offset((page - 1) * page_size).limit(page_size)
     )
     return list(rows.scalars()), total
 

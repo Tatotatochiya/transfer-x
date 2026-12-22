@@ -1,12 +1,14 @@
 """M4 — Deal lifecycle endpoints."""
 
+import logging
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.audit import service as audit_service
 from app.auth.models import User
 from app.clubs import service as clubs_service
 from app.common.schemas import Paginated
@@ -57,6 +59,7 @@ from app.notifications import service as notif_service
 from app.notifications.models import NotificationType
 from app.players import service as players_service
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["deals"])
 
 # TRA-151: deal lifecycle writes — MANAGER and above; SCOUT/READONLY get 403.
@@ -192,6 +195,33 @@ async def _can_read_medical_notes(db: AsyncSession, deal, current_user) -> bool:
         return False
     role = await clubs_service.get_club_membership_role(db, current_user.id)
     return role is not None and Capability.DEAL_WRITE in ROLE_CAPABILITIES.get(role, frozenset())
+
+
+_MEDICAL_VIEW_EVERY = timedelta(hours=1)
+
+
+async def _record_medical_notes_view(db: AsyncSession, deal, current_user) -> None:
+    """Health data: who read a deal's medical notes is kept in the audit log
+    (TX-04 follow-up). Once an hour per person and deal, as the deal page
+    reloads itself often. A failure never stops the page."""
+    from app.audit.models import AuditEvent
+
+    try:
+        since = datetime.now(timezone.utc) - _MEDICAL_VIEW_EVERY
+        seen = (await db.execute(select(AuditEvent.id).where(
+            AuditEvent.entity_type == "deal", AuditEvent.entity_id == deal.id,
+            AuditEvent.action == "MEDICAL_NOTES_VIEWED", AuditEvent.actor_user_id == current_user.id,
+            AuditEvent.created_at >= since,
+        ).limit(1))).first()
+        if seen is None:
+            await audit_service.emit(
+                db, entity_type="deal", entity_id=deal.id, action="MEDICAL_NOTES_VIEWED",
+                actor_user_id=current_user.id, description="Read the medical notes",
+            )
+            await db.commit()
+    except Exception:
+        logger.exception("Could not record a medical notes view on deal %s", deal.id)
+        await db.rollback()
 
 
 def _medical_response(mc, *, notes: bool) -> MedicalCheckResponse | None:
@@ -417,10 +447,13 @@ async def get_deal(
     if not await room_service.is_deal_participant(db, deal, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a party to this deal")
     viewer = await clubs_service.get_club_for_user(db, current_user.id)
-    return await _build_deal_response(
+    resp = await _build_deal_response(
         db, deal, caller_user_type=current_user.user_type.value,
         viewer_club_id=viewer.id if viewer else None, current_user=current_user,
     )
+    if resp.medical_check is not None and resp.medical_check.notes:
+        await _record_medical_notes_view(db, deal, current_user)
+    return resp
 
 
 @router.get("/deals/{deal_id}/real-world")
@@ -886,7 +919,10 @@ async def get_medical_check(
     mc = await service.get_medical_check(db, deal.id)
     if mc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No medical check found")
-    return _medical_response(mc, notes=await _can_read_medical_notes(db, deal, current_user))
+    out = _medical_response(mc, notes=await _can_read_medical_notes(db, deal, current_user))
+    if out is not None and out.notes:
+        await _record_medical_notes_view(db, deal, current_user)
+    return out
 
 
 @router.put("/deals/{deal_id}/medical-check", response_model=MedicalCheckResponse)

@@ -196,7 +196,7 @@ async def lite_home(db: AsyncSession, user) -> dict:
             names.append(i.club_name)
     waiting = {"count": len(items), "club_names": names}
 
-    can_market = Capability.MARKET_WRITE in capabilities_for_role(role or "OWNER")
+    can_market = Capability.MARKET_WRITE in capabilities_for_role(role or "")
     tiles = build_tiles(waiting, can_market=can_market)
 
     resume = None
@@ -546,7 +546,7 @@ def _contract_years(age: int | None) -> int:
 async def _can_market(db: AsyncSession, user, role: str | None) -> bool:
     from app.clubs.capabilities import Capability, capabilities_for_role
 
-    return bool(user.is_superuser) or Capability.MARKET_WRITE in capabilities_for_role(role or "OWNER")
+    return bool(user.is_superuser) or Capability.MARKET_WRITE in capabilities_for_role(role or "")
 
 
 async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:

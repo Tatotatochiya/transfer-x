@@ -57,13 +57,44 @@ def _action_buttons(actions: list[tuple[str, str]] | None) -> str:
     return "<div>" + "".join(out) + "</div>"
 
 
-def _scrub_subject_amounts(text: str) -> str:
-    """P3.3: strip currency figures (£15m, £50,000, €20M, etc.) from email
-    subjects so lock-screen and inbox previews never expose confidential fees."""
+# A figure in a symbol or a currency code, either side, with an optional
+# size ("m", "million", "bn", "k") and "/wk" or "per week" (TX-28: "£15
+# million" and "GBP 15m" got through before).
+_SIZE = r"(?:\s?(?:k|m|bn|b|million|billion|thousand)\b)?"
+_WEEK = r"(?:\s?(?:/\s?(?:wk|week)|(?:a|per)\s(?:week|wk))\b)?"
+_AMOUNT_RE = None
+
+
+def _amount_re():
     import re
 
-    cleaned = re.sub(r"[£€$]\s?\d[\d,]*(?:\.\d+)?\s*[kKmMbB]?(?:/wk)?", "an updated figure", text)
-    return " ".join(cleaned.split())
+    global _AMOUNT_RE
+    if _AMOUNT_RE is None:
+        number = r"\d[\d,]*(?:\.\d+)?"
+        _AMOUNT_RE = re.compile(
+            rf"(?:[£€$]\s?{number}{_SIZE}|\b(?:GBP|EUR|USD)\s?{number}{_SIZE}|\b{number}{_SIZE}\s?(?:GBP|EUR|USD)\b){_WEEK}",
+            re.IGNORECASE,
+        )
+    return _AMOUNT_RE
+
+
+def _scrub_subject_amounts(text: str) -> str:
+    """P3.3: strip currency figures (£15m, £50,000, €20M, "£15 million",
+    "GBP 15m") from email subjects so lock-screen and inbox previews never
+    expose confidential fees."""
+    return " ".join(_amount_re().sub("an updated figure", text).split())
+
+
+# TX-28: inboxes and lock screens show the first text of the body after the
+# subject. This hidden line comes first, so they show it instead of a fee.
+PREVIEW_LINE = "You have an update on TransferEx. Open it to see the details."
+
+
+def _preheader(text: str = PREVIEW_LINE) -> str:
+    return (
+        '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">'
+        f"{html.escape(text)}{'&#8204;&nbsp;' * 40}</div>"
+    )
 
 
 def _render_html(message: str, link: str | None, actions: list[tuple[str, str]] | None = None) -> str:
@@ -121,6 +152,7 @@ def _wrap(inner_html: str) -> str:
 <!doctype html>
 <html>
   <body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+    {_preheader()}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 0;">
       <tr>
         <td align="center">
