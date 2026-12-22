@@ -238,7 +238,7 @@ async def upload_attachment(
     except service.AttachmentValidationError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
-    storage_path = service.save_attachment_bytes(deal_id, safe_filename, content)
+    storage_path = await service.save_attachment_bytes(db, deal_id, safe_filename, content)
     attachment = await service.create_attachment(
         db, deal_id,
         uploaded_by_user_id=current_user.id,
@@ -274,7 +274,10 @@ async def download_attachment(
     if attachment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found")
 
-    content = service.read_attachment_bytes(attachment.storage_path)
+    content = await service.read_attachment_bytes(db, attachment.storage_path)
+    if content is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail="This file was lost before documents were kept safely. Ask the other club to upload it again.")
     return Response(
         content=content,
         media_type=attachment.content_type,

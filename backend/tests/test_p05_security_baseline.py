@@ -18,7 +18,6 @@ from sqlalchemy import select
 
 from app.ai import rate_limit
 from app.ai.analyst import agent as analyst_agent
-from app.auth import router as auth_router
 from app.auth.models import PasswordResetToken, User
 from app.clubs.models import StaffRole
 from app.clubs.service import create_club_invitation, create_player_invitation, create_staff_invitation
@@ -93,7 +92,6 @@ async def test_change_password_revokes_other_sessions_and_keeps_current(client: 
 
 
 async def test_self_service_forgot_password_is_neutral_and_issues_token(client: AsyncClient, db):
-    auth_router._reset_hits.clear()
     await _register(client, "forgot_me@example.com", club_name="Forgot FC")
 
     r_missing = await client.post("/auth/password-reset/request", json={"email": "nobody@example.com"})

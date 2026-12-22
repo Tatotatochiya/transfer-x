@@ -111,7 +111,8 @@ export type NotificationType =
   | "MOVE_ESCALATED"
   | "MOVE_STALLED"
   | "HELD_ACTION_FAILED"
-  | "PRE_CONTRACT_NOTICE";
+  | "PRE_CONTRACT_NOTICE"
+  | "DEAL_CANCELLATION_REQUESTED";
 
 // TRA-151 — club roles & capabilities (server matrix is the only truth; the
 // UI only ever consumes the capability list from GET /clubs/me/membership)

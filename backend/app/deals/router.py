@@ -14,6 +14,8 @@ from app.database import get_db
 from app.deals import room_service, service
 from app.deals.models import ClauseStatus, DealStage, DealStatus, DealType
 from app.deals.schemas import (
+    DealCancellationAnswer,
+    DealCancellationRequest,
     DealCollapseRequest,
     AgentNegotiationResponse,
     CommissionCounterRequest,
@@ -289,6 +291,13 @@ async def _build_deal_response(
             deal, viewer_club_id, held=bool(await service.completion_holds(db, [deal]))),
         collapse_reason=collapse_reason,
         collapsed_by_club_id=collapsed_by,
+        # TX-17: between the two clubs (and staff); not shown to the player or agent.
+        **({
+            "cancellation_requested_by_club_id": deal.cancellation_requested_by_club_id,
+            "cancellation_reason": deal.cancellation_reason,
+            "cancellation_requested_at": deal.cancellation_requested_at,
+        } if (viewer_club_id is not None and viewer_club_id in (deal.buyer_club_id, deal.seller_club_id))
+            or getattr(current_user, "is_superuser", False) else {}),
     )
 
 
@@ -536,6 +545,77 @@ async def collapse_deal(
     deal = await service.get_deal_by_id(db, deal_id)
     await _notify_deal_parties(db, deal_id)
     return await _build_deal_response(db, deal, current_user=current_user)
+
+
+# ── Mutual cancellation (TX-17) ───────────────────────────────────────────────
+
+
+async def _cancellation_step(db, current_user, deal_id, step) -> DealResponse:
+    club = await _get_club_or_403(db, current_user)
+    deal = await _get_deal_or_404(db, deal_id)
+    try:
+        collapsed = await step(club, deal)
+        if collapsed:
+            player_name = deal.player.name if deal.player else "the player"
+            await _db_notify_deal_parties(
+                db, deal, ntype=NotificationType.DEAL_COLLAPSED,
+                message=f"Both clubs agreed to cancel the transfer of {player_name}",
+            )
+        await db.commit()
+    except PermissionError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc))
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    deal = await service.get_deal_by_id(db, deal_id)
+    await _notify_deal_parties(db, deal_id)
+    return await _build_deal_response(db, deal, current_user=current_user)
+
+
+@router.post("/deals/{deal_id}/cancellation", response_model=DealResponse)
+async def request_cancellation(
+    deal_id: uuid.UUID,
+    body: DealCancellationRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _write: User = Depends(_deal_write),
+):
+    """Ask the other club to cancel a confirmed transfer, with a reason."""
+    async def step(club, deal):
+        await service.request_cancellation(db, deal, actor_club_id=club.id, actor_user_id=current_user.id, reason=body.reason)
+        return False
+    return await _cancellation_step(db, current_user, deal_id, step)
+
+
+@router.post("/deals/{deal_id}/cancellation/answer", response_model=DealResponse)
+async def answer_cancellation(
+    deal_id: uuid.UUID,
+    body: DealCancellationAnswer,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _write: User = Depends(_deal_write),
+):
+    """The other club agrees (the transfer is cancelled) or declines."""
+    async def step(club, deal):
+        await service.answer_cancellation(db, deal, actor_club_id=club.id, actor_user_id=current_user.id,
+                                          agree=body.agree, note=body.note)
+        return body.agree
+    return await _cancellation_step(db, current_user, deal_id, step)
+
+
+@router.delete("/deals/{deal_id}/cancellation", response_model=DealResponse)
+async def withdraw_cancellation(
+    deal_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _write: User = Depends(_deal_write),
+):
+    """Take back your own request."""
+    async def step(club, deal):
+        await service.withdraw_cancellation(db, deal, actor_club_id=club.id, actor_user_id=current_user.id)
+        return False
+    return await _cancellation_step(db, current_user, deal_id, step)
 
 
 # ── Notes ─────────────────────────────────────────────────────────────────────

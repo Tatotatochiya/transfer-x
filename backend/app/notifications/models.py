@@ -80,6 +80,8 @@ class NotificationType(str, enum.Enum):
     # FIFA RSTP Art. 18.3: a club told the player's current club it has opened
     # pre-contract talks (players/service.py). Notice, not an offer: no reply is due.
     PRE_CONTRACT_NOTICE = "PRE_CONTRACT_NOTICE"
+    # The other club asks to cancel a confirmed transfer (TX-17, deals/service.py).
+    DEAL_CANCELLATION_REQUESTED = "DEAL_CANCELLATION_REQUESTED"
 
 
 class Notification(Base):

@@ -1073,6 +1073,11 @@ async def accept_offer(
         if player is None or owning_club_id != offer.to_club_id:
             raise ValueError("Receiving club does not currently own this player")
 
+    # TX-13: not while he has agreed terms in another transfer.
+    from app.deals.service import require_no_committed_deal
+
+    await require_no_committed_deal(db, offer.player_id)
+
     # True the buyer's reservation up to the terms actually being accepted.
     # A buyer's own counter already re-reserves, but a *seller's* counter does
     # not — deliberately, since refusing a seller's counter because the buyer

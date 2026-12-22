@@ -380,6 +380,10 @@ class DealResponse(BaseModel):
     # for a staff override). Both clubs see these, as on the timeline.
     collapse_reason: str | None = None
     collapsed_by_club_id: uuid.UUID | None = None
+    # TX-17: a mutual cancellation one club has asked for, waiting on the other.
+    cancellation_requested_by_club_id: uuid.UUID | None = None
+    cancellation_reason: str | None = None
+    cancellation_requested_at: datetime | None = None
     # The player's agent on this deal, named on every negotiation stage.
     agent: DealAgentSummary | None = None
     model_config = {"from_attributes": True}
@@ -387,3 +391,12 @@ class DealResponse(BaseModel):
 
 class DealCollapseRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=500)
+
+
+class DealCancellationRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class DealCancellationAnswer(BaseModel):
+    agree: bool
+    note: str | None = Field(default=None, max_length=500)

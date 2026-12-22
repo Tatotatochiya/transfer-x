@@ -44,6 +44,23 @@ def create_access_token(user_id: uuid.UUID, email: str, sid: uuid.UUID | None = 
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
+TWO_FACTOR_CHALLENGE_MINUTES = 5
+
+
+def create_two_factor_challenge(user_id: uuid.UUID) -> str:
+    """A short-lived token saying the password was right; the code comes next."""
+    expire = datetime.now(UTC) + timedelta(minutes=TWO_FACTOR_CHALLENGE_MINUTES)
+    return jwt.encode({"sub": str(user_id), "exp": expire, "type": "2fa"},
+                      settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def decode_two_factor_challenge(token: str) -> uuid.UUID:
+    payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+    if payload.get("type") != "2fa":
+        raise JWTError("Invalid token type")
+    return uuid.UUID(payload["sub"])
+
+
 VIEW_AS_MINUTES = 30
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 READ_ONLY_DETAIL = "This is a read-only view for TransferEx staff. Nothing can be changed here."

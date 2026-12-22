@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Uuid, func
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,6 +49,18 @@ class User(Base):
     last_digest_sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Two-factor sign-in (TX-05, auth/two_factor.py). Secrets are encrypted.
+    # `totp_pending_enc` holds a secret being set up until a code confirms it.
+    totp_secret_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_pending_enc: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The last 30-second step a code was accepted for: the same code can't be used twice.
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # bcrypt hashes of the unused one-time recovery codes.
+    totp_recovery_hashes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # When someone whose role needs two-factor was first asked to set it up;
+    # it's required TWO_FACTOR_GRACE_DAYS later.
+    two_factor_prompted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     @property
     def full_name(self) -> str | None:

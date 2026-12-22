@@ -63,7 +63,7 @@ Each item was checked against the code on 2026-10-11 unless it says otherwise.
 - **No email on Railway:** there's no SMTP, so invitations, digests and reset links aren't emailed there.
 - **Slack:** `SLACK_WEBHOOK_URL` isn't set yet, so there are no run messages or alerts.
 - **Phone test:** the real-phone notification test (Phase 0) hasn't been done.
-- **AI state in memory:** the assistant's cache and rate limit live in memory. They need a shared store before running more than one API process.
+- **AI state in memory:** the assistant's cache and rate limit, and the WebSocket connection list, live in memory. They need a shared store before running more than one API process. (Scheduled jobs take a Postgres lock since TX-24, and the sign-in and reset limits are in Postgres since TX-05.)
 
 **Product and data**
 - **Valuation, after calibration:** small fees (under £5m) are over-predicted and £25m+ fees still under; smaller leagues' coefficients look low but rest on 2–4 transfers each. Needs more fees to fit.

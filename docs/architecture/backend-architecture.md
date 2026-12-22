@@ -35,7 +35,7 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 | `offers` | Offers and counter-offers, including loans and anonymous buyers. The actions live in `actions.py`, which Lite's held sends call too |
 | `enquiries` | Pre-offer conversations, open or anonymous |
 | `reminders` | Move reminders: who holds the move on an open offer, deal or enquiry (`service.holders`), reminders and escalations, and the automatic ones ([`move-reminders`](../feature_spec/move-reminders/README.md)) |
-| `deals` | The deal and its stage machine, the club-run paperwork checklist, and the deal room (`room_*`: terms versions, comments, attachments) |
+| `deals` | The deal and its stage machine, the club-run paperwork checklist, and the deal room (`room_*`: terms versions, comments, attachments). Attachment files live in Postgres (`stored_files`, `app/common/stored_files.py`, TX-06), not on the container's disk |
 | `loans` | Loan registration, recall, expiry and conversion of obligations ([ADR 0005](./decisions/0005-loan-registration-separate-from-ownership.md)) |
 | `board` | The Transfers board: every player a club is buying or selling, once, at its furthest point (product ADR 0008) |
 | `conversation` | One conversation per transfer, read across the existing message stores ([ADR 0008](./decisions/0008-one-conversation-read-across-existing-messages.md)) |
@@ -79,7 +79,9 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 
 ## Background jobs
 
-**In the web app.** These run on APScheduler (`app/main.py`). Each runs shortly after start, then on its interval. Admin → Jobs lists them with their last and next runs.
+**In the web app.** These run on APScheduler (`app/main.py`). Each runs shortly after start, then on its interval. Admin → Jobs lists them with their last and next runs. Each run first takes a Postgres advisory lock named after the job (`SingleInstanceScheduler`, `app/common/jobs.py`, TX-24): during an overlapping deploy, or with a second replica, only one instance runs a job at a time, and the other skips that run. Jobs are written to be safe to run again (they check state first).
+
+> **TODO (TX-24):** still in-memory, so still one web process only: the WebSocket connection list (a second process wouldn't deliver to sockets on the first) and the AI assistant's conversation history and cache. Move them to Postgres or Redis before running a second replica.
 
 | Job | Every | What it does |
 |---|---|---|

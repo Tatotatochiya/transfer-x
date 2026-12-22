@@ -3,7 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
 import api, { refreshAccessToken } from "../lib/api";
 import { unsubscribe as unsubscribePush } from "../lib/push";
-import type { TokenResponse, User } from "../types/api";
+import type { LoginResponse, User } from "../types/api";
+
+/** Thrown by `login` when the account has two-factor on: answer the challenge with `verifyTwoFactor`. */
+export class TwoFactorNeeded extends Error {
+  constructor(public challenge: string) {
+    super("Two-factor code needed");
+  }
+}
 
 /**
  * Restore the session on page load: with a refresh token but no access token,
@@ -55,18 +62,32 @@ export function useAuth() {
     useAuthStore();
   const queryClient = useQueryClient();
 
-  const login = useCallback(
-    async (email: string, password: string): Promise<User> => {
-      const { data } = await api.post<TokenResponse>("/auth/login", {
-        email,
-        password,
-      });
-      setTokens(data.access_token, data.refresh_token);
+  const finish = useCallback(
+    async (data: LoginResponse): Promise<User> => {
+      setTokens(data.access_token!, data.refresh_token!);
       const { data: me } = await api.get<User>("/auth/me");
       setUser(me);
       return me;
     },
     [setTokens, setUser]
+  );
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<User> => {
+      const { data } = await api.post<LoginResponse>("/auth/login", { email, password });
+      if (data.two_factor_challenge) throw new TwoFactorNeeded(data.two_factor_challenge);
+      return finish(data);
+    },
+    [finish]
+  );
+
+  /** The second step of signing in: a code from the authenticator app, or a recovery code. */
+  const verifyTwoFactor = useCallback(
+    async (challenge: string, code: string): Promise<User> => {
+      const { data } = await api.post<LoginResponse>("/auth/login/2fa", { challenge, code });
+      return finish(data);
+    },
+    [finish]
   );
 
   const logoutAndRevoke = useCallback(async () => {
@@ -104,6 +125,7 @@ export function useAuth() {
     isAgent: user?.user_type === "AGENT",
     isPlayer: user?.user_type === "PLAYER",
     login,
+    verifyTwoFactor,
     logout: logoutAndRevoke,
   };
 }

@@ -99,7 +99,7 @@ A second Railway service refreshes API-Football data at 17:00 and 22:00 UK time 
 
 The worker always exits 0 after a refresh, failed or not: the failure is on Admin → Jobs and in Slack. Only a crash exits non-zero. Its restart policy is Never, so a failed refresh is never run again by a restart.
 
-The image's `entrypoint.sh` runs a command it's given instead of migrations and the web server.
+The image's `entrypoint.sh` runs a command it's given instead of migrations and the web server. Without one, it runs migrations, checks the app imports (a failed import stops the deploy, so the previous instance keeps serving), and starts uvicorn at `LOG_LEVEL` (default `info`; set `debug` only while debugging).
 
 Railway's cron is UTC: the job exits within a second unless it's 17:00 or 22:00 in London, so exactly two runs happen a day through the clock changes.
 

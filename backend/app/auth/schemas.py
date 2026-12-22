@@ -51,6 +51,37 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class LoginResponse(BaseModel):
+    """Tokens, or (two-factor on) a challenge to answer at /auth/login/2fa."""
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_type: str = "bearer"
+    two_factor_challenge: str | None = None
+
+
+class TwoFactorLoginRequest(BaseModel):
+    challenge: str = Field(min_length=10, max_length=2000)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorCodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorDisableRequest(BaseModel):
+    password: str
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TwoFactorEnabledResponse(BaseModel):
+    recovery_codes: list[str]
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str
 
@@ -82,6 +113,12 @@ class UserResponse(BaseModel):
     # "play as this house club" tab, the tester playing it.
     can_demo: bool = False
     demo_played_by: str | None = None
+    # Two-factor sign-in (TX-05): on or not; whether this person's role asks
+    # for it; from when it's required; and whether that time has come.
+    two_factor_enabled: bool = False
+    two_factor_needed: bool = False
+    two_factor_required_from: datetime | None = None
+    two_factor_required: bool = False
 
 
 class UpdateMeRequest(BaseModel):

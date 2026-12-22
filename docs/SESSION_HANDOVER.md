@@ -52,7 +52,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 **Outstanding work:**
 - Review and apply/dismiss the 110 flagged real-world arrivals (and 135 departures) via `/admin/real-world-moves` when ready — **none** were auto-applied.
-- Remaining ops items: S3/R2 uploads, transactional SMTP, DPA-backed AI provider, staging/production split, 2FA, Lite loan offers, Redis rate-limit/cache.
+- Remaining ops items: transactional SMTP, DPA-backed AI provider, staging/production split, Lite loan offers, a shared store for the AI cache and WebSocket connections, the refresh-token cookie (needs a custom domain). Deal documents (Postgres) and 2FA shipped in stage 4.
 
 **Risks:**
 - `docs/SESSION_HANDOVER.md` was updated locally on `canonical-club-and-arrivals` (uncommitted). Commit/push on next branch or fold into `main` as needed.

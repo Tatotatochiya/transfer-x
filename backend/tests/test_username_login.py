@@ -41,12 +41,14 @@ async def test_unknown_username_is_refused(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_a_shared_username_asks_for_the_email(client: AsyncClient):
+async def test_a_shared_username_answers_like_a_wrong_password(client: AsyncClient):
+    """TX-05: saying "more than one account uses that username" told anyone
+    which usernames exist. Now it's the same answer as a wrong password."""
     await _register(client, "owner@first-example.com", club_name="First FC")
     await _register(client, "owner@second-example.com", club_name="Second FC")
     resp = await _login(client, "owner")
     assert resp.status_code == 401
-    assert "email address" in resp.json()["detail"]
+    assert resp.json()["detail"] == "Incorrect email, username or password"
     assert (await _login(client, "owner@second-example.com")).status_code == 200
 
 

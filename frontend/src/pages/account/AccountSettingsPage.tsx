@@ -19,6 +19,7 @@ import NotificationTypesTable from "../../components/notifications/NotificationT
 import PushSettingsCard from "../../components/notifications/PushSettingsCard";
 import YourNameCard from "../../components/account/YourNameCard";
 import SessionsCard from "../../components/account/SessionsCard";
+import TwoFactorCard from "../../components/account/TwoFactorCard";
 import YourDataCard from "../../components/account/YourDataCard";
 
 // ── Segmented control ─────────────────────────────────────────────────────────
@@ -242,6 +243,10 @@ export default function AccountSettingsPage() {
         </Section>
 
         {/* Change password */}
+        <Section id="two-factor" title="Two-factor sign-in" subtitle="A code from your phone as well as your password.">
+          <TwoFactorCard />
+        </Section>
+
         <Section id="devices" title="Signed-in devices" subtitle="Where you're signed in. Sign out a device you don't recognise.">
           <SessionsCard />
         </Section>

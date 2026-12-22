@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Uuid, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, Uuid, func, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -48,8 +48,18 @@ class ClauseStatus(str, enum.Enum):
     PAID = "PAID"
 
 
+# TX-13: one open deal per player past personal terms (migration 0130).
+_ONE_COMMITTED_WHERE = (
+    "(status = 'IN_PROGRESS' AND stage IN ('PAPERWORK', 'CONFIRMED')) OR status = 'PENDING_COMPLETION'"
+)
+
+
 class Deal(Base):
     __tablename__ = "deals"
+    __table_args__ = (
+        Index("uq_deals_one_committed_per_player", "player_id", unique=True,
+              postgresql_where=text(_ONE_COMMITTED_WHERE), sqlite_where=text(_ONE_COMMITTED_WHERE)),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     sale_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -138,6 +148,13 @@ class Deal(Base):
     # left out of valuations, comparable transfers and Recent Transfers.
     # Staff mark it, with a reason (Admin → Deals). It changes nothing else.
     is_test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # TX-17: a confirmed transfer is cancelled only by both clubs. One asks,
+    # with a reason; the other agrees (the deal collapses) or declines.
+    cancellation_requested_by_club_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="SET NULL"), nullable=True
+    )
+    cancellation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cancellation_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Item 5: set once the deal reaches CONFIRMED (status flips to
     # PENDING_COMPLETION) — gives staff an SLA window to actually execute it.
     sla_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
