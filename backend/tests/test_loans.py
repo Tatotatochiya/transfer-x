@@ -386,7 +386,7 @@ async def test_selling_a_loaned_player_terminates_the_loan(
         "/offers",
         json={
             "player_id": player["id"], "to_club_id": parent_club,
-            "fee_amount": 12_000_000, "wage_weekly": 70_000,
+            "fee_amount": 12_000_000,
         },
         headers=o_headers,
     )).json()

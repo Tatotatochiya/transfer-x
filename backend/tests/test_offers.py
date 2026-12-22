@@ -1215,56 +1215,36 @@ async def test_loan_offer_reserves_loan_fee_and_wage_share(
 
 
 @pytest.mark.asyncio
-async def test_permanent_offer_now_reserves_wage_too(
+async def test_a_permanent_offer_names_no_wage(
     client: AsyncClient, buyer: dict, seller: dict, db
 ):
-    """The half of this that predates loans: reserve_budget has always taken a
-    wage_weekly argument and no offer path ever passed one."""
+    """The wage is agreed with the player in personal terms, once the clubs
+    agree a fee (D2, 2026-12-22): no offer, counter or raise names one, and an
+    offer holds no wage budget. Affordability is checked at personal terms
+    (test_deals.test_personal_terms_the_buyer_cannot_fund_are_refused_without_figures)."""
     await _give_budget(db)
     await _give_wage_budget(db)
     sel_headers, buy_headers = _auth_headers(seller), _auth_headers(buyer)
     player = await _create_player(client, sel_headers)
     seller_club = (await client.get("/clubs/me", headers=sel_headers)).json()
     buyer_club = (await client.get("/clubs/me", headers=buy_headers)).json()
+    body = {"player_id": player["id"], "to_club_id": seller_club["id"], "fee_amount": 5_000_000}
 
-    resp = await client.post(
-        "/offers",
-        json={
-            "player_id": player["id"], "to_club_id": seller_club["id"],
-            "fee_amount": 5_000_000, "wage_weekly": 80_000,
-        },
-        headers=buy_headers,
-    )
+    resp = await client.post("/offers", json={**body, "wage_weekly": 80_000}, headers=buy_headers)
+    assert resp.status_code == 400 and "personal terms" in resp.json()["detail"]
+
+    resp = await client.post("/offers", json=body, headers=buy_headers)
     assert resp.status_code == 201, resp.text
-
+    offer = resp.json()
     fin = await _finance(db, buyer_club["id"])
     await db.refresh(fin)
     assert fin.transfer_reserved == Decimal("5000000.00")
-    assert fin.wage_reserved_weekly == Decimal("80000.00")
+    assert fin.wage_reserved_weekly == Decimal("0.00")
 
-
-@pytest.mark.asyncio
-async def test_offer_refused_when_wage_budget_is_short(
-    client: AsyncClient, buyer: dict, seller: dict, db
-):
-    """The affordability check inside reserve_budget existed all along and could
-    never fire, because no caller passed a wage."""
-    await _give_budget(db)
-    await _give_wage_budget(db, Decimal("10000"))
-    sel_headers, buy_headers = _auth_headers(seller), _auth_headers(buyer)
-    player = await _create_player(client, sel_headers)
-    seller_club = (await client.get("/clubs/me", headers=sel_headers)).json()
-
-    resp = await client.post(
-        "/offers",
-        json={
-            "player_id": player["id"], "to_club_id": seller_club["id"],
-            "fee_amount": 1_000_000, "wage_weekly": 80_000,
-        },
-        headers=buy_headers,
-    )
-    assert resp.status_code == 400, resp.text
-    assert "wage" in resp.text.lower()
+    for path, who, extra in (("counter", sel_headers, {"fee_amount": 6_000_000}),
+                             ("improve", buy_headers, {"fee_amount": 5_500_000})):
+        r = await client.post(f"/offers/{offer['id']}/{path}", json={**extra, "wage_weekly": 50_000}, headers=who)
+        assert r.status_code == 400 and "personal terms" in r.json()["detail"], (path, r.text)
 
 
 @pytest.mark.asyncio

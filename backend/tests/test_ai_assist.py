@@ -63,7 +63,7 @@ async def _offer(client, buyer, seller, db, *, fee=5_000_000, anonymous=False) -
     resp = await client.post(
         "/offers",
         json={"player_id": player["id"], "to_club_id": seller_club_id, "fee_amount": fee,
-              "wage_weekly": 20000, "contract_years": 3, "is_anonymous": anonymous},
+              "contract_years": 3, "is_anonymous": anonymous},
         headers=_auth_headers(buyer),
     )
     assert resp.status_code == 201, resp.text
@@ -180,7 +180,7 @@ async def test_suggested_counter_is_validated(client, buyer, seller, db, fake_mo
             "fee_amount": 500_000_000,   # 100× the offer: dropped
             "sell_on_pct": 15,           # a percentage: read as 0.15
             "contract_years": 9,         # over five years: dropped
-            "wage_weekly": 25000,
+            "wage_weekly": 25000,        # offers never name a wage: dropped
             "made_up_term": 1,           # not a term: dropped
         },
     }
@@ -189,7 +189,7 @@ async def test_suggested_counter_is_validated(client, buyer, seller, db, fake_mo
     assert advice["recommendation"] == "counter"
     # The model's fee is dropped, and TransferEx's own suggestion (10% over the
     # £5m bid) takes its place: the advisor never names its own fee.
-    assert advice["suggested_terms"] == {"fee_amount": 5_500_000, "sell_on_pct": 0.15, "wage_weekly": 25000.0}
+    assert advice["suggested_terms"] == {"fee_amount": 5_500_000, "sell_on_pct": 0.15}
 
     # Cached until the offer moves: asking again makes no second model call.
     before = len(calls)
@@ -267,7 +267,7 @@ async def test_the_advisor_and_the_counter_box_suggest_the_same_fee(client, buye
     offer = await _offer(client, buyer, seller, db, fee=5_000_000)
     rival = await client.post("/offers", headers=_auth_headers(outsider), json={
         "player_id": offer["player_id"], "to_club_id": offer["to_club_id"], "fee_amount": 8_000_000,
-        "wage_weekly": 20000, "contract_years": 3})
+        "contract_years": 3})
     assert rival.status_code == 201, rival.text
 
     advice = (await client.get(f"/ai/offers/{offer['id']}/advice", headers=_auth_headers(seller))).json()

@@ -59,8 +59,9 @@ A club can ask about any TransferX player before making an offer: openly, or ano
 
 ## Direct offer flow
 
-1. **Offer.** The buying club offers on a player at a TransferX club, listed or not. It can be permanent or loan, open or anonymous. It carries the fee, or a £0 fee with a reason, plus the wage, the payment schedule, add-ons, sell-on, any loan terms and an expiry.
-   - The fee and wage are reserved against the buyer's budget.
+1. **Offer.** The buying club offers on a player at a TransferX club, listed or not. It can be permanent or loan, open or anonymous. It carries the fee, or a £0 fee with a reason, plus the payment schedule, add-ons, sell-on, any loan terms and an expiry.
+   - **No wage.** A permanent transfer's wage is agreed with the player in personal terms, once the clubs agree the fee (D2; decided 2026-12-22). A loan's wage is his contract wage; the clubs agree only the share. An offer that names a wage is refused.
+   - The fee (and a loan's wage share) are reserved against the buyer's budget. A permanent transfer's wage is reserved when personal terms are agreed.
    - Above the club's approval threshold, the offer waits for the owner or sporting director to approve it.
    - Players at clubs outside TransferX can't be offered for.
 2. **Responses.** The seller accepts, rejects or counters. A counter can change any term except the deal type, and is validated like a new offer. Either side can keep countering, and the buyer can improve its own offer or withdraw it.

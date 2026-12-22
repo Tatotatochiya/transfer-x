@@ -150,7 +150,7 @@ Advise the viewer on their next move. Return JSON:
 - "summary": string, 1-2 sentences on where the negotiation stands for the viewer
 - "recommendation": one of "accept", "counter", "reject", "wait" ("wait" when it is not the viewer's turn)
 - "suggested_terms": object or null. Only when recommending "counter": the terms to propose, using only these
-  keys, each a number or null for unchanged: "fee_amount", "wage_weekly", "contract_years", "sell_on_pct"
+  keys, each a number or null for unchanged: "fee_amount", "contract_years", "sell_on_pct"
   (a fraction, 0.1 = 10%), "loan_fee", "wage_split_pct" (fraction the borrowing club pays), "option_to_buy".
   Anchor every figure to the facts (current terms, model range, guide price, budget). When the facts give a
   "suggested_counter_fee", use it as the fee anchor ("fee_amount") and explain why; if none is given, anchor

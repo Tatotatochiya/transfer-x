@@ -50,7 +50,7 @@ async def _budget(db, transfer: int = 50_000_000, wage: int = 1_000_000):
 async def _bid_terms(client, seller, fee=5_000_000) -> dict:
     player = await _create_player_for_seller(client, _auth_headers(seller))
     return {"player_id": player["id"], "to_club_id": await _get_club_id(client, _auth_headers(seller)),
-            "fee_amount": fee, "wage_weekly": 20_000, "contract_years": 3}
+            "fee_amount": fee, "contract_years": 3}
 
 
 async def _hold(client, club, kind, payload, ai=False):

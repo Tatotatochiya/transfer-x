@@ -1103,7 +1103,8 @@ async def test_the_contract_is_the_personal_terms_the_player_agreed(
     client: AsyncClient, buyer: dict, seller: dict, db
 ):
     """Completion built the contract from the offer's opening wage with no end
-    date and no bonus, whatever the player had consented to."""
+    date and no bonus, whatever the player had consented to. (Offers name no
+    wage now; the consented one is the only one.)"""
     from datetime import datetime, timezone
 
     from sqlalchemy import select
@@ -1111,7 +1112,7 @@ async def test_the_contract_is_the_personal_terms_the_player_agreed(
     from app.deals.service import _add_years
     from app.players.models import Contract
 
-    deal = await _create_deal_via_offer(client, buyer, seller, db, wage_weekly=30_000)
+    deal = await _create_deal_via_offer(client, buyer, seller, db)
     before = await _get_finance(client, _auth_headers(buyer))
     await _consent_and_complete(client, db, deal["id"], buyer)
 
@@ -1120,7 +1121,7 @@ async def test_the_contract_is_the_personal_terms_the_player_agreed(
             Contract.player_id == uuid.UUID(deal["player_id"]), Contract.is_active == True  # noqa: E712
         )
     )).scalar_one()
-    assert contract.wage_weekly == Decimal("50000.00"), "the consented wage, not the offer's 30k"
+    assert contract.wage_weekly == Decimal("50000.00"), "the consented wage"
     today = datetime.now(timezone.utc).date()
     assert contract.end_date == _add_years(today, 4), "the consented four years, not open-ended"
     after = await _get_finance(client, _auth_headers(buyer))
@@ -1140,12 +1141,12 @@ async def test_personal_terms_the_buyer_cannot_fund_are_refused_without_figures(
 
     from app.clubs.models import ClubFinance
 
-    deal = await _create_deal_via_offer(client, buyer, seller, db, wage_weekly=30_000)
+    deal = await _create_deal_via_offer(client, buyer, seller, db)
     buyer_club_id = await _get_club_id(client, _auth_headers(buyer))
     fin = (await db.execute(
         select(ClubFinance).where(ClubFinance.club_id == uuid.UUID(buyer_club_id))
     )).scalar_one()
-    fin.wage_budget_total_weekly = Decimal("40000")  # room for the 30k offered, not the 50k agreed
+    fin.wage_budget_total_weekly = Decimal("40000")  # not room for the 50k agreed
     await db.commit()
 
     with pytest.raises(AssertionError) as refused:
@@ -1160,7 +1161,7 @@ async def test_collapse_releases_everything_committed_to_the_deal(
 ):
     """Fee, add-ons, the signing bonus and the wage all come back."""
     deal = await _create_deal_via_offer(
-        client, buyer, seller, db, wage_weekly=30_000,
+        client, buyer, seller, db,
         clauses=[{"clause_type": "GOALS", "trigger_description": "10 goals", "amount": 750000}],
     )
     await _consent_and_complete(client, db, deal["id"], buyer, complete=False)
@@ -1187,7 +1188,7 @@ async def test_completion_releases_the_add_on_hold(
     """Add-ons were committed at acceptance and never released at completion,
     so a completed deal left them committed for good."""
     deal = await _create_deal_via_offer(
-        client, buyer, seller, db, wage_weekly=30_000,
+        client, buyer, seller, db,
         clauses=[{"clause_type": "APPEARANCES", "trigger_description": "50 apps", "amount": 1_000_000}],
     )
     await _consent_and_complete(client, db, deal["id"], buyer)

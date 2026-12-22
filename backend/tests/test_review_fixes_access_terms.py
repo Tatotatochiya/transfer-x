@@ -126,7 +126,7 @@ def test_the_limiters_forget_idle_callers():
 async def terms_deal(client: AsyncClient, db):
     buyer = await _register(client, "buyer@review.com", club_name="Buyer FC")
     seller = await _register(client, "seller@review.com", club_name="Seller FC")
-    deal = await _create_deal_via_offer(client, buyer, seller, db, wage_weekly=80_000)
+    deal = await _create_deal_via_offer(client, buyer, seller, db)
     # A deal opens at personal terms (product decision D4).
     r = await client.get(f"/deals/{deal['id']}", headers=_auth_headers(buyer))
     assert r.json()["stage"] == "PERSONAL_TERMS", r.text
@@ -156,7 +156,19 @@ async def test_the_service_refuses_them_too():
 
 
 async def test_a_lower_agreed_wage_releases_only_the_difference(client: AsyncClient, db, terms_deal):
+    """An offer made before offers stopped naming a wage (2026-12-22) carried
+    one, committed at acceptance. Agreeing a lower wage frees the difference."""
+    from sqlalchemy import select
+
+    from app.clubs.models import ClubFinance
+    from app.deals.models import Deal
+
     deal, buyer = terms_deal
+    row = (await db.execute(select(Deal).where(Deal.id == uuid.UUID(deal["id"])))).scalar_one()
+    row.agreed_wage_weekly = Decimal("80000")
+    fin = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == row.buyer_club_id))).scalar_one()
+    fin.wage_committed_weekly += Decimal("80000")
+    await db.commit()
     before = await _get_finance(client, _auth_headers(buyer))
     r = await client.put(f"/deals/{deal['id']}/personal-terms", headers=_auth_headers(buyer),
                          json={"wage_weekly": 50000, "length_years": 4})

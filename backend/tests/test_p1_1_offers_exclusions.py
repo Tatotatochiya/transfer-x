@@ -64,7 +64,6 @@ async def test_d2_offer_personal_terms_hidden_from_seller_and_to_club_validated(
             "player_id": player["id"],
             "to_club_id": seller_id,
             "fee_amount": 10_000_000,
-            "wage_weekly": 80_000,
             "contract_years": 4,
         },
         headers=_auth_headers(buyer),
@@ -75,7 +74,7 @@ async def test_d2_offer_personal_terms_hidden_from_seller_and_to_club_validated(
 
     # Buyer still sees their own internal estimate
     buyer_view = (await client.get(f"/offers/{offer_id}", headers=_auth_headers(buyer))).json()
-    assert float(buyer_view["wage_weekly"]) == 80_000
+    assert buyer_view["wage_weekly"] is None  # offers never name a wage
     assert buyer_view["contract_years"] == 4
 
     # Seller never sees buyer's personal terms estimate
@@ -91,6 +90,12 @@ async def test_d2_offer_personal_terms_hidden_from_seller_and_to_club_validated(
     bad_counter = await client.post(
         f"/offers/{offer_id}/counter",
         json={"fee_amount": 12_000_000, "wage_weekly": 50_000},
+        headers=_auth_headers(seller),
+    )
+    assert bad_counter.status_code == 400
+    assert "personal terms" in bad_counter.json()["detail"].lower()
+    bad_counter = await client.post(
+        f"/offers/{offer_id}/counter", json={"fee_amount": 12_000_000, "contract_years": 2},
         headers=_auth_headers(seller),
     )
     assert bad_counter.status_code == 400

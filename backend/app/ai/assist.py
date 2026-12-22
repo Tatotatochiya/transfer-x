@@ -563,7 +563,9 @@ def _validate_suggestion(raw: dict | None, facts: dict) -> dict | None:
     anchors = [v for v in (terms.get("fee_amount"), terms.get("loan_fee"), model.get("range_low"),
                            model.get("range_high"), facts.get("listing_guide_price")) if v]
     out: dict = {}
-    for key in ("fee_amount", "wage_weekly", "contract_years", "sell_on_pct", "loan_fee", "wage_split_pct", "option_to_buy"):
+    # No "wage_weekly": an offer never names a wage (it's agreed in personal
+    # terms), so a counter carrying one would be refused.
+    for key in ("fee_amount", "contract_years", "sell_on_pct", "loan_fee", "wage_split_pct", "option_to_buy"):
         v = _num(raw.get(key))
         if v is None or v < 0:
             continue

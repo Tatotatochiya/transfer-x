@@ -357,14 +357,14 @@ async def build_scenario(
         to_club_id=seller.id,
         sale_id=sale.id,
         fee_amount=fee,
-        wage_weekly=wage,
+        # No wage on the offer: it's agreed in personal terms below.
         contract_years=4,
         expires_at=datetime.now(timezone.utc) + timedelta(days=14),
     )
     await db.flush()
     await track(db, run_id, "OFFER", offer.id)
     await db.commit()
-    log(f"{buyer.name} offered £{fee:,.0f} (£{wage:,.0f}/wk)")
+    log(f"{buyer.name} offered £{fee:,.0f}")
 
     # 3. Seller accepts -> Deal. maybe_invite_agent_for_deal decides the entry
     #    stage: AGENT_NEGOTIATION if the player has an active mandate, else

@@ -24,7 +24,13 @@ async def clubs(client: AsyncClient) -> dict:
 
 
 async def _deal_with_terms(client, db, clubs) -> str:
-    deal = await _create_deal_via_offer(client, clubs["buyer"], clubs["seller"], db, wage_weekly=60_000)
+    deal = await _create_deal_via_offer(client, clubs["buyer"], clubs["seller"], db)
+    # The deal's agreed wage: from an offer made before offers stopped naming
+    # one (2026-12-22), or the consented terms once applied. Either way the
+    # selling club mustn't see it.
+    from tests.test_deals import _set_deal
+
+    await _set_deal(db, deal["id"], agreed_wage_weekly=Decimal("60000"))
     r = await client.put(f"/deals/{deal['id']}/personal-terms", headers=_auth_headers(clubs["buyer"]),
                          json={"wage_weekly": 75_000, "signing_bonus": 500_000, "length_years": 4, "note": "Our offer"})
     assert r.status_code == 200, r.text
@@ -97,7 +103,7 @@ async def test_the_order_book_carries_no_wage_on_a_permanent_offer(client: Async
                               headers=seller)).json()
     r = await client.post("/offers", headers=buyer, json={
         "player_id": player["id"], "to_club_id": await _get_club_id(client, seller), "sale_id": sale["id"],
-        "fee_amount": 9_000_000, "wage_weekly": 80_000})
+        "fee_amount": 9_000_000})
     assert r.status_code == 201, r.text
     book = (await client.get(f"/sales/{sale['id']}/order-book", headers=seller)).json()
     entries = book["entries"] if isinstance(book, dict) else book
