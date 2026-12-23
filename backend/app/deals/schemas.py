@@ -172,6 +172,8 @@ class PersonalTermsResponse(BaseModel):
     wage_weekly: Decimal | None = None
     signing_bonus: Decimal | None = None
     length_years: int | None = None
+    # The last day of the contract. Null only on terms from before it was agreed.
+    contract_end_date: date | None = None
     player_consent: AgreementStatus
     # Whose terms these are: "BUYER" (the buying club's) or "PLAYER" (his
     # side's: the player or his agent). The other side answers (ADR 0012).
@@ -194,6 +196,10 @@ class SetPersonalTermsRequest(BaseModel):
     # or negative one would free budget for nothing (review item 15).
     wage_weekly: Decimal | None = Field(default=None, gt=0)
     signing_bonus: Decimal | None = Field(default=None, ge=0)
+    # The last day of the contract. The app offers GET /deals/{id}/contract-end-dates;
+    # any day between 30 days and max_contract_years after he can join is accepted.
+    contract_end_date: date | None = None
+    # Or at least this many years, which the server turns into a 30 June.
     length_years: int | None = Field(default=None, ge=1, le=settings.max_contract_years)
     # A line to the other side with a proposal or counter, shown in the history.
     note: str | None = Field(default=None, max_length=200)
@@ -340,6 +346,7 @@ class DealResponse(BaseModel):
     # The consented personal terms, carried onto the deal at PERSONAL_TERMS → PAPERWORK.
     signing_bonus: Decimal | None = None
     contract_length_years: int | None = None
+    contract_end_date: date | None = None
     # The club-run paperwork checklist. `paperwork` is the checklist itself,
     # in order; the timestamps say when each club acted.
     agreement_signed_by_buyer_at: datetime | None = None

@@ -5,7 +5,7 @@ import { useToast } from "../context/ToastContext";
 import { getApiError } from "../lib/utils";
 
 export type MedicalStatus = "PENDING" | "PASSED" | "FAILED";
-export interface PersonalTermsValues { wage_weekly: number | null; signing_bonus: number | null; length_years: number | null; note?: string | null }
+export interface PersonalTermsValues { wage_weekly: number | null; signing_bonus: number | null; contract_end_date: string | null; note?: string | null }
 /** An answer; a decline ends the transfer, with an optional reason the other side sees. */
 export interface Answer { agreement: "AGREED" | "DECLINED"; reason?: string | null }
 export interface CommissionCounter {

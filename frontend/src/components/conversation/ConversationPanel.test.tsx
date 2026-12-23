@@ -56,7 +56,8 @@ describe("ConversationPanel", () => {
 
     renderPanel();
     expect(await screen.findByLabelText("Message")).toHaveValue("Half a thought");
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.selectOptions(screen.getByRole("combobox"), "our_club");
+    await userEvent.click(screen.getByRole("button", { name: "Send to your club only" }));
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveValue(""));
     expect(sessionStorage.getItem('conversation-draft:{"deal_id":"d1"}')).toBeNull();
   });
@@ -73,10 +74,34 @@ describe("ConversationPanel", () => {
     renderPanel();
     await screen.findByText("Would you sell?");
     await userEvent.type(screen.getByLabelText("Message"), "Note to self");
+    // Nobody is chosen for them (review R-08).
+    expect(screen.getByRole("combobox")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox"), "our_club");
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send to your club only" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/conversation",
       { deal_id: "d1", audience: "our_club", body: "Note to self" }));
+  });
+
+  it("remembers who they write to on this transfer, unless that's no longer offered", async () => {
+    const first = renderPanel();
+    await screen.findByText("Would you sell?");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "our_club");
+    first.unmount();
+    const second = renderPanel();
+    expect(await screen.findByRole("combobox")).toHaveValue("our_club");
+    second.unmount();
+
+    api.get.mockResolvedValue({ data: { ...conversation, can_post_to: [conversation.can_post_to[0], { key: "with_agent", label: "Both clubs and the agent" }] } });
+    renderPanel();
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue(""));
+  });
+
+  it("asks nothing when only one audience is possible", async () => {
+    api.get.mockResolvedValue({ data: { ...conversation, can_post_to: [{ key: "both_clubs", label: "Both clubs" }] } });
+    renderPanel();
+    expect(await screen.findByRole("button", { name: "Send to both clubs" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("has no composer without permission to write", async () => {
@@ -90,6 +115,7 @@ describe("ConversationPanel", () => {
 describe("ConversationPanel on a deal", () => {
   beforeEach(() => {
     caps.allowed = true;
+    sessionStorage.clear();
     api.post.mockReset().mockResolvedValue({ data: { ...conversation, live: { offer_id: null, enquiry_id: null, deal_id: "d1" } } });
     api.get.mockReset().mockImplementation((url: string) => Promise.resolve({
       data: url === "/conversation" ? { ...conversation, live: { offer_id: null, enquiry_id: null, deal_id: "d1" } }
@@ -101,9 +127,10 @@ describe("ConversationPanel on a deal", () => {
   it("mentions people only on messages everyone can read", async () => {
     renderPanel();
     await screen.findByText("Would you sell?");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "deal_everyone");
     await userEvent.click(await screen.findByRole("button", { name: "@Leeds (seller)" }));
     await userEvent.type(screen.getByLabelText("Message"), "Over to you");
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send to both clubs, the agent and the player" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/conversation",
       { deal_id: "d1", audience: "deal_everyone", body: "Over to you", mentioned_user_ids: ["u9"] }));
     await userEvent.selectOptions(screen.getByRole("combobox"), "our_club");

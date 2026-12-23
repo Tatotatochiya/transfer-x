@@ -805,7 +805,10 @@ export interface PersonalTerms {
   agent_id: string | null;
   wage_weekly: number | null;
   signing_bonus: number | null;
+  /** Terms from before end dates were agreed (contract_end_date null). */
   length_years: number | null;
+  /** The last day of the contract, usually a 30 June. */
+  contract_end_date?: string | null;
   player_consent: AgreementStatus;
   /** Whose terms these are: the buying club's, or the player side's (his agent or himself). The other side answers. */
   proposed_by: "BUYER" | "PLAYER";
@@ -864,6 +867,7 @@ export interface TermProposal {
     commission_pct?: string | null; commission_amount?: string | null; commission_payer?: string | null;
     additional_conditions?: string | null;
     wage_weekly?: string | null; signing_bonus?: string | null; length_years?: number | null;
+    contract_end_date?: string | null;
   };
   note: string | null;
   created_at: string;
@@ -962,6 +966,7 @@ export interface Deal {
    *  it left PERSONAL_TERMS; completion creates the contract from them. */
   signing_bonus: number | null;
   contract_length_years: number | null;
+  contract_end_date?: string | null;
   /** The club-run PAPERWORK checklist, in order (migration 0077). */
   agreement_signed_by_buyer_at: string | null;
   agreement_signed_by_seller_at: string | null;

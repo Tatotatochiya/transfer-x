@@ -4,9 +4,10 @@
  * stage and viewer is testable; permissions are computed by the page and
  * passed in, never re-derived here.
  */
-import type { AgentNegotiation, Deal } from "../../types/api";
+import type { AgentNegotiation, Deal, PersonalTerms } from "../../types/api";
 import type { DealStage } from "../../types/enums";
 import { dealStageLabel } from "../../lib/badges";
+import { contractSpan } from "../../lib/contractTerms";
 import { formatCompact, formatCurrency, formatDate, formatWage } from "../../lib/utils";
 
 export type StatusTone = "you" | "wait" | "info" | "hold" | "done" | "collapsed";
@@ -87,10 +88,9 @@ export function commissionText(pct: number | null | undefined, amount: number | 
 
 const PAYER: Record<string, string> = { BUYER: "the buying club", SELLER: "the selling club", PLAYER: "the player" };
 
-function termsSentence(wage: number | null | undefined, years: number | null | undefined): string {
-  const w = wage != null ? formatWage(Number(wage)) : null;
-  const y = years != null ? `${years} year${years === 1 ? "" : "s"}` : null;
-  return [w, y].filter(Boolean).join(" for ");
+function termsSentence(t: Pick<PersonalTerms, "wage_weekly" | "length_years" | "contract_end_date">): string {
+  const w = t.wage_weekly != null ? formatWage(Number(t.wage_weekly)) : null;
+  return [w, contractSpan(t.contract_end_date, t.length_years)].filter(Boolean).join(" ");
 }
 
 /** The real-world and window notices, as strips (rule R-e). */
@@ -241,7 +241,7 @@ function row(deal: Deal, v: StatusViewer): Row {
     }
     if (terms.player_consent === "AGREED") {
       if (party) {
-        const t = termsSentence(terms.wage_weekly, terms.length_years);
+        const t = termsSentence(terms);
         return { tone: "you", overline: "Your move", headline: "Move the deal on to paperwork",
           body: t ? `${P} accepted ${t}.` : `${P} accepted the terms.`,
           primary: { kind: "advance", label: "Move on to paperwork" } };
@@ -251,7 +251,7 @@ function row(deal: Deal, v: StatusViewer): Row {
     // PENDING (a declined proposal collapses the deal). The player side's own
     // terms (his agent's ask, or a counter) are the buying club's to answer.
     if (terms.proposed_by === "PLAYER") {
-      const t = termsSentence(terms.wage_weekly, terms.length_years);
+      const t = termsSentence(terms);
       const who = terms.agent_id ? A : P;
       const bonus = Number(terms.signing_bonus ?? 0) > 0 ? `Signing bonus ${formatCurrency(Number(terms.signing_bonus))}.` : undefined;
       if (party && v.side === "buyer") {
@@ -272,7 +272,7 @@ function row(deal: Deal, v: StatusViewer): Row {
         secondary: { kind: "player-consent", agreement: "DECLINED", label: "He declined", danger: true } };
     }
     if (v.isAgent) {
-      const t = termsSentence(terms.wage_weekly, terms.length_years);
+      const t = termsSentence(terms);
       return { tone: "you", overline: "Your move", headline: t ? `${B} offers ${P} ${t}` : `Answer for ${P}`,
         body: terms.player_has_account ? "He can answer himself, or you can answer for him." : "He has no TransferEx account, so you answer for him.",
         primary: { kind: "player-consent", agreement: "AGREED", label: "Accept for player" },
@@ -280,7 +280,7 @@ function row(deal: Deal, v: StatusViewer): Row {
         tertiary: { kind: "player-consent", agreement: "DECLINED", label: "Decline for player", danger: true } };
     }
     if (v.isPlayer) {
-      const t = termsSentence(terms.wage_weekly, terms.length_years);
+      const t = termsSentence(terms);
       return { tone: "you", overline: "Your move", headline: "Answer the personal terms",
         body: `${t ? `${B} offers ${t}. ` : ""}You answer on your player page.`,
         primary: { kind: "open-profile", label: "Answer the terms" } };

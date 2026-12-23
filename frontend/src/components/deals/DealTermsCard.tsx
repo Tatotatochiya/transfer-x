@@ -4,6 +4,7 @@ import type { Deal, FairValueSignal } from "../../types/api";
 import { useConfirm } from "../../context/ConfirmContext";
 import FairValueBadge from "../players/FairValueBadge";
 import Money from "../ui/Money";
+import { contractSpan } from "../../lib/contractTerms";
 import { formatCurrency, formatDate, formatWage } from "../../lib/utils";
 
 function Row({ label, value, note, span }: { label: string; value: ReactNode; note?: ReactNode; span?: boolean }) {
@@ -69,7 +70,7 @@ export default function DealTermsCard({
   const P = deal.player?.name ?? "the player";
   const wage = deal.agreed_wage_weekly ?? terms?.wage_weekly ?? null;
   const wageFromProposal = deal.agreed_wage_weekly == null && terms?.wage_weekly != null;
-  const years = deal.contract_length_years ?? terms?.length_years ?? null;
+  const contract = contractSpan(deal.contract_end_date ?? terms?.contract_end_date, deal.contract_length_years ?? terms?.length_years);
   const bonus = deal.signing_bonus ?? terms?.signing_bonus ?? null;
   const medical = deal.medical_check;
 
@@ -186,7 +187,7 @@ export default function DealTermsCard({
             label="Wage"
             value={formatWage(Number(wage))}
             note={<>
-              {years != null && <span>{years}-year contract</span>}
+              {contract && <span>Contract {contract}</span>}
               {wageFromProposal && terms?.player_consent !== "AGREED" && (
                 <span className="block text-warning-text">
                   Proposed · waiting for {terms?.proposed_by === "PLAYER" ? deal.buyer_club?.name ?? "the buying club" : P}

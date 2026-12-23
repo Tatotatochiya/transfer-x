@@ -137,6 +137,9 @@ class Deal(Base):
     # consented wage replaces `agreed_wage_weekly`.
     signing_bonus: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
     contract_length_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The agreed last day of his contract (migration 0134), usually a 30 June.
+    # Null on terms agreed before it: those run contract_length_years from completion.
+    contract_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     # The PAPERWORK checklist the clubs complete themselves (migration 0077).
     # The medical is the fourth step and lives in MedicalCheck.
     agreement_signed_by_buyer_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -356,7 +359,10 @@ class PersonalTerms(Base):
     )
     wage_weekly: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
     signing_bonus: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+    # What was asked for when terms were a number of years. contract_end_date
+    # is the term agreed; null only on terms from before it (migration 0134).
     length_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    contract_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     player_consent: Mapped[AgreementStatus] = mapped_column(
         SAEnum("PENDING", "AGREED", "DECLINED", name="agreementstatus"),
         nullable=False,
@@ -396,7 +402,7 @@ class TermProposal(Base):
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     side: Mapped[str] = mapped_column(String(10), nullable=False)
     # COMMISSION: commission_pct, commission_amount, commission_payer, additional_conditions.
-    # PERSONAL_TERMS: wage_weekly, signing_bonus, length_years. Money as strings.
+    # PERSONAL_TERMS: wage_weekly, signing_bonus, contract_end_date, length_years. Money and dates as strings.
     terms: Mapped[dict] = mapped_column(JSON, nullable=False)
     note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)

@@ -45,7 +45,7 @@ A deal carries one medical check record: a status and free-text notes, via `PUT 
 
 `CONFIRMED → COMPLETED` can be triggered by a club (any deal participant) or staff, via the same generic advance action — the buyer/seller banner at this stage reads "ready to execute" with an **Execute Transfer** button. On completion:
 
-- The player's active contract moves to the buying club (a new `Contract` row) on **the personal terms he consented to**: that wage, starting today and ending after the agreed number of years. Before 2026-09-27 the contract took the offer's opening wage and had no end date.
+- The player's active contract moves to the buying club (a new `Contract` row) on **the personal terms he consented to**: that wage, starting today and ending on the agreed date, chosen from the 30 Junes on offer (terms from before migration 0134 run their number of years from today). A deal that outlasts its agreed end date can't complete. Before 2026-09-27 the contract took the offer's opening wage and had no end date.
 - The buyer's committed transfer/wage budget converts to spent, including the signing bonus and any agent's commission it pays; the seller's finance is credited the agreed fee (or per instalment, as each is marked paid, when there is a schedule).
 - The add-ons' hold on the buyer's budget is released. They were reserved and committed so the club could pay them if they fell due; from completion they are tracked per clause.
 - The seller's listing for him is closed, so he is no longer "available" (availability follows listings, product ADR 0005); the new club decides afresh.

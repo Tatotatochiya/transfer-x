@@ -17,6 +17,14 @@ import Spinner from "../ui/Spinner";
 
 type Audience = "both_clubs" | "deal_everyone" | "our_club" | "with_agent";
 
+// Named on the button, so a private note can't go out by mistake (review R-08).
+const SEND_LABEL: Record<Audience, string> = {
+  both_clubs: "Send to both clubs",
+  deal_everyone: "Send to both clubs, the agent and the player",
+  our_club: "Send to your club only",
+  with_agent: "Send to both clubs and the agent",
+};
+
 interface Message {
   id: string;
   source: "enquiry" | "offer" | "deal" | "agent";
@@ -78,6 +86,9 @@ export function useConversationUnread(context: ConversationContext, enabled = tr
 // rotating an iPad used to lose it. Per tab only (sessionStorage).
 const draftKey = (ctx: ConversationContext) => `conversation-draft:${JSON.stringify(params(ctx))}`;
 
+// Who they last chose to write to on this transfer: asked once, not every time.
+const audienceKey = (ctx: ConversationContext) => `conversation-audience:${JSON.stringify(params(ctx))}`;
+
 function readDraft(key: string): string {
   try { return sessionStorage.getItem(key) ?? ""; } catch { return ""; }
 }
@@ -116,7 +127,7 @@ export default function ConversationPanel({
   const storageKey = draftKey(context);
   const [body, setBodyState] = useState(() => readDraft(storageKey));
   const setBody = (value: string) => { setBodyState(value); writeDraft(storageKey, value); };
-  const [audience, setAudience] = useState<Audience | null>(null);
+  const [audience, setAudience] = useState<Audience | null>(() => (readDraft(audienceKey(context)) || null) as Audience | null);
   const [mentions, setMentions] = useState<string[]>([]);
   const live = data?.live;
   // The AI draft that fits where the message will go (ADR 0006: it drafts,
@@ -139,10 +150,12 @@ export default function ConversationPanel({
     queryFn: () => api.get<DealParticipant[]>(`/deals/${live!.deal_id}/participants`).then((r) => r.data),
     enabled: mentionable,
   });
+  // With one audience there's nothing to choose. With several, nothing is
+  // chosen for them, and a choice that's no longer offered is dropped.
   useEffect(() => {
-    if (data && (!audience || !data.can_post_to.some((o) => o.key === audience))) {
-      setAudience(data.can_post_to[0]?.key ?? null);
-    }
+    if (!data || data.can_post_to.some((o) => o.key === audience)) return;
+    const next = data.can_post_to.length === 1 ? data.can_post_to[0].key : null;
+    if (next !== audience) setAudience(next);
   }, [data, audience]);
 
   const send = useMutation({
@@ -232,21 +245,25 @@ export default function ConversationPanel({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {data.can_post_to.length > 1 ? (
-              <label className="flex items-center gap-2 text-caption text-text-secondary">
+              <label className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-secondary">
                 Who can read it
                 <select
                   value={audience ?? ""}
-                  onChange={(e) => setAudience(e.target.value as Audience)}
-                  className="min-h-11 lg:min-h-0 rounded-lg bg-surface px-2 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border"
+                  onChange={(e) => {
+                    setAudience(e.target.value as Audience);
+                    writeDraft(audienceKey(context), e.target.value);
+                  }}
+                  className="min-h-11 min-w-0 max-w-full lg:min-h-0 rounded-lg bg-surface px-2 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border"
                 >
+                  <option value="" disabled>Choose who</option>
                   {data.can_post_to.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </select>
               </label>
             ) : (
               <span className="text-small text-text-muted">{selected?.label} can read this</span>
             )}
-            <Button type="submit" size="sm" className="min-h-11 lg:min-h-0" disabled={!body.trim() || send.isPending}>
-              {send.isPending ? "Sending…" : "Send"}
+            <Button type="submit" size="sm" className="min-h-11 lg:min-h-0" disabled={!body.trim() || !audience || send.isPending}>
+              {send.isPending ? "Sending…" : audience ? SEND_LABEL[audience] : "Send"}
             </Button>
           </div>
         </form>

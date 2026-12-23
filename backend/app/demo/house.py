@@ -568,16 +568,19 @@ async def _plan_deal_move(db: AsyncSession, deal, run_id: uuid.UUID, *, chosen: 
                 return None  # the tester, buying, offers them
             who = agent.display_name if by_agent else house_buyer.name
 
+            def until(end, years: int) -> str:  # a loan has no end date of its own
+                return f"a contract until {end.day} {end:%B %Y}" if end else f"{years} years"
+
             async def propose_terms(_choice: str, v: dict) -> tuple[str, str]:
                 wage_w, years = v["wage_weekly"], int(v["length_years"])
-                await deals.set_personal_terms(
+                terms = await deals.set_personal_terms(
                     db, deal, agent_profile_id=agent.id if by_agent else None, wage_weekly=wage_w,
                     signing_bonus=Decimal(0), length_years=years,
                     actor_user_id=agent.user_id if by_agent else house_buyer.user_id,
                     side="PLAYER" if by_agent else "BUYER")
                 verb = "asked for" if by_agent else "offered"
-                return "terms_proposed", f"{who} {verb} {years} years at £{wage_w:,.0f} a week."
-            return DealMove("terms_proposed", who, f"{'Ask for' if by_agent else 'Offer'} four years at £{target:,.0f} a week",
+                return "terms_proposed", f"{who} {verb} {until(terms.contract_end_date, years)} at £{wage_w:,.0f} a week."
+            return DealMove("terms_proposed", who, f"{'Ask for' if by_agent else 'Offer'} {until(await deals.contract_end_for_years(db, deal, 4), 4)} at £{target:,.0f} a week",
                             ["propose"], "propose", {"wage_weekly": target, "length_years": Decimal(4)}, propose_terms)
         consent = getattr(pt.player_consent, "value", pt.player_consent)
         if consent == "PENDING" and pt.proposed_by == "PLAYER":
@@ -594,6 +597,7 @@ async def _plan_deal_move(db: AsyncSession, deal, run_id: uuid.UUID, *, chosen: 
                 wage_w = v["wage_weekly"]
                 await deals.set_personal_terms(db, deal, agent_profile_id=pt.agent_id, wage_weekly=wage_w,
                                                signing_bonus=pt.signing_bonus, length_years=pt.length_years,
+                                               contract_end_date=pt.contract_end_date,
                                                actor_user_id=house_buyer.user_id, side="BUYER",
                                                note=f"We can offer £{wage_w:,.0f} a week.")
                 return "terms_countered", f"{house_buyer.name} offered £{wage_w:,.0f} a week instead."
@@ -627,6 +631,7 @@ async def _plan_deal_move(db: AsyncSession, deal, run_id: uuid.UUID, *, chosen: 
                 wage_w = v["wage_weekly"]
                 await deals.set_personal_terms(db, deal, agent_profile_id=agent_id, wage_weekly=wage_w,
                                                signing_bonus=pt.signing_bonus, length_years=pt.length_years,
+                                               contract_end_date=pt.contract_end_date,
                                                actor_user_id=actor, side="PLAYER",
                                                note=f"He'd sign for £{wage_w:,.0f} a week.")
                 return "terms_countered", f"{who} came back at £{wage_w:,.0f} a week."

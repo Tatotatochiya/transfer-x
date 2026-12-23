@@ -1123,7 +1123,8 @@ async def test_the_contract_is_the_personal_terms_the_player_agreed(
     )).scalar_one()
     assert contract.wage_weekly == Decimal("50000.00"), "the consented wage"
     today = datetime.now(timezone.utc).date()
-    assert contract.end_date == _add_years(today, 4), "the consented four years, not open-ended"
+    assert (contract.end_date.month, contract.end_date.day) == (6, 30), "it ends with a season, not on the anniversary"
+    assert contract.end_date >= _add_years(today, 4), "at least the consented four years"
     after = await _get_finance(client, _auth_headers(buyer))
     # Fee and bonus both spent; nothing left committed to this deal.
     assert Decimal(after["transfer_spent"]) - Decimal(before["transfer_spent"]) == Decimal("5100000")

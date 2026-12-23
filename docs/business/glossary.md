@@ -67,7 +67,7 @@ Out of scope: pure engineering jargon (framework names, library names) — those
 | **Deal** | Created once a Bid or Offer is accepted; tracks the transfer through to completion. |
 | **Deal stage** | Where a Deal currently sits in its lifecycle. See [`../product/workflows/transfer-lifecycle.md`](../product/workflows/transfer-lifecycle.md) for the full stage list. |
 | **Agent negotiation** | The stage where a mandated agent negotiates commission with the buying club. Personal terms come next, in their own stage. |
-| **Personal terms** | The wage, signing bonus, and contract length proposed to the player. They need consent from the player, his mandated agent, or, with neither, the buying club recording it with the signed terms. Once consented, they become the deal's contract terms. |
+| **Personal terms** | The wage, signing bonus, and contract end date proposed to the player. They need consent from the player, his mandated agent, or, with neither, the buying club recording it with the signed terms. Once consented, they become the deal's contract terms. |
 | **Paperwork checklist** | The steps that confirm a deal: both clubs sign the agreement, and the buying club records a passed medical and submits the registration. |
 | **Medical check** | A pass/fail check on the player, recorded by the buying club during paperwork (or by staff). A failed medical blocks the deal. |
 | **Loan** | A temporary move: the registration goes to the loanee, the parent club keeps ownership, and the player returns at the end. Can carry a loan fee, a wage share, an **option to buy** (the loanee may) or an **obligation to buy** (converts at the end, after both clubs confirm any conditions). |

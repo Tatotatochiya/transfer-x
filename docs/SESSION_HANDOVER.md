@@ -46,6 +46,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Waiting on a regulations expert: TX-09, 26, 29, 36.
 - Agent commission isn't put through spending approval, and transfers completed before 2026-12-23 don't have it in "spent".
 - The full app has no 10-second undo like Lite's (the rest of R-06).
+- Personal terms proposed before migration 0134 have a number of years and no end date; those contracts still end on the anniversary of completion.
 - Offers name no wage since 2026-12-22 (#132); it's set in personal terms.
 - Still in memory, so still one API process: the WebSocket connection list and the AI assistant's history and cache.
 
@@ -53,8 +54,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- Fix R-05 and R-07 to R-10 (R-01 to R-04 and R-06 are done) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
-- Run the read-only production check (migrations 0130 to 0133, two-factor off, documents copied into Postgres).
+- Fix R-05, R-09 and R-10 (R-01 to R-04 and R-06 to R-08 are done) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
+- Run the read-only production check (migrations 0130 to 0134, two-factor off, documents copied into Postgres).
 
 ## Related documents
 
