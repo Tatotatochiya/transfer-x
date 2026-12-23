@@ -527,6 +527,7 @@ async def offer_facts(db: AsyncSession, offer, viewer_club_id: uuid.UUID) -> dic
     else:
         # The seller already sees every competing offer in its order book.
         from app.offers.models import Offer
+        from app.offers.service import buyer_bids
 
         rivals = (await db.execute(
             select(Offer).where(
@@ -534,7 +535,8 @@ async def offer_facts(db: AsyncSession, offer, viewer_club_id: uuid.UUID) -> dic
                 Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED]),
             )
         )).scalars().all()
-        fees = [_num(o.fee_amount) for o in rivals if o.fee_amount is not None and o.deal_type == offer.deal_type]
+        same_type = [o for o in rivals if o.deal_type == offer.deal_type]
+        fees = [_num(b) for b in (await buyer_bids(db, same_type)).values() if b is not None]
         facts["competing_offers"] = {"count": len(rivals), "best_fee": max(fees) if fees else None}
     # The one counter fee TransferEx suggests (the counter box shows the same
     # figure): the model must use it rather than pick its own.

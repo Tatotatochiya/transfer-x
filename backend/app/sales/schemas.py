@@ -134,7 +134,10 @@ class OrderBookEntry(BaseModel):
     kind: str  # "offer"
     id: uuid.UUID
     club: OrderBookClubSummary | None = None
+    # The buying club's own bid, even while the seller's counter is waiting.
     fee_amount: Decimal | None
+    # What the selling club has asked for instead, until the buyer answers.
+    asked_amount: Decimal | None = None
     wage_weekly: Decimal | None = None
     # Offers only: a loan's money is its loan fee, and the two must not be
     # read as the same figure.

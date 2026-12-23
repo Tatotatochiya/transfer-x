@@ -1541,7 +1541,58 @@ def _order_book_club(offer: Offer, my_club_id: uuid.UUID | None):
     )
 
 
-def order_book_entries(offers: list[Offer], my_club_id: uuid.UUID | None) -> list:
+def _buyers_own_figure(offer: Offer, events: list[OfferEvent]) -> Decimal | None:
+    """The fee (a loan's loan fee) the buying club last put forward.
+
+    An offer row holds the terms on the table, so while the selling club's
+    counter waits for an answer, its fee is the seller's ask, not a bid. The
+    history says whose each figure was. Events oldest first."""
+    field = "loan_fee" if offer.deal_type == DealType.LOAN else "fee_amount"
+    on_the_table = getattr(offer, field)
+    standing = bid = None
+    buyers = False  # is what's on the table the buyer's?
+    for e in events:
+        payload = e.payload or {}
+        previous = payload.get("previous") or {}
+        if field in previous:
+            standing = None if previous[field] is None else Decimal(str(previous[field]))
+            if buyers:
+                bid = standing
+        if e.event_type == OfferEventType.COUNTER_RETRACTED:
+            buyers = True  # the buyer's terms stand again
+            continue
+        new = (payload.get("changes") or {}).get(field) or payload.get(field)
+        if new is not None:
+            standing = Decimal(str(new))
+        buyers = e.actor_club_id == offer.from_club_id
+        if buyers and standing is not None:
+            bid = standing
+    return on_the_table if buyers or bid is None else bid
+
+
+async def buyer_bids(db: AsyncSession, offers: list[Offer]) -> dict[uuid.UUID, Decimal | None]:
+    """{offer_id: what the buying club itself has bid}, for ranking offers
+    against each other. Never rank on `fee_amount`: a seller could counter one
+    club and have its rivals told they'd been outbid by a bid nobody made."""
+    # Unanswered, it's the buyer's figure; accepted, it's what both agreed.
+    plain = (OfferStatus.DRAFT, OfferStatus.SENT, OfferStatus.ACCEPTED)
+    moved = [o.id for o in offers if o.status not in plain]
+    events: dict[uuid.UUID, list[OfferEvent]] = {}
+    if moved:
+        for e in (await db.execute(
+            select(OfferEvent).where(
+                OfferEvent.offer_id.in_(moved),
+                OfferEvent.event_type.in_((OfferEventType.SENT, OfferEventType.COUNTERED,
+                                           OfferEventType.IMPROVED, OfferEventType.COUNTER_RETRACTED)),
+            ).order_by(OfferEvent.created_at, OfferEvent.id)
+        )).scalars():
+            events.setdefault(e.offer_id, []).append(e)
+    return {o.id: _buyers_own_figure(o, events.get(o.id, [])) for o in offers}
+
+
+def order_book_entries(
+    offers: list[Offer], my_club_id: uuid.UUID | None, bids: dict[uuid.UUID, Decimal | None],
+) -> list:
     """Order-book rows for offers — shared by the player-scoped competition view
     and the listing's order book, which used to build them separately and had
     drifted: the listing's copy never masked anonymous buyers.
@@ -1549,29 +1600,36 @@ def order_book_entries(offers: list[Offer], my_club_id: uuid.UUID | None) -> lis
     Live offers first; within them permanent offers ranked by fee, then loans
     ranked by loan fee. A loan and a permanent offer are not the same kind of
     proposal, so a loan is never ranked as if it were a low transfer bid.
+
+    Each row's money is the buying club's own bid (`bids`, from `buyer_bids`).
+    A selling club's counter still waiting for an answer is `asked_amount`.
     """
     from app.sales.schemas import OrderBookEntry
 
     def _key(o: Offer):
         is_loan = o.deal_type == DealType.LOAN
-        money = (o.loan_fee if is_loan else o.fee_amount) or 0
+        money = bids[o.id] or 0
         return (o.status not in _ACTIVE_OFFER_STATUSES, is_loan, -float(money))
 
     entries = []
     rank = 1
     for offer in sorted(offers, key=_key):
         is_active = offer.status in _ACTIVE_OFFER_STATUSES
+        is_loan = offer.deal_type == DealType.LOAN
+        bid = bids[offer.id]
+        on_the_table = offer.loan_fee if is_loan else offer.fee_amount
         entries.append(OrderBookEntry(
             rank=rank if is_active else 0,
             kind="offer",
             id=offer.id,
             club=_order_book_club(offer, my_club_id),
-            fee_amount=offer.fee_amount,
+            fee_amount=offer.fee_amount if is_loan else bid,
+            asked_amount=on_the_table if is_active and on_the_table != bid else None,
             # A loan's wage is a term between the clubs; a permanent offer's
             # is the buying club's and the player's business (D2, TX-02).
-            wage_weekly=offer.wage_weekly if offer.deal_type == DealType.LOAN else None,
+            wage_weekly=offer.wage_weekly if is_loan else None,
             deal_type=offer.deal_type.value,
-            loan_fee=offer.loan_fee,
+            loan_fee=bid if is_loan else offer.loan_fee,
             status=offer.status.value,
             is_countered=offer.status == OfferStatus.COUNTERED,
             is_active=is_active,
@@ -1609,16 +1667,18 @@ async def competition_positions(db: AsyncSession, player_id: uuid.UUID) -> dict[
     """{offer_id: (buyer_club_id, rank, of)} for every open offer on a player,
     ranked as the buyer's order book ranks them (`get_offer_competition`): by
     permanent transfer fee, highest first, equal fees sharing a place; loans or
-    offers with no fee have no rank. `of` counts every open permanent offer."""
+    offers with no fee have no rank. `of` counts every open permanent offer.
+    A seller's counter is not a bid, so it changes nobody's place."""
     active = list((await db.execute(select(Offer).where(
         Offer.player_id == player_id, Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED]),
     ))).scalars())
     perm_active = [o for o in active if o.deal_type != DealType.LOAN]
-    amounts = sorted((o.fee_amount for o in perm_active if o.fee_amount is not None), reverse=True)
+    bids = await buyer_bids(db, perm_active)
+    amounts = sorted((b for b in bids.values() if b is not None), reverse=True)
     return {
         str(o.id): (
             str(o.from_club_id),
-            amounts.index(o.fee_amount) + 1 if (o.deal_type != DealType.LOAN and o.fee_amount is not None) else None,
+            amounts.index(bids[o.id]) + 1 if bids.get(o.id) is not None else None,
             len(perm_active),
         )
         for o in active
@@ -1699,11 +1759,12 @@ async def get_offer_competition(
         for o in all_offers
     )
 
-    entries = order_book_entries(all_offers, my_club_id)
+    bids = await buyer_bids(db, all_offers)
+    entries = order_book_entries(all_offers, my_club_id, bids)
 
     if is_seller:
         best = max(
-            (o.fee_amount for o in active_offers if o.fee_amount and o.deal_type != DealType.LOAN),
+            (bids[o.id] for o in active_offers if bids[o.id] and o.deal_type != DealType.LOAN),
             default=None,
         )
         parts = [f"{active_count} {'club' if active_count == 1 else 'clubs'}"]
@@ -1726,7 +1787,8 @@ async def get_offer_competition(
 
         my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
         # Loans do not rank against permanent transfer fees.
-        if my_offer.deal_type == DealType.LOAN or my_offer.fee_amount is None:
+        my_bid = bids[my_offer.id]
+        if my_offer.deal_type == DealType.LOAN or my_bid is None:
             return OrderBookResponse(
                 role="buyer",
                 active_count=active_count,
@@ -1738,12 +1800,12 @@ async def get_offer_competition(
 
         perm_active = [
             o for o in active_offers
-            if o.deal_type != DealType.LOAN and o.fee_amount is not None
+            if o.deal_type != DealType.LOAN and bids[o.id] is not None
         ]
-        active_amounts = [o.fee_amount for o in perm_active]
+        active_amounts = [bids[o.id] for o in perm_active]
         sorted_amounts = sorted(active_amounts, reverse=True)
         top_amount = sorted_amounts[0] if sorted_amounts else None
-        if not is_serious_permanent_bid(my_offer.fee_amount, top_amount):
+        if not is_serious_permanent_bid(my_bid, top_amount):
             return OrderBookResponse(
                 role="buyer",
                 active_count=active_count,
@@ -1753,13 +1815,13 @@ async def get_offer_competition(
                 your_entry=my_entry,
             )
 
-        my_rank = (sorted_amounts.index(my_offer.fee_amount) + 1) if my_offer.fee_amount in sorted_amounts else None
+        my_rank = sorted_amounts.index(my_bid) + 1
         band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
         other_amounts = [
-            o.fee_amount for o in perm_active
+            bids[o.id] for o in perm_active
             if str(o.from_club_id) != str(my_club_id)
         ]
-        tiers = _compute_tiers(other_amounts, my_offer.fee_amount, band)
+        tiers = _compute_tiers(other_amounts, my_bid, band)
         return OrderBookResponse(
             role="buyer",
             active_count=active_count,

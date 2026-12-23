@@ -95,3 +95,145 @@ async def test_a_sellers_counter_is_not_a_bid(client: AsyncClient, db, market):
     r = await client.post(f"/offers/{mine['id']}/counter", json={"fee_amount": 18_000_000}, headers=_auth_headers(m["seller"]))
     assert r.status_code == 200, r.text
     assert await _notes(db, "comp_b@test.com") == []
+
+
+async def _books(client, m, who: str) -> list[dict]:
+    """The order book as a club sees it, from both places that build one."""
+    h = _auth_headers(m[who])
+    out = []
+    for url in (f"/offers/competition/{m['player']}", f"/sales/{m['sale']}/order-book"):
+        r = await client.get(url, headers=h)
+        assert r.status_code == 200, r.text
+        out.append(r.json())
+    return out
+
+
+async def _listed_with_two_bids(client, m) -> dict:
+    """A bids £10m and B £12m on a £16m listing. Returns A's offer."""
+    r = await client.post("/sales", json={"player_id": m["player"], "sale_type": "OPEN_TO_OFFERS", "asking_price": 16_000_000},
+                          headers=_auth_headers(m["seller"]))
+    assert r.status_code == 201, r.text
+    m["sale"] = r.json()["id"]
+    offers = []
+    for who, fee in (("a", 10_000_000), ("b", 12_000_000)):
+        r = await client.post("/offers", json={"player_id": m["player"], "sale_id": m["sale"], "to_club_id": m["seller_id"],
+                                               "fee_amount": fee}, headers=_auth_headers(m[who]))
+        assert r.status_code == 201, r.text
+        offers.append(r.json())
+    return offers[0]
+
+
+async def _act(client, m, who: str, offer: dict, action: str, body: dict) -> None:
+    r = await client.post(f"/offers/{offer['id']}/{action}", json=body, headers=_auth_headers(m[who]))
+    assert r.status_code == 200, r.text
+
+
+async def test_a_sellers_counter_never_looks_like_a_rival_bid(client: AsyncClient, db, market):
+    """Review R-02: countering A at £15m told B, the real leader, that it was
+    second to a £14m to £16m bid nobody had made."""
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 15_000_000})
+
+    for book in await _books(client, m, "b"):
+        assert (book["your_rank"], book["is_leading"]) == (1, True)
+        assert [t["label"] for t in book["tiers"]] == ["£10M–£12M"]
+        assert "asked_amount" not in str(book["tiers"]) and book["entries"] == []
+    for book in await _books(client, m, "a"):
+        assert (book["your_rank"], book["is_leading"]) == (2, False)
+        assert float(book["your_entry"]["fee_amount"]) == 10_000_000
+        assert float(book["your_entry"]["asked_amount"]) == 15_000_000
+    for book in await _books(client, m, "seller"):
+        assert "Best £12M" in book["summary"]
+        assert [(float(e["fee_amount"]), e["asked_amount"] and float(e["asked_amount"])) for e in book["entries"]] == [
+            (12_000_000, None), (10_000_000, 15_000_000)]
+
+
+async def test_the_buyers_reply_and_raise_count_as_bids(client: AsyncClient, db, market):
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 15_000_000})
+    await _act(client, m, "a", mine, "counter", {"fee_amount": 13_000_000})
+    for book in await _books(client, m, "b"):
+        assert book["your_rank"] == 2
+    # Countered again, A's £13m still stands, and its raise replaces it.
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 14_500_000})
+    for book in await _books(client, m, "a"):
+        assert book["is_leading"] and float(book["your_entry"]["fee_amount"]) == 13_000_000
+    await _act(client, m, "a", mine, "improve", {"fee_amount": 14_600_000})
+    for book in await _books(client, m, "a"):
+        assert float(book["your_entry"]["fee_amount"]) == 14_600_000 and book["your_entry"]["asked_amount"] is None
+
+
+async def test_a_counter_that_leaves_the_fee_alone_keeps_the_bid(client: AsyncClient, db, market):
+    """The seller changes the sell-on only; then the buyer agrees to the
+    seller's fee but changes the sell-on, which makes that fee its own bid."""
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"sell_on_pct": 0.1})
+    for book in await _books(client, m, "a"):
+        assert float(book["your_entry"]["fee_amount"]) == 10_000_000 and book["your_entry"]["asked_amount"] is None
+    await _act(client, m, "a", mine, "counter", {"sell_on_pct": 0.05})
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 15_000_000})
+    await _act(client, m, "a", mine, "counter", {"sell_on_pct": 0.02})
+    for book in await _books(client, m, "a"):
+        assert book["is_leading"] and float(book["your_entry"]["fee_amount"]) == 15_000_000
+
+
+async def test_a_retracted_or_unanswered_counter_leaves_the_bid(client: AsyncClient, db, market):
+    from app.offers.models import Offer
+    from app.offers.service import retract_counter
+    import uuid
+
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 15_000_000})
+    offer = await db.get(Offer, uuid.UUID(mine["id"]), populate_existing=True)
+    await retract_counter(db, offer, actor_club_id=uuid.UUID(m["seller_id"]))
+    await db.commit()
+    for book in await _books(client, m, "a"):
+        assert book["your_rank"] == 2 and float(book["your_entry"]["fee_amount"]) == 10_000_000
+    # Withdrawn with a counter unanswered: the history shows what A bid.
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 15_000_000})
+    await _act(client, m, "a", mine, "withdraw", {})
+    for book in await _books(client, m, "seller"):
+        gone = next(e for e in book["entries"] if not e["is_active"])
+        assert float(gone["fee_amount"]) == 10_000_000 and gone["asked_amount"] is None
+
+
+async def test_the_suggested_counter_ignores_what_the_seller_asked_others(client: AsyncClient, db, market):
+    """Lite's one suggested figure: £16m, the asking price, not the £30m this
+    club asked another buyer for."""
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 30_000_000})
+    offers = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["seller"]))).json()["entries"]
+    theirs = next(e["id"] for e in offers if e["id"] != mine["id"])
+    r = await client.get(f"/lite/offers/{theirs}", headers=_auth_headers(m["seller"]))
+    assert r.status_code == 200, r.text
+    assert float(r.json()["counter_suggestion"]) == 16_000_000
+
+
+async def test_a_loan_counter_is_the_sellers_ask_too(client: AsyncClient, db, market):
+    from datetime import date, timedelta
+
+    from app.clubs.models import ClubFinance
+
+    for f in (await db.execute(select(ClubFinance))).scalars():
+        f.wage_budget_total_weekly = 500_000
+    await db.commit()
+    m = market
+    r = await client.post(f"/players/{m['player']}/contracts", json={
+        "club_id": m["seller_id"], "start_date": "2024-07-01", "end_date": "2029-06-30", "wage_weekly": 30_000,
+    }, headers=_auth_headers(m["seller"]))
+    assert r.status_code == 201, r.text
+    r = await client.post("/offers", json={
+        "player_id": m["player"], "to_club_id": m["seller_id"], "deal_type": "LOAN", "loan_fee": 1_000_000,
+        "loan_start": (date.today() + timedelta(days=1)).isoformat(),
+        "loan_end": (date.today() + timedelta(days=180)).isoformat(), "wage_split_pct": 1.0,
+    }, headers=_auth_headers(m["a"]))
+    assert r.status_code == 201, r.text
+    await _act(client, m, "seller", r.json(), "counter", {"loan_fee": 3_000_000})
+    book = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["seller"]))).json()
+    [entry] = book["entries"]
+    assert (float(entry["loan_fee"]), float(entry["asked_amount"])) == (1_000_000, 3_000_000)
