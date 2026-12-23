@@ -1,0 +1,62 @@
+# The browser test's own copy of the app (scripts/browser-test.sh). It builds
+# the same images production runs, on an empty database held in memory. It
+# publishes no ports and reads no .env, so it can run beside the local app and
+# never reaches its data.
+name: transferx-browser-test
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: transferx_browser_test
+      POSTGRES_USER: transferx
+      POSTGRES_PASSWORD: browser-test
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transferx -d transferx_browser_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: ./frontend
+    environment:
+      PORT: "5173"
+
+  # The built page calls the API on port 8001 of its own host, so the API and
+  # the browser share the web container's network: all three are localhost.
+  api:
+    build: ./backend
+    network_mode: service:web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://transferx:browser-test@db:5432/transferx_browser_test
+      JWT_SECRET_KEY: browser-test-secret-not-for-production-use
+      # No email, no exchange-rate download, no data, AI or Slack calls.
+      SMTP_HOST: ""
+      FX_RATES_URL: ""
+      APISPORTS_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      OPENAI_API_KEY: ""
+      DEEPSEEK_API_KEY: ""
+      SLACK_WEBHOOK_URL: ""
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8001/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  tests:
+    build: ./e2e
+    network_mode: service:web
+    profiles: [tests]
+    ipc: host
+    environment:
+      CI: ${CI:-}
+      HOME: /tmp
+    volumes:
+      - ./e2e/tests:/e2e/tests:ro
+      - ./e2e/playwright.config.ts:/e2e/playwright.config.ts:ro
+      - ./e2e/results:/e2e/results

@@ -1,0 +1,13 @@
+{
+  "name": "transferx-browser-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.7.0"
+  }
+}

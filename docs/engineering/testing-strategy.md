@@ -1,6 +1,6 @@
 ---
 title: "Testing Strategy"
-last_updated: 2026-12-21
+last_updated: 2026-12-23
 status: Active
 owner: "TODO — assign a Technical Owner"
 ---
@@ -19,6 +19,7 @@ In scope: frameworks, conventions, commands, CI, current totals.
 
 - [Backend](#backend)
 - [Frontend](#frontend)
+- [Browser test](#browser-test)
 - [CI](#ci)
 - [Beyond the suites](#beyond-the-suites)
 - [Current totals](#current-totals)
@@ -48,7 +49,21 @@ docker compose run --rm --no-deps -T api python -m pytest -q -p no:cacheprovider
 **Commands:**
 - `npx tsc -b` is the type check, and part of the build. Use `-b`: plain `tsc --noEmit` checks nothing in this project.
 - `npx vitest run` runs the tests.
+- `npm run lint` runs ESLint with the two React hooks rules only (`eslint.config.js`). A hook after an early return crashes the page once loading finishes, which neither the type check nor a component test with mocked data sees.
 - `npm run check:design` runs only `src/test/designSystem.test.ts`: it fails on raw Tailwind sizes, opacity tints on colour tokens, `uppercase` outside `eyebrow`, extra-bold outside Lite and white text on accent (with an allowlist that may only shrink, now empty), and checks the token contrast pairs reach 4.5:1 in both themes.
+
+## Browser test
+
+`scripts/browser-test.sh` takes one transfer from listing to completion in Chromium, signed in as the buying club, the selling club and the agent, once at 1440px and once on a 390px phone. The two clubs answer the offer in Lite; the rest is in the full app.
+
+- **What it runs on:** `docker-compose.browser-test.yml` builds the images production uses, on an empty Postgres held in memory. It publishes no ports and reads no `.env`, so it runs beside the local app without touching it. The script removes the containers afterwards.
+- **Data:** `backend/scripts/seed_browser_test.py` makes the clubs, agents and players, a separate set per screen size. It refuses any database not named `transferx_browser_test`.
+- **What fails it:** a step that doesn't work, a button covered by something else, an uncaught error or the error screen, and any 5xx answer.
+- **After a failure:** screenshots and traces are in `e2e/results` (in CI, the `browser-test-results` artifact). Open a trace at https://trace.playwright.dev or with `npx playwright show-trace`.
+- **Upgrading Playwright:** change the version in `e2e/package.json` and the image tag in `e2e/Dockerfile` together.
+- **Not covered:** loans, free agents, players answering for themselves, spending approvals, document uploads, and other browsers.
+
+It should stay one test of the main path. Rules and edge cases belong in the backend and component tests, which are faster and say more precisely what broke.
 
 ## CI
 
@@ -56,7 +71,8 @@ docker compose run --rm --no-deps -T api python -m pytest -q -p no:cacheprovider
 
 - **Backend:** every `tests/test_*.py` file on Postgres 16, split round-robin by file name into eight parallel shards. Each shard first runs the Alembic migrations from scratch. A new test file is picked up without editing the workflow.
 - **Backend tests:** one summary check that passes only if all eight shards passed. This is the check to require in branch protection.
-- **Frontend:** `tsc -b`, then the whole Vitest suite.
+- **Frontend:** the lint, `tsc -b`, then the whole Vitest suite.
+- **Browser test:** `scripts/browser-test.sh`, on desktop and phone.
 
 ## Beyond the suites
 
@@ -68,7 +84,7 @@ docker compose run --rm --no-deps -T api python -m pytest -q -p no:cacheprovider
 
 As of 2026-12-21:
 - **Backend:** 1,189 tests in 113 files, all passing on SQLite and on Postgres.
-- **Frontend:** vitest 650 passed (101 files).
+- **Frontend:** vitest 701 passed (115 files), as of 2026-12-23.
 - **Type check:** `tsc -b` has 0 errors.
 
 ## Related documents

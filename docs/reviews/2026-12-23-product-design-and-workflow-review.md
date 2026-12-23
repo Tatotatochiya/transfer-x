@@ -215,7 +215,8 @@ FIFA's agent fee cap needs a decision too. In July 2026 the EU's top court [supp
 | R-07 | fixed 2026-12-23: terms agree an end date; those already under way keep their number of years |
 | R-08 | fixed 2026-12-23, for messages and documents |
 | R-09 | fixed 2026-12-23: above the tabs, as are the player page's buttons, which the tabs covered |
-| R-10 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
+| R-10 | fixed 2026-12-23: React hooks lint, and a browser test of one transfer on desktop and phone ([testing strategy](../engineering/testing-strategy.md#browser-test)) |
+| R-11 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
 
 ## Related documents
 

@@ -419,12 +419,13 @@ export default function CreateOfferPage() {
 
               {/* Loan fee */}
               <div>
-                <label className="mb-1.5 block text-small font-semibold text-text-secondary">
+                <label htmlFor="offer-loan-fee" className="mb-1.5 block text-small font-semibold text-text-secondary">
                   Loan fee <span className="font-normal text-text-muted">(optional)</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-small text-text-muted">£</span>
                   <CurrencyInput
+                    id="offer-loan-fee"
                     value={loanFee}
                     onChange={setLoanFee}
                     placeholder="e.g. 2,000,000"
@@ -440,11 +441,12 @@ export default function CreateOfferPage() {
                   in pounds, so the weekly figure is shown live rather than left
                   as an arithmetic exercise. */}
               <div>
-                <label className="mb-1.5 block text-small font-semibold text-text-secondary">
+                <label htmlFor="offer-wage-share" className="mb-1.5 block text-small font-semibold text-text-secondary">
                   Share of his wage you pay
                 </label>
                 <div className="relative max-w-[160px]">
                   <input
+                    id="offer-wage-share"
                     type="number"
                     min={0}
                     max={100}
@@ -465,12 +467,13 @@ export default function CreateOfferPage() {
 
               {/* Option / obligation */}
               <div>
-                <label className="mb-1.5 block text-small font-semibold text-text-secondary">
+                <label htmlFor="offer-option" className="mb-1.5 block text-small font-semibold text-text-secondary">
                   Option to buy <span className="font-normal text-text-muted">(optional)</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-small text-text-muted">£</span>
                   <CurrencyInput
+                    id="offer-option"
                     value={optionToBuy}
                     onChange={setOptionToBuy}
                     placeholder="e.g. 18,000,000"
@@ -530,7 +533,7 @@ export default function CreateOfferPage() {
                described neither: an out-of-contract player is signed from his
                page, not offered for, and a swap cannot be recorded here. */
             <div>
-              <label className="mb-1.5 block text-small font-semibold text-text-secondary">
+              <label htmlFor="offer-fee" className="mb-1.5 block text-small font-semibold text-text-secondary">
                 Transfer fee
               </label>
               <div className="relative">
@@ -538,6 +541,7 @@ export default function CreateOfferPage() {
                   £
                 </span>
                 <CurrencyInput
+                  id="offer-fee"
                   value={fee}
                   onChange={setFee}
                   placeholder="e.g. 25,000,000"

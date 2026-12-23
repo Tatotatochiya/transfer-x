@@ -4,6 +4,7 @@ import api from "../../lib/api";
 import type { FairValueSignal, Player, PlayerDetail } from "../../types/api";
 import Badge from "../ui/Badge";
 import ClubLink from "../ui/ClubLink";
+import PlayerLink from "../ui/PlayerLink";
 import FormBadge from "./FormBadge";
 import { positionVariant, playerStatusVariant, playerStatusLabel } from "../../lib/badges";
 import AddToShortlistButton from "../scouting/AddToShortlistButton";
@@ -57,7 +58,7 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
           <FallbackImage src={player.photo_url} name={player.name} sizeClass="h-11 w-11 text-small" colorClass="bg-surface-inset text-text-muted" className="ring-1 ring-border" />
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 truncate text-body font-semibold text-text">
-              {player.name}
+              <PlayerLink id={player.id} name={player.name} className="truncate" />
               {player.position && <Badge variant={positionVariant(player.position)} className="!text-caption">{player.position}</Badge>}
             </p>
             <p className="truncate text-small text-text-muted">

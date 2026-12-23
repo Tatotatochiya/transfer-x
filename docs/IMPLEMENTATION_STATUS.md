@@ -90,9 +90,9 @@ Each item was checked against the code on 2026-10-11 unless it says otherwise.
 As of 2026-12-21:
 
 - **Backend:** 1,189 tests in 113 files. CI runs every file on Postgres 16, in eight parallel shards, after running the migrations from scratch. Until 2026-12-21 CI ran only 21 of the files, and 23 tests had been failing unnoticed; they now pass (see [`engineering/testing-strategy.md`](./engineering/testing-strategy.md)).
-- **Frontend:** vitest 650 passed (101 files), including the design-system guard (`0 files {}`) and contrast tests.
-- **Lint:** not run; the repo has no eslint.
-
+- **Frontend:** vitest 701 passed (115 files, 2026-12-23), including the design-system guard (`0 files {}`) and contrast tests.
+- **Lint:** the React hooks rules, no errors (2026-12-23).
+- **Browser test:** one transfer from listing to completion, on desktop and phone, passes (2026-12-23).
 - **Type check:** `tsc -b` has 0 errors.
 
 ## Related documents

@@ -27,6 +27,11 @@ describe("PlayerCard", () => {
     expect(screen.getByText("Mohamed Salah")).toBeInTheDocument();
   });
 
+  it("opens the player from the keyboard: his name is a link", () => {
+    renderWithProviders(<PlayerCard player={BASE_PLAYER} />);
+    expect(screen.getByRole("link", { name: "Mohamed Salah" })).toHaveAttribute("href", "/players/market/p1");
+  });
+
   it("shows team_name when current_club is null", () => {
     renderWithProviders(<PlayerCard player={BASE_PLAYER} />);
     expect(screen.getByText("Liverpool")).toBeInTheDocument();

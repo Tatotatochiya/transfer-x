@@ -87,21 +87,24 @@ export default function AgentNegotiationWorkspace({
         </p>
         {editing ? (
           <div className="space-y-2">
-            <label className="block text-caption text-text-muted">Commission % <span className="text-text-muted/70">(e.g. 5 for 5%)</span></label>
+            <label htmlFor="agent-pct" className="block text-caption text-text-muted">Commission % <span className="text-text-muted/70">(e.g. 5 for 5%)</span></label>
             <input
+              id="agent-pct"
               type="number" min={0} max={99} step="0.5"
               value={draft.commission_pct}
               onChange={(e) => setDraft((d) => ({ ...d, commission_pct: e.target.value }))}
               className="w-full rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
             />
-            <label className="block text-caption text-text-muted pt-1">Commission amount (£)</label>
+            <label htmlFor="agent-amount" className="block text-caption text-text-muted pt-1">Commission amount (£)</label>
             <CurrencyInput
+              id="agent-amount"
               value={draft.commission_amount}
               onChange={(v) => setDraft((d) => ({ ...d, commission_amount: v }))}
               className="w-full rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
             />
-            <label className="block text-caption text-text-muted pt-1">Paid by</label>
+            <label htmlFor="agent-payer" className="block text-caption text-text-muted pt-1">Paid by</label>
             <select
+              id="agent-payer"
               value={draft.commission_payer}
               onChange={(e) => setDraft((d) => ({ ...d, commission_payer: e.target.value }))}
               className="w-full rounded-lg bg-surface px-3 py-1.5 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
@@ -109,8 +112,9 @@ export default function AgentNegotiationWorkspace({
               <option value="BUYER">Buying club</option>
               <option value="PLAYER">Player</option>
             </select>
-            <label className="block text-caption text-text-muted pt-1">Additional conditions</label>
+            <label htmlFor="agent-conditions" className="block text-caption text-text-muted pt-1">Additional conditions</label>
             <textarea
+              id="agent-conditions"
               rows={2}
               value={draft.additional_conditions}
               onChange={(e) => setDraft((d) => ({ ...d, additional_conditions: e.target.value }))}
