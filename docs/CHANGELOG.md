@@ -38,6 +38,9 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **The offer page's budget card took your bid off twice (review R-03):** it now counts only what the offer doesn't already hold (`held_from_your_budget`, sent to the buying club only), and includes add-ons. "Approval" shows only for managers, whose spending needs it.
+- **Agent commission never reached the budget (review R-04):** commission the buying club pays is checked when it agrees or counters, held when the deal moves to personal terms, then spent on completion or released on collapse. Migration 0133 holds it for transfers already under way.
+- **Offers went out on one click (review R-06):** sending an offer, sending a counter and accepting now confirm the player, club, fee, payment terms and budget first.
 - **Opening an offer in Lite crashed (review R-01):** since 2026-12-19 the page failed as soon as the offer loaded, including from a phone notification.
 - **A seller's counter looked like a rival bid (review R-02):** offers are ranked on what each buying club has bid itself (`offers.service.buyer_bids`), not on the terms on the table. The counter shows as "You asked" or "They asked". Lite's suggested counter, the AI advisor and house clubs use the same figure.
 - **The squad page no longer looks the viewer up for every player (TX-20):** `GET /clubs/{id}/players` resolves the viewer's club once and passes it to the contract and live-deal checks, which used to repeat it two or three times a player.

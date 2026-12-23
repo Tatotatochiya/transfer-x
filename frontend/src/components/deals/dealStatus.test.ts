@@ -258,7 +258,8 @@ describe("getDealStatus: agent negotiation", () => {
   it("the buyer answers a pending proposal; the seller waits", () => {
     const v = getDealStatus(an(), viewer({ negotiation: neg({ additional_conditions: "Paid in two parts" }) }));
     expect(v).toMatchObject({ tone: "you", headline: "Luka Brandt asks for 6.0% (£324,000)",
-      body: "Paid by the buying club. Conditions: Paid in two parts" });
+      body: "Paid by the buying club. It comes out of your transfer budget. Conditions: Paid in two parts" });
+    expect(getDealStatus(an(), viewer({ negotiation: neg({ commission_payer: "PLAYER" }) })).body).toBe("Paid by the player.");
     expect(v.primary).toMatchObject({ kind: "commission-respond", agreement: "AGREED", label: "Accept proposal" });
     expect(v.secondary).toEqual({ kind: "commission-counter", label: "Counter" });
     expect(v.tertiary).toMatchObject({ kind: "commission-respond", agreement: "DECLINED", danger: true });

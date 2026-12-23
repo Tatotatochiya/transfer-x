@@ -995,7 +995,7 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
         if d.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
             continue
         paid = sum((i.amount for i in (d.instalments or []) if i.paid), Decimal("0"))
-        # Add-ons and a signing bonus are held alongside the fee until the
+        # Add-ons, the agent's commission and a signing bonus are held alongside the fee until the
         # deal completes or collapses (deals/service._complete_deal,
         # collapse_deal), so they belong in this row or it stops adding up to
         # transfer_committed. A loan holds only its share of the wage.
@@ -1007,7 +1007,9 @@ async def get_commitments(db: AsyncSession, club_id: uuid.UUID) -> list[Commitme
             kind="deal",
             id=d.id,
             player_name=d.player.name if d.player else None,
-            transfer_amount=max(Decimal("0"), d.agreed_fee - paid) + addons + (d.signing_bonus or Decimal("0")),
+            transfer_amount=(
+                max(Decimal("0"), d.agreed_fee - paid) + addons + (d.signing_bonus or Decimal("0")) + d.buyer_commission
+            ),
             wage_weekly_amount=wage,
             status="committed",
             releases_when="Deal completes or collapses",

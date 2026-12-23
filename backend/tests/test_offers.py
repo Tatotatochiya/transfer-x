@@ -1807,3 +1807,23 @@ async def test_a_loan_carries_no_transfer_structure(client, buyer, seller, db):
     resp = await client.post("/offers", json=offer_body, headers=_auth_headers(buyer))
     assert resp.status_code == 400, resp.text
     assert "belong to a transfer" in resp.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_only_the_buyer_sees_what_its_offer_holds(client: AsyncClient, buyer: dict, seller: dict, db):
+    """Review R-03: the offer page's budget card needs what this offer already
+    holds, or it takes the bid off the free budget a second time. The seller
+    never gets it, and it stays at the buyer's bid while a counter waits."""
+    await _give_budget(db)
+    sel_h, buy_h = _auth_headers(seller), _auth_headers(buyer)
+    player = await _create_player(client, sel_h)
+    offer = await _make_offer(client, buy_h, player["id"], await _get_seller_club_id(client, sel_h), fee=22_000_000)
+    assert Decimal(str(offer["held_from_your_budget"])) == Decimal("22000000")
+
+    r = await client.post(f"/offers/{offer['id']}/counter", json={"fee_amount": 28_000_000}, headers=sel_h)
+    assert r.status_code == 200 and r.json()["held_from_your_budget"] is None, r.text
+    assert (await client.get(f"/offers/{offer['id']}", headers=sel_h)).json()["held_from_your_budget"] is None
+    received = (await client.get("/offers/received", headers=sel_h)).json()["items"]
+    assert [o["held_from_your_budget"] for o in received] == [None]
+    mine = (await client.get(f"/offers/{offer['id']}", headers=buy_h)).json()
+    assert Decimal(str(mine["held_from_your_budget"])) == Decimal("22000000")

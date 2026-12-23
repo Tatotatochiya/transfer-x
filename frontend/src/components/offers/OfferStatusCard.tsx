@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import type { FairValueSignal, Offer } from "../../types/api";
+import type { ClubFinance, FairValueSignal, Offer } from "../../types/api";
 import type { OfferActions } from "../../hooks/useOfferActions";
 import Button from "../ui/Button";
 import StatusCardShell, { StatusCardFrame } from "../transfer/StatusCardShell";
 import { useConfirm } from "../../context/ConfirmContext";
-import { isLoan } from "../../lib/offerTerms";
+import { needsApprover, offerConfirmDetails } from "../../lib/offerConfirm";
+import { isLoan, offerHeadline } from "../../lib/offerTerms";
 import { getApiError } from "../../lib/utils";
-import { acceptMessage, type OfferAction, type OfferStatusView } from "./offerStatus";
+import { acceptMessage, otherName, type OfferAction, type OfferStatusView } from "./offerStatus";
 
 export const OFFER_HEADLINE_ID = "offer-status-headline";
 
@@ -23,7 +24,7 @@ export function focusOfferHeadline() {
  * card's content (`editing`).
  */
 export default function OfferStatusCard({
-  view, offer, actions, desktop, editing, fairValue = null, side = null, onCounter, onRaise, onOpenMessages, onShowAllChanges, reminder,
+  view, offer, actions, desktop, editing, fairValue = null, side = null, other, finance = null, role = null, onCounter, onRaise, onOpenMessages, onShowAllChanges, reminder,
 }: {
   view: OfferStatusView;
   /** From 1024px the changes are the card's middle column; below, under the body. */
@@ -33,6 +34,11 @@ export default function OfferStatusCard({
   editing?: ReactNode;
   fairValue?: FairValueSignal | null;
   side?: "buyer" | "seller" | null;
+  /** The other club, as this viewer may name it. */
+  other?: string;
+  /** The viewer's club finance and role, for the accept confirmation. */
+  finance?: ClubFinance | null;
+  role?: string | null;
   onCounter: () => void;
   onRaise: () => void;
   onOpenMessages: () => void;
@@ -50,7 +56,15 @@ export default function OfferStatusCard({
   async function run(a: OfferAction) {
     switch (a.kind) {
       case "accept":
-        if (await confirm({ title: isLoan(offer) ? "Accept loan" : "Accept offer", message: acceptMessage(offer), confirmLabel: "Accept" })) {
+        if (await confirm({
+          title: isLoan(offer) ? "Accept loan" : `Accept ${offerHeadline(offer)} for ${offer.player?.name ?? "the player"}?`,
+          message: needsApprover(role, offer, finance) ? `${acceptMessage(offer)} It goes to an approver at your club first.` : acceptMessage(offer),
+          details: side ? offerConfirmDetails({
+            terms: offer, player: offer.player?.name ?? "The player", other: other ?? otherName(offer, side), side, finance,
+            held: Number(offer.held_from_your_budget ?? 0),
+          }) : undefined,
+          confirmLabel: isLoan(offer) ? "Accept" : `Accept ${offerHeadline(offer)}`,
+        })) {
           actions.accept.mutate();
         }
         break;

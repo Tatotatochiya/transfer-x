@@ -48,6 +48,8 @@ As of [ADR 0002](../decisions/0002-single-capture-point-for-personal-terms.md), 
 
 The club accepts, **counters** (a percentage and who pays, with a note) or declines. A counter is the agent's to accept or answer with a new proposal; every round is kept and shown on the deal card. The commission must be agreed before the deal can advance; declining, which is confirmed first, collapses the deal ([ADR 0012](../decisions/0012-commission-and-personal-terms-are-negotiated.md)).
 
+**Commission the buying club pays comes out of its transfer budget** (2026-12-23), as the signing bonus does. The club can't agree or offer more than it has free. It's held when the deal moves on to personal terms, then spent on completion or released if the deal is called off. Commission the player pays costs the club nothing. It doesn't go through spending approval.
+
 The agent and the buying club exchange proposals and messages in the deal room's negotiation panel (`/negotiations`). Each side sees its own and the other's commission terms. The player doesn't see commission. Agents start on their **Pipeline** page, which lists every client deal waiting on them.
 
 ## Diagram

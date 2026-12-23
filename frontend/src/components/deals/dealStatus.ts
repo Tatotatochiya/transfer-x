@@ -333,7 +333,7 @@ function row(deal: Deal, v: StatusViewer): Row {
       if (open) {
         if (v.side === "buyer") {
           return { tone: "you", overline: "Your move", headline: `${A} asks for ${commission}`,
-            body: [payer, neg!.additional_conditions ? `Conditions: ${neg!.additional_conditions}` : ""].filter(Boolean).join(" ") || undefined,
+            body: [payer, neg!.commission_payer === "PLAYER" ? "" : "It comes out of your transfer budget.", neg!.additional_conditions ? `Conditions: ${neg!.additional_conditions}` : ""].filter(Boolean).join(" ") || undefined,
             primary: { kind: "commission-respond", agreement: "AGREED", label: "Accept proposal" },
             secondary: { kind: "commission-counter", label: "Counter" },
             tertiary: { kind: "commission-respond", agreement: "DECLINED", label: "Decline", danger: true } };

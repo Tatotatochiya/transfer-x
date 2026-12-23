@@ -107,6 +107,8 @@ def _offer_response(offer, viewer_club_id: uuid.UUID, deal=None) -> OfferRespons
     """
     resp = OfferResponse.model_validate(offer)
     resp.whose_move = service.compute_offer_whose_move(offer, viewer_club_id)
+    if str(viewer_club_id) == str(offer.from_club_id):
+        resp.held_from_your_budget = offer.reserved_transfer_amount
     if deal is not None:
         from app.players.schemas import ActiveDealStub
 
