@@ -129,7 +129,7 @@ export function deadlineText(expiresAt: string | null | undefined, now: Date): {
 /** What the accept confirmation says is being agreed. For a loan with an
  *  obligation that includes a sale, which "Accept this offer?" never said. */
 export function acceptMessage(offer: Offer): string {
-  if (!isLoan(offer)) return "Accept this offer and create a deal?";
+  if (!isLoan(offer)) return "This agrees the terms and opens the deal, where the transfer is completed.";
   const buyer = buyerLabel(offer, "the borrowing club");
   const lines = [`Loan ${offer.player?.name ?? "the player"} to ${buyer}, ${loanPeriod(offer)}.`];
   const purchase = loanPurchaseSentence(offer, buyer);

@@ -9,6 +9,9 @@ import Card from "../../components/ui/Card";
 import CurrencyInput from "../../components/ui/CurrencyInput";
 import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
+import { useConfirm } from "../../context/ConfirmContext";
+import { useClubCapabilities } from "../../hooks/useClubCapabilities";
+import { addOnsTotal, needsApprover, offerConfirmDetails, type OfferTerms } from "../../lib/offerConfirm";
 import { getApiError } from "../../lib/utils";
 import { useAuthStore } from "../../store/auth";
 import TransferWindowBanner from "../../components/transfers/TransferWindowBanner";
@@ -23,6 +26,8 @@ import { useOfferCheck } from "../../hooks/useAssistant";
 export default function CreateOfferPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const { role } = useClubCapabilities();
   const [searchParams] = useSearchParams();
   const { accessToken } = useAuthStore();
 
@@ -151,7 +156,7 @@ export default function CreateOfferPage() {
   );
   const { data: check } = useOfferCheck(checkBody);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -229,6 +234,21 @@ export default function CreateOfferPage() {
       Object.assign(body, structureBody(structure));
     }
     if (anonymous) body.is_anonymous = true;
+
+    // An offer binds the club once it's accepted and there's no undo, so it
+    // never goes out on one click (review R-06).
+    const seller = player?.active_loan?.parent_club?.name ?? player?.current_club?.name ?? "the player's club";
+    const terms = { deal_type: dealType, ...body } as OfferTerms;
+    const ok = await confirm({
+      title: `Send this offer to ${seller}?`,
+      message: (needsApprover(role, terms, myClub?.finance)
+        ? "It goes to an approver at your club first."
+        : "They're told straight away, and if they accept, the terms are agreed.")
+        + (anonymous ? " Your club isn't named until they accept." : ""),
+      details: offerConfirmDetails({ terms, player: player?.name ?? "The player", other: seller, side: "buyer", finance: myClub?.finance }),
+      confirmLabel: "Send offer",
+    });
+    if (!ok) return;
 
     mutation.mutate(body);
   }
@@ -609,6 +629,8 @@ export default function CreateOfferPage() {
             finance={myClub.finance}
             side="buyer"
             feeAmount={dealType === "LOAN" ? (parseFloat(loanFee) || 0) : (parsedFeeValue ?? 0)}
+            addOns={dealType === "LOAN" ? 0 : addOnsTotal({ clauses: structureBody(structure).clauses as OfferTerms["clauses"] })}
+            role={role}
             clubName={myClub.name}
           />
         </aside>

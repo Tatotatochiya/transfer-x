@@ -237,6 +237,11 @@ class OfferResponse(BaseModel):
     # deal completed or collapsed at personal terms. Readers need both facts.
     deal: ActiveDealStub | None = None
     pending_approval: OfferPendingApproval | None = None
+    # What this offer holds of the viewer's own transfer budget: the buying club
+    # only, so it's set explicitly by the router and never read off the row
+    # (its name matches no Offer attribute). It stays at the buyer's own bid
+    # while a seller's counter waits.
+    held_from_your_budget: Decimal | None = None
     # Both parties always see *that* an offer is anonymous — a seller has to
     # know they are dealing with an undisclosed club, even before they know
     # which one. Only the identity is withheld, never the fact.

@@ -17,6 +17,9 @@ export default function BudgetImpactCard({
   weeklyWage = null,
   clubName = null,
   alreadyReserved = 0,
+  addOns = 0,
+  counterAddOns = addOns,
+  role = null,
   className = "",
 }: {
   finance: ClubFinance | null | undefined;
@@ -30,8 +33,15 @@ export default function BudgetImpactCard({
   weeklyWage?: number | null;
   /** Club name for the ledger attribution footer. */
   clubName?: string | null;
-  /** Any amount this offer already reserves from the buyer's budget (incremental delta). */
+  /** What this offer already holds of the buyer's budget (`held_from_your_budget`):
+   *  the free figure has it taken off, so only the difference is counted. */
   alreadyReserved?: number;
+  /** Buyers: the add-ons, held with the fee because they may fall due. */
+  addOns?: number;
+  /** The add-ons in the counter being typed; the offer's own by default. */
+  counterAddOns?: number;
+  /** The viewer's role: only a manager's spending goes to an approver. */
+  role?: string | null;
   className?: string;
 }) {
   const hasCounter = counterFee != null && counterFee > 0;
@@ -49,11 +59,15 @@ export default function BudgetImpactCard({
 
   const effectiveFee = mode === "counter" && hasCounter ? counterFee : feeAmount;
   const currentFree = Number(finance.transfer_remaining);
-  const delta = side === "seller" ? effectiveFee : -(effectiveFee - alreadyReserved);
+  const cost = effectiveFee + (mode === "counter" && hasCounter ? counterAddOns : addOns);
+  const delta = side === "seller" ? effectiveFee : alreadyReserved - cost;
   const projected = currentFree + delta;
   const threshold = finance.approval_threshold != null ? Number(finance.approval_threshold) : null;
   const overBudget = side === "buyer" && projected < 0;
-  const needsApproval = side === "buyer" && (overBudget || (threshold != null && effectiveFee >= threshold));
+  // The server's rule (approvals/service.approval_required). A seller's own
+  // counter spends nothing, but accepting commits the club.
+  const needsApproval = role === "MANAGER" && threshold != null && cost >= threshold
+    && (side === "buyer" || !(mode === "counter" && hasCounter));
 
   const toneCls =
     side === "seller"
@@ -112,10 +126,14 @@ export default function BudgetImpactCard({
       <div className={`mt-3 rounded-xl p-3.5 ring-1 ${toneCls}`}>
         <p className="text-caption font-medium text-text-secondary">Transfer budget free</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums">
-          <span className="text-small text-text-muted line-through">
-            {formatCompactCurrency(currentFree)}
-          </span>
-          <span aria-hidden className="text-text-muted">→</span>
+          {delta !== 0 && (
+            <>
+              <span className="text-small text-text-muted line-through">
+                {formatCompactCurrency(currentFree)}
+              </span>
+              <span aria-hidden className="text-text-muted">→</span>
+            </>
+          )}
           <span className={`text-title font-bold ${projectedCls}`}>
             {formatCompactCurrency(projected)}
           </span>
@@ -125,9 +143,15 @@ export default function BudgetImpactCard({
             side === "seller" ? "text-success-text" : overBudget ? "text-danger-text" : "text-text-secondary"
           }`}
         >
-          {delta >= 0 ? "+" : "−"}
-          {formatCompactCurrency(Math.abs(delta))}
-          {side === "seller" ? " on completion" : alreadyReserved > 0 ? " additional reserve" : " reserved"}
+          {side === "buyer" && delta === 0
+            ? alreadyReserved > 0 ? `${formatCompactCurrency(alreadyReserved)} already held for this offer` : "Nothing held"
+            : <>
+                {delta >= 0 ? "+" : "−"}
+                {formatCompactCurrency(Math.abs(delta))}
+                {side === "seller" ? " on completion"
+                  : delta > 0 ? " freed"
+                  : alreadyReserved > 0 ? ` more, with ${formatCompactCurrency(alreadyReserved)} already held` : " reserved"}
+              </>}
         </p>
       </div>
 
@@ -141,10 +165,8 @@ export default function BudgetImpactCard({
         <div className="flex items-center justify-between rounded-lg bg-surface-inset px-3 py-2 text-caption ring-1 ring-border">
           <span className="text-text-muted">Approval required?</span>
           <span className={`font-semibold ${overBudget ? "text-danger-text" : needsApproval ? "text-warning-text" : "text-success-text"}`}>
-            {side === "seller"
-              ? "No (within authority)"
-              : overBudget
-              ? "Over budget · approval"
+            {overBudget
+              ? "Over budget"
               : needsApproval
               ? "Yes (approval)"
               : "No (within authority)"}

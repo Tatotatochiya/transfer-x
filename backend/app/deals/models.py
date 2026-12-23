@@ -11,6 +11,15 @@ from app.database import Base
 from app.agents.models import AgreementStatus, CommissionPayer  # noqa: F401 — resolve Mapped forward refs
 
 
+def commission_from_buyer(amount: Decimal | None, payer) -> Decimal:
+    """What a commission costs the buying club. It agrees the terms, so one
+    that doesn't say who pays is the club's; only "the player" (or, on deals
+    from before ADR 0012, the selling club) takes it off the club's budget."""
+    if getattr(payer, "value", payer) in ("PLAYER", "SELLER"):
+        return Decimal("0")
+    return amount or Decimal("0")
+
+
 class DealStatus(str, enum.Enum):
     IN_PROGRESS = "IN_PROGRESS"
     PENDING_COMPLETION = "PENDING_COMPLETION"
@@ -142,6 +151,14 @@ class Deal(Base):
     commission_agent_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("agent_profiles.id", ondelete="SET NULL"), nullable=True
     )
+
+    @property
+    def buyer_commission(self) -> Decimal:
+        """The agent's commission the buying club pays: held in its transfer
+        budget from the end of AGENT_NEGOTIATION until the deal completes
+        (spent) or collapses (released), like the signing bonus."""
+        return commission_from_buyer(self.agent_commission_amount, self.commission_payer)
+
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # A test transfer (e.g. made while trying TransferEx, before demo mode):

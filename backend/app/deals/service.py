@@ -27,6 +27,7 @@ from app.deals.models import (
     MedicalStatus,
     PersonalTerms,
     TermProposal,
+    commission_from_buyer,
 )
 from app.loans import service as loans_service
 from app.loans.models import LoanEndReason
@@ -751,6 +752,40 @@ _CANNOT_FUND_TERMS = (
 )
 
 
+_CANNOT_FUND_COMMISSION = (
+    "The agent's commission isn't covered by the buying club's remaining transfer budget: "
+    "the buying club needs to free budget before the deal can move on"
+)
+
+
+async def _require_commission_budget(db: AsyncSession, deal: Deal, amount: Decimal | None, payer) -> None:
+    """The buying club can't agree, or offer, a commission it can't pay. Said
+    when it answers rather than when the deal moves on, which the agent may do."""
+    cost = commission_from_buyer(amount, payer)
+    if cost <= 0:
+        return
+    finance = await clubs_module.service.get_finance_for_update(db, deal.buyer_club_id)
+    if finance is None or finance.transfer_remaining < cost:
+        raise ValueError(
+            f"This commission (£{cost:,.0f}) is more than your free transfer budget. "
+            "Free some budget, or counter with a lower commission."
+        )
+
+
+async def _commit_commission(db: AsyncSession, deal: Deal) -> None:
+    """Hold the commission the buying club agreed to pay, as acceptance holds
+    the fee. The failure message carries no figures: the agent or the selling
+    club may be the one moving the deal on."""
+    cost = deal.buyer_commission
+    if cost <= 0:
+        return
+    try:
+        await clubs_module.service.reserve_budget(db, club_id=deal.buyer_club_id, transfer_amount=cost)
+    except ValueError as exc:
+        raise ValueError(_CANNOT_FUND_COMMISSION) from exc
+    await clubs_module.service.commit_budget(db, club_id=deal.buyer_club_id, transfer_amount=cost)
+
+
 async def _apply_consented_terms(
     db: AsyncSession, deal: Deal, pt, *, actor_user_id: uuid.UUID | None = None
 ) -> None:
@@ -877,6 +912,7 @@ async def advance_deal(
         deal.agent_commission_amount = neg.commission_amount
         deal.commission_payer = neg.commission_payer
         deal.commission_agent_id = neg.agent_id
+        await _commit_commission(db, deal)
         deal.stage = DealStage.PERSONAL_TERMS
 
         # TRA-132: create PENDING commission record
@@ -1132,8 +1168,8 @@ async def collapse_deal(
         raise PermissionError("The current club cannot unilaterally collapse a pre-contract or release-clause transfer")
 
     # Release everything the buyer has committed to this deal: the fee, any
-    # add-ons held with it, a signing bonus committed at personal terms, and
-    # the wage. The wage used to be released only when there was a fee, so a
+    # add-ons held with it, the agent's commission, a signing bonus committed
+    # at personal terms, and the wage. The wage used to be released only when there was a fee, so a
     # collapsed free-agent signing kept its wage committed for good.
     addons = sum(
         (c.amount for c in (await db.execute(
@@ -1141,7 +1177,9 @@ async def collapse_deal(
         )).scalars()),
         Decimal("0"),
     )
-    transfer = (deal.agreed_fee or Decimal("0")) + addons + (deal.signing_bonus or Decimal("0"))
+    transfer = (
+        (deal.agreed_fee or Decimal("0")) + addons + (deal.signing_bonus or Decimal("0")) + deal.buyer_commission
+    )
     finance = await clubs_module.service.get_finance_for_update(db, deal.buyer_club_id)
     if finance:
         if transfer > 0:
@@ -1534,7 +1572,8 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
         )).scalars()),
         Decimal("0"),
     )
-    bonus = deal.signing_bonus or Decimal("0")
+    # Paid on completion whatever the fee's schedule: committed → spent.
+    on_signing = (deal.signing_bonus or Decimal("0")) + deal.buyer_commission
 
     # Buyer: fee committed → spent (when instalments exist, unpaid instalments
     # stay held in transfer_committed until mark_instalment_paid moves each
@@ -1542,10 +1581,10 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
     if buyer_fin:
         if addons > 0:
             buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - addons)
-        # The signing bonus is paid on signing: committed → spent.
-        if bonus > 0:
-            buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - bonus)
-            buyer_fin.transfer_spent += bonus
+        # The signing bonus, and the agent's commission, which is due now.
+        if on_signing > 0:
+            buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - on_signing)
+            buyer_fin.transfer_spent += on_signing
         if fee > 0 and not has_instalments:
             buyer_fin.transfer_committed = max(Decimal("0"), buyer_fin.transfer_committed - fee)
             buyer_fin.transfer_spent += fee
@@ -1715,6 +1754,11 @@ async def _complete_loan_deal(db: AsyncSession, deal: Deal) -> None:
             )
             if not has_instalments:
                 loanee_fin.transfer_spent += fee
+        if deal.buyer_commission > 0:  # due on completion, as on the permanent path
+            loanee_fin.transfer_committed = max(
+                Decimal("0"), loanee_fin.transfer_committed - deal.buyer_commission
+            )
+            loanee_fin.transfer_spent += deal.buyer_commission
         if wage_share > 0:
             loanee_fin.wage_committed_weekly = max(
                 Decimal("0"), loanee_fin.wage_committed_weekly - wage_share
@@ -2192,6 +2236,8 @@ async def club_respond_to_negotiation(
     neg = await _open_negotiation(db, deal)
     if agreement == AgreementStatus.AGREED and neg.proposed_by == "BUYER":
         raise ValueError("That's your counter: the agent answers it")
+    if agreement == AgreementStatus.AGREED:
+        await _require_commission_budget(db, deal, neg.commission_amount, neg.commission_payer)
 
     neg.club_agreement = agreement
     deal.updated_at = datetime.now(timezone.utc)
@@ -2253,6 +2299,7 @@ async def club_counter_commission(
         neg.commission_amount = (commission_pct * deal.agreed_fee).quantize(Decimal("0.01"))
     else:
         neg.commission_amount = None
+    await _require_commission_budget(db, deal, neg.commission_amount, neg.commission_payer)
     neg.proposed_by = "BUYER"
     neg.club_agreement = AgreementStatus.PENDING
     await db.flush()

@@ -2,9 +2,16 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 
+export interface ConfirmDetail {
+  label: string;
+  value: string;
+}
+
 interface ConfirmOptions {
   title?: string;
   message: string;
+  /** What's being agreed, line by line (offers: lib/offerConfirm). */
+  details?: ConfirmDetail[];
   confirmLabel?: string;
   variant?: "danger" | "primary";
   /** Equivalent to variant: "danger" — some call sites use this instead. */
@@ -75,6 +82,16 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               </h3>
             )}
             <p className="text-body text-text-secondary">{pending.options.message}</p>
+            {pending.options.details && (
+              <dl className="mt-4 rounded-lg bg-surface-inset px-3.5 py-1 ring-1 ring-border">
+                {pending.options.details.map((d) => (
+                  <div key={d.label} className="flex justify-between gap-4 border-t border-rule-faint py-2 text-body first:border-t-0">
+                    <dt className="shrink-0 text-text-secondary">{d.label}</dt>
+                    <dd className="text-right font-semibold text-text tabular-nums">{d.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {pending.withReason && (
               <label className="mt-4 block">
                 <span className="mb-1.5 block text-caption font-semibold text-text-secondary">

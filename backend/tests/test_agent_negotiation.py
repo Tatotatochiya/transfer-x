@@ -11,9 +11,11 @@ from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.models import AgentDealInvitation
+from app.clubs.models import ClubFinance
 from app.deals.models import Deal, DealStage, DealStatus
 from app.players.models import Player
 
@@ -56,6 +58,12 @@ async def _setup_invited_deal(client: AsyncClient, db: AsyncSession) -> dict:
     buyer_id = (await client.get("/clubs/me", headers=_headers(buyer_tokens))).json()["id"]
     seller_id = (await client.get("/clubs/me", headers=_headers(seller_tokens))).json()["id"]
     invited_agent_profile = (await client.get("/agents/me", headers=_headers(invited_agent_tokens))).json()
+
+    # The fee is already committed, as acceptance leaves it, with room for the
+    # agent's commission, which is held too once agreed.
+    finance = (await db.execute(select(ClubFinance).where(ClubFinance.club_id == _uuid.UUID(buyer_id)))).scalar_one()
+    finance.transfer_budget_total, finance.transfer_committed = Decimal("50000000"), Decimal("8000000")
+    finance.wage_budget_total_weekly = Decimal("500000")
 
     player = Player(name="Negotiation Terms Player", position="MID")
     db.add(player)

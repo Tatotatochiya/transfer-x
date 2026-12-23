@@ -44,6 +44,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - D1 to D5 confirmed 2026-12-22 ([ADR 0015](./product/decisions/0015-market-and-deal-rules-d1-to-d5.md)), with the low-bid threshold (half) and real-world loan wages.
 - Waiting on the product owner: the business model (TX-37), terms, privacy policy and data agreement (TX-07), and the finance and governance items TX-12, 18, 19, 27.
 - Waiting on a regulations expert: TX-09, 26, 29, 36.
+- Agent commission isn't put through spending approval, and transfers completed before 2026-12-23 don't have it in "spent".
+- The full app has no 10-second undo like Lite's (the rest of R-06).
 - Offers name no wage since 2026-12-22 (#132); it's set in personal terms.
 - Still in memory, so still one API process: the WebSocket connection list and the AI assistant's history and cache.
 
@@ -51,8 +53,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- Fix R-03 to R-10 (R-01 and R-02 are done) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
-- Run the read-only production check (migrations 0130 to 0132, two-factor off, documents copied into Postgres).
+- Fix R-05 and R-07 to R-10 (R-01 to R-04 and R-06 are done) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
+- Run the read-only production check (migrations 0130 to 0133, two-factor off, documents copied into Postgres).
 
 ## Related documents
 

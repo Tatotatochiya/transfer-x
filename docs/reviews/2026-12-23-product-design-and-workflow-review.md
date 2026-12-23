@@ -208,7 +208,11 @@ FIFA's agent fee cap needs a decision too. In July 2026 the EU's top court [supp
 |---|---|
 | R-01 | fixed 2026-12-23 |
 | R-02 | fixed 2026-12-23 |
-| R-03 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
+| R-03 | fixed 2026-12-23 |
+| R-04 | fixed 2026-12-23: checked, held, then spent or released; not put through spending approval |
+| R-05 | ☐ |
+| R-06 | confirmations fixed 2026-12-23; ☐ 10-second undo in the full app |
+| R-07 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
 
 ## Related documents
 

@@ -7,12 +7,14 @@
 """
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.auth.models import User
+from app.clubs.models import ClubFinance
 from app.notifications.models import Notification, NotificationType
 from tests.conftest import _auth_headers, _register
 from tests.test_agent_negotiation import _setup_invited_deal
@@ -128,6 +130,11 @@ async def test_commission_pct_bounds_and_flat_fee_counter_on_zero_fee_deal(clien
     )).status_code == 201
     deal = (await client.post(f"/players/{player['id']}/sign-free-agent", headers=buyer_h)).json()
     deal_id = deal["id"]
+
+    # The commission comes out of the club's transfer budget.
+    for f in (await db.execute(select(ClubFinance))).scalars():
+        f.transfer_budget_total = Decimal("1000000")
+    await db.commit()
 
     # 1. Passing raw 5 (500%) is rejected with 422
     bad_pct = await client.patch(

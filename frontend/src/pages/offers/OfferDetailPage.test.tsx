@@ -115,10 +115,37 @@ describe("OfferDetailPage, answer first", () => {
     expect(within(sheet).getByText("£4,800,000: £600,000 more than their offer, at your valuation")).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Send counter" }));
     await waitFor(() => expect(counterPosts()).toHaveLength(1));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Send this counter to Meridian FC?",
+      details: expect.arrayContaining([{ label: "Player", value: "Marcus Webb" }, { label: "Fee", value: "£4,800,000" }]),
+    }));
     // The same body as before for a fee-only change on an offer with no wage or contract set.
     expect(counterPosts()[0][1]).toEqual({ fee_amount: 4_800_000 });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: /Meridian FC bid/ })).toHaveFocus());
+  });
+
+  it("a counter that isn't confirmed isn't sent, and stays open", async () => {
+    confirm.mockResolvedValue(false);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Counter" }));
+    const sheet = screen.getByRole("dialog");
+    await userEvent.type(within(sheet).getByLabelText("Fee you'll accept"), "5");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Send counter" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(counterPosts()).toHaveLength(0);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("accepting names the player, the club and the fee", async () => {
+    confirm.mockResolvedValue(false);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Accept £4,200,000" }));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Accept £4,200,000 for Marcus Webb?",
+      details: expect.arrayContaining([{ label: "To", value: "Meridian FC" }, { label: "Fee", value: "£4,200,000" }]),
+    }));
+    expect(api.post.mock.calls.some(([url]) => url === "/offers/o1/accept")).toBe(false);
   });
 
   it("asks before discarding a changed counter", async () => {

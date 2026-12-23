@@ -9,6 +9,8 @@ import CreateOfferPage from "./CreateOfferPage";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), defaults: { baseURL: "" } }));
 vi.mock("../../lib/api", () => ({ default: api }));
+const confirm = vi.hoisted(() => vi.fn());
+vi.mock("../../context/ConfirmContext", () => ({ useConfirm: () => confirm }));
 vi.mock("../../hooks/useAssistant", () => ({ useOfferCheck: () => ({ data: null }) }));
 vi.mock("../../components/transfers/TransferWindowBanner", () => ({ default: () => null }));
 
@@ -38,9 +40,10 @@ function renderWithClient(initialEntry: string) {
 describe("CreateOfferPage cache sync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    confirm.mockResolvedValue(true);
     useAuthStore.setState({ accessToken: "tok", user: null } as never);
     api.get.mockImplementation((url: string) => {
-      if (url === "/players/p-mainoo") {
+      if (url === "/players/market/p-mainoo") {
         return Promise.resolve({
           data: {
             id: "p-mainoo",
@@ -66,7 +69,7 @@ describe("CreateOfferPage cache sync", () => {
       return Promise.resolve({ data: createdOffer });
     });
     api.get.mockImplementation((url: string) => {
-      if (url === "/players/p-mainoo") {
+      if (url === "/players/market/p-mainoo") {
         return Promise.resolve({
           data: {
             id: "p-mainoo",
@@ -101,6 +104,20 @@ describe("CreateOfferPage cache sync", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["clubs", "me"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["board"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["dashboard"] });
+  });
+
+  it("asks first, naming the player, the club and the fee; cancelling sends nothing", async () => {
+    confirm.mockResolvedValue(false);
+    renderWithClient("/offers/new?player_id=p-mainoo");
+    await userEvent.type(await screen.findByPlaceholderText("e.g. 25,000,000"), "22000000");
+    await userEvent.click(screen.getByRole("button", { name: "Submit offer" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Send this offer to Manchester United?", confirmLabel: "Send offer",
+      details: expect.arrayContaining([{ label: "Player", value: "K. Mainoo" }, { label: "Fee", value: "£22,000,000" }]),
+    }));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText("e.g. 25,000,000")).toHaveValue("22,000,000");
   });
 
   it("invalidates approvals and dashboard on 202 approval response", async () => {

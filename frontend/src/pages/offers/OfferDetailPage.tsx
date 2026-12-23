@@ -28,6 +28,7 @@ import { useLiteOfferCard } from "../../hooks/useLite";
 import { useOfferActions } from "../../hooks/useOfferActions";
 import { useAIStatus, useOfferAdvice } from "../../hooks/useAssistant";
 import { lastChange, offerRounds } from "../../lib/offerChanges";
+import { addOnsTotal } from "../../lib/offerConfirm";
 import { isLoan } from "../../lib/offerTerms";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
@@ -46,7 +47,7 @@ export default function OfferDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const { can } = useClubCapabilities();
+  const { can, role } = useClubCapabilities();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [params, setParams] = useSearchParams();
   const param = params.get("tab");
@@ -55,7 +56,7 @@ export default function OfferDetailPage() {
   const [roundsOpen, setRoundsOpen] = useState(param === "history");
   const [mainTab, setMainTab] = useState<"terms" | "history">(param === "history" ? "history" : "terms");
   const [askedSuggestion, setAskedSuggestion] = useState(false);
-  const [draftCounterFee, setDraftCounterFee] = useState<number | null>(null);
+  const [draftCounter, setDraftCounter] = useState<{ fee: number; addOns: number } | null>(null);
   // "bids" was a tab of its own; the ranking now heads Terms, so old links land there.
   useEffect(() => {
     if (param === "bids") requestAnimationFrame(() => document.getElementById("offer-ranking")?.scrollIntoView({ block: "start" }));
@@ -228,7 +229,7 @@ export default function OfferDetailPage() {
       offer={offer} side={side} other={other} replyBy={replyBy} prefill={prefill}
       startFee={pushAction === "counter" ? pushAmount : null}
       card={card} myLastFee={myLastFee} layout={layout} counter={actions.counter} onDone={finishEditing}
-      onDraftFeeChange={setDraftCounterFee}
+      onDraftFeeChange={setDraftCounter} finance={myClub?.finance} role={role}
       suggest={aiStatus?.available ? {
         onClick: () => setAskedSuggestion(true),
         loading: advice.isFetching,
@@ -279,10 +280,13 @@ export default function OfferDetailPage() {
       finance={myClub.finance}
       side={side}
       feeAmount={Number(offer.fee_amount)}
-      counterFee={editing === "counter" ? draftCounterFee : (card?.counter_suggestion ?? null)}
-      activeMode={editing === "counter" && draftCounterFee != null ? "counter" : "accept"}
+      counterFee={editing === "counter" ? draftCounter?.fee ?? null : (card?.counter_suggestion ?? null)}
+      addOns={addOnsTotal(offer)}
+      counterAddOns={editing === "counter" ? draftCounter?.addOns : undefined}
+      activeMode={editing === "counter" && draftCounter != null ? "counter" : "accept"}
+      role={role}
       clubName={myClub.name}
-      alreadyReserved={side === "buyer" ? Number((offer as Offer & { reserved_transfer_amount?: number | string | null }).reserved_transfer_amount ?? 0) : 0}
+      alreadyReserved={Number(offer.held_from_your_budget ?? 0)}
     />
   ) : null;
 
@@ -298,7 +302,7 @@ export default function OfferDetailPage() {
           view={view} offer={offer} actions={actions} desktop={isDesktop}
           editing={isDesktop ? editor : null}
           fairValue={fairValue}
-          side={side}
+          side={side} other={other} finance={myClub?.finance} role={role}
           onCounter={() => { setPrefill(null); setEditing("counter"); }}
           onRaise={() => setEditing("raise")}
           onOpenMessages={openMessages}

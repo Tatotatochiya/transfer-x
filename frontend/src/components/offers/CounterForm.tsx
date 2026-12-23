@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Offer, SuggestedTerms } from "../../types/api";
+import type { ClubFinance, Offer, SuggestedTerms } from "../../types/api";
 import type { LiteOfferCard } from "../../hooks/useLite";
 import type { OfferActions } from "../../hooks/useOfferActions";
 import Button from "../ui/Button";
@@ -10,6 +10,7 @@ import { TermsWarnings } from "../ai/Assistant";
 import { useOfferCheck } from "../../hooks/useAssistant";
 import { useConfirm } from "../../context/ConfirmContext";
 import { diffDraft } from "../../lib/offerChanges";
+import { addOnsTotal, needsApprover, offerConfirmDetails, type OfferTerms } from "../../lib/offerConfirm";
 import { isLoan, offerHeadline, wageSharePct } from "../../lib/offerTerms";
 import { formatCurrency, getApiError } from "../../lib/utils";
 
@@ -74,7 +75,10 @@ interface Props {
   /** "✦ Suggest a counter"; omitted when the AI is unavailable. */
   suggest?: SuggestState;
   /** Optional callback to keep BudgetImpactCard synced live while typing a counter fee. */
-  onDraftFeeChange?: (fee: number | null) => void;
+  onDraftFeeChange?: (draft: { fee: number; addOns: number } | null) => void;
+  /** The viewer's club finance and role, for the confirmation before sending. */
+  finance?: ClubFinance | null;
+  role?: string | null;
   formId: string;
 }
 
@@ -89,7 +93,7 @@ const BIG = "w-full min-h-14 lg:min-h-12 rounded-lg bg-surface px-3 py-2 text-he
  * pinned to the footer; from 1024px it replaces the status card's content.
  */
 export default function CounterForm({
-  offer, side, other, replyBy, prefill, startFee, card, myLastFee, layout, counter, onDone, suggest, onDraftFeeChange, formId,
+  offer, side, other, replyBy, prefill, startFee, card, myLastFee, layout, counter, onDone, suggest, onDraftFeeChange, finance, role, formId,
 }: Props) {
   const confirm = useConfirm();
   const loan = isLoan(offer);
@@ -121,9 +125,10 @@ export default function CounterForm({
   useEffect(() => {
     if (loan || !onDraftFeeChange) return;
     const parsed = parseFloat(fee);
-    onDraftFeeChange(fee !== "" && !Number.isNaN(parsed) && parsed > 0 ? parsed : null);
+    const addOns = addOnsTotal({ clauses: structureBody(structure).clauses as OfferTerms["clauses"], add_ons: offer.add_ons });
+    onDraftFeeChange(fee !== "" && !Number.isNaN(parsed) && parsed > 0 ? { fee: parsed, addOns } : null);
     return () => onDraftFeeChange(null);
-  }, [loan, fee, onDraftFeeChange]);
+  }, [loan, fee, structure, offer.add_ons, onDraftFeeChange]);
 
   // For the discard check: what the form opened with.
   const snapshot = JSON.stringify([fee, structure, loanFee, split, loanStart, loanEnd, option, obligation, conditions, recall]);
@@ -147,7 +152,7 @@ export default function CounterForm({
   const checkBody = useMemo(() => ({ offer_id: offer.id, terms: JSON.parse(draftJson) }), [offer.id, draftJson]);
   const { data: check } = useOfferCheck(checkBody);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const body: Record<string, unknown> = {};
@@ -207,6 +212,21 @@ export default function CounterForm({
       setError("Change at least one term to counter.");
       return;
     }
+    // A counter binds the club if the other side accepts it, so say exactly
+    // what goes out. Read from the merged offer, as the server will.
+    const terms = { ...offer, ...body } as OfferTerms;
+    if (body.option_to_buy === null) terms.obligation_to_buy = false;
+    const ok = await confirm({
+      title: `Send this counter to ${other}?`,
+      message: side === "buyer" && needsApprover(role, terms, finance)
+        ? "It goes to an approver at your club first."
+        : "If they accept it, the terms are agreed.",
+      details: offerConfirmDetails({
+        terms, player: offer.player?.name ?? "The player", other, side, finance, held: Number(offer.held_from_your_budget ?? 0),
+      }),
+      confirmLabel: "Send counter",
+    });
+    if (!ok) return;
     if (prefill) body.ai_assisted = true;
     counter.mutate(body, {
       onSuccess: () => onDone(true),
