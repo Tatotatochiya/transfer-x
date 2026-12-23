@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Club, FairValueSignal, Loan, Paginated, PlayerDetail, Sale } from "../../types/api";
-import type { ListingAvailability } from "../../types/enums";
+import type { BidderVisibility, ListingAvailability } from "../../types/enums";
 import Button from "../ui/Button";
 import CurrencyInput from "../ui/CurrencyInput";
 import Modal from "../ui/Modal";
 import TransferWindowBanner from "../transfers/TransferWindowBanner";
+import BidderVisibilityField from "./BidderVisibilityField";
 import ExclusionsField, { NO_EXCLUSIONS, type Exclusions } from "./ExclusionsField";
 import { useToast } from "../../context/ToastContext";
 import { useOpenListings } from "../../hooks/useListing";
@@ -62,6 +63,7 @@ export function ListPlayerForm({ player, defaultPlayerId, onDone, onCancel }: Li
   const [offersUntil, setOffersUntil] = useState("");
   const [notes, setNotes] = useState("");
   const [exclusions, setExclusions] = useState<Exclusions>(NO_EXCLUSIONS);
+  const [bidderVisibility, setBidderVisibility] = useState<BidderVisibility>("NOTHING");
   const [error, setError] = useState<string | null>(null);
   // The pricing assistant: asked for on demand, and remembered if the club
   // takes its price, so the listing is audited as AI-assisted.
@@ -148,6 +150,7 @@ export function ListPlayerForm({ player, defaultPlayerId, onDone, onCancel }: Li
       player_id: playerId,
       sale_type: "OPEN_TO_OFFERS",
       availability,
+      bidder_visibility: bidderVisibility,
       ...(notes && { notes }),
       ...(exclusions.clubs.length > 0 && { excluded_club_ids: exclusions.clubs.map((c) => c.id) }),
       ...(exclusions.leagues.length > 0 && { excluded_leagues: exclusions.leagues }),
@@ -354,6 +357,8 @@ export function ListPlayerForm({ player, defaultPlayerId, onDone, onCancel }: Li
           className={`${INPUT_CLASS} resize-none`}
         />
       </div>
+
+      <BidderVisibilityField id={`${ids}-visibility`} value={bidderVisibility} onChange={setBidderVisibility} className={INPUT_CLASS} />
 
       <ExclusionsField value={exclusions} onChange={setExclusions} ownClubId={club?.id} />
 

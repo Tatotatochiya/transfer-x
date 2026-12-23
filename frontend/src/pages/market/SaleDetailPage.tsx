@@ -10,6 +10,7 @@ import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
 import SellerOrderBook from "../../components/sales/SellerOrderBook";
+import BidderVisibilityField from "../../components/sales/BidderVisibilityField";
 import BuyerOrderBook from "../../components/sales/BuyerOrderBook";
 import {
   dealStageLabel,
@@ -24,7 +25,7 @@ import { formatCurrency, getApiError } from "../../lib/utils";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
-import type { DealStage, PlayerPosition } from "../../types/enums";
+import type { BidderVisibility, DealStage, PlayerPosition } from "../../types/enums";
 import Money from "../../components/ui/Money";
 import PlayerLink from "../../components/ui/PlayerLink";
 import FallbackImage from "../../components/ui/FallbackImage";
@@ -112,6 +113,12 @@ export default function SaleDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["sales", id] });
       queryClient.invalidateQueries({ queryKey: ["sales", "mine"] });
     },
+  });
+
+  const visibilityMutation = useMutation({
+    mutationFn: (v: BidderVisibility) =>
+      api.put<Sale>(`/sales/${id}/bidder-visibility`, { bidder_visibility: v }).then((r) => r.data),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["sales", id] }); },
   });
 
   const deadline = useDeadlineCountdown(sale?.deadline ?? null);
@@ -211,6 +218,21 @@ export default function SaleDetailPage() {
             {[...(sale.excluded_clubs ?? []).map((c) => c.name), ...(sale.excluded_leagues ?? []).map((l) => `${l} clubs`)].join(", ")}
           </p>
           <p className="mt-0.5 text-text-muted">They can't make an offer for him while he's listed. Only your club sees this.</p>
+        </div>
+      )}
+
+      {isSeller && isOpen && canMarketWrite && sale.bidder_visibility && (
+        <div className="border-t border-rule pt-3">
+          <BidderVisibilityField
+            id="bidder-visibility"
+            value={visibilityMutation.isPending ? visibilityMutation.variables : sale.bidder_visibility}
+            onChange={(v) => visibilityMutation.mutate(v)}
+            disabled={visibilityMutation.isPending}
+            className="min-h-11 w-full rounded-lg bg-surface px-3 py-2 text-input text-text ring-1 ring-input-border lg:min-h-0 lg:text-body"
+          />
+          {visibilityMutation.isError && (
+            <p className="mt-2 text-small text-danger-text">{getApiError(visibilityMutation.error, "Couldn't change it.")}</p>
+          )}
         </div>
       )}
 

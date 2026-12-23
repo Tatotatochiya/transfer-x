@@ -28,6 +28,7 @@ import type {
   ValuationConfidence,
   ValuationSource,
   WageSource,
+  BidderVisibility,
   ListingAvailability,
 } from "./enums";
 
@@ -559,6 +560,8 @@ export interface Sale {
   /** Clubs and leagues that can't make an offer for him while he's listed.
    *  Detail and create only; empty for everyone but the seller and staff. */
   excluded_clubs?: { id: string; name: string }[];
+  /** What bidders learn about the other offers. Null for everyone but the seller and staff. */
+  bidder_visibility?: BidderVisibility | null;
   excluded_leagues?: string[];
 }
 
@@ -1636,12 +1639,15 @@ export interface OrderBookTier {
 export interface OrderBook {
   sale_id: string;
   role: "seller" | "buyer";
-  active_count: number;
+  /** A buyer gets it only with a rank, so never 0 or 1 (review R-05). */
+  active_count: number | null;
   // seller fields
   entries: OrderBookEntry[];
   summary: string;
   // buyer fields
   tiers: OrderBookTier[];
+  /** False also means "the seller isn't saying": never read it as no rivals. */
+  other_interest?: boolean;
   your_rank: number | null;
   is_leading: boolean;
   your_entry: OrderBookEntry | null;

@@ -32,6 +32,7 @@ In scope: product-level decisions (what to build, what not to build, scope trade
 - [0013 — A club is an organisation with teams](./0013-a-club-is-an-organisation-with-teams.md) (proposed)
 - [0014 — Offers and deals run out at the buying club's window close](./0014-offers-and-deals-run-out-at-the-window-close.md) (amends 0010)
 - [0015 — Market and deal rules D1 to D5, and the offer wage](./0015-market-and-deal-rules-d1-to-d5.md)
+- [0016 — The seller chooses what bidders see about other offers](./0016-the-seller-chooses-what-bidders-see.md)
 
 > **TODO:** Add further decisions here as `NNNN-short-title.md`, following the short template: Context, Decision, Alternatives considered, Consequences. Link it from this table.
 

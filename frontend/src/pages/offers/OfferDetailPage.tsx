@@ -252,7 +252,7 @@ export default function OfferDetailPage() {
     <BuyerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id} />
   );
   const bidsHeading = isSeller ? (standing ? `Other bids · ${standing.short}` : book?.active_count != null ? `Other bids · ${book.active_count}` : "Other bids")
-    : ranking ? `Ranking · ${ranking.short}` : "Ranking";
+    : ranking && book?.your_rank != null ? `Ranking · ${ranking.short}` : "Other offers";
   const terms = (
     <div className="space-y-4">
       {isParty && (

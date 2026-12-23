@@ -8,7 +8,7 @@ export const ACTION_BAR_HEIGHT = 74;
 
 /**
  * Below 1024px the player page's actions are pinned to the bottom of the
- * screen, above the iOS home indicator (player-actions D6): the secondary
+ * screen, above the phone tabs and the iOS home indicator (player-actions D6): the secondary
  * on the left, the primary on the right and wider. Nothing without actions.
  */
 export default function PlayerActionBar({ name, primary, secondary, handlers }: {
@@ -34,7 +34,7 @@ export default function PlayerActionBar({ name, primary, secondary, handlers }: 
     <div
       role="region"
       aria-label={`Actions for ${name}`}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(16,24,40,0.06)] lg:hidden"
+      className="fixed inset-x-0 bottom-[var(--bottom-nav-h,0px)] z-30 border-t border-border bg-surface px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(16,24,40,0.06)] lg:hidden"
     >
       <div className={`grid gap-2 ${two ? "grid-cols-[1fr_1.3fr]" : "grid-cols-1"}`}>
         {secondary && <ActionButton action={secondary} variant="secondary" size="lg" handlers={handlers} className="w-full" />}

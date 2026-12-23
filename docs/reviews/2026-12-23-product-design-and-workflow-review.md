@@ -210,11 +210,12 @@ FIFA's agent fee cap needs a decision too. In July 2026 the EU's top court [supp
 | R-02 | fixed 2026-12-23 |
 | R-03 | fixed 2026-12-23 |
 | R-04 | fixed 2026-12-23: checked, held, then spent or released; not put through spending approval |
-| R-05 | ☐ |
+| R-05 | fixed 2026-12-23: the seller chooses per listing, "Nothing" by default ([ADR 0016](../product/decisions/0016-the-seller-chooses-what-bidders-see.md)) |
 | R-06 | confirmations fixed 2026-12-23; ☐ 10-second undo in the full app |
 | R-07 | fixed 2026-12-23: terms agree an end date; those already under way keep their number of years |
-| R-08 | fixed 2026-12-23 for messages; ☐ the Documents tab still starts on "Shared" |
-| R-09 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
+| R-08 | fixed 2026-12-23, for messages and documents |
+| R-09 | fixed 2026-12-23: above the tabs, as are the player page's buttons, which the tabs covered |
+| R-10 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
 
 ## Related documents
 

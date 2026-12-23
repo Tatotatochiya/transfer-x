@@ -151,7 +151,8 @@ async def get_offer_competition(
     current_user: User = Depends(get_current_user),
 ) -> OrderBookResponse:
     """Player-scoped order book — requires sign-in. For unlisted players, only
-    the owning club, a club with an active offer, or staff see competition."""
+    the owning club, a club with an active offer, or staff see competition. A
+    bidder sees what the seller chose to share on his listing."""
     from sqlalchemy import select
     from app.players import service as players_service
     from app.sales.models import Sale, SaleStatus
@@ -172,7 +173,7 @@ async def get_offer_competition(
                 and await service.get_active_offer_for_buyer(db, player_id, my_club_id) is not None
             )
             if not (is_owner or has_own_offer):
-                return OrderBookResponse(sale_id=None, role="buyer", active_count=0)
+                return OrderBookResponse(role="buyer")
     return await service.get_offer_competition(db, player_id, my_club_id)
 
 

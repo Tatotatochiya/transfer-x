@@ -1,4 +1,7 @@
+import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
+
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 import Icon, { type IconName } from "./Icon";
 
@@ -17,6 +20,15 @@ interface NavItem {
  * while keeping the mobile top bar clean and uncrowded.
  */
 export default function MobileBottomNav({ yourMoveCount }: { yourMoveCount: number }) {
+  // What's pinned to the bottom of the screen sits above this bar (--bottom-nav-h).
+  const hidden = useMediaQuery("(min-width: 768px)");
+  useEffect(() => {
+    if (hidden) return;
+    const root = document.documentElement;
+    root.style.setProperty("--bottom-nav-h", "calc(51px + max(0.5rem, env(safe-area-inset-bottom)))");
+    return () => { root.style.removeProperty("--bottom-nav-h"); };
+  }, [hidden]);
+
   const items: NavItem[] = [
     { to: "/dashboard", label: "Home", icon: "layout-dashboard" },
     { to: "/board", label: "Transfers", icon: "arrow-right-left", badge: yourMoveCount },

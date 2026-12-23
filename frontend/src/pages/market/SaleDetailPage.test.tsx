@@ -7,7 +7,7 @@ import { renderWithProviders } from "../../test/utils";
 import { useAuthStore } from "../../store/auth";
 import SaleDetailPage from "./SaleDetailPage";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), defaults: { baseURL: "" } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), defaults: { baseURL: "" } }));
 vi.mock("../../lib/api", () => ({ default: api }));
 vi.mock("../../context/ConfirmContext", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("../../hooks/useClubCapabilities", () => ({ useClubCapabilities: () => ({ can: () => true }) }));
@@ -58,6 +58,20 @@ describe("SaleDetailPage, a fixed-price listing", () => {
     renderPage();
     expect(await screen.findByRole("button", { name: "Withdraw listing" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Make Offer" })).toBeNull();
+  });
+
+  it("the selling club changes what bidders see; a buyer isn't shown the setting", async () => {
+    sale = fixedPrice({ bidder_visibility: "NOTHING" });
+    api.put.mockResolvedValue({ data: sale });
+    const { unmount } = renderPage();
+    await userEvent.selectOptions(await screen.findByLabelText("What bidders see about other offers"), "RANKING");
+    expect(api.put).toHaveBeenCalledWith("/sales/s1/bidder-visibility", { bidder_visibility: "RANKING" });
+    unmount();
+    me = BUYER;
+    sale = fixedPrice({ bidder_visibility: null });
+    renderPage();
+    await screen.findByRole("button", { name: "Make Offer" });
+    expect(screen.queryByLabelText("What bidders see about other offers")).toBeNull();
   });
 
   it("a buying club makes an offer against the listing", async () => {

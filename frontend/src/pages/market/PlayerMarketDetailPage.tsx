@@ -675,7 +675,7 @@ export default function PlayerMarketDetailPage() {
                   <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" /> Listed
                 </span>
               )}
-              {isMyPlayer && competition && competition.active_count > 0 && (
+              {isMyPlayer && competition && !!competition.active_count && (
                 <button
                   onClick={() => navigate("/board?side=SELLING")}
                   className="flex items-center gap-1 rounded-full bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent hover:bg-accent-bg-strong"

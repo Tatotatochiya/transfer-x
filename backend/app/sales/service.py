@@ -16,7 +16,7 @@ from sqlalchemy.orm import selectinload
 
 from app.common.filters import apply_date_range
 from app.deals.models import DealType
-from app.sales.models import ListingAvailability, Sale, SaleEvent, SaleEventType, SaleStatus, SaleType
+from app.sales.models import BidderVisibility, ListingAvailability, Sale, SaleEvent, SaleEventType, SaleStatus, SaleType
 
 AUCTIONS_RETIRED = (
     "Auctions are no longer offered. List him open to offers, with a date you'll hear offers until if you want one."
@@ -133,6 +133,7 @@ async def create_sale(
     availability: ListingAvailability = ListingAvailability.TRANSFER,
     excluded_club_ids: list[uuid.UUID] | None = None,
     excluded_leagues: list[str] | None = None,
+    bidder_visibility: BidderVisibility = BidderVisibility.NOTHING,
 ) -> Sale:
     validate_listing_terms(sale_type=sale_type, availability=availability, asking_price=asking_price)
     club_ids, leagues = await clean_exclusions(
@@ -153,6 +154,7 @@ async def create_sale(
         notes=notes,
         excluded_club_ids=club_ids,
         excluded_leagues=leagues,
+        bidder_visibility=bidder_visibility.value,
         status=SaleStatus.OPEN,
     )
     db.add(sale)
@@ -167,6 +169,25 @@ async def create_sale(
     db.add(event)
     await db.flush()
     return sale
+
+
+async def set_bidder_visibility(
+    db: AsyncSession, sale: Sale, value: BidderVisibility, *, actor_user_id: uuid.UUID,
+) -> None:
+    """Change what bidders learn about the other offers on an open listing."""
+    from app.audit import service as audit_service
+
+    if sale.status != SaleStatus.OPEN:
+        raise ValueError("This listing is closed")
+    was = sale.bidder_visibility
+    if was == value.value:
+        return
+    sale.bidder_visibility = value.value
+    await audit_service.emit(
+        db, entity_type="SALE", entity_id=sale.id, action="BIDDER_VISIBILITY_CHANGED",
+        actor_user_id=actor_user_id, payload={"from": was, "to": value.value},
+        description="Seller changed what bidders see about other offers",
+    )
 
 
 async def sync_listed_flag(db: AsyncSession, player_id: uuid.UUID) -> None:
@@ -524,58 +545,7 @@ async def get_order_book(
             entries=entries,
             summary=" · ".join(parts),
         )
-    else:
-        my_offer = next(
-            (o for o in active_offers if my_club_id and str(o.from_club_id) == str(my_club_id)),
-            None,
-        )
-        if my_offer is None:
-            return OrderBookResponse(sale_id=sale.id, role="buyer", active_count=active_count)
-        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
-        # Loans do not rank against permanent transfer fees.
-        my_bid = bids[my_offer.id]
-        if my_offer.deal_type == DealType.LOAN or my_bid is None:
-            return OrderBookResponse(
-                sale_id=sale.id,
-                role="buyer",
-                active_count=active_count,
-                tiers=[],
-                your_rank=None,
-                is_leading=False,
-                your_entry=my_entry,
-            )
-
-        perm_active = [
-            o for o in active_offers
-            if o.deal_type != DealType.LOAN and bids[o.id] is not None
-        ]
-        active_amounts = [bids[o.id] for o in perm_active]
-        sorted_amounts = sorted(active_amounts, reverse=True)
-        reference = sale.asking_price or (sorted_amounts[0] if sorted_amounts else None)
-        if not offers_svc.is_serious_permanent_bid(my_bid, reference):
-            return OrderBookResponse(
-                sale_id=sale.id,
-                role="buyer",
-                active_count=active_count,
-                tiers=[],
-                your_rank=None,
-                is_leading=False,
-                your_entry=my_entry,
-            )
-
-        my_rank = sorted_amounts.index(my_bid) + 1
-        band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
-        other_amounts = [
-            bids[o.id] for o in perm_active
-            if str(o.from_club_id) != str(my_club_id)
-        ]
-        tiers = _compute_tiers(other_amounts, my_bid, band)
-        return OrderBookResponse(
-            sale_id=sale.id,
-            role="buyer",
-            active_count=active_count,
-            tiers=tiers,
-            your_rank=my_rank,
-            is_leading=my_rank == 1,
-            your_entry=my_entry,
-        )
+    return offers_svc.buyer_order_book(
+        active_offers, entries, bids, my_club_id,
+        visibility=sale.bidder_visibility, asking_price=sale.asking_price, sale_id=sale.id,
+    )

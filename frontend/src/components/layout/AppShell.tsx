@@ -112,7 +112,7 @@ export default function AppShell({ children }: AppShellProps) {
       {isAuthenticated && <PushSoftAsk />}
 
       {/* Main content */}
-      <main className={`pt-14 lg:pt-0 lg:ml-[232px] ${showBottomNav ? "pb-20 md:pb-0" : ""}`}>
+      <main className={`pt-14 lg:pt-0 lg:ml-[232px] ${showBottomNav ? "pb-[calc(5rem+var(--demo-pill-h,0px))] md:pb-0" : ""}`}>
         {/* Desktop top bar, >=1024px: Buy, Sell and search in their own
             bar, apart from the page below (a slim row on the page's own
             background read as part of each page's header). It sits in the

@@ -33,7 +33,6 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
 
   if (!ob) return null;
 
-  const hasParticipated = ob.your_entry !== null || ob.your_rank !== null;
   const maxTierCount = Math.max(...(ob.tiers?.map((t) => t.count) ?? []), 1);
 
   return (
@@ -44,37 +43,28 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
           Competition
         </p>
 
-        {/* Active count — prominent */}
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-headline sm:text-title font-bold text-text tabular-nums">{ob.active_count}</span>
-          <span className="text-small text-text-muted">
-            {ob.active_count === 1 ? "club" : "clubs"} have made offers
-          </span>
-        </div>
-
-        {/* Rank */}
-        {hasParticipated && ob.your_rank != null && (
-          <div className="mt-2">
-            {ob.is_leading ? (
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                <span className="text-body font-semibold text-success-text">You have the leading offer</span>
-              </div>
-            ) : (
-              <p className="text-body text-text-secondary">
-                You are ranked <span className="font-bold text-text">#{ob.your_rank}</span> of {ob.active_count}
-              </p>
-            )}
-          </div>
-        )}
-
-        {!hasParticipated && ob.active_count > 0 && (
-          <p className="mt-1 text-small text-text-muted">Submit an offer to see your ranking</p>
+        {/* Only what the seller shares. With nothing to show, the words are the
+            same whether there are rivals or not (review R-05). */}
+        {ob.your_rank != null ? (
+          ob.is_leading ? (
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
+              <span className="text-body font-semibold text-success-text">You have the leading offer of {ob.active_count}</span>
+            </div>
+          ) : (
+            <p className="text-body text-text-secondary">
+              You are ranked <span className="font-bold text-text">#{ob.your_rank}</span> of {ob.active_count}
+            </p>
+          )
+        ) : ob.other_interest ? (
+          <p className="text-body font-semibold text-text">There&rsquo;s other interest in this player.</p>
+        ) : (
+          <p className="text-small text-text-muted">Nothing to show about other offers. The selling club decides what bidders see.</p>
         )}
       </div>
 
       {/* Tier breakdown */}
-      {hasParticipated && ob.tiers && ob.tiers.length > 0 && (
+      {ob.tiers && ob.tiers.length > 0 && (
         <div className="px-4 py-3 border-b border-border">
           <p className="text-caption font-semibold text-text-secondary mb-3">
             Market depth
@@ -140,13 +130,6 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
               </p>
             )}
           </div>
-        </div>
-      )}
-
-      {/* No participation yet */}
-      {!hasParticipated && (
-        <div className="px-4 py-6 text-center text-small text-text-muted">
-          Competition details visible after submitting an offer
         </div>
       )}
     </div>

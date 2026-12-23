@@ -26,6 +26,15 @@ class ListingAvailability(str, enum.Enum):
     EITHER = "EITHER"
 
 
+class BidderVisibility(str, enum.Enum):
+    """What clubs bidding for a listed player learn about the other offers.
+    The seller chooses (review R-05); telling a lone bidder it's alone costs
+    the seller money, so the default is nothing."""
+    NOTHING = "NOTHING"
+    INTEREST = "INTEREST"  # that there is other interest, no more
+    RANKING = "RANKING"  # where their offer ranks, and the others' price bands
+
+
 class SaleStatus(str, enum.Enum):
     OPEN = "OPEN"
     CLOSED = "CLOSED"
@@ -88,6 +97,11 @@ class Sale(Base):
     # picked them. Seller and staff only (sales.router._enrich_sale_response).
     excluded_club_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
     excluded_leagues: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    # A BidderVisibility (migration 0135). Seller and staff only: a bidder who
+    # knew it was RANKING could read "no ranking" as "you're alone".
+    bidder_visibility: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=BidderVisibility.NOTHING.value, server_default="NOTHING"
+    )
     # Set when TransferEx staff cancelled the listing from the admin panel, so
     # it reads differently from a seller's own withdrawal (migration 0092).
     staff_cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
