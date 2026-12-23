@@ -497,11 +497,13 @@ async def get_order_book(
     # Shared with the player-scoped competition view, including its
     # anonymous-buyer mask — this copy used to build its own rows and named
     # an anonymous buyer to the seller of the very listing they bid on.
-    entries = offers_svc.order_book_entries(all_offers, my_club_id)
+    # Ranked on what each buyer bid, never on the seller's own counters.
+    bids = await offers_svc.buyer_bids(db, all_offers)
+    entries = offers_svc.order_book_entries(all_offers, my_club_id, bids)
 
     if is_seller:
         best = max(
-            (o.fee_amount for o in active_offers if o.fee_amount and o.deal_type != DealType.LOAN),
+            (bids[o.id] for o in active_offers if bids[o.id] and o.deal_type != DealType.LOAN),
             default=None,
         )
         reserve_met = (
@@ -531,7 +533,8 @@ async def get_order_book(
             return OrderBookResponse(sale_id=sale.id, role="buyer", active_count=active_count)
         my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
         # Loans do not rank against permanent transfer fees.
-        if my_offer.deal_type == DealType.LOAN or my_offer.fee_amount is None:
+        my_bid = bids[my_offer.id]
+        if my_offer.deal_type == DealType.LOAN or my_bid is None:
             return OrderBookResponse(
                 sale_id=sale.id,
                 role="buyer",
@@ -544,12 +547,12 @@ async def get_order_book(
 
         perm_active = [
             o for o in active_offers
-            if o.deal_type != DealType.LOAN and o.fee_amount is not None
+            if o.deal_type != DealType.LOAN and bids[o.id] is not None
         ]
-        active_amounts = [o.fee_amount for o in perm_active]
+        active_amounts = [bids[o.id] for o in perm_active]
         sorted_amounts = sorted(active_amounts, reverse=True)
         reference = sale.asking_price or (sorted_amounts[0] if sorted_amounts else None)
-        if not offers_svc.is_serious_permanent_bid(my_offer.fee_amount, reference):
+        if not offers_svc.is_serious_permanent_bid(my_bid, reference):
             return OrderBookResponse(
                 sale_id=sale.id,
                 role="buyer",
@@ -560,13 +563,13 @@ async def get_order_book(
                 your_entry=my_entry,
             )
 
-        my_rank = (sorted_amounts.index(my_offer.fee_amount) + 1) if my_offer.fee_amount in sorted_amounts else None
+        my_rank = sorted_amounts.index(my_bid) + 1
         band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
         other_amounts = [
-            o.fee_amount for o in perm_active
+            bids[o.id] for o in perm_active
             if str(o.from_club_id) != str(my_club_id)
         ]
-        tiers = _compute_tiers(other_amounts, my_offer.fee_amount, band)
+        tiers = _compute_tiers(other_amounts, my_bid, band)
         return OrderBookResponse(
             sale_id=sale.id,
             role="buyer",

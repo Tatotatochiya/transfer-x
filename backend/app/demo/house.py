@@ -293,6 +293,7 @@ async def _answer_as_seller(db: AsyncSession, offer, house, run) -> str | None:
     from app.offers import actions
     from app.offers.models import Offer
     from app.offers.schemas import OfferCounterRequest
+    from app.offers.service import buyer_bids
     from app.players.models import Player
 
     owner = await db.get(User, house.user_id)
@@ -309,11 +310,12 @@ async def _answer_as_seller(db: AsyncSession, offer, house, run) -> str | None:
         offer = await db.get(Offer, offer_id)
 
     rivals = await _rival_offers(db, offer.player_id, house.id)
-    best = max(rivals, key=lambda o: o.fee_amount or 0, default=None)
+    bids = await buyer_bids(db, rivals)  # what they bid, not what this club asked them for
+    best = max(rivals, key=lambda o: (o.fee_amount and bids[o.id]) or 0, default=None)
     fee = offer.fee_amount or Decimal(0)
-    if best is not None and (best.fee_amount or 0) > fee and offer.deal_type != DealType.LOAN:
+    if best is not None and (bids[best.id] or 0) > fee and offer.deal_type != DealType.LOAN:
         if counters < MAX_COUNTERS:
-            ask = _round_half_m((best.fee_amount or 0) + HALF_M)
+            ask = _round_half_m((bids[best.id] or 0) + HALF_M)
             await actions.add_message(db, owner, house, offer, LABEL + "We have a better offer on the table. Can you improve?")
             offer = await db.get(Offer, offer_id)
             await actions.counter_offer(db, owner, house, offer, OfferCounterRequest(fee_amount=ask))
@@ -825,6 +827,7 @@ async def make(db: AsyncSession, user, offer_id: uuid.UUID, action: str, fee: De
     from app.offers import actions
     from app.offers.models import Offer
     from app.offers.schemas import OfferCounterRequest
+    from app.offers.service import buyer_bids
     from app.players.models import Player
 
     controls = await offer_controls(db, user, offer_id)
@@ -847,7 +850,8 @@ async def make(db: AsyncSession, user, offer_id: uuid.UUID, action: str, fee: De
             fee = fee if fee is not None and fee < (offer.fee_amount or 0) else _round_half_m((offer.fee_amount or 0) * Decimal("0.9"))
     if action == "sell_to_rival":
         rivals = await _rival_offers(db, offer.player_id, house.id)
-        best = max(rivals, key=lambda o: o.fee_amount or 0)
+        bids = await buyer_bids(db, rivals)
+        best = max(rivals, key=lambda o: (o.fee_amount and bids[o.id]) or 0)
         await actions.add_message(db, owner, house, offer, CHOSEN + "We've accepted another club's offer.")
         await actions.reject_offer(db, owner, house, await db.get(Offer, offer_id))
         await actions.accept_offer(db, owner, house, await db.get(Offer, best.id))

@@ -51,6 +51,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
+- Fix R-03 to R-10 (R-01 and R-02 are done) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
 - Run the read-only production check (migrations 0130 to 0132, two-factor off, documents copied into Postgres).
 
 ## Related documents

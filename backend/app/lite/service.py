@@ -636,11 +636,14 @@ async def suggested_counter_fee(db: AsyncSession, offer, *, side: str, your_move
         # "Ask for £21m" opens this card with the same figure).
         counter = valuation
     elif side == "seller":
-        rival = (await db.execute(select(func.max(_Offer.fee_amount)).where(
+        from app.offers.service import buyer_bids
+
+        rivals = list((await db.execute(select(_Offer).where(
             _Offer.player_id == offer.player_id, _Offer.id != offer.id, _Offer.to_club_id == offer.to_club_id,
             _Offer.deal_type == offer.deal_type,
-            _Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED])))).scalar()
-        rival = float(rival) if rival else None
+            _Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED])))).scalars())
+        # What rivals bid, not what this club has asked them for.
+        rival = max((float(b) for b in (await buyer_bids(db, rivals)).values() if b), default=None)
         price = await _prices(db, [offer.player], owned={offer.player_id})
         listed = price[offer.player_id][0] if offer.player_id in price and price[offer.player_id][1] == "listed" else None
         if listed and fee < listed:

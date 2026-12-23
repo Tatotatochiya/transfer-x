@@ -4,9 +4,9 @@ import { renderWithProviders } from "../../test/utils";
 import LiteOfferCardPage from "./LiteOfferCardPage";
 import { Route, Routes } from "react-router-dom";
 
-const card = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+const card = vi.hoisted(() => ({ value: {} as Record<string, unknown> | undefined }));
 vi.mock("../../hooks/useLite", () => ({
-  useLiteOfferCard: () => ({ data: card.value, isLoading: false, error: null }),
+  useLiteOfferCard: () => ({ data: card.value, isLoading: !card.value, error: null }),
   useTeamContact: () => ({ data: { name: "Sam", label: "Sam" } }),
 }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
@@ -53,6 +53,18 @@ describe("LiteOfferCardPage as the push decision sheet", () => {
     renderCard("/lite/offers/o1?from=push");
     expect(screen.getByText(/This has changed since we told you: the offer has been withdrawn/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See what happened" })).toHaveAttribute("href", "/offers/o1");
+  });
+
+  it("opens once the offer has loaded", () => {
+    // As it is in the app: the first render has no offer yet. A hook placed
+    // after the loading return crashed the page here (review R-01).
+    card.value = undefined;
+    const page = <Routes><Route path="/lite/offers/:offerId" element={<LiteOfferCardPage />} /></Routes>;
+    const { rerender } = renderCard("/lite/offers/o1");
+    expect(screen.queryByRole("button", { name: /^Accept/ })).not.toBeInTheDocument();
+    card.value = { ...base };
+    rerender(page);
+    expect(screen.getByRole("button", { name: /^Accept/ })).toBeInTheDocument();
   });
 
   it("looks as before when opened from the app", () => {

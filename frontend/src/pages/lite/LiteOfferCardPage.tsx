@@ -70,6 +70,9 @@ export default function LiteOfferCardPage() {
   const [counterFee, setCounterFee] = useState<number | null>(Number(params.get("amount")) || null);
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // Above the loading and error returns below: a hook after them crashes the
+  // page as soon as the offer arrives.
+  const [ackNonPlain, setAckNonPlain] = useState(false);
 
   const counter = counterFee ?? card?.counter_suggestion ?? null;
   const body = useMemo(
@@ -118,7 +121,6 @@ export default function LiteOfferCardPage() {
   const sendCounter = () => run("counter", { fee_amount: counter });
   const reject = () => run("reject");
 
-  const [ackNonPlain, setAckNonPlain] = useState(false);
   const buyerOverBudget = card.side === "buyer" && !!money?.over_budget && !money?.requires_approval;
   const title = card.side === "seller"
     ? `${cap(other)} ${loan ? "wants to loan" : "offers"} ${liteMoney(card.fee)} for ${player}`

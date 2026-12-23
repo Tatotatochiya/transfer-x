@@ -1605,7 +1605,10 @@ export interface OrderBookEntry {
   kind: "offer";
   id: string;
   club: OrderBookClubSummary | null;
+  /** The buying club's own bid, even while the seller's counter is waiting. */
   fee_amount: number | null;
+  /** What the selling club has asked for instead, until the buyer answers. */
+  asked_amount?: number | null;
   wage_weekly: number | null;
   /** Offers only; bids leave these unset. */
   deal_type?: "PERMANENT" | "LOAN" | null;

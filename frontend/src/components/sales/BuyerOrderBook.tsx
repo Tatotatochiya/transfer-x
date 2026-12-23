@@ -133,7 +133,11 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
               </div>
             </div>
             {ob.your_entry.is_countered && (
-              <p className="mt-1 text-small text-warning-text-alt">Countered — awaiting response</p>
+              <p className="mt-1 text-small text-warning-text-alt">
+                {ob.your_entry.asked_amount != null
+                  ? `They asked ${formatCurrency(ob.your_entry.asked_amount)}`
+                  : "Countered"}
+              </p>
             )}
           </div>
         </div>

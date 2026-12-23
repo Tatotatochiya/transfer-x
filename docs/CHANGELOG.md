@@ -18,7 +18,11 @@ Out of scope: internal refactors with no behaviour change, minor documentation w
 
 ## Format
 
-Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): most recent changes at the top, grouped under `### Added` / `### Changed` / `### Fixed` / `### Removed`, with unreleased work under `## [Unreleased]`.
+Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): most recent changes at the top, grouped under `### Added` / `### Changed` / `### Fixed` / `### Removed`, with unreleased work under `## [Unreleased]`
+### Fixed
+- **Opening an offer in Lite crashed (review R-01):** since 2026-12-19 the page failed as soon as the offer loaded, including from a phone notification.
+- **A seller's counter looked like a rival bid (review R-02):** offers are ranked on what each buying club has bid itself (`offers.service.buyer_bids`), not on the terms on the table. The counter shows as "You asked" or "They asked". Lite's suggested counter, the AI advisor and house clubs use the same figure.
+.
 
 Maintained by the [`documentation-standards`](../.claude/skills/documentation-standards/SKILL.md) skill — update it as part of any session that ships a real change, not in a batch after the fact.
 

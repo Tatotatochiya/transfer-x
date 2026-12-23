@@ -129,6 +129,11 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
                 <p className={`text-body font-semibold tabular-nums ${entry.rank === 1 && !isLoan(entry) ? "text-success-text" : "text-text"}`}>
                   {offerHeadline(entry)}
                 </p>
+                {entry.asked_amount != null && (
+                  <p className="text-caption text-text-muted tabular-nums">
+                    You asked {formatCurrency(entry.asked_amount)}
+                  </p>
+                )}
                 {isLoan(entry) && entry.wage_weekly != null && (
                   <p className="text-caption text-text-muted tabular-nums">
                     {formatCurrency(entry.wage_weekly)}/wk
