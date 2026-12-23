@@ -123,6 +123,7 @@ async def test_order_book_excludes_loans_and_blocks_lowball_probe(client: AsyncC
             "sale_type": "OPEN_TO_OFFERS",
             "availability": "EITHER",
             "asking_price": 20_000_000,
+            "bidder_visibility": "RANKING",
         },
         headers=_auth_headers(seller),
     )).json()

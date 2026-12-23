@@ -45,7 +45,8 @@ A club lists a player from wherever he is: **List** on his squad row, **List for
 
 - **Defaults:** Open to Offers, no price, no "Offers by" date.
 - **The model's estimate** appears beside the price as a one-click suggestion. It is never pre-filled. The reasons are in [product ADR 0003](../decisions/0003-listing-a-player.md).
-- **A player has at most one open listing**, enforced by the database. A listing cannot be edited: to change its price or type, withdraw it and list again.
+- **A player has at most one open listing**, enforced by the database. Apart from what bidders see, a listing cannot be edited: to change its price or type, withdraw it and list again.
+- **What bidders see about other offers:** nothing (the default), that there is other interest, or where their offer ranks. The seller can change it while the listing is open. No bidder is ever told it's the only one ([ADR 0016](../decisions/0016-the-seller-chooses-what-bidders-see.md)).
 - **Not available to (optional):** the seller can shut out named clubs and whole domestic leagues (migration `0117`). While the listing is open, an excluded club can't make any offer for him, whether against the listing or a direct approach. That way, leaving the listing out of the offer doesn't get round the exclusion.
   - **What the excluded club sees:** the refusal is neutral ("His club isn't taking offers from your club for him."). The club still sees that he's listed, and isn't told it was excluded or why.
   - **Shortlist alert:** an excluded club with him on its shortlist isn't told he's available.
@@ -66,7 +67,7 @@ A club can ask about any TransferX player before making an offer: openly, or ano
    - Players at clubs outside TransferX can't be offered for.
 2. **Responses.** The seller accepts, rejects or counters. A counter can change any term except the deal type, and is validated like a new offer. Either side can keep countering, and the buyer can improve its own offer or withdraw it.
    - **Confirmation:** sending an offer, sending a counter and accepting each show what's being agreed first: the player, the other club, the fee, how it's paid, add-ons, sell-on and what it does to the club's own budget. A manager over the club's threshold is told it goes to an approver.
-   - **Ranking:** offers for the same player are ranked on what each buying club has bid. A seller's counter is what it asked for, so it changes nobody's place; it counts once the buyer agrees to that figure or offers its own.
+   - **Ranking:** offers for the same player are ranked on what each buying club has bid. A seller's counter is what it asked for, so it changes nobody's place; it counts once the buyer agrees to that figure or offers its own. Bidders see a ranking only if the seller shares it (below).
 3. **Expiry.** By default an offer expires when the buying club's transfer window closes. Between windows, it expires when the next window closes. With no windows set up for the buying club's country, it lasts 7 days. The buyer can choose an earlier time ([product ADR 0014](../decisions/0014-offers-and-deals-run-out-at-the-window-close.md)). The offer page shows the exact time with a live countdown. An offer past its expiry is closed by the `expire_stale_offers` job, and the reservation is released.
 4. **Acceptance.** The terms are copied onto a new deal ([transfer lifecycle](./transfer-lifecycle.md)). Rival buyers' offers on the same player are closed and their reservations released, and an anonymous buyer is revealed to the seller. The offer page then sends both clubs to the deal.
 

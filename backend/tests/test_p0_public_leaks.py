@@ -84,11 +84,11 @@ async def test_offers_competition_requires_auth_and_hides_unlisted_offers_from_o
 
     # Outsider club cannot probe confidential offers on an unlisted player
     out_book = (await client.get(f"/offers/competition/{player['id']}", headers=_auth_headers(outsider))).json()
-    assert out_book["active_count"] == 0 and out_book["entries"] == []
+    assert out_book["active_count"] is None and out_book["entries"] == []
 
-    # Seller and bidding buyer still see the real count
+    # The seller sees the count; the bidder sees its own offer, not that it's alone (review R-05)
     assert (await client.get(f"/offers/competition/{player['id']}", headers=_auth_headers(seller))).json()["active_count"] == 1
-    assert (await client.get(f"/offers/competition/{player['id']}", headers=_auth_headers(buyer))).json()["active_count"] == 1
+    assert (await client.get(f"/offers/competition/{player['id']}", headers=_auth_headers(buyer))).json()["your_entry"] is not None
 
 
 async def test_used_email_confirm_link_redacts_live_offer_for_non_recipient(client: AsyncClient, db):

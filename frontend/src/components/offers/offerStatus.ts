@@ -56,7 +56,7 @@ export interface OfferViewer {
 const DAY = 86_400_000;
 
 export interface BuyerRanking {
-  /** The tab's suffix: "Leading", "Only offer", "2nd of 4". */
+  /** The heading's suffix: "Leading", "2nd of 4". */
   short: string;
   /** For the waiting status card. */
   sentence: string;
@@ -71,13 +71,15 @@ const ordinal = (n: number) => {
 /**
  * Where the buyer's offer stands among the open offers, so the tab and the
  * status card can say it without a click. The order book ranks by fee and
- * sends a rank only to a club with an open offer (none for a loan with no
- * fee); it already shows the buyer this, so nothing new is revealed.
+ * sends a rank only when the seller shares it and another offer competes, so a
+ * lone bidder is never told it's alone (review R-05).
  */
 export function buyerRanking(book: OrderBook | null | undefined): BuyerRanking | null {
-  if (!book || book.role !== "buyer" || book.your_rank == null) return null;
-  const n = book.active_count;
-  if (n <= 1) return { short: "Only offer", sentence: "Yours is the only offer." };
+  if (!book || book.role !== "buyer") return null;
+  const n = book.active_count ?? 0;
+  if (book.your_rank == null || n <= 1) {
+    return book.other_interest ? { short: "Other interest", sentence: "There's other interest in this player." } : null;
+  }
   if (book.is_leading) return { short: "Leading", sentence: `Yours is the leading offer of ${n}.` };
   return { short: `${ordinal(book.your_rank)} of ${n}`, sentence: `You're ${ordinal(book.your_rank)} of ${n} offers.` };
 }
@@ -89,7 +91,7 @@ export function buyerRanking(book: OrderBook | null | undefined): BuyerRanking |
  */
 export function sellerRanking(book: OrderBook | null | undefined, offerId: string): BuyerRanking | null {
   if (!book || book.role !== "seller") return null;
-  const n = book.active_count;
+  const n = book.active_count ?? 0;
   const mine = book.entries.find((e) => e.id === offerId);
   if (!mine || mine.fee_amount == null) return null;
   if (n <= 1) return { short: "Only offer", sentence: "It's the only offer for him." };

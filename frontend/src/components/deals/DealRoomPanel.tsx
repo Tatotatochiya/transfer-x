@@ -213,8 +213,10 @@ function DocumentsTab({
   const queryClient = useQueryClient();
   const { addToast } = useToast();
   const [uploading, setUploading] = useState(false);
-  const [audience, setAudience] = useState<CommentAudience>("SHARED");
   const privateAudience = privateAudienceFor(viewerSide);
+  // A club chooses who can see its files; nothing is chosen for it (review R-08).
+  const [chosen, setAudience] = useState<CommentAudience | null>(null);
+  const audience = privateAudience ? chosen : "SHARED";
 
   const { data: attachments = [], isLoading } = useQuery<DealAttachment[]>({
     queryKey: ["deals", dealId, "attachments"],
@@ -222,6 +224,7 @@ function DocumentsTab({
   });
 
   async function handleUpload(file: File) {
+    if (!audience) return;
     setUploading(true);
     try {
       const form = new FormData();
@@ -283,18 +286,22 @@ function DocumentsTab({
       {canWrite && (
         <div className="mt-4">
           {privateAudience && (
-            <div className="mb-2 flex w-fit gap-1 rounded-lg bg-surface-inset p-0.5 text-caption">
+            <div role="group" aria-label="Who can see it" className="mb-2 flex flex-wrap items-center gap-2 text-caption text-text-secondary">
+              Who can see it
+              <div className="flex w-fit gap-1 rounded-lg bg-surface-inset p-0.5">
               <button
                 type="button"
+                aria-pressed={audience === "SHARED"}
                 onClick={() => setAudience("SHARED")}
                 className={`min-h-11 lg:min-h-0 rounded-md px-3 py-1 font-medium transition-colors ${
                   audience === "SHARED" ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
                 }`}
               >
-                Shared
+                Everyone in the deal
               </button>
               <button
                 type="button"
+                aria-pressed={audience === privateAudience}
                 onClick={() => setAudience(privateAudience)}
                 className={`min-h-11 lg:min-h-0 rounded-md px-3 py-1 font-medium transition-colors ${
                   audience === privateAudience ? "bg-warning-bg text-warning-text" : "text-text-muted hover:text-text"
@@ -302,15 +309,18 @@ function DocumentsTab({
               >
                 My club only
               </button>
+              </div>
             </div>
           )}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-input-border px-4 py-3 text-caption text-text-muted transition-colors hover:border-accent hover:text-text">
-            {uploading ? "Uploading…" : "+ Upload file (PDF, DOC, JPG, PNG — max 10MB)"}
+          <label className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-input-border px-4 py-3 text-center text-caption text-text-muted transition-colors ${audience ? "cursor-pointer hover:border-accent hover:text-text" : "cursor-not-allowed opacity-60"}`}>
+            {uploading ? "Uploading…"
+              : !audience ? "Choose who can see it to upload a file"
+              : `+ Upload for ${audience === "SHARED" ? "both clubs, the agent and the player" : "your club only"} (PDF, DOC, JPG, PNG, max 10MB)`}
             <input
               type="file"
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
               className="hidden"
-              disabled={uploading}
+              disabled={uploading || !audience}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); }}
             />
           </label>

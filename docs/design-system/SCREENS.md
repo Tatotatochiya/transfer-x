@@ -302,7 +302,7 @@ valuation and your latest figure, with the gap shaded, and every round (a disclo
 the Offer history tab from 1024px).
 
 **Sections.**
-- **The ranking heads the Terms tab, the one that's open.** It's a card headed "Ranking · 2nd of 4" (or "Leading", "Only offer") for the buyer, and "Other bids · n" for the seller, above the terms. It changed on 28 November 2026; before then it sat behind Messages in the rail.
+- **The ranking heads the Terms tab, the one that's open.** It's a card headed "Ranking · 2nd of 4" (or "Leading") for the buyer when the seller shares rankings, "Other offers" otherwise, and "Other bids · n" for the seller, above the terms. It changed on 28 November 2026; before then it sat behind Messages in the rail.
 - **Below 1024px:** a segmented control with Terms and Messages.
 - **From 1024px:** Terms and Offer history tabs, plus a 340px sticky rail of messages only.
 - **Status card:** a waiting buyer's status card also says it ("You're 2nd of 4 offers.").

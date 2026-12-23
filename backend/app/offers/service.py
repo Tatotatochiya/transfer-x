@@ -14,6 +14,7 @@ from app.common.filters import apply_date_range
 from app.common.schemas import WhoseMove
 from app.deals.models import Deal, DealStage, DealStatus, DealType
 from app.offers.models import Offer, OfferEvent, OfferEventType, OfferMessage, OfferStatus
+from app.sales.models import BidderVisibility
 
 _OFFER_EXPIRY_DAYS = 7
 _TERMINAL = {OfferStatus.ACCEPTED, OfferStatus.REJECTED, OfferStatus.WITHDRAWN, OfferStatus.EXPIRED}
@@ -1685,6 +1686,74 @@ async def competition_positions(db: AsyncSession, player_id: uuid.UUID) -> dict[
     }
 
 
+async def player_visibility(db: AsyncSession, player_id: uuid.UUID) -> str:
+    """What bidders for him learn about the other offers: his open listing's
+    setting. A club that never listed him never chose to share anything."""
+    from app.sales.models import Sale, SaleStatus
+
+    return (await db.execute(
+        select(Sale.bidder_visibility).where(Sale.player_id == player_id, Sale.status == SaleStatus.OPEN).limit(1)
+    )).scalar_one_or_none() or BidderVisibility.NOTHING
+
+
+async def offer_visibility(db: AsyncSession, offer: Offer) -> str:
+    """The same, for the club that made this offer: the listing it was made
+    against, as its offer page shows it."""
+    from app.sales.models import Sale
+
+    if offer.sale_id is not None:
+        return (await db.execute(select(Sale.bidder_visibility).where(Sale.id == offer.sale_id))).scalar_one()
+    return await player_visibility(db, offer.player_id)
+
+
+def buyer_order_book(
+    active_offers: list[Offer],
+    entries: list,
+    bids: dict[uuid.UUID, Decimal | None],
+    my_club_id: uuid.UUID | None,
+    *,
+    visibility: str,
+    asking_price: Decimal | None = None,
+    sale_id: uuid.UUID | None = None,
+) -> "OrderBookResponse":
+    """What a club that isn't the seller sees: its own offer, plus what the
+    seller chose to share (review R-05).
+
+    A lone bidder gets the same answer whatever the seller chose, so nothing
+    here says "you're the only one". Neither does the low bidder's (TX-34) nor
+    a loan's, which don't rank."""
+    from app.sales.schemas import OrderBookResponse
+    from app.sales.service import _band_width, _compute_tiers
+
+    mine = next((o for o in active_offers if my_club_id is not None and o.from_club_id == my_club_id), None)
+    my_entry = next((e for e in entries if mine is not None and e.id == mine.id), None)
+    book = OrderBookResponse(
+        sale_id=sale_id, role="buyer",
+        # Its row number in the full book is a rank too.
+        your_entry=my_entry.model_copy(update={"rank": 0}) if my_entry else None,
+    )
+    others = [o for o in active_offers if o.from_club_id != my_club_id]
+    if visibility == BidderVisibility.NOTHING or not others:
+        return book
+    book.other_interest = True
+    if visibility != BidderVisibility.RANKING or mine is None or mine.deal_type == DealType.LOAN:
+        return book
+
+    my_bid = bids[mine.id]
+    rivals = [bids[o.id] for o in others if o.deal_type != DealType.LOAN and bids[o.id] is not None]
+    if my_bid is None or not rivals:
+        return book
+    amounts = sorted([my_bid, *rivals], reverse=True)
+    if not is_serious_permanent_bid(my_bid, asking_price or amounts[0]):
+        return book
+    book.active_count = len(amounts)
+    book.your_rank = amounts.index(my_bid) + 1
+    book.is_leading = book.your_rank == 1
+    book.your_entry = my_entry.model_copy(update={"rank": book.your_rank})
+    book.tiers = _compute_tiers(rivals, my_bid, _band_width(amounts[0]))
+    return book
+
+
 async def notify_competition(
     db: AsyncSession,
     player_id: uuid.UUID,
@@ -1694,8 +1763,8 @@ async def notify_competition(
 ) -> None:
     """Tell other buyers when their place among the offers for a player
     changes because of someone else's offer: the first rival appears, or they
-    lose the lead. Never who, never how much: the same facts their Ranking
-    card already shows, at the moment they change. Call before commit, after
+    lose the lead. Never who, never how much, and never more than the seller
+    lets bidders see on this listing (`offer_visibility`). Call before commit, after
     the offer change has been flushed."""
     from app.notifications import service as notif_service
     from app.notifications.models import NotificationType
@@ -1718,6 +1787,11 @@ async def notify_competition(
         else:
             continue
         offer = await db.get(Offer, uuid.UUID(offer_id))
+        visibility = await offer_visibility(db, offer) if offer else BidderVisibility.NOTHING
+        if visibility == BidderVisibility.INTEREST and was_of == 1:
+            title, body = f"There is other interest in {name}", ""
+        elif visibility != BidderVisibility.RANKING:
+            continue
         await notif_service.notify_club(
             db, uuid.UUID(club_id), type=NotificationType.OFFER_COMPETITION,
             message=f"{title}. {body}".strip(), link=f"/offers/{offer_id}?tab=bids",
@@ -1739,7 +1813,7 @@ async def get_offer_competition(
 ) -> "OrderBookResponse":
     """Player-scoped order book. Works for both sale-linked and standalone offers."""
     from app.sales.schemas import OrderBookResponse
-    from app.sales.service import _band_width, _compute_tiers, _fmt_millions
+    from app.sales.service import _fmt_millions
 
     result = await db.execute(
         select(Offer)
@@ -1748,16 +1822,17 @@ async def get_offer_competition(
         .order_by(Offer.fee_amount.desc().nullsfirst(), Offer.created_at.asc())
     )
     all_offers = list(result.scalars())
-
     _active = {OfferStatus.SENT, OfferStatus.COUNTERED}
+
+    # The seller's view is of the offers it received. A club bidding for him is
+    # a buyer, even if it sold him before: otherwise it would see its rivals.
+    received = [o for o in all_offers if my_club_id is not None and o.to_club_id == my_club_id]
+    bidding = any(o.from_club_id == my_club_id and o.status in _active for o in all_offers)
+    is_seller = bool(received) and not bidding
+    if is_seller:
+        all_offers = received
     active_offers = [o for o in all_offers if o.status in _active]
     active_count = len(active_offers)
-
-    # Seller = receives offers (to_club_id matches viewer)
-    is_seller = my_club_id is not None and any(
-        o.to_club_id is not None and str(o.to_club_id) == str(my_club_id)
-        for o in all_offers
-    )
 
     bids = await buyer_bids(db, all_offers)
     entries = order_book_entries(all_offers, my_club_id, bids)
@@ -1777,59 +1852,9 @@ async def get_offer_competition(
             entries=entries,
             summary=" · ".join(parts),
         )
-    else:
-        my_offer = next(
-            (o for o in active_offers if my_club_id and str(o.from_club_id) == str(my_club_id)),
-            None,
-        )
-        if my_offer is None:
-            return OrderBookResponse(role="buyer", active_count=active_count)
-
-        my_entry = next((e for e in entries if str(e.id) == str(my_offer.id)), None)
-        # Loans do not rank against permanent transfer fees.
-        my_bid = bids[my_offer.id]
-        if my_offer.deal_type == DealType.LOAN or my_bid is None:
-            return OrderBookResponse(
-                role="buyer",
-                active_count=active_count,
-                tiers=[],
-                your_rank=None,
-                is_leading=False,
-                your_entry=my_entry,
-            )
-
-        perm_active = [
-            o for o in active_offers
-            if o.deal_type != DealType.LOAN and bids[o.id] is not None
-        ]
-        active_amounts = [bids[o.id] for o in perm_active]
-        sorted_amounts = sorted(active_amounts, reverse=True)
-        top_amount = sorted_amounts[0] if sorted_amounts else None
-        if not is_serious_permanent_bid(my_bid, top_amount):
-            return OrderBookResponse(
-                role="buyer",
-                active_count=active_count,
-                tiers=[],
-                your_rank=None,
-                is_leading=False,
-                your_entry=my_entry,
-            )
-
-        my_rank = sorted_amounts.index(my_bid) + 1
-        band = _band_width(max(active_amounts)) if active_amounts else Decimal("5000000")
-        other_amounts = [
-            bids[o.id] for o in perm_active
-            if str(o.from_club_id) != str(my_club_id)
-        ]
-        tiers = _compute_tiers(other_amounts, my_bid, band)
-        return OrderBookResponse(
-            role="buyer",
-            active_count=active_count,
-            tiers=tiers,
-            your_rank=my_rank,
-            is_leading=my_rank == 1,
-            your_entry=my_entry,
-        )
+    return buyer_order_book(
+        active_offers, entries, bids, my_club_id, visibility=await player_visibility(db, player_id),
+    )
 
 
 async def expire_stale_offers(db: AsyncSession) -> int:

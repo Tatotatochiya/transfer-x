@@ -5,7 +5,7 @@ from decimal import Decimal
 from pydantic import BaseModel, field_validator
 
 from app.players.schemas import ActiveDealStub
-from app.sales.models import ListingAvailability, SaleStatus, SaleType
+from app.sales.models import BidderVisibility, ListingAvailability, SaleStatus, SaleType
 from app.valuation.schemas import ValuationResponse
 
 
@@ -29,6 +29,8 @@ class SaleCreateRequest(BaseModel):
     # listed (sales.service.check_buyer_not_excluded). Seller and staff only.
     excluded_club_ids: list[uuid.UUID] = []
     excluded_leagues: list[str] = []
+    # What clubs bidding for him learn about the other offers.
+    bidder_visibility: BidderVisibility = BidderVisibility.NOTHING
 
     @field_validator("asking_price", "reserve_price", mode="before")
     @classmethod
@@ -36,6 +38,10 @@ class SaleCreateRequest(BaseModel):
         if v is not None and v < 0:
             raise ValueError("must be non-negative")
         return v
+
+
+class BidderVisibilityRequest(BaseModel):
+    bidder_visibility: BidderVisibility
 
 
 class SellerClubSummary(BaseModel):
@@ -88,6 +94,8 @@ class SaleResponse(BaseModel):
     # Player-scoped (not sale-scoped) on purpose: it stays correct for listings
     # closed before deals began carrying sale_id.
     active_deal: ActiveDealStub | None = None
+    # What bidders learn about the other offers. Null for everyone but the seller and staff.
+    bidder_visibility: BidderVisibility | None = None
     # Who the seller shut out. Empty for everyone but the seller and staff.
     excluded_clubs: list[ExcludedClub] = []
     excluded_leagues: list[str] = []
@@ -158,12 +166,17 @@ class OrderBookTier(BaseModel):
 class OrderBookResponse(BaseModel):
     sale_id: uuid.UUID | None = None
     role: str  # "seller" | "buyer"
-    active_count: int
+    # Open offers. A buyer gets it only alongside a rank, so never below 2: a
+    # count of 0 or 1 tells it it has no competition (review R-05).
+    active_count: int | None = None
     # Seller fields
     entries: list[OrderBookEntry] = []
     summary: str = ""
     # Buyer fields
     tiers: list[OrderBookTier] = []
+    # Another club has an open offer, and the seller lets bidders know. False
+    # covers every other case alike: no rival, or a seller who isn't saying.
+    other_interest: bool = False
     your_rank: int | None = None
     is_leading: bool = False
     your_entry: OrderBookEntry | None = None

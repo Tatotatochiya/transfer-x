@@ -247,12 +247,16 @@ describe("buyerRanking", () => {
   const book = (over: Partial<OrderBook>): OrderBook =>
     ({ role: "buyer", active_count: 4, your_rank: 2, is_leading: false, tiers: [], entries: [], your_entry: null, ...over } as OrderBook);
 
-  it("names the place, the lead, or the only offer", () => {
+  it("names the place or the lead", () => {
     expect(buyerRanking(book({}))).toEqual({ short: "2nd of 4", sentence: "You're 2nd of 4 offers." });
     expect(buyerRanking(book({ your_rank: 3, active_count: 13 }))?.short).toBe("3rd of 13");
     expect(buyerRanking(book({ your_rank: 11, active_count: 12 }))?.short).toBe("11th of 12");
     expect(buyerRanking(book({ your_rank: 1, is_leading: true }))).toEqual({ short: "Leading", sentence: "Yours is the leading offer of 4." });
-    expect(buyerRanking(book({ your_rank: 1, is_leading: true, active_count: 1 }))?.short).toBe("Only offer");
+  });
+
+  it("says there is other interest when that's all the seller shares, and never that there is none", () => {
+    expect(buyerRanking(book({ your_rank: null, active_count: null, other_interest: true }))?.sentence).toBe("There's other interest in this player.");
+    expect(buyerRanking(book({ your_rank: 1, is_leading: true, active_count: 1 }))).toBeNull();
   });
 
   it("says nothing without a rank, or to a seller", () => {

@@ -12,6 +12,8 @@ export type SaleType = "AUCTION" | "OPEN_TO_OFFERS" | "FIXED_PRICE";
 /** What a listing's club will consider — separate from SaleType, which is how
  *  offers arrive. */
 export type ListingAvailability = "TRANSFER" | "LOAN" | "EITHER";
+/** What clubs bidding for a listed player learn about the other offers. */
+export type BidderVisibility = "NOTHING" | "INTEREST" | "RANKING";
 export type SaleStatus = "OPEN" | "CLOSED" | "WITHDRAWN" | "EXPIRED";
 
 export type OfferStatus =

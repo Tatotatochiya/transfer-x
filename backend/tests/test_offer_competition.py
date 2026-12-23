@@ -40,8 +40,18 @@ async def market(client: AsyncClient, db):
             "seller_id": await _get_seller_club_id(client, _auth_headers(seller))}
 
 
+async def _list(client, m, visibility: str | None = "RANKING", **body) -> str:
+    r = await client.post("/sales", json={"player_id": m["player"], "sale_type": "OPEN_TO_OFFERS", "asking_price": 16_000_000,
+                                          **({"bidder_visibility": visibility} if visibility else {}), **body},
+                          headers=_auth_headers(m["seller"]))
+    assert r.status_code == 201, r.text
+    m["sale"] = r.json()["id"]
+    return m["sale"]
+
+
 async def test_the_first_rival_tells_the_buyer_without_naming_them(client: AsyncClient, db, market):
     m = market
+    await _list(client, m)
     mine = await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 10_000_000)
     await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
 
@@ -59,6 +69,7 @@ async def test_the_first_rival_tells_the_buyer_without_naming_them(client: Async
 
 async def test_a_still_leading_buyer_hears_of_the_first_rival(client: AsyncClient, db, market):
     m = market
+    await _list(client, m)
     await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 20_000_000)
     await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
     [note] = await _notes(db, "comp_a@test.com")
@@ -67,6 +78,7 @@ async def test_a_still_leading_buyer_hears_of_the_first_rival(client: AsyncClien
 
 async def test_losing_the_lead_is_told_and_slipping_further_back_is_not(client: AsyncClient, db, market):
     m = market
+    await _list(client, m)
     await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 10_000_000)
     await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
     await _offer(client, _auth_headers(m["c"]), m["player"], m["seller_id"], 15_000_000)
@@ -80,6 +92,7 @@ async def test_losing_the_lead_is_told_and_slipping_further_back_is_not(client: 
 
 async def test_a_buyer_raising_past_the_leader_tells_the_leader(client: AsyncClient, db, market):
     m = market
+    await _list(client, m)
     mine = await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 10_000_000)
     await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
     r = await client.post(f"/offers/{mine['id']}/improve", json={"fee_amount": 14_000_000}, headers=_auth_headers(m["a"]))
@@ -89,6 +102,7 @@ async def test_a_buyer_raising_past_the_leader_tells_the_leader(client: AsyncCli
 
 async def test_a_sellers_counter_is_not_a_bid(client: AsyncClient, db, market):
     m = market
+    await _list(client, m)
     mine = await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 10_000_000)
     await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
     # The seller asks A for more than B offered: B hasn't been outbid.
@@ -110,10 +124,7 @@ async def _books(client, m, who: str) -> list[dict]:
 
 async def _listed_with_two_bids(client, m) -> dict:
     """A bids £10m and B £12m on a £16m listing. Returns A's offer."""
-    r = await client.post("/sales", json={"player_id": m["player"], "sale_type": "OPEN_TO_OFFERS", "asking_price": 16_000_000},
-                          headers=_auth_headers(m["seller"]))
-    assert r.status_code == 201, r.text
-    m["sale"] = r.json()["id"]
+    await _list(client, m)
     offers = []
     for who, fee in (("a", 10_000_000), ("b", 12_000_000)):
         r = await client.post("/offers", json={"player_id": m["player"], "sale_id": m["sale"], "to_club_id": m["seller_id"],
@@ -237,3 +248,118 @@ async def test_a_loan_counter_is_the_sellers_ask_too(client: AsyncClient, db, ma
     book = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["seller"]))).json()
     [entry] = book["entries"]
     assert (float(entry["loan_fee"]), float(entry["asked_amount"])) == (1_000_000, 3_000_000)
+
+
+# ── Review R-05: the seller chooses what bidders see ─────────────────────────
+
+
+async def _bid(client, m, who: str, fee: int) -> dict:
+    r = await client.post("/offers", json={"player_id": m["player"], "sale_id": m["sale"], "to_club_id": m["seller_id"],
+                                           "fee_amount": fee}, headers=_auth_headers(m[who]))
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _shared(book: dict) -> dict:
+    """What a buyer's book says about the other offers."""
+    out = {k: book[k] for k in ("active_count", "other_interest", "your_rank", "is_leading", "tiers", "entries", "summary")}
+    return out | {"entry_rank": (book["your_entry"] or {}).get("rank")}
+
+
+async def test_by_default_bidders_learn_nothing(client: AsyncClient, db, market):
+    m = market
+    await _list(client, m, None)
+    await _bid(client, m, "a", 10_000_000)
+    alone = [_shared(b) for b in await _books(client, m, "a")]
+    await _bid(client, m, "b", 12_000_000)
+    assert [_shared(b) for b in await _books(client, m, "a")] == alone, "a rival changes nothing"
+    assert alone[0] == {"active_count": None, "other_interest": False, "your_rank": None, "is_leading": False,
+                        "tiers": [], "entries": [], "summary": "", "entry_rank": 0}
+    assert await _notes(db, "comp_a@test.com") == []
+
+
+async def test_a_lone_bidder_looks_the_same_whatever_the_seller_shares(client: AsyncClient, db, market):
+    m = market
+    await _list(client, m, "NOTHING")
+    offer = await _bid(client, m, "a", 10_000_000)
+    seen = []
+    for level in ("NOTHING", "INTEREST", "RANKING"):
+        r = await client.put(f"/sales/{m['sale']}/bidder-visibility", json={"bidder_visibility": level}, headers=_auth_headers(m["seller"]))
+        assert r.status_code == 200 and r.json()["bidder_visibility"] == level, r.text
+        seen += await _books(client, m, "a")
+        # Nor does looking before bidding say that nobody has bid.
+        [viewer, _] = await _books(client, m, "c")
+        assert viewer["active_count"] is None
+    sale_less = [{k: v for k, v in b.items() if k != "sale_id"} for b in seen]
+    assert all(b == sale_less[0] for b in sale_less) and sale_less[0]["your_entry"]["id"] == offer["id"]
+    # And the buyer can't read the setting.
+    r = await client.get(f"/sales/{m['sale']}", headers=_auth_headers(m["a"]))
+    assert r.json()["bidder_visibility"] is None
+
+
+async def test_other_interest_says_only_that(client: AsyncClient, db, market):
+    m = market
+    await _list(client, m, "INTEREST")
+    await _bid(client, m, "a", 10_000_000)
+    await _bid(client, m, "b", 12_000_000)
+    await _bid(client, m, "c", 13_000_000)
+    for who in ("a", "b"):
+        for book in await _books(client, m, who):
+            assert book["other_interest"] and (book["active_count"], book["your_rank"], book["tiers"]) == (None, None, [])
+    [note] = await _notes(db, "comp_a@test.com")
+    assert (note.title, note.body) == ("There is other interest in Mo Rival", None)
+    # B led and was passed by C: that's ranking, which this seller doesn't share.
+    assert await _notes(db, "comp_b@test.com") == []
+
+
+async def test_a_low_bid_learns_of_interest_but_not_its_rank(client: AsyncClient, db, market):
+    m = market
+    await _list(client, m, "RANKING")
+    await _bid(client, m, "b", 12_000_000)
+    await _bid(client, m, "a", 1_000_000)
+    for book in await _books(client, m, "a"):
+        assert book["other_interest"] and (book["active_count"], book["your_rank"], book["your_entry"]["rank"]) == (None, None, 0)
+
+
+async def test_an_unlisted_player_shares_nothing(client: AsyncClient, db, market):
+    m = market
+    await _offer(client, _auth_headers(m["a"]), m["player"], m["seller_id"], 10_000_000)
+    await _offer(client, _auth_headers(m["b"]), m["player"], m["seller_id"], 12_000_000)
+    book = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["a"]))).json()
+    assert not book["other_interest"] and book["your_rank"] is None
+    assert await _notes(db, "comp_a@test.com") == []
+
+
+async def test_only_the_seller_changes_it_and_only_while_open(client: AsyncClient, db, market):
+    m = market
+    await _list(client, m)
+    url = f"/sales/{m['sale']}/bidder-visibility"
+    body = {"bidder_visibility": "NOTHING"}
+    assert (await client.put(url, json=body, headers=_auth_headers(m["a"]))).status_code == 403
+    assert (await client.put(url, json={"bidder_visibility": "ALL"}, headers=_auth_headers(m["seller"]))).status_code == 422
+    assert (await client.post(f"/sales/{m['sale']}/withdraw", headers=_auth_headers(m["seller"]))).status_code == 200
+    assert (await client.put(url, json=body, headers=_auth_headers(m["seller"]))).status_code == 400
+
+
+async def test_a_former_owner_bidding_for_him_sees_no_rivals(client: AsyncClient, db, market):
+    """It once received an offer for him, which used to make it "the seller":
+    every live offer, named, with its fee."""
+    import uuid
+    from datetime import datetime, timezone
+
+    from app.offers.models import Offer, OfferStatus
+
+    m = market
+    a_id = await _get_seller_club_id(client, _auth_headers(m["a"]))
+    b_id = await _get_seller_club_id(client, _auth_headers(m["b"]))
+    await _list(client, m, None)
+    db.add(Offer(player_id=uuid.UUID(m["player"]), from_club_id=uuid.UUID(b_id), to_club_id=uuid.UUID(a_id), fee_amount=5_000_000,
+                 status=OfferStatus.REJECTED, last_actor_club_id=uuid.UUID(a_id), last_action_at=datetime.now(timezone.utc)))
+    await db.commit()
+    await _bid(client, m, "a", 10_000_000)
+    await _bid(client, m, "b", 12_000_000)
+    book = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["a"]))).json()
+    assert (book["role"], book["entries"]) == ("buyer", [])
+    # And the seller sees the offers it received, not the last owner's.
+    seller = (await client.get(f"/offers/competition/{m['player']}", headers=_auth_headers(m["seller"]))).json()
+    assert len(seller["entries"]) == 2

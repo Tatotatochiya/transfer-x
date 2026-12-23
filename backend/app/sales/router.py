@@ -16,7 +16,7 @@ from app.deps import get_current_user, get_optional_user, get_seller_user
 from app.sales import service
 from app.sales.models import ListingAvailability, Sale, SaleStatus, SaleType
 from app.ws.manager import manager as ws_manager
-from app.sales.schemas import OrderBookResponse, SaleCreateRequest, SaleResponse
+from app.sales.schemas import BidderVisibilityRequest, OrderBookResponse, SaleCreateRequest, SaleResponse
 
 router = APIRouter(tags=["sales"])
 
@@ -61,6 +61,7 @@ def _enrich_sale_response(
         seller_club=sale.seller_club,
         cancelled_by_staff=sale.staff_cancel_reason is not None,
         staff_cancel_reason=sale.staff_cancel_reason if is_seller_or_staff else None,
+        bidder_visibility=sale.bidder_visibility if is_seller_or_staff else None,
     )
 
 
@@ -184,7 +185,8 @@ async def get_sale_order_book(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> OrderBookResponse:
-    """Order book for a sale. Seller sees full info; buyer sees anonymised tiers (requires own offer)."""
+    """Order book for a sale. Seller sees full info; a buyer sees what
+    the seller chose to share (`bidder_visibility`), never names."""
     sale = await service.get_sale_by_id(db, sale_id)
     if sale is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sale not found")
@@ -253,6 +255,7 @@ async def create_sale(
             availability=body.availability,
             excluded_club_ids=body.excluded_club_ids,
             excluded_leagues=body.excluded_leagues,
+            bidder_visibility=body.bidder_visibility,
         )
         if body.ai_assisted:
             from app.audit import service as audit_service
@@ -280,6 +283,37 @@ async def create_sale(
 
     sale = await service.get_sale_by_id(db, sale.id)
     resp = _enrich_sale_response(sale, viewer_club_id=club.id, is_staff=current_user.is_superuser)
+    return await _with_exclusions(db, resp, sale, is_seller_or_staff=True)
+
+
+# ── What bidders see ──────────────────────────────────────────────────────────
+
+
+@router.put("/sales/{sale_id}/bidder-visibility", response_model=SaleResponse)
+async def set_bidder_visibility(
+    sale_id: uuid.UUID,
+    body: BidderVisibilityRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _write: User = Depends(_market_write),
+):
+    """The seller changes what bidders learn about the other offers."""
+    club = await clubs_service.get_club_for_user(db, current_user.id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No club profile")
+    sale = await service.get_sale_by_id(db, sale_id)
+    if sale is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sale not found")
+    if sale.seller_club_id != club.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your sale")
+    try:
+        await service.set_bidder_visibility(db, sale, body.bidder_visibility, actor_user_id=current_user.id)
+        await db.commit()
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    sale = await service.get_sale_by_id(db, sale_id)
+    resp = _enrich_sale_response(sale, viewer_club_id=club.id)
     return await _with_exclusions(db, resp, sale, is_seller_or_staff=True)
 
 
