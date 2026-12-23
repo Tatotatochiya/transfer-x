@@ -25,6 +25,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **A browser test and a lint in CI (review R-10):** every pull request now takes a transfer from listing to completion in a real browser, on desktop and phone, Lite included, and checks the React hooks rules. See [testing strategy](./engineering/testing-strategy.md#browser-test).
 - **Sellers choose what bidders see (review R-05, [ADR 0016](./product/decisions/0016-the-seller-chooses-what-bidders-see.md)):** nothing (the default), that there is other interest, or where their offer ranks. It's set when listing and can be changed on the listing (`PUT /sales/{id}/bidder-visibility`). Notifications follow it. Migration 0135 sets listings already open to "Nothing".
 - **Staff can reset someone's two-factor:** "Reset two-factor" on Admin → Users, for anyone who lost their phone and recovery codes. It asks how staff checked it's them (audited), signs them out everywhere, emails them, and restarts their 14 days. Staff can't reset their own.
 - **Two-factor sign-in (TX-05):** authenticator-app codes with ten one-time recovery codes, set up in Account settings. Owners, Sporting Directors, Finance and TransferEx staff are asked to set it up, with a banner and a date; after 14 days it's required before anything else, and they can't turn it off. Signing in with it on asks for a code after the password.
@@ -39,6 +40,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **Player cards from the keyboard:** on Browse players at desktop size, a player could only be opened with a mouse. His name is now a link on the cards and in the list. The offer form's money fields and the agent's commission fields now have labels a screen reader reads out.
 - **Buyers were told when they were the only bidder (review R-05):** no count of 0 or 1 is shown or sent any more, and a buyer with nothing to see gets the same words whatever the reason.
 - **A former owner could see every rival's offer:** a club that had once received an offer for a player, and was now bidding for him, was treated as the seller by `GET /offers/competition/{player_id}`. It got every live offer, with names and fees. It's now a buyer like any other, and sellers see only the offers they received.
 - **Buttons hidden by the phone tabs (review R-09):** "Start demo" sat on top of Club and Ask, and the tabs covered the player page's own buttons, such as "Make an offer". Both now sit above the tabs, as does the compare tray.

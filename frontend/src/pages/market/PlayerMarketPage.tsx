@@ -39,7 +39,6 @@ import { nearbyDivisions } from "../../lib/divisions";
 type SavedFilters = Omit<PlayerFilterState, "search" | "club_search">;
 
 function toSavedFilters(f: PlayerFilterState): SavedFilters {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { search: _s, club_search: _c, ...rest } = f;
   return rest;
 }

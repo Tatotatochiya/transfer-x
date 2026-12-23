@@ -112,7 +112,6 @@ api.interceptors.response.use(
       // A public endpoint (the market, a listing) still answers signed out, so
       // ask once more without the token; a signed-in one fails as before.
       useAuthStore.getState().logout();
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { Authorization: _expired, ...headers } = (original.headers ?? {}) as Record<string, AxiosHeaderValue>;
       return api({ ...original, headers });
     }

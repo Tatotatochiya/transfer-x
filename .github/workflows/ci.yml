@@ -80,7 +80,7 @@ jobs:
         run: test "${{ needs.backend.result }}" = "success"
 
   frontend:
-    name: Frontend (TypeScript + Vitest)
+    name: Frontend (lint + TypeScript + Vitest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -95,7 +95,28 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
+      - name: Lint (React hooks rules)
+        run: npm run lint
       - name: TypeScript typecheck
         run: ./node_modules/.bin/tsc -b
       - name: Run Vitest suite
         run: ./node_modules/.bin/vitest run
+
+  browser:
+    # A transfer from listing to completion in a real browser, on desktop and
+    # phone, against the images production builds. The same script runs locally.
+    name: Browser test (desktop + phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take a transfer from listing to completion
+        run: ./scripts/browser-test.sh
+      - name: Keep the screenshots and traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: e2e/results
+          if-no-files-found: ignore
+          retention-days: 7

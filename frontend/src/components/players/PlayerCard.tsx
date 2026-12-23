@@ -4,6 +4,7 @@ import api from "../../lib/api";
 import type { FairValueSignal, Player, PlayerDetail } from "../../types/api";
 import Badge from "../ui/Badge";
 import ClubLink from "../ui/ClubLink";
+import PlayerLink from "../ui/PlayerLink";
 import FormBadge from "./FormBadge";
 import FairValueBadge from "./FairValueBadge";
 import { positionVariant, playerStatusVariant, playerStatusLabel } from "../../lib/badges";
@@ -57,9 +58,8 @@ export default function PlayerCard({ player, formScore, formTrend, fairValueSign
         {/* Info */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-1">
-            <p className="truncate text-body font-semibold text-text group-hover:text-accent transition-colors leading-tight">
-              {player.name}
-            </p>
+            {/* A real link: the card's own click can't be reached from the keyboard. */}
+            <PlayerLink id={player.id} name={player.name} className="truncate text-body font-semibold text-text group-hover:text-accent leading-tight" />
             {player.position && (
               <Badge variant={positionVariant(player.position)} className="shrink-0 !text-caption !px-1.5 !py-0">
                 {player.position}
