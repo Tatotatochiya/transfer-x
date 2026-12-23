@@ -8,6 +8,7 @@ import type { DealActions } from "../../hooks/useDealActions";
 import { formatCurrency, getApiError } from "../../lib/utils";
 import StatusCardShell from "../transfer/StatusCardShell";
 import type { DealStatusView, StatusAction } from "./dealStatus";
+import ContractEndField, { useContractEndDates } from "./ContractEndField";
 import EndTransferDialog from "./EndTransferDialog";
 import TermRounds from "./TermRounds";
 
@@ -37,15 +38,16 @@ function NoteField({ id, value, onChange }: { id: string; value: string; onChang
 }
 
 /** Proposing the player's personal terms, or countering them, inside the card (ADRs 0001, 0012). */
-function ProposeTermsForm({ actions, onCancel, initial, submitLabel }: {
-  actions: DealActions; onCancel: () => void;
+function ProposeTermsForm({ dealId, actions, onCancel, initial, submitLabel }: {
+  dealId: string; actions: DealActions; onCancel: () => void;
   /** The terms on the table, when countering them. */
-  initial?: { wage: number | null; bonus: number | null; years: number | null };
+  initial?: { wage: number | null; bonus: number | null; end: string | null };
   submitLabel: string;
 }) {
   const [wage, setWage] = useState(initial?.wage != null ? String(Math.round(initial.wage)) : "");
   const [bonus, setBonus] = useState(initial?.bonus ? String(Math.round(initial.bonus)) : "");
-  const [years, setYears] = useState(initial?.years != null ? String(initial.years) : "");
+  const [end, setEnd] = useState(initial?.end ?? "");
+  const loan = useContractEndDates(dealId).data?.length === 0;  // no end date of its own
   const [note, setNote] = useState("");
   return (
     <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-3">
@@ -57,21 +59,18 @@ function ProposeTermsForm({ actions, onCancel, initial, submitLabel }: {
         <label htmlFor="pt-bonus" className="mb-1 block text-small font-medium text-text-secondary">Signing bonus (£)</label>
         <CurrencyInput id="pt-bonus" value={bonus} onChange={setBonus} className={INPUT} />
       </div>
-      <div>
-        <label htmlFor="pt-years" className="mb-1 block text-small font-medium text-text-secondary">Contract length (years)</label>
-        <input id="pt-years" type="number" min={1} max={5} value={years} onChange={(e) => setYears(e.target.value)} className={INPUT} />
-      </div>
+      <ContractEndField dealId={dealId} id="pt-end" value={end} onChange={setEnd} className={INPUT} />
       {initial && <NoteField id="pt-note" value={note} onChange={setNote} />}
       <div className="flex flex-wrap gap-2 sm:col-span-3">
         <Button
           variant="primary"
           size="lg"
           loading={actions.setPersonalTerms.isPending}
-          disabled={wage === "" || years === ""}
+          disabled={wage === "" || (end === "" && !loan)}
           onClick={() => actions.setPersonalTerms.mutate({
             wage_weekly: wage !== "" ? Number(wage) : null,
             signing_bonus: bonus !== "" ? Number(bonus) : null,
-            length_years: years !== "" ? Number(years) : null,
+            contract_end_date: end || null,
             note: note.trim() || null,
           }, { onSuccess: onCancel })}
         >
@@ -397,12 +396,12 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
           )}
 
           {inline === "propose-terms" && (
-            <ProposeTermsForm actions={actions} onCancel={() => setInline(null)}
+            <ProposeTermsForm dealId={deal.id} actions={actions} onCancel={() => setInline(null)}
               submitLabel={viewerSide === "buyer" ? "Send to player" : `Send to ${B}`} />
           )}
           {inline === "counter-terms" && deal.personal_terms && (
-            <ProposeTermsForm actions={actions} onCancel={() => setInline(null)} submitLabel="Send counter"
-              initial={{ wage: deal.personal_terms.wage_weekly, bonus: deal.personal_terms.signing_bonus, years: deal.personal_terms.length_years }} />
+            <ProposeTermsForm dealId={deal.id} actions={actions} onCancel={() => setInline(null)} submitLabel="Send counter"
+              initial={{ wage: deal.personal_terms.wage_weekly, bonus: deal.personal_terms.signing_bonus, end: deal.personal_terms.contract_end_date ?? null }} />
           )}
           {inline === "commission-counter" && (
             <CommissionCounterForm

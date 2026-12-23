@@ -746,6 +746,58 @@ def _add_years(start: date, years: int) -> date:
         return start.replace(year=start.year + years, month=2, day=28)
 
 
+# A contract shorter than this isn't offered: the 30 June would be days away.
+_MIN_CONTRACT_DAYS = 30
+
+
+async def _contract_limits(db: AsyncSession, deal: Deal) -> tuple[date, date, date]:
+    """(start, earliest end, latest end) for the contract this deal leads to.
+    It starts when he can join: today, once the buying club's window opens, or
+    when his current contract runs out on a pre-contract."""
+    from app.config import settings
+    from app.transfer_window.service import hold_until
+
+    start = datetime.now(timezone.utc).date()
+    if deal.deal_type == DealType.PRE_CONTRACT and deal.effective_date is not None:
+        start = max(start, deal.effective_date)
+    elif (opens := await hold_until(db, deal)) is not None:
+        start = max(start, opens.date())
+    return start, start + timedelta(days=_MIN_CONTRACT_DAYS), _add_years(start, settings.max_contract_years)
+
+
+async def contract_end_dates(db: AsyncSession, deal: Deal) -> list[date]:
+    """The end dates to choose from in personal terms: each 30 June a contract
+    could run to, soonest first. Football contracts end with the season, not on
+    the anniversary of the signing. A loan has none: it ends with the loan."""
+    if deal.deal_type == DealType.LOAN:
+        return []
+    _, earliest, latest = await _contract_limits(db, deal)
+    ends = (date(y, 6, 30) for y in range(earliest.year, latest.year + 1))
+    return [d for d in ends if earliest <= d <= latest]
+
+
+async def contract_end_for_years(db: AsyncSession, deal: Deal, years: int) -> date | None:
+    """The 30 June that gives at least `years`, or the last one allowed."""
+    ends = await contract_end_dates(db, deal)
+    if not ends:
+        return None
+    start, _, _ = await _contract_limits(db, deal)
+    return next((d for d in ends if d >= _add_years(start, years)), ends[-1])
+
+
+def _day(d: date) -> str:
+    return f"{d.day} {d:%B %Y}"
+
+
+def _require_contract_to_run(deal: Deal) -> None:
+    """The date he agreed isn't moved for him if the deal outlasts it."""
+    if deal.contract_end_date is not None and deal.contract_end_date <= datetime.now(timezone.utc).date():
+        raise ValueError(
+            f"The contract he agreed ends on {_day(deal.contract_end_date)}, so the transfer can't complete now. "
+            "Call the deal off and agree new terms."
+        )
+
+
 _CANNOT_FUND_TERMS = (
     "The buying club's budget does not cover the personal terms the player agreed — "
     "the buying club needs to free budget before the deal can move to paperwork"
@@ -837,6 +889,7 @@ async def _apply_consented_terms(
     deal.agreed_wage_weekly = new_wage if new_wage > 0 else deal.agreed_wage_weekly
     deal.signing_bonus = bonus if bonus > 0 else None
     deal.contract_length_years = pt.length_years
+    deal.contract_end_date = pt.contract_end_date
     await db.flush()
     await audit_service.emit(
         db,
@@ -847,6 +900,7 @@ async def _apply_consented_terms(
             "wage_weekly": str(new_wage),
             "signing_bonus": str(bonus),
             "contract_length_years": pt.length_years,
+            "contract_end_date": str(pt.contract_end_date) if pt.contract_end_date else None,
         },
         description="Consented personal terms became the deal's contract terms",
     )
@@ -991,6 +1045,7 @@ async def advance_deal(
         # Agreed outside a window: the player can't be registered until it opens.
         if (hold := await window_hold(db, deal)) is not None:
             raise ValueError(hold)
+        _require_contract_to_run(deal)
         deal.stage = DealStage.COMPLETED
         await _complete_deal(db, deal)
         await audit_service.emit(
@@ -1453,6 +1508,7 @@ async def staff_complete(db: AsyncSession, deal: Deal, *, actor_user_id: uuid.UU
         raise ValueError("Deal is already completed")
     if deal.status == DealStatus.COLLAPSED:
         raise ValueError("Cannot complete a collapsed deal")
+    _require_contract_to_run(deal)
 
     deal.stage = DealStage.COMPLETED
     await _complete_deal(db, deal)
@@ -1659,15 +1715,17 @@ async def _complete_deal(db: AsyncSession, deal: Deal) -> None:
 
     # Create new contract with buyer (also normalizes player status internally).
     # Wage and length are the personal terms the player consented to (carried
-    # onto the deal when it left PERSONAL_TERMS); a deal with no agreed length
-    # still gets no end date, as before.
+    # onto the deal when it left PERSONAL_TERMS). Terms agreed as a number of
+    # years, before end dates, run that long from today, as he agreed them; a
+    # deal with neither gets no end date.
     today = now.date()
     await players_service.create_contract(
         db,
         player=player,
         club_id=deal.buyer_club_id,
         start_date=today,
-        end_date=_add_years(today, deal.contract_length_years) if deal.contract_length_years else None,
+        end_date=deal.contract_end_date
+        or (_add_years(today, deal.contract_length_years) if deal.contract_length_years else None),
         wage_weekly=deal.agreed_wage_weekly,
         notes=(
             f"Signing bonus {deal.signing_bonus:,.0f}" if deal.signing_bonus else None
@@ -1911,8 +1969,12 @@ async def set_personal_terms(
     actor_user_id: uuid.UUID | None = None,
     side: str = "BUYER",
     note: str | None = None,
+    contract_end_date: date | None = None,
 ) -> PersonalTerms:
     """Propose personal terms, or counter the other side's (ADR 0012).
+
+    The contract's end is agreed as a date. A caller that names years instead
+    gets the 30 June that gives at least that many (contract_end_for_years).
 
     `side` is "BUYER" for the buying club or "PLAYER" for the player's side
     (his agent or the player himself). The terms on the table are replaced and
@@ -1928,6 +1990,15 @@ async def set_personal_terms(
     if side not in ("BUYER", "PLAYER"):
         raise ValueError("Unknown side")
     check_terms_values(wage_weekly, signing_bonus, length_years)
+    if deal.deal_type == DealType.LOAN:
+        contract_end_date = None  # the loan's own end date
+    elif contract_end_date is not None:
+        _, earliest, latest = await _contract_limits(db, deal)
+        if not earliest <= contract_end_date <= latest:
+            raise ValueError(f"The contract must end between {_day(earliest)} and {_day(latest)}")
+        length_years = None
+    elif length_years is not None:
+        contract_end_date = await contract_end_for_years(db, deal, length_years)
 
     pt = await get_personal_terms(db, deal.id)
     if pt is None:
@@ -1942,6 +2013,7 @@ async def set_personal_terms(
     pt.wage_weekly = wage_weekly
     pt.signing_bonus = signing_bonus
     pt.length_years = length_years
+    pt.contract_end_date = contract_end_date
     pt.proposed_by = side
     # Reset consent whenever terms change — and any signed copy recorded with it,
     # which was a signature on the old terms.
@@ -1952,6 +2024,7 @@ async def set_personal_terms(
     countered = await _has_rounds(db, deal.id, "PERSONAL_TERMS")
     await record_round(db, deal, "PERSONAL_TERMS", side, {
         "wage_weekly": wage_weekly, "signing_bonus": signing_bonus, "length_years": length_years,
+        "contract_end_date": contract_end_date,
     }, note=note, actor_user_id=actor_user_id)
     await audit_service.emit(
         db,
@@ -2017,7 +2090,7 @@ async def club_respond_to_terms(
 
 
 def _plain(v):
-    return str(v) if isinstance(v, Decimal) else getattr(v, "value", v)
+    return str(v) if isinstance(v, (Decimal, date)) else getattr(v, "value", v)
 
 
 async def record_round(

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import api from "../../lib/api";
+import { contractSpan } from "../../lib/contractTerms";
 import { formatCurrency, formatDate, formatWage } from "../../lib/utils";
 import type { Deal, TermProposal } from "../../types/api";
 
@@ -15,9 +16,8 @@ function commission(t: TermProposal["terms"]): string {
 
 function personalTerms(t: TermProposal["terms"]): string {
   const wage = t.wage_weekly != null ? formatWage(Number(t.wage_weekly)) : null;
-  const years = t.length_years != null ? `${t.length_years} year${t.length_years === 1 ? "" : "s"}` : null;
   const bonus = t.signing_bonus != null && Number(t.signing_bonus) > 0 ? `${formatCurrency(Number(t.signing_bonus))} signing bonus` : null;
-  return [[wage, years].filter(Boolean).join(" for "), bonus].filter(Boolean).join(", ");
+  return [[wage, contractSpan(t.contract_end_date, t.length_years)].filter(Boolean).join(" "), bonus].filter(Boolean).join(", ");
 }
 
 /** The buying club offers or counters; the agent or player asks, or comes back. */

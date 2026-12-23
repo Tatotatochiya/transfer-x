@@ -9,11 +9,13 @@ import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
 import Badge from "../../components/ui/Badge";
+import ContractEndField, { useContractEndDates } from "../../components/deals/ContractEndField";
 import EndTransferDialog from "../../components/deals/EndTransferDialog";
 import Button from "../../components/ui/Button";
 import VerifiedBadge from "../../components/verification/VerifiedBadge";
 import RequestVerificationPanel from "../../components/verification/RequestVerificationPanel";
 import { useToast } from "../../context/ToastContext";
+import { contractSpan } from "../../lib/contractTerms";
 import { formatCurrency, formatDate, formatWage, getApiError } from "../../lib/utils";
 
 // ── Visibility selector ───────────────────────────────────────────────────────
@@ -171,6 +173,10 @@ export default function PlayerProfilePage() {
     enabled: !!activeDealId && dealInPersonalTerms,
   });
 
+  const contract = contractSpan(personalTerms?.contract_end_date, personalTerms?.length_years);
+  // Empty for a loan, whose contract ends with it.
+  const loanTerms = useContractEndDates(dealInPersonalTerms ? activeDealId : null).data?.length === 0;
+
   const consentMutation = useMutation({
     mutationFn: ({ agreement, reason }: { agreement: AgreementStatus; reason?: string | null }) =>
       api.post(`/deals/${activeDealId}/personal-terms/player-consent`, { agreement, reason }),
@@ -183,11 +189,11 @@ export default function PlayerProfilePage() {
   // ADR 0012: the player can counter the club's terms himself.
   const [countering, setCountering] = useState(false);
   const [declining, setDeclining] = useState(false);
-  const [counter, setCounter] = useState({ wage: "", bonus: "", years: "", note: "" });
+  const [counter, setCounter] = useState({ wage: "", bonus: "", end: "", note: "" });
   const counterMutation = useMutation({
     mutationFn: () => api.put(`/deals/${activeDealId}/personal-terms`, {
       wage_weekly: Number(counter.wage), signing_bonus: counter.bonus ? Number(counter.bonus) : null,
-      length_years: Number(counter.years), note: counter.note.trim() || null,
+      contract_end_date: counter.end || null, note: counter.note.trim() || null,
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["deals", activeDealId, "personal-terms"] });
@@ -388,7 +394,7 @@ export default function PlayerProfilePage() {
       {dealInPersonalTerms && personalTerms && personalTerms.player_consent === "PENDING" && personalTerms.proposed_by === "PLAYER" && (
         <div className="mt-6 rounded-xl bg-surface-inset px-5 py-4 text-small text-text-secondary">
           Your side asked for {personalTerms.wage_weekly != null ? formatWage(personalTerms.wage_weekly) : "new terms"}
-          {personalTerms.length_years != null ? ` for ${personalTerms.length_years} years` : ""}. Waiting on{" "}
+          {contract ? ` ${contract}` : ""}. Waiting on{" "}
           <span className="font-semibold text-text">{personalTerms.buyer_club_name}</span> to answer.
         </div>
       )}
@@ -406,8 +412,8 @@ export default function PlayerProfilePage() {
             {personalTerms.signing_bonus != null && (
               <><dt className="text-text-muted">Signing bonus</dt><dd className="text-text font-semibold">{formatCurrency(personalTerms.signing_bonus)}</dd></>
             )}
-            {personalTerms.length_years != null && (
-              <><dt className="text-text-muted">Contract length</dt><dd className="text-text font-semibold">{personalTerms.length_years} yr{personalTerms.length_years !== 1 ? "s" : ""}</dd></>
+            {contract && (
+              <><dt className="text-text-muted">Contract</dt><dd className="text-text font-semibold">{contract}</dd></>
             )}
           </dl>
           <div className="flex flex-wrap gap-3">
@@ -435,14 +441,16 @@ export default function PlayerProfilePage() {
           </div>
           {countering && (
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {([["wage", "Weekly wage (£)"], ["bonus", "Signing bonus (£)"], ["years", "Contract length (years)"]] as const).map(([k, label]) => (
+              {([["wage", "Weekly wage (£)"], ["bonus", "Signing bonus (£)"]] as const).map(([k, label]) => (
                 <div key={k}>
                   <label htmlFor={`counter-${k}`} className="mb-1 block text-small font-medium text-text-secondary">{label}</label>
-                  <input id={`counter-${k}`} type="number" min={k === "years" ? 1 : 0} max={k === "years" ? 5 : undefined} value={counter[k]}
+                  <input id={`counter-${k}`} type="number" min={0} value={counter[k]}
                     onChange={(e) => setCounter((c) => ({ ...c, [k]: e.target.value }))}
                     className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border" />
                 </div>
               ))}
+              <ContractEndField dealId={activeDealId!} id="counter-end" value={counter.end} onChange={(end) => setCounter((c) => ({ ...c, end }))}
+                className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border" />
               <div className="sm:col-span-3">
                 <label htmlFor="counter-note" className="mb-1 block text-small font-medium text-text-secondary">Note to the club (optional)</label>
                 <input id="counter-note" maxLength={200} value={counter.note}
@@ -450,7 +458,7 @@ export default function PlayerProfilePage() {
                   className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border" />
               </div>
               <div className="sm:col-span-3">
-                <Button variant="primary" loading={counterMutation.isPending} disabled={!counter.wage || !counter.years}
+                <Button variant="primary" loading={counterMutation.isPending} disabled={!counter.wage || (!counter.end && !loanTerms)}
                   onClick={() => counterMutation.mutate()}>
                   Send counter
                 </Button>

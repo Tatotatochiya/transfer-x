@@ -289,6 +289,7 @@ async def _build_deal_response(
         obligation_conditions=deal.obligation_conditions,
         signing_bonus=None if hide_terms else deal.signing_bonus,
         contract_length_years=None if hide_terms else deal.contract_length_years,
+        contract_end_date=None if hide_terms else deal.contract_end_date,
         agreement_signed_by_buyer_at=deal.agreement_signed_by_buyer_at,
         agreement_signed_by_seller_at=deal.agreement_signed_by_seller_at,
         registration_submitted_at=deal.registration_submitted_at,
@@ -997,6 +998,7 @@ async def _build_personal_terms_response(db: AsyncSession, pt, deal, *, redact: 
         wage_weekly=None if redact else pt.wage_weekly,
         signing_bonus=None if redact else pt.signing_bonus,
         length_years=None if redact else pt.length_years,
+        contract_end_date=None if redact else pt.contract_end_date,
         player_consent=pt.player_consent,
         proposed_by=pt.proposed_by or "BUYER",
         player_has_account=await players_service.player_has_account(db, deal.player_id),
@@ -1022,6 +1024,20 @@ async def get_personal_terms(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No personal terms found")
     redact = _is_seller_only(deal, await _viewer_club_id(db, current_user))
     return await _build_personal_terms_response(db, pt, deal, redact=redact)
+
+
+@router.get("/deals/{deal_id}/contract-end-dates", response_model=list[date])
+async def get_contract_end_dates(
+    deal_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The end dates to offer in personal terms. None for a loan: the
+    contract ends with it."""
+    deal = await _get_deal_or_404(db, deal_id)
+    if not await room_service.is_deal_participant(db, deal, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a party to this deal")
+    return await service.contract_end_dates(db, deal)
 
 
 @router.put("/deals/{deal_id}/personal-terms", response_model=PersonalTermsResponse)
@@ -1081,6 +1097,7 @@ async def set_personal_terms(
             wage_weekly=body.wage_weekly,
             signing_bonus=body.signing_bonus,
             length_years=body.length_years,
+            contract_end_date=body.contract_end_date,
             actor_user_id=current_user.id,
             side=side,
             note=body.note,
