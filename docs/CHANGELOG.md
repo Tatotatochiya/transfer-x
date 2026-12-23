@@ -18,11 +18,7 @@ Out of scope: internal refactors with no behaviour change, minor documentation w
 
 ## Format
 
-Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): most recent changes at the top, grouped under `### Added` / `### Changed` / `### Fixed` / `### Removed`, with unreleased work under `## [Unreleased]`
-### Fixed
-- **Opening an offer in Lite crashed (review R-01):** since 2026-12-19 the page failed as soon as the offer loaded, including from a phone notification.
-- **A seller's counter looked like a rival bid (review R-02):** offers are ranked on what each buying club has bid itself (`offers.service.buyer_bids`), not on the terms on the table. The counter shows as "You asked" or "They asked". Lite's suggested counter, the AI advisor and house clubs use the same figure.
-.
+Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): most recent changes at the top, grouped under `### Added` / `### Changed` / `### Fixed` / `### Removed`, with unreleased work under `## [Unreleased]`.
 
 Maintained by the [`documentation-standards`](../.claude/skills/documentation-standards/SKILL.md) skill — update it as part of any session that ships a real change, not in a batch after the fact.
 
@@ -42,6 +38,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **Opening an offer in Lite crashed (review R-01):** since 2026-12-19 the page failed as soon as the offer loaded, including from a phone notification.
+- **A seller's counter looked like a rival bid (review R-02):** offers are ranked on what each buying club has bid itself (`offers.service.buyer_bids`), not on the terms on the table. The counter shows as "You asked" or "They asked". Lite's suggested counter, the AI advisor and house clubs use the same figure.
 - **The squad page no longer looks the viewer up for every player (TX-20):** `GET /clubs/{id}/players` resolves the viewer's club once and passes it to the contract and live-deal checks, which used to repeat it two or three times a player.
 - **Market pages don't repeat or skip players (TX-21):** the market, squad and created-players lists add the player id as the last sort key, so ties (free agents at £0, players with no valuation) keep one order.
 - **`/sales` pages before loading listings (TX-22):** with a viewer club, the exclusion rule runs on four small columns and only the requested page is loaded with its players and clubs.
