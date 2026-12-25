@@ -48,7 +48,7 @@ export interface OfferViewer {
   /** The buyer's place among the open offers, from the order book once loaded. */
   ranking?: BuyerRanking | null;
   /** The seller's: where this offer stands among the open ones (sellerRanking). */
-  standing?: BuyerRanking | null;
+  standing?: SellerStanding | null;
 }
 
 const DAY = 86_400_000;
@@ -82,26 +82,39 @@ export function buyerRanking(book: OrderBook | null | undefined): BuyerRanking |
   return { short: `${ordinal(book.your_rank)} of ${n}`, sentence: `You're ${ordinal(book.your_rank)} of ${n} offers.` };
 }
 
+export interface SellerStanding {
+  /** For the status card. */
+  sentence: string;
+  /** Another club has an open, higher bid: Counter comes before Accept. */
+  outbid: boolean;
+}
+
 /**
  * Where this offer stands among the open offers for the seller's player, so
- * the "Other bids" tab and the status card say it without a click. The seller
- * already sees every offer in its order book.
+ * the status card can say it. The seller already sees every offer in its order
+ * book. Transfer fees only: a loan has no standing, and none counts as a rival.
  */
-export function sellerRanking(book: OrderBook | null | undefined, offerId: string): BuyerRanking | null {
+export function sellerRanking(book: OrderBook | null | undefined, offerId: string): SellerStanding | null {
   if (!book || book.role !== "seller") return null;
-  const n = book.active_count ?? 0;
-  const mine = book.entries.find((e) => e.id === offerId);
-  if (!mine || mine.fee_amount == null) return null;
-  if (n <= 1) return { short: "Only offer", sentence: "It's the only offer for him." };
-  if (mine.rank === 1) return { short: `Best of ${n}`, sentence: `It's the best of ${n} offers.` };
-  const best = book.entries.find((e) => e.rank === 1 && e.id !== offerId);
-  const more = best?.fee_amount != null ? Number(best.fee_amount) - Number(mine.fee_amount) : null;
-  return {
-    short: `${ordinal(mine.rank)} of ${n}`,
-    sentence: best && more != null && more > 0
-      ? `${best.club?.name ?? "Another club"} ${best.club ? "have" : "has"} offered ${formatCompact(more)} more (${formatCompact(Number(best.fee_amount))}).`
-      : `It's ${ordinal(mine.rank)} of ${n} offers.`,
-  };
+  const open = book.entries.filter((e) => e.is_active);
+  const bids = open.filter((e) => !isLoan(e) && e.fee_amount != null);
+  const mine = bids.find((e) => e.id === offerId);
+  if (!mine) return null;
+  const fee = Number(mine.fee_amount);
+  const n = bids.length;
+  if (n === 1) {
+    return { sentence: open.length === 1 ? "It's the only offer for him." : "It's the only transfer fee offered for him.", outbid: false };
+  }
+  const best = bids.reduce((a, b) => (Number(b.fee_amount) > Number(a.fee_amount) ? b : a));
+  const top = Number(best.fee_amount);
+  if (top > fee) {
+    return {
+      sentence: `${best.club?.name ?? "Another club"} ${best.club ? "have" : "has"} offered ${formatCompact(top - fee)} more (${formatCompact(top)}).`,
+      outbid: true,
+    };
+  }
+  const level = bids.some((e) => e.id !== offerId && Number(e.fee_amount) === fee);
+  return { sentence: `It's the ${level ? "joint best" : "best"} of ${n} offers.`, outbid: false };
 }
 
 /** The first letter upper-cased: a masked buyer ("an undisclosed club") can open a sentence. */
@@ -111,7 +124,8 @@ export function cap(s: string): string {
 
 const time = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** "18:00 today", "18:00 tomorrow", "Fri 13 Nov", or a date (§5.4). Null without a deadline. */
+/** "18:00 today", "18:00 tomorrow", "Fri 13 Nov, 18:00", or a date and time
+ *  (§5.4; the exact time always shows, ADR 0014). Null without a deadline. */
 export function deadlineText(expiresAt: string | null | undefined, now: Date): { text: string; urgent: boolean } | null {
   if (!expiresAt) return null;
   const at = new Date(expiresAt);
@@ -121,8 +135,8 @@ export function deadlineText(expiresAt: string | null | undefined, now: Date): {
   const days = Math.round((startOf(at) - startOf(now)) / DAY);
   const text = days === 0 ? `${time(at)} today`
     : days === 1 ? `${time(at)} tomorrow`
-    : days <= 6 ? at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
-    : formatDate(expiresAt);
+    : days <= 6 ? `${at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${time(at)}`
+    : `${formatDate(expiresAt)}, ${time(at)}`;
   return { text, urgent: ms < DAY };
 }
 
@@ -284,17 +298,22 @@ export function getOfferStatus(offer: Offer, viewer: OfferViewer): OfferStatusVi
 
     const change = lastChange(offer);
     const changes = change && change.actorClubId !== myClubId ? change.changes : [];
+    const accept: OfferAction = {
+      kind: "accept",
+      label: loan ? "Accept the loan" : `Accept ${formatCurrency(Number(offer.fee_amount ?? 0))}`,
+      highlight: viewer.pushAction === "accept" || undefined,
+    };
+    const counter: OfferAction = { kind: "counter", label: "Counter" };
+    // With a better bid elsewhere, taking this one isn't the obvious answer.
+    // Someone who pressed Accept on the notification has already chosen.
+    const counterFirst = side === "seller" && !loan && !!viewer.standing?.outbid && viewer.pushAction !== "accept";
 
     return {
       tone: "you", overline: "Your move",
       meta: deadline ? (deadline.text === "deadline passed" ? deadline.text : `reply by ${deadline.text}`) : undefined,
       headline, body: body.join(" ") || undefined, changes,
-      primary: {
-        kind: "accept",
-        label: loan ? "Accept the loan" : `Accept ${formatCurrency(Number(offer.fee_amount ?? 0))}`,
-        highlight: viewer.pushAction === "accept" || undefined,
-      },
-      secondary: { kind: "counter", label: "Counter" },
+      primary: counterFirst ? counter : accept,
+      secondary: counterFirst ? accept : counter,
       tertiary: { kind: "reject", label: "Reject this offer" },
     };
   }
@@ -310,7 +329,6 @@ export function getOfferStatus(offer: Offer, viewer: OfferViewer): OfferStatusVi
   const canRaise = side === "buyer" && viewer.canWrite;
   const body = [
     side === "buyer" ? viewer.ranking?.sentence ?? null : null,
-    deadline && deadline.text !== "deadline passed" ? `It expires ${deadline.text}.` : null,
     canRaise ? "You can raise it now or wait for their answer." : null,
   ].filter(Boolean).join(" ");
   return {

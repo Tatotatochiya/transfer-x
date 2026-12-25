@@ -291,16 +291,20 @@ Answer first ([spec](../feature_spec/offer-room-focus/README.md)), with the deal
 header, status card and More menu (`components/transfer/`). Order on every device: header →
 status card → "Where it stands" → sections.
 
-**Header** — "← Back", the player as the h1, `{seller} → {buyer}` (a masked buyer is plain text
-with an "Anonymous" badge) and, at `lg`, the date the offer was made; the amount and
+**Header** — "← Back", the player as the h1, and which way he goes: "Selling to Newcastle" (a masked
+buyer is plain text with an "Anonymous" badge; someone at neither club sees `{seller} → {buyer}`).
+The amount and
 "{Permanent | Loan} · {payment}" on the right. More menu: View the listing, Ask TransferX,
 Withdraw offer… (buyer).
 
-**Status card** — "Your move · reply by 18:00 today", with the time left as a tag at the top right, the latest move as the
+**Status card** — "Your move · reply by Tue 29 Dec, 23:00", with the time left as a tag at the top right, the latest move as the
 headline ("Meridian FC countered at £4,200,000"), the gap to the seller's own valuation (seller
 only), and up to four changed terms as `was → now` rows (the middle column from 1024px). Buttons:
-Accept {fee} and Counter side by side on phones, a column from `sm`; "Reject this offer" is a text
-button under them. Waiting: "Waiting on {club} · 2 days", with Raise your offer for the buyer or
+Accept {fee}, then Counter; "Reject this offer" is a text button under them. **For a seller with a
+higher open bid from another club, Counter comes first and is the solid one** ("Tottenham have
+offered £5.5M more"). Not for a loan, or when they pressed Accept on the notification. The page
+waits for the bids before it draws, so the two buttons never swap places.
+The deadline shows once: here on your move, otherwise as "Offer expires …" under the header. Waiting: "Waiting on {club} · 2 days", with Raise your offer for the buyer or
 Message {club} for the seller. Worked out by `components/offers/offerStatus.ts`.
 
 **Counter** — below 1024px a `Sheet` (full height on phones, 560px centred on tablets) with Send
@@ -313,9 +317,10 @@ valuation and your latest figure, with the gap shaded, and every round (a disclo
 the Offer history tab from 1024px).
 
 **Sections.**
-- **The ranking heads the Terms tab, the one that's open.** It's a card headed "Ranking · 2nd of 4" (or "Leading") for the buyer when the seller shares rankings, "Other offers" otherwise, and "Other bids · n" for the seller, above the terms. It changed on 28 November 2026; before then it sat behind Messages in the rail.
-- **Below 1024px:** a segmented control with Terms and Messages.
-- **From 1024px:** Terms and Offer history tabs, plus a 340px sticky rail of messages only.
+- **The ranking heads the Terms tab, the one that's open.** It's a card headed "Ranking · 2nd of 4" (or "Leading") for the buyer when the seller shares rankings, "Other offers" otherwise, above the terms. For the seller it's **All offers for him** (`SellerOrderBook`, also on the listing's page): a table of Club, Offer, Against model and Time left, best first. "Best" ("Joint best" when level) and "This offer" are words beside the club; the open offer's row is `accent-bg`; other rows open their offer. Loans come last, say "loan fee", and are never compared or ranked. Amounts are short unless that would hide a difference between two bids. In a space under 512px, "Time left" moves under the club's name. Only a deadline that's the seller's to meet is coloured. It changed on 28 November 2026; before then it sat behind Messages in the rail.
+- **Budget** (`BudgetImpactCard`): "If you accept", "If they accept" (a seller whose counter is out) or "If you pay this" (a buyer). Budget now, budget after with the change under it, and "Approval needed". With a counter to compare, a switch between the two.
+- **Below 1024px:** the budget, then a segmented control with Terms and Messages.
+- **From 1024px:** Terms and Offer history tabs, plus a 340px sticky rail with the budget and messages.
 - **Status card:** a waiting buyer's status card also says it ("You're 2nd of 4 offers.").
 - **`?tab=`** names the section. `?tab=bids` (old links, and the competition notification) opens Terms at the ranking.
 - **Non-parties** see the terms and the read-only thread only.

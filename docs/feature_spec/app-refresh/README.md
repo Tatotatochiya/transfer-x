@@ -511,7 +511,13 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *Today's briefing and the scout report stay in For you, marked "Written by AI": they open from nowhere else.*
    - *"Need 1 FWD" and "Only 8% left" are amber, since red is kept for deadlines, errors and destructive actions.*
    - *The Transfers page counts the same rows as the menu. Its strip and cards still show one of the offers' own deadlines, until step 11.*
-6. **Offer page:** section 6.
+6. **Offer page:** section 6. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *Two level top bids are "Joint best", and Accept stays the main button for both.*
+   - *The selling club's entries also carry `your_move`, so a deadline that's the other club's to meet isn't coloured.*
+   - *The table follows the width it's given, not the screen's: beside the rail at 1024px it has the phone's three columns.*
+   - *Order below 1024px is as before: budget, then the Terms and Messages tabs. Terms, Offer history and the AI's advice, which the pictures leave out, stay.*
+   - *A seller waiting on their own counter reads "If they accept".*
+   - *Sending a message is an outlined button here and on the deal page, so the status card has the only solid one.*
 7. **Browse players:** section 7.
 8. **Player page:** 8.1.
 9. **Deal page:** 8.2.

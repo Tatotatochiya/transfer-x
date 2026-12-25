@@ -32,7 +32,8 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
    [`TOKENS.md`](./TOKENS.md) "Typography".
 6. **44×44px minimum touch target below 1024px.**
 7. **Tables become stacked cards below 640px**, via the shared `ResponsiveTable`. Never a
-   horizontal scroll on a phone.
+   horizontal scroll on a phone. The exception is the seller's table of offers, which keeps three
+   short columns so the bids can be compared.
 8. **Flex or grid with `gap` for every sibling group.** No margin-based spacing between siblings.
 9. **Focus rings stay.** `outline: 2px solid var(--color-accent); outline-offset: 2px`.
 10. **Colour is never the only carrier of meaning.** Every coloured state has a text label.

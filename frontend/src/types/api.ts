@@ -1640,6 +1640,9 @@ export interface OrderBookEntry {
   is_countered: boolean;
   is_active: boolean;
   last_action_at: string;
+  /** The selling club's open entries only: when the offer runs out, and whether the seller answers next. */
+  expires_at?: string | null;
+  your_move?: boolean;
 }
 
 export interface OrderBookTier {

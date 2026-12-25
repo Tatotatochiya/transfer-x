@@ -262,7 +262,8 @@ export default function ConversationPanel({
             ) : (
               <span className="text-small text-text-muted">{selected?.label} can read this</span>
             )}
-            <Button type="submit" size="sm" className="min-h-11 lg:min-h-0" disabled={!body.trim() || !audience || send.isPending}>
+            {/* Outlined: the page's status card has the one solid button. */}
+            <Button type="submit" variant="secondary" size="sm" className="min-h-11 lg:min-h-0" disabled={!body.trim() || !audience || send.isPending}>
               {send.isPending ? "Sending…" : audience ? SEND_LABEL[audience] : "Send"}
             </Button>
           </div>

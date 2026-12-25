@@ -271,7 +271,7 @@ export default function SaleDetailPage() {
 
       {sale.sale_type === "OPEN_TO_OFFERS" && isOpen && isSeller && (
         <div className="border-t border-rule pt-3">
-          <p className="text-small text-text-muted">Select an offer from the order book to view details.</p>
+          <p className="text-small text-text-muted">Open an offer to see its details.</p>
         </div>
       )}
 
@@ -284,7 +284,7 @@ export default function SaleDetailPage() {
   );
 
   const contextContent = isSeller
-    ? <SellerOrderBook saleId={sale.id} isOpen={isOpen} />
+    ? <SellerOrderBook saleId={sale.id} playerId={sale.player_id} withSummary />
     : <BuyerOrderBook saleId={sale.id} />;
 
   return (

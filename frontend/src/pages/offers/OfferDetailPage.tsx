@@ -106,10 +106,10 @@ export default function OfferDetailPage() {
   const actions = useOfferActions(offer);
   const { data: aiStatus } = useAIStatus();
   const advice = useOfferAdvice(offer?.id ?? "", offer?.last_action_at ?? "", askedSuggestion && !!offer);
-  // The ranking card's heading ("Ranking · 2nd of 3", "Other bids · Best of 3"):
-  // read from the order book's own cache entry once it has loaded.
+  // Where the offer stands ("Ranking · 2nd of 3", "Tottenham have offered
+  // £5.5M more"): read from the order book's own cache entry.
   const bookKey = offer?.sale_id ? ["sales", offer.sale_id, "order-book"] : ["offers", "competition", offer?.player_id];
-  const { data: book } = useQuery<OrderBook>({
+  const { data: book, isLoading: bookLoading, failureCount: bookFailures } = useQuery<OrderBook>({
     queryKey: bookKey,
     queryFn: () => api.get<OrderBook>(offer?.sale_id ? `/sales/${offer.sale_id}/order-book` : `/offers/competition/${offer?.player_id}`).then((r) => r.data),
     // Parties only: the seller's tab counts the bids, the buyer's says where
@@ -120,7 +120,7 @@ export default function OfferDetailPage() {
   const ranking = isBuyer ? buyerRanking(book) : null;
   const standing = isSeller && offer ? sellerRanking(book, offer.id) : null;
 
-  // "✦ Suggest a counter" fills the form the way "Use these terms" does.
+  // "Suggest a counter" fills the form the way "Use these terms" does.
   useEffect(() => {
     if (askedSuggestion && advice.data?.suggested_terms) {
       setPrefill(advice.data.suggested_terms);
@@ -138,7 +138,9 @@ export default function OfferDetailPage() {
     }
   }, [offer, myClub, navigate]);
 
-  if (isLoading) {
+  // The seller's bids decide whether Accept or Counter comes first, so wait
+  // for them: buttons that swap places as you reach for one are a trap.
+  if (isLoading || (isSeller && bookLoading && bookFailures === 0)) {
     return <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>;
   }
   if (isError || !offer) {
@@ -253,19 +255,18 @@ export default function OfferDetailPage() {
     : mineOnTable ? "You ask" : "Their offer";
 
   const bids = isSeller ? (
-    <SellerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id}
-      isOpen={isActive} selectedId={offer.id} />
+    <SellerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.player_id} selectedId={offer.id} />
   ) : (
     <BuyerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id} hideOwn />
   );
-  const bidsHeading = isSeller ? (standing ? `Other bids · ${standing.short}` : book?.active_count != null ? `Other bids · ${book.active_count}` : "Other bids")
+  const bidsHeading = isSeller ? "All offers for him"
     : ranking && book?.your_rank != null ? `Ranking · ${ranking.short}` : "Other offers";
   const terms = (
     <div className="space-y-4">
       {isParty && (
         <section id="offer-ranking" aria-labelledby="offer-ranking-heading"
           className="scroll-mt-20 overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-          <h2 id="offer-ranking-heading" className="border-b border-rule px-4 py-3 text-section font-bold text-text">{bidsHeading}</h2>
+          <h2 id="offer-ranking-heading" className={`px-4 py-3 text-section font-bold text-text ${isSeller ? "" : "border-b border-rule"}`}>{bidsHeading}</h2>
           {bids}
         </section>
       )}
@@ -292,7 +293,7 @@ export default function OfferDetailPage() {
       counterAddOns={editing === "counter" ? draftCounter?.addOns : undefined}
       activeMode={editing === "counter" && draftCounter != null ? "counter" : "accept"}
       role={role}
-      clubName={myClub.name}
+      theirAnswer={!isMyTurn}
       alreadyReserved={Number(offer.held_from_your_budget ?? 0)}
     />
   ) : null;
@@ -300,8 +301,9 @@ export default function OfferDetailPage() {
   return (
     <div>
       <OfferHeader offer={offer} side={side} amountLabel={amountLabel} moreMenu={moreMenu} />
-      {isActive && offer.expires_at && (
-        <div className="mt-2"><ExpiryLine at={offer.expires_at} label="Offer expires" /></div>
+      {/* On your move, the status card says when to reply by. */}
+      {isActive && view.tone !== "you" && offer.expires_at && (
+        <div className="mt-2"><ExpiryLine at={offer.expires_at} label="Offer expires" quiet /></div>
       )}
 
       <div className="mt-4">

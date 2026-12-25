@@ -212,6 +212,18 @@ async def test_a_retracted_or_unanswered_counter_leaves_the_bid(client: AsyncCli
         assert float(gone["fee_amount"]) == 10_000_000 and gone["asked_amount"] is None
 
 
+async def test_only_the_selling_club_is_sent_deadlines_and_whose_move_it_is(client: AsyncClient, db, market):
+    m = market
+    mine = await _listed_with_two_bids(client, m)
+    await _act(client, m, "seller", mine, "counter", {"fee_amount": 30_000_000})
+    for book in await _books(client, m, "seller"):
+        assert {e["id"] == mine["id"]: e["your_move"] for e in book["entries"]} == {True: False, False: True}
+        assert all(e["expires_at"] for e in book["entries"])
+    for book in await _books(client, m, "a"):
+        assert book["entries"] == []
+        assert (book["your_entry"]["expires_at"], book["your_entry"]["your_move"]) == (None, False)
+
+
 async def test_the_suggested_counter_ignores_what_the_seller_asked_others(client: AsyncClient, db, market):
     """Lite's one suggested figure: £16m, the asking price, not the £30m this
     club asked another buyer for."""

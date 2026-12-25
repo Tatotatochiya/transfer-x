@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SEGMENT_ON } from "../ui/selected";
 import type { ClubFinance } from "../../types/api";
 import { formatCompactCurrency, formatWage } from "../../lib/utils";
 
 /**
- * Reusable live "What this does to your money" card for OfferDetailPage and
- * CreateOfferPage. Shows transfer budget free before -> after with signed
- * delta, optional "If you accept / If counter lands" mode toggle, weekly wage
- * room freed (sellers), and live approval status.
+ * What an offer does to the club's transfer budget: now, after, and whether an
+ * approver has to agree (app-refresh 6). On the offer page, with "If accepted /
+ * If counter lands" when there's a counter to compare, and on a new offer.
  */
 export default function BudgetImpactCard({
   finance,
@@ -16,12 +15,11 @@ export default function BudgetImpactCard({
   counterFee = null,
   activeMode,
   weeklyWage = null,
-  clubName = null,
   alreadyReserved = 0,
   addOns = 0,
   counterAddOns = addOns,
   role = null,
-  className = "",
+  theirAnswer = false,
 }: {
   finance: ClubFinance | null | undefined;
   side: "buyer" | "seller";
@@ -32,8 +30,6 @@ export default function BudgetImpactCard({
   activeMode?: "accept" | "counter";
   /** Optional player weekly wage freed on seller completion. */
   weeklyWage?: number | null;
-  /** Club name for the ledger attribution footer. */
-  clubName?: string | null;
   /** What this offer already holds of the buyer's budget (`held_from_your_budget`):
    *  the free figure has it taken off, so only the difference is counted. */
   alreadyReserved?: number;
@@ -43,7 +39,8 @@ export default function BudgetImpactCard({
   counterAddOns?: number;
   /** The viewer's role: only a manager's spending goes to an approver. */
   role?: string | null;
-  className?: string;
+  /** The seller has countered, so the other club accepts, not this one. */
+  theirAnswer?: boolean;
 }) {
   const hasCounter = counterFee != null && counterFee > 0;
   const [mode, setMode] = useState<"accept" | "counter">(activeMode ?? "accept");
@@ -68,116 +65,54 @@ export default function BudgetImpactCard({
   // The server's rule (approvals/service.approval_required). A seller's own
   // counter spends nothing, but accepting commits the club.
   const needsApproval = role === "MANAGER" && threshold != null && cost >= threshold
-    && (side === "buyer" || !(mode === "counter" && hasCounter));
+    && (side === "buyer" || !(theirAnswer || (mode === "counter" && hasCounter)));
 
-  const toneCls =
-    side === "seller"
-      ? "bg-success-bg ring-success-ring"
-      : overBudget
-      ? "bg-danger-bg ring-danger-ring"
-      : "bg-accent-bg ring-accent-ring";
+  const title = side === "buyer" ? "If you pay this"
+    : theirAnswer || (mode === "counter" && hasCounter) ? "If they accept"
+    : "If you accept";
+  const change = side === "buyer" && delta === 0
+    ? alreadyReserved > 0 ? `${formatCompactCurrency(alreadyReserved)} already held` : "Nothing held"
+    : `${delta >= 0 ? "+" : "−"}${formatCompactCurrency(Math.abs(delta))}${
+        side === "seller" ? " on completion"
+        : delta > 0 ? " freed"
+        : alreadyReserved > 0 ? ` more, with ${formatCompactCurrency(alreadyReserved)} already held` : " reserved"}`;
+  const changeColour = side === "seller" ? "text-success-text" : overBudget ? "text-danger-text" : "text-text-secondary";
 
-  const projectedCls =
-    side === "seller"
-      ? "text-success-text"
-      : overBudget
-      ? "text-danger-text"
-      : "text-text";
+  const tab = (key: typeof mode, label: string) => (
+    <button type="button" role="tab" aria-selected={mode === key} onClick={() => setMode(key)}
+      className={`min-h-11 px-2 py-1.5 text-caption font-semibold transition-colors lg:min-h-8 ${mode === key ? SEGMENT_ON : "text-text-secondary hover:text-text"}`}>
+      {label}
+    </button>
+  );
+  const row = (label: string, value: ReactNode, sub?: ReactNode) => (
+    <div className="flex items-center justify-between gap-3 border-t border-rule py-2.5 first:border-t-0">
+      <dt className="shrink-0 text-body text-text">{label}</dt>
+      <dd className="text-right">
+        <span className="block text-section font-bold tabular-nums text-text">{value}</span>
+        {sub}
+      </dd>
+    </div>
+  );
 
   return (
-    <section
-      aria-label="Budget impact"
-      className={`rounded-xl bg-surface p-4 ring-1 ring-border shadow-[0_1px_2px_rgba(16,24,40,0.05)] ${className}`}
-    >
-      <p className="text-small font-bold text-text">
-        What this does to your money
-      </p>
-
+    <section aria-labelledby="budget-impact-heading" className="bg-surface px-4 pb-1.5 pt-4 ring-1 ring-border">
+      <h2 id="budget-impact-heading" className="text-section font-bold text-text">{title}</h2>
       {hasCounter && (
-        <div role="tablist" aria-label="Budget scenario" className="mt-3 grid grid-cols-2 bg-surface ring-1 ring-border">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "accept"}
-            onClick={() => setMode("accept")}
-            className={`px-2 py-1.5 text-caption font-semibold transition-colors ${
-              mode === "accept"
-                ? SEGMENT_ON
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            If accepted ({formatCompactCurrency(feeAmount)})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "counter"}
-            onClick={() => setMode("counter")}
-            className={`px-2 py-1.5 text-caption font-semibold transition-colors ${
-              mode === "counter"
-                ? SEGMENT_ON
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            If counter lands
-          </button>
+        <div role="tablist" aria-label="Budget scenario" className="mt-3 grid grid-cols-2 ring-1 ring-border">
+          {tab("accept", `If accepted (${formatCompactCurrency(feeAmount)})`)}
+          {tab("counter", "If counter lands")}
         </div>
       )}
-
-      <div className={`mt-3 rounded-xl p-3.5 ring-1 ${toneCls}`}>
-        <p className="text-caption font-medium text-text-secondary">Transfer budget free</p>
-        <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums">
-          {delta !== 0 && (
-            <>
-              <span className="text-small text-text-muted line-through">
-                {formatCompactCurrency(currentFree)}
-              </span>
-              <span aria-hidden className="text-text-muted">→</span>
-            </>
-          )}
-          <span className={`text-title font-bold ${projectedCls}`}>
-            {formatCompactCurrency(projected)}
-          </span>
-        </div>
-        <p
-          className={`mt-1 text-caption font-semibold tabular-nums ${
-            side === "seller" ? "text-success-text" : overBudget ? "text-danger-text" : "text-text-secondary"
-          }`}
-        >
-          {side === "buyer" && delta === 0
-            ? alreadyReserved > 0 ? `${formatCompactCurrency(alreadyReserved)} already held for this offer` : "Nothing held"
-            : <>
-                {delta >= 0 ? "+" : "−"}
-                {formatCompactCurrency(Math.abs(delta))}
-                {side === "seller" ? " on completion"
-                  : delta > 0 ? " freed"
-                  : alreadyReserved > 0 ? ` more, with ${formatCompactCurrency(alreadyReserved)} already held` : " reserved"}
-              </>}
-        </p>
-      </div>
-
-      <div className="mt-2.5 space-y-2">
-        {side === "seller" && weeklyWage != null && weeklyWage > 0 && (
-          <div className="flex items-center justify-between rounded-lg bg-surface-inset px-3 py-2 text-caption ring-1 ring-border">
-            <span className="text-text-muted">Wage room freed</span>
-            <span className="font-bold text-text tabular-nums">+{formatWage(weeklyWage)}</span>
-          </div>
-        )}
-        <div className="flex items-center justify-between rounded-lg bg-surface-inset px-3 py-2 text-caption ring-1 ring-border">
-          <span className="text-text-muted">Approval required?</span>
-          <span className={`font-semibold ${overBudget ? "text-danger-text" : needsApproval ? "text-warning-text" : "text-success-text"}`}>
-            {overBudget
-              ? "Over budget"
-              : needsApproval
-              ? "Yes (approval)"
-              : "No (within authority)"}
-          </span>
-        </div>
-      </div>
-
-      <p className="mt-2.5 text-caption text-text-muted">
-        Calculated live from {clubName ? `${clubName}'s` : "your"} finance ledger.
-      </p>
+      <dl className="mt-1">
+        {row("Budget now", formatCompactCurrency(currentFree))}
+        {row("Budget after",
+          <span className={overBudget ? "text-danger-text" : undefined}>{formatCompactCurrency(projected)}</span>,
+          <span className={`block text-small font-semibold tabular-nums ${changeColour}`}>{change}</span>)}
+        {side === "seller" && weeklyWage != null && weeklyWage > 0 && row("Wage room freed", `+${formatWage(weeklyWage)}`)}
+        {row("Approval needed", overBudget
+          ? <span className="text-danger-text">Over budget</span>
+          : needsApproval ? <span className="text-warning-text">Yes</span> : "No")}
+      </dl>
     </section>
   );
 }

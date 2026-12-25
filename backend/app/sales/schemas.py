@@ -155,6 +155,10 @@ class OrderBookEntry(BaseModel):
     is_countered: bool
     is_active: bool
     last_action_at: datetime
+    # The selling club's open entries only: when each offer runs out, and
+    # whether it's the seller who answers next.
+    expires_at: datetime | None = None
+    your_move: bool = False
 
 
 class OrderBookTier(BaseModel):
