@@ -114,6 +114,24 @@ def test_opus_does_the_analysis_once_it_has_a_key(monkeypatch):
     assert ai_client.analysis_model() == "claude-opus-5-5"
 
 
+async def test_deepseek_is_told_not_to_think(monkeypatch):
+    """Its V4 models would spend a short answer's whole allowance on thinking."""
+    from types import SimpleNamespace as N
+    calls = []
+
+    async def completion(**kwargs):
+        calls.append(kwargs)
+        return N(usage=None, choices=[N(message=N(content="{}"))])
+
+    monkeypatch.setattr(ai_client.litellm, "acompletion", completion)
+    monkeypatch.setattr(settings, "llm_model", "deepseek/deepseek-v4-pro")
+    await ai_client.chat([])
+    await ai_client.chat_with_tools([], [])
+    await ai_client.chat([], model="claude-opus-5-5")
+    off = {"thinking": {"type": "disabled"}}
+    assert [c.get("extra_body") for c in calls] == [off, off, None]
+
+
 # ── The endpoint ───────────────────────────────────────────────────────────────
 
 
@@ -162,7 +180,7 @@ async def test_the_endpoint_uses_opus_and_caches(client: AsyncClient, db, model)
     # Opus 5.5 refuses sampling settings, and thinks inside max_tokens.
     prompt = call["messages"][1]["content"]
     assert "FILLS_A_GAP" in prompt and "UPGRADE" not in prompt  # only what the figures allow
-    assert "temperature" not in call and call["max_tokens"] == 16000
+    assert "temperature" not in call and "extra_body" not in call and call["max_tokens"] == 16000
     assert usage.get_stats()["total_cost_usd"] - before == pytest.approx(4.0)
     assert (await client.get(f"/ai/player-fit/{pid}", headers=headers)).json()["cached"] is True
     assert len(model.calls) == 1

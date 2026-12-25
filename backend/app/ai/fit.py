@@ -116,7 +116,8 @@ def build_facts(player: dict, c: Comparison) -> dict:
         "comparison_already_on_the_page": c.reason(),
         f"{_PLURAL[c.position]}_your_club_should_have_at_least": MINIMUM[c.position],
         "average_age_of_your_players_there": c.average_age,
-        "your_contracts_there_ending_within_12_months": c.ending,
+        # Left out at nought: the model made a point of it.
+        **({"your_contracts_there_ending_within_12_months": c.ending} if c.ending else {}),
     }
 
 

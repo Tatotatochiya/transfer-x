@@ -32,6 +32,15 @@ def analysis_model() -> str:
     return settings.llm_model
 
 
+def model_options(model: str) -> dict:
+    """DeepSeek's V4 models think unless told not to, inside max_tokens. Most
+    of our calls allow a few hundred, so they'd come back empty. Squad
+    fit has room, but took 30 seconds and read no better (2026-12-25)."""
+    if _detect_provider(model) == "deepseek":
+        return {"extra_body": {"thinking": {"type": "disabled"}}}
+    return {}
+
+
 def _detect_provider(model: str | None = None) -> str:
     m = (model or settings.llm_model).lower()
     if "claude" in m or "anthropic" in m:
@@ -56,6 +65,7 @@ async def chat(
         model=model,
         messages=messages,
         api_key=_resolve_api_key(model),
+        **model_options(model),
         **kwargs,
     )
 
@@ -91,6 +101,7 @@ async def chat_with_tools(
         tools=tools,
         tool_choice=tool_choice,
         api_key=_resolve_api_key(),
+        **model_options(settings.llm_model),
         **kwargs,
     )
     if user_id is not None and response.usage:
@@ -101,5 +112,6 @@ async def chat_with_tools(
             prompt_tokens=response.usage.prompt_tokens or 0,
             completion_tokens=response.usage.completion_tokens or 0,
             provider=_detect_provider(),
+            model=settings.llm_model,
         )
     return response.choices[0].message

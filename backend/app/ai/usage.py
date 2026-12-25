@@ -9,11 +9,12 @@ from dataclasses import dataclass, field
 _COST_PER_1M: dict[str, dict[str, float]] = {
     "anthropic": {"input": 3.0,   "output": 15.0},
     "openai":    {"input": 5.0,   "output": 15.0},
-    "deepseek":  {"input": 0.14,  "output": 0.28},
+    "deepseek":  {"input": 0.30,  "output": 1.20},
 }
 # Where one model costs something else than its provider's rate above.
 _COST_PER_1M_BY_MODEL: dict[str, dict[str, float]] = {
     "claude-opus-5-5": {"input": 4.0, "output": 20.0},
+    "deepseek/deepseek-v4-pro": {"input": 1.32, "output": 3.96},  # half that off-peak
 }
 
 

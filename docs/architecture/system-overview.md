@@ -33,7 +33,7 @@ Out of scope: module detail (the two architecture docs above), entities ([`data-
 | Database | PostgreSQL (SQLite in memory for the backend test suite) |
 | Real-time | WebSocket (`/ws`) for live refresh; Web Push for phones |
 | Background work | APScheduler inside the web app for short jobs; a separate cron service (`stats-worker`) for the twice-daily data refresh |
-| AI | LiteLLM, model set by `LLM_MODEL`. Squad fit uses `ANALYSIS_LLM_MODEL` (Claude Opus 5.5), or `LLM_MODEL` while that model has no key |
+| AI | LiteLLM, model set by `LLM_MODEL`. Squad fit uses `ANALYSIS_LLM_MODEL` (Claude Opus 5.5), or `LLM_MODEL` while that model has no key. DeepSeek: use `deepseek/deepseek-flash`. On the Ask TransferX question set (`scripts/analyst_eval.py`, 2026-12-25) it passed 71 of 72 at about 2.6 seconds each; the larger `deepseek/deepseek-v4-pro` passed 69 at 5.2 seconds |
 
 ## Services
 

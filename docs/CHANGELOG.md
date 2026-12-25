@@ -38,6 +38,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ### Changed
 - **A shorter squad fit:** a verdict in words ("Fills a gap", "An upgrade, not a need", "Cover" or "Not needed"), one sentence, and at most two points for and two against. The score out of 100 is gone. TransferEx counts the squad and ranks form, writes that sentence, and drops any point that is too long or has a figure it didn't supply. Season figures now cover every club competition, as in the table on the page, not just one.
 - **Squad fit runs on Claude Opus 5.5** (`ANALYSIS_LLM_MODEL`) once `ANTHROPIC_API_KEY` is set. Until then it uses `LLM_MODEL`, like the other AI features.
+- **DeepSeek's V4 models work:** they think before answering unless told not to, which used up the short answers' allowance and left them empty. Thinking is now off. `deepseek-chat` is a retired name that DeepSeek sends to `deepseek-flash`; use the new name.
 - **The app refresh, steps 2 to 4 ([spec](./feature_spec/app-refresh/README.md)):**
   - **Look:** every corner is square. Red now means under 24 hours left, an error or something destructive; your move is blue.
   - **Words instead of badges:** "Buying from Leeds" instead of BUY, "23h left" in a pointed tag, "Form 83", "5.7% over model".

@@ -11,7 +11,7 @@ from typing import AsyncGenerator
 import litellm
 from sqlalchemy import nullslast, select
 
-from app.ai.client import _detect_provider, _resolve_api_key, chat
+from app.ai.client import _detect_provider, _resolve_api_key, chat, model_options
 from app.ai.context import build_market_context, build_shortlist_context, build_squad_context
 from app.ai.prompts import (
     get_prompt,
@@ -128,6 +128,7 @@ async def stream_squad_analysis(
             messages=messages,
             api_key=_resolve_api_key(),
             stream=True,
+            **model_options(settings.llm_model),
         )
 
         async for chunk in response:
@@ -151,6 +152,7 @@ async def stream_squad_analysis(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 provider=_detect_provider(),
+                model=settings.llm_model,
             )
 
         yield f"data: {json.dumps({'type': 'done', 'result': result.model_dump()})}\n\n"
