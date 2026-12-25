@@ -174,7 +174,7 @@ export default function ClubDetailPage() {
       </div>
 
       {/* ── Two-column layout ── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
         {/* Main content */}
         <div>
           {/* Tabs */}
@@ -249,7 +249,7 @@ export default function ClubDetailPage() {
         </div>
 
         {/* Sidebar */}
-        <div className="lg:sticky lg:top-6 h-fit">
+        <div className="xl:sticky xl:top-6 h-fit">
           <ClubInfoPanel
             club={club}
             squadSize={squadData?.total ?? null}

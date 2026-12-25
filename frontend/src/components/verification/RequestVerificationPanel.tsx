@@ -95,7 +95,7 @@ export default function RequestVerificationPanel({ verified }: RequestVerificati
                 />
               </div>
               <div className="flex gap-2">
-                <Button variant="primary" size="sm" loading={mutation.isPending} onClick={() => mutation.mutate()}>
+                <Button variant="secondary" size="sm" loading={mutation.isPending} onClick={() => mutation.mutate()}>
                   Submit request
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => setShowForm(false)} disabled={mutation.isPending}>

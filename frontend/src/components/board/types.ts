@@ -14,6 +14,8 @@ export interface BoardCard {
   player_photo_url?: string | null;
   counterparty: string | null;
   amount: string | number | null;
+  /** The amount is a loan fee. */
+  is_loan?: boolean;
   detail: string;
   whose_move: WhoseMove;
   deadline: string | null;
@@ -32,8 +34,11 @@ export interface BoardOther {
   entity_id: string;
   counterparty: string | null;
   amount: string | number | null;
+  /** The amount is a loan fee. */
+  is_loan?: boolean;
   detail: string;
   whose_move: WhoseMove;
+  deadline?: string | null;
   link: string;
 }
 

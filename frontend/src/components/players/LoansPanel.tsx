@@ -102,7 +102,8 @@ export default function LoansPanel({ canAct }: { canAct: boolean }) {
           <>
             <Button
               size="sm"
-              variant={mine === "MET" ? "primary" : "secondary"}
+              variant="secondary"
+              aria-pressed={mine === "MET"}
               disabled={answer.isPending}
               onClick={() => answer.mutate({ loanId: loan.id, met: true })}
             >
@@ -299,7 +300,7 @@ export default function LoansPanel({ canAct }: { canAct: boolean }) {
                       confirming === loan.id ? (
                         <span className="flex items-center gap-1.5">
                           <Button
-                            variant="primary"
+                            variant="secondary"
                             size="sm"
                             onClick={() => exercise.mutate(loan.id)}
                             disabled={exercise.isPending}

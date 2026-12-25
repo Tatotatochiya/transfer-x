@@ -20,7 +20,7 @@ from app.common.masking import buyer_name
 from app.common.schemas import WhoseMove
 from app.dashboard.service import rows_waiting
 from app.deals import service as deals_service
-from app.deals.models import DealStage, DealStatus
+from app.deals.models import DealStage, DealStatus, DealType
 from app.offers import service as offers_service
 from app.offers.models import OfferStatus
 from app.sales import service as sales_service
@@ -106,7 +106,7 @@ async def _offer_cards(db: AsyncSession, club_id: uuid.UUID, now: datetime, hist
         cards.append(BoardCard(**_player(dict(
             key=f"{'BUYING' if buying else 'SELLING'}:{o.player_id}", side="BUYING" if buying else "SELLING",
             column="offers" if open_ else "closed", kind="offer", entity_id=o.id, counterparty=other,
-            amount=o.loan_fee if getattr(o.deal_type, "value", o.deal_type) == "LOAN" else o.fee_amount,
+            amount=o.loan_fee if o.deal_type == DealType.LOAN else o.fee_amount, is_loan=o.deal_type == DealType.LOAN,
             detail=detail, whose_move=move, deadline=o.expires_at if open_ else None,
             link=f"/offers/{o.id}", updated_at=updated,
         ), o.player)))
@@ -156,6 +156,7 @@ async def _deal_cards(db: AsyncSession, club_id: uuid.UUID, now: datetime, histo
         cards.append(BoardCard(**_player(dict(
             key=f"{'BUYING' if buying else 'SELLING'}:{d.player_id}", side="BUYING" if buying else "SELLING",
             column=column, kind="deal", entity_id=d.id, counterparty=other, amount=d.agreed_fee,
+            is_loan=d.deal_type == DealType.LOAN,
             detail=detail, whose_move=move, link=f"/deals/{d.id}", updated_at=updated,
             deadline=d.expires_at if column not in ("closed", "done") else None,
         ), d.player)))
@@ -258,7 +259,8 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
         same = [c for c in cards[1:] if c.column == top.column or c.kind == "enquiry"]
         top.others = len(same)
         top.other_items = [BoardOther(kind=c.kind, entity_id=c.entity_id, counterparty=c.counterparty,
-                                      amount=c.amount, detail=c.detail, whose_move=c.whose_move, link=c.link)
+                                      amount=c.amount, is_loan=c.is_loan, detail=c.detail, whose_move=c.whose_move,
+                                      deadline=c.deadline, link=c.link)
                            for c in same]
         shown.append(top)
     drawer = []

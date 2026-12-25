@@ -1,55 +1,31 @@
-import { useState } from "react";
-import { formText } from "../../lib/form";
-import { CHIP_ON, SEGMENT_ON } from "../ui/selected";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import type { ActiveDealStub, ActiveLoanStub, FairValueSignal, Player, PlayerDetail } from "../../types/api";
+import { formText } from "../../lib/form";
 import { parseValuation } from "../../lib/money";
-import { formatCompactCurrency, formatCurrency } from "../../lib/utils";
-import PlayerLink from "../ui/PlayerLink";
-import FallbackImage from "../ui/FallbackImage";
 import { blocksOffers, isOpenDeal } from "../../lib/openDeal";
+import { formatCompact, formatCurrency } from "../../lib/utils";
+import type { ActiveDealStub, ActiveLoanStub, FairValueSignal, Player, PlayerDetail } from "../../types/api";
+import { POSITION_TARGETS } from "../dashboard/squadSummary";
+import MoreMenu, { type MoreMenuItem } from "../transfer/MoreMenu";
+import FallbackImage from "../ui/FallbackImage";
+import PlayerLink from "../ui/PlayerLink";
+import TimeTag from "../ui/TimeTag";
+import { CHIP_ON } from "../ui/selected";
+import { byUrgency, type InPlay } from "./inPlay";
+import { compareSquad, readSquadSort, saveSquadSort, SQUAD_SORTS, type SquadSort } from "./squadSort";
 
 /**
- * The squad view (docs/feature_spec/ui-ux-overhaul-and-fixes §3 P1-C):
- * - Below 768px (mobile): stacked player cards grouped by position with ZERO
- *   horizontal scroll, keeping Contract, Wage/wk, Model and Yours visible.
- * - From 768px up (tablet/laptop): compact table combining Model & Yours into
- *   one Valuation column (~680px min width) so My Club's table and right rail
- *   sit side-by-side cleanly on a 1280px laptop.
- * - On other clubs' & world teams' squads (`showContractDetails=false`):
- *   shows public Contract expiry and Model value while keeping wages and
- *   internal club valuations strictly private.
+ * A squad by position (app-refresh 8.3). On My Club (`showContractDetails`)
+ * the players with something going on come first in their own card, with what
+ * it is and whose move it is, and aren't repeated below. Other clubs' squads
+ * and world teams have no such card and no actions, and never show wages or
+ * the club's own valuations. Columns depend on the card's width, not the
+ * window's, so nothing scrolls sideways; below 768px each player is two lines.
  */
 
-const POSITION_TARGETS = [
-  { pos: "GK", min: 2, label: "Goalkeepers" },
-  { pos: "DEF", min: 4, label: "Defenders" },
-  { pos: "MID", min: 4, label: "Midfielders" },
-  { pos: "FWD", min: 3, label: "Forwards" },
-];
-
-const POSITION_COLOUR: Record<string, string> = {
-  GK: "bg-pos-gk-bg text-pos-gk-text",
-  DEF: "bg-pos-def-bg text-pos-def-text",
-  MID: "bg-pos-mid-bg text-pos-mid-text",
-  FWD: "bg-pos-fwd-bg text-pos-fwd-text",
-};
-
-/** Own club: Player · Contract · Wage/wk · Valuation (Yours / Model) · Form · Status. */
-export const SQUAD_COLS = "minmax(190px,2.1fr) 92px 72px 128px 54px 126px";
-/** Other clubs / world teams: Player · Contract · Model · Form · Status. */
-export const SQUAD_COLS_PUBLIC = "minmax(190px,2.1fr) 92px 84px 54px 120px";
-
-export type SquadDensity = "compact" | "comfortable";
-
-export interface InPlay {
-  label: string;
-  detail: string;
-  link: string;
-  yourMove: boolean;
-  listingOnly: boolean;
-}
+type FormScore = { score: number; trend: number | null };
+type PlayerRef = { id: string; name: string };
 
 type SquadPlayer = Player & {
   active_contract?: PlayerDetail["active_contract"];
@@ -59,531 +35,276 @@ type SquadPlayer = Player & {
 
 interface Props {
   players: SquadPlayer[];
+  /** Our own squad: wages, our valuations, In play and the actions. */
   showContractDetails?: boolean;
-  formScores?: Record<string, { score: number; trend: number | null }>;
+  formScores?: Record<string, FormScore>;
   fairValues?: Record<string, FairValueSignal>;
-  onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
+  onUnlist?: (saleId: string, player: PlayerRef) => void;
   unlistingIds?: Set<string>;
   onSetValuation?: (playerId: string, value: number | null) => void;
+  /** Player id to his open listing's id. */
   openListings?: Map<string, string>;
-  onList?: (player: { id: string; name: string }) => void;
+  onList?: (player: PlayerRef) => void;
   loanedIn?: Map<string, { endDate: string; parentClubName: string | null }>;
+  /** From the Transfers board's selling side. */
   inPlay?: Map<string, InPlay>;
-  density?: SquadDensity;
-  onDensityChange?: (density: SquadDensity) => void;
+  /** Where a missing contract is added, for someone who may add it. */
+  addContractTo?: string;
 }
 
-type ChipKey = "all" | "risk" | "inplay";
+type ChipKey = "all" | "inplay" | "risk";
 
-function monthsUntil(iso: string): number {
-  return (new Date(iso).getTime() - Date.now()) / (30 * 86_400_000);
-}
-
+const YEAR = 365 * 86_400_000;
+const endsWithinYear = (iso: string | null) => iso != null && Date.parse(iso) - Date.now() < YEAR;
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
-function valuationGap(pct: number): "in-line" | "notable" | "wide" {
-  const p = Math.round(pct * 10) / 10;
-  if (p <= -25 || p >= 30) return "wide";
-  if (p <= -10 || p >= 10) return "notable";
-  return "in-line";
+const LINK = "font-semibold text-accent hover:underline disabled:opacity-50";
+/** A text button in a row: a full-height target on touch screens. */
+const TARGET = "inline-flex min-h-11 items-center lg:min-h-0 lg:py-1.5";
+const MUTED = "text-text-muted";
+
+// ── Facts ─────────────────────────────────────────────────────────────────────
+
+interface Facts {
+  player: SquadPlayer;
+  contractEnd: string | null;
+  wage: number | null;
+  model: number | null;
+  lowConfidence: boolean;
+  yours: number | null;
+  form: number | null;
+  /** "On loan from Leeds until Jun 2027". */
+  loan: string | null;
+  /** When a player we've borrowed goes back: his contract here is only the loan. */
+  loanEnd: string | null;
+  state?: InPlay;
 }
 
-const ROW_HEIGHT: Record<SquadDensity, string> = {
-  compact: "min-h-11 pointer-coarse:min-h-12",
-  comfortable: "min-h-12",
-};
+function loanOf(player: SquadPlayer, loanedIn: Props["loanedIn"]): { out: boolean; club: string | null; end: string } | null {
+  const ours = loanedIn?.get(player.id);
+  if (ours) return { out: false, club: ours.parentClubName, end: ours.endDate };
+  const l = player.active_loan;
+  if (!l) return null;
+  const out = (l.parent_club?.id != null && l.parent_club.id === player.current_club?.id)
+    || (l.loanee_world_team != null && l.loanee_club == null);
+  const club = out ? l.loanee_club?.name ?? l.loanee_world_team?.name : l.parent_club?.name ?? l.parent_world_team?.name;
+  return { out, club: club ?? null, end: l.end_date };
+}
 
-const HIT = "-my-1.5 py-1.5";
+/** What's going on with him: the board first, then a listing or a deal it doesn't show. */
+function stateOf(player: SquadPlayer, inPlay?: Map<string, InPlay>, listingId?: string): InPlay | undefined {
+  const onBoard = inPlay?.get(player.id);
+  if (onBoard) return onBoard;
+  if (listingId) return { text: "Listed", link: `/sales/${listingId}`, yourMove: false, listingId };
+  if (!isOpenDeal(player.active_deal)) return undefined;
+  const club = player.active_deal?.buyer_club?.name;
+  return blocksOffers(player.active_deal)
+    ? { text: club ? `Transfer to ${club} pending` : "Transfer pending", yourMove: false }
+    : { text: `${club ?? "A club"} in pre-contract talks`, yourMove: false, canSell: true };
+}
 
-function InPlayLink({ inPlay }: { inPlay: InPlay }) {
+// ── Cells ─────────────────────────────────────────────────────────────────────
+
+function Photo({ player, size = "h-8 w-8" }: { player: SquadPlayer; size?: string }) {
+  return <FallbackImage src={player.photo_url} name={player.name} sizeClass={`${size} text-caption`} colorClass="bg-surface-inset text-text-secondary" />;
+}
+
+function Name({ facts: { player, loan }, position = false }: { facts: Facts; position?: boolean }) {
+  const extra = [position ? player.position : null, player.age].filter(Boolean).join(", ");
   return (
-    <Link
-      to={inPlay.link}
-      title={inPlay.detail}
-      className={`${HIT} flex min-w-0 items-center gap-1.5 font-semibold hover:underline ${inPlay.yourMove ? "text-accent" : "text-warning-text"}`}
-    >
-      {inPlay.yourMove && <span className="h-1.5 w-1.5 shrink-0 bg-accent" aria-label="Your move" />}
-      <span className="truncate">{inPlay.label}</span>
-      <span aria-hidden>→</span>
-    </Link>
+    <div className="min-w-0">
+      <p className="flex min-w-0 items-baseline gap-1.5">
+        <PlayerLink id={player.id} name={player.name} title={player.name} className="min-w-0 truncate text-body font-semibold text-text" />
+        {extra && <span className={`shrink-0 text-body ${MUTED}`}>{extra}</span>}
+      </p>
+      {loan && <p className={`text-small ${MUTED}`}>{loan}</p>}
+    </div>
   );
 }
 
-type LoanInfo = {
-  direction: "in" | "out";
-  endDate: string;
-  parentClubName: string | null;
-  clubName: string | null;
-};
+function Form({ value }: { value: number | null }) {
+  return value == null ? <span className={MUTED}>None yet</span>
+    : <span className={`${value >= 65 || value < 40 ? "font-semibold" : ""} ${formText(value)}`}>{value.toFixed(0)}</span>;
+}
 
-function resolveLoan(
-  player: SquadPlayer,
-  loanedIn?: Map<string, { endDate: string; parentClubName: string | null }>,
-): LoanInfo | undefined {
-  const fromMap = loanedIn?.get(player.id);
-  if (fromMap) {
-    return {
-      direction: "in",
-      endDate: fromMap.endDate,
-      parentClubName: fromMap.parentClubName,
-      clubName: fromMap.parentClubName,
-    };
+function Model({ facts: { model, lowConfidence } }: { facts: Facts }) {
+  return model == null ? <span className={MUTED}>None yet</span>
+    : <span className={lowConfidence ? MUTED : "text-text"} title={`${formatCurrency(model)}${lowConfidence ? ", low confidence" : ""}`}>{formatCompact(model)}</span>;
+}
+
+/** Editing our own valuation in place: "18" and "18m" both mean £18M. */
+function useValueEditor(facts: Facts, onSet: Props["onSetValuation"]) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const { player, model, yours } = facts;
+  function commit() {
+    const value = parseValuation(draft ?? "");
+    if (value !== undefined) onSet?.(player.id, value);
+    setDraft(null);
   }
-  const al = player.active_loan;
-  if (!al) return undefined;
-  const loaneeName = al.loanee_club?.name ?? al.loanee_world_team?.name ?? null;
-  const parentName = al.parent_club?.name ?? al.parent_world_team?.name ?? null;
-  const isOut =
-    (al.parent_club?.id != null && al.parent_club.id === player.current_club?.id) ||
-    (al.loanee_world_team != null && al.loanee_club == null);
   return {
-    direction: isOut ? "out" : "in",
-    endDate: al.end_date,
-    parentClubName: parentName,
-    clubName: isOut ? loaneeName : parentName,
+    editable: !!onSet && !facts.loan,
+    start: () => setDraft(yours != null ? `${+(yours / 1e6).toFixed(2)}m` : ""),
+    input: draft == null ? null : (
+      <input
+        autoFocus
+        type="text"
+        inputMode="decimal"
+        aria-label={`Your valuation of ${player.name}`}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter") commit(); if (e.key === "Escape") setDraft(null); }}
+        placeholder={model != null ? formatCompact(model) : "e.g. 18m"}
+        className="h-8 w-full bg-surface px-1.5 text-right text-input text-text ring-1 ring-inset ring-accent focus:outline-none lg:text-body"
+      />
+    ),
   };
 }
 
-function LoanPill({ loan }: { loan: LoanInfo }) {
-  if (loan.direction !== "out") return null;
-  const end = new Date(loan.endDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+function YourValue({ facts, onSet }: { facts: Facts; onSet: Props["onSetValuation"] }) {
+  const { editable, start, input } = useValueEditor(facts, onSet);
+  const { player, yours, model } = facts;
+  if (input) return input;
+  if (!editable) return yours != null ? <>{formatCompact(yours)}</> : null;
+  const gap = yours != null && model ? Math.round(((yours - model) / model) * 100) : null;
   return (
-    <span
-      className="shrink-0 bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
-      title={`Out on loan${loan.clubName ? ` at ${loan.clubName}` : ""} until ${end}.`}
-    >
-      Out on loan
-    </span>
+    <button type="button" onClick={start} aria-label={yours != null ? `Change your value of ${player.name}, ${formatCompact(yours)}` : `Set your value of ${player.name}`}
+      title={yours == null ? undefined : `${formatCurrency(yours)}${gap ? `, ${Math.abs(gap)}% ${gap > 0 ? "above" : "below"} the model` : ""}`}
+      className={`${TARGET} ${yours != null ? "text-text hover:text-accent hover:underline" : LINK}`}>
+      {yours != null ? formatCompact(yours) : "Set"}
+    </button>
   );
 }
 
-function StatusAction({
-  player, listingId, loan, inPlay, onUnlist, unlisting, onList, flag,
-}: {
-  player: SquadPlayer;
-  listingId?: string;
-  loan?: LoanInfo;
-  inPlay?: InPlay;
-  onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
-  unlisting?: boolean;
-  onList?: (player: { id: string; name: string }) => void;
-  flag: { label: string; colour: string } | null;
-}) {
-  const isLoanedIn = loan?.direction === "in";
-  if (!isLoanedIn && inPlay && !inPlay.listingOnly) return <InPlayLink inPlay={inPlay} />;
-  if (isLoanedIn) {
-    return (
-      <span
-        className="font-semibold text-accent"
-        title={`On loan${loan.parentClubName ? ` from ${loan.parentClubName}` : ""} until ${new Date(loan.endDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. He is not ours to sell.`}
-      >
-        On loan
-      </span>
-    );
+function Contract({ facts: { player, contractEnd, loanEnd }, addTo, own }: { facts: Facts; addTo?: string; own: boolean }) {
+  if (loanEnd) return <span className={MUTED}>{monthYear(loanEnd)}</span>;
+  if (contractEnd) {
+    return <span className={endsWithinYear(contractEnd) ? "font-semibold text-warning-text" : "text-text"}>{monthYear(contractEnd)}</span>;
   }
-  if (onUnlist) {
-    if (onList) {
-      if (listingId) {
-        return (
-          <>
-            <Link to={`/sales/${listingId}`} className={`${HIT} font-semibold text-accent hover:underline`}>Listed →</Link>
-            <button
-              type="button"
-              disabled={unlisting}
-              onClick={() => onUnlist(listingId, { id: player.id, name: player.name })}
-              className={`${HIT} font-semibold text-text-muted hover:text-text disabled:opacity-50`}
-            >
-              {unlisting ? "Unlisting…" : "Unlist"}
-            </button>
-          </>
-        );
-      }
-      if (blocksOffers(player.active_deal)) {
-        return <span className="font-semibold text-warning-text">Transfer pending</span>;
-      }
-      return (
-        <button
-          type="button"
-          title={`Sell ${player.name}: list him for sale`}
-          onClick={() => onList({ id: player.id, name: player.name })}
-          className="rounded-lg bg-surface px-2.5 py-[3px] text-caption font-semibold text-text-secondary ring-1 ring-inset ring-input-border hover:bg-surface-inset disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Sell
-        </button>
-      );
-    }
-    return flag ? <span className={`font-semibold ${flag.colour}`}>{flag.label}</span> : null;
-  }
-  return flag ? <span className={`font-semibold ${flag.colour}`}>{flag.label}</span> : <span className="text-text-muted">—</span>;
+  if (own && addTo) return <Link to={addTo} aria-label={`Add ${player.name}'s contract`} className={`${TARGET} ${LINK}`}>Add</Link>;
+  return <span className={MUTED}>Not known</span>;
 }
 
-// ── Shared row/card logic ─────────────────────────────────────────────────────
-
-function usePlayerFacts(
-  player: SquadPlayer,
-  fairValue?: FairValueSignal,
-  loan?: LoanInfo,
-  listingId?: string,
-) {
-  const isLoanedIn = loan?.direction === "in";
-  const contractEnd = player.active_contract?.end_date ?? player.contract_expiry ?? null;
-  const contractMonths = contractEnd ? monthsUntil(contractEnd) : null;
-  const contractColour = contractMonths == null ? "text-text-muted"
-    : contractMonths < 6 ? "text-danger-text"
-    : contractMonths < 12 ? "text-warning-text"
-    : "text-text-secondary";
-
-  const market = (fairValue ? Number(fairValue.fair_value) : null) ?? (player.market_value != null ? Number(player.market_value) : null);
-  const valuation = player.active_contract?.club_valuation != null ? Number(player.active_contract.club_valuation) : null;
-  const pct = market && valuation ? ((valuation - market) / market) * 100 : null;
-  const gap = pct != null && valuationGap(pct) !== "in-line" ? { pct, wide: valuationGap(pct) === "wide" } : null;
-  const wage = player.active_contract?.wage_weekly != null ? Number(player.active_contract.wage_weekly) : null;
-
-  const flag = isLoanedIn
-    ? { label: "On loan", colour: "text-accent" }
-    : loan?.direction === "out"
-    ? { label: "Out on loan", colour: "text-warning-text" }
-    : blocksOffers(player.active_deal)
-    ? { label: "Transfer pending", colour: "text-warning-text" }
-    : listingId
-    ? { label: "Listed", colour: "text-accent" }
-    : isOpenDeal(player.active_deal)
-    ? { label: "In pre-contract talks", colour: "text-warning-text" }
-    : null;
-
-  const meta = [player.age ? `${player.age}` : null, player.nationality].filter(Boolean).join(" · ");
-  return { contractEnd, contractColour, market, valuation, gap, wage, flag, meta };
-}
-
-// ── Desktop/Tablet Row (≥ 768px) ──────────────────────────────────────────────
-
-function PlayerRow({
-  player, showContractDetails, formScore, fairValue, listingId, loan, inPlay,
-  onUnlist, unlisting, onSetValuation, onList, density, cols,
-}: {
-  player: SquadPlayer;
-  showContractDetails: boolean;
-  formScore?: { score: number; trend: number | null };
-  fairValue?: FairValueSignal;
-  listingId?: string;
-  loan?: LoanInfo;
-  inPlay?: InPlay;
-  onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
-  unlisting?: boolean;
-  onSetValuation?: (playerId: string, value: number | null) => void;
-  onList?: (player: { id: string; name: string }) => void;
-  density: SquadDensity;
-  cols: string;
-}) {
-  const [editingValuation, setEditingValuation] = useState(false);
-  const [draft, setDraft] = useState("");
-  const { contractEnd, contractColour, market, valuation, gap, wage, flag, meta } = usePlayerFacts(player, fairValue, loan, listingId);
-
-  function commitValuation() {
-    if (!onSetValuation) return;
-    const value = parseValuation(draft);
-    if (value !== undefined) onSetValuation(player.id, value);
-    setEditingValuation(false);
-  }
-
-  const editable = !!onSetValuation && !loan;
-  const valuationButton = "rounded font-bold underline decoration-dotted decoration-1 underline-offset-[3px] transition-colors";
-
+function SellButton({ player, onList }: { player: SquadPlayer; onList: NonNullable<Props["onList"]> }) {
   return (
-    <div
-      role="row"
-      style={{ gridTemplateColumns: cols }}
-      className={`grid items-center gap-x-3 px-4 py-1 text-small tabular-nums whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-rule-faint)] transition-colors duration-150 hover:bg-surface-inset ${ROW_HEIGHT[density]}`}
-    >
-      {/* Player */}
-      <div role="cell" className="flex min-w-0 items-center gap-2.5">
-        <FallbackImage
-          src={player.photo_url}
-          name={player.name}
-          sizeClass="h-[26px] w-[26px] text-caption"
-          colorClass={player.position ? POSITION_COLOUR[player.position] : "bg-surface-inset text-text-muted"}
-          className={player.photo_url ? "ring-1 ring-border" : ""}
-        />
-        <PlayerLink id={player.id} name={player.name} title={player.name} className="min-w-0 truncate text-body font-semibold text-text" />
-        {loan && <LoanPill loan={loan} />}
-        {meta && <span className="hidden shrink-0 text-text-muted xl:inline">{meta}</span>}
+    <button type="button" aria-label={`Sell ${player.name}`} onClick={() => onList({ id: player.id, name: player.name })} className={`${TARGET} ${LINK}`}>
+      Sell
+    </button>
+  );
+}
+
+// ── In play ───────────────────────────────────────────────────────────────────
+
+function InPlayRow({ facts, onUnlist, unlisting, onList }: {
+  facts: Facts & { state: InPlay };
+  onUnlist: Props["onUnlist"]; unlisting: boolean; onList: Props["onList"];
+}) {
+  const { player, state } = facts;
+  const words = `min-w-0 text-body ${state.yourMove ? "font-medium text-accent" : "text-text-secondary"}`;
+  return (
+    <li className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-x-3.5 border-t border-rule px-3.5 py-2.5 text-body tabular-nums sm:px-[18px] md:min-h-[47px] md:grid-cols-[32px_minmax(0,1fr)_minmax(0,auto)] md:items-center md:py-1.5 @4xl:grid-cols-[32px_minmax(0,1fr)_120px_90px_330px]">
+      <Photo player={player} />
+      <Name facts={facts} position />
+      <span className={`hidden text-right @4xl:block ${MUTED}`}>{facts.model != null && <>Model <Model facts={facts} /></>}</span>
+      <span className={`hidden text-right @4xl:block ${MUTED}`}>{facts.form != null && <>Form <Form value={facts.form} /></>}</span>
+      <div className="col-start-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 max-md:-my-1.5 md:col-start-auto md:justify-end">
+        {state.link
+          ? <Link to={state.link} className={`${TARGET} ${words} hover:underline`}>{state.yourMove && <span className="sr-only">Your move:</span>}{" "}{state.text}</Link>
+          : <span className={words}>{state.text}</span>}
+        {state.yourMove && state.deadline && <TimeTag at={state.deadline} first={state.first} />}
+        {state.listingId && onUnlist && (
+          <button type="button" disabled={unlisting} aria-label={`Unlist ${player.name}`}
+            onClick={() => onUnlist(state.listingId!, { id: player.id, name: player.name })} className={`${TARGET} shrink-0 ${LINK}`}>
+            {unlisting ? "Unlisting…" : "Unlist"}
+          </button>
+        )}
+        {state.canSell && onList && <SellButton player={player} onList={onList} />}
       </div>
+    </li>
+  );
+}
 
-      {/* Contract (public expiry for all clubs) */}
-      <div role="cell" className={loan ? "text-text-secondary" : `font-semibold ${contractColour}`}>
-        {loan ? `Loan · ${monthYear(loan.endDate)}` : contractEnd ? monthYear(contractEnd) : "—"}
-      </div>
+// ── The rest ──────────────────────────────────────────────────────────────────
 
-      {showContractDetails ? (
-        <>
-          {/* Wage/wk (own club only) */}
-          <div role="cell" className="text-right text-text">{wage ? formatCompactCurrency(wage) : "—"}</div>
+/** Ours: player, contract, wage (from 896px), model, yours, form, action. */
+const COLS = "grid-cols-[32px_minmax(0,1fr)_92px_80px_80px_68px_36px] @4xl:grid-cols-[32px_minmax(0,1fr)_110px_100px_100px_90px_70px_44px]";
+/** Anyone else's: player, contract, model, form, and a status if anyone has one. */
+const PUBLIC_COLS = "grid-cols-[32px_minmax(0,1fr)_92px_80px_68px]";
+const STATUS_COLS = "grid-cols-[32px_minmax(0,1fr)_92px_80px_68px_144px]";
+const ROW = "grid items-center gap-x-2.5 px-[18px] @4xl:gap-x-3.5";
 
-          {/* Valuation (combined Yours + Model so table + rail fit 1280px) */}
-          <div role="cell" className="flex flex-col items-end justify-center leading-tight">
-            {loan ? (
-              <span className="text-text-muted">—</span>
-            ) : editingValuation ? (
-              <input
-                autoFocus
-                type="text"
-                inputMode="decimal"
-                aria-label={`Your valuation of ${player.name}`}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onBlur={commitValuation}
-                onKeyDown={(e) => { if (e.key === "Enter") commitValuation(); if (e.key === "Escape") setEditingValuation(false); }}
-                placeholder={market != null ? formatCompactCurrency(market) : "e.g. 18m"}
-                className="w-20 rounded-md bg-surface px-1.5 py-[3px] text-right text-caption text-text ring-1 ring-inset ring-accent focus:outline-none"
-              />
-            ) : (
-              <>
-                <div className="flex items-center gap-1.5">
-                  {gap && valuation != null && (
-                    <span
-                      className={`text-caption font-semibold ${gap.wide ? "text-warning-text" : "text-text-secondary"}`}
-                      title={`Your valuation is ${Math.abs(Math.round(gap.pct))}% ${gap.pct >= 0 ? "above" : "below"} the model`}
-                    >
-                      {gap.pct >= 0 ? "▲" : "▼"}{Math.abs(Math.round(gap.pct))}%
-                    </span>
-                  )}
-                  {valuation != null ? (
-                    editable ? (
-                      <button
-                        type="button"
-                        onClick={() => { setEditingValuation(true); setDraft(String(+(valuation / 1e6).toFixed(2)) + "m"); }}
-                        title={`Edit — currently ${formatCurrency(valuation)}`}
-                        className={`${HIT} ${valuationButton} text-text hover:text-accent`}
-                      >
-                        {formatCompactCurrency(valuation)}
-                      </button>
-                    ) : (
-                      <span className="font-bold text-text">{formatCompactCurrency(valuation)}</span>
-                    )
-                  ) : editable ? (
-                    <button
-                      type="button"
-                      onClick={() => { setEditingValuation(true); setDraft(""); }}
-                      title={market != null ? `Set your valuation — the model says ${formatCurrency(market)}` : "Set your valuation"}
-                      className={`${HIT} ${valuationButton} font-semibold text-accent`}
-                    >
-                      + set
-                    </button>
-                  ) : (
-                    <span className="text-text-muted">—</span>
-                  )}
-                </div>
-                {market != null && (
-                  <span
-                    className="text-caption text-text-muted"
-                    title={fairValue ? `Model ${formatCurrency(market)} · ${fairValue.confidence.toLowerCase()} confidence` : `Market ${formatCurrency(market)}`}
-                  >
-                    Model {formatCompactCurrency(market)}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-        </>
-      ) : (
-        /* Public Model Value (other clubs / world teams) */
-        <div role="cell" className="text-right">
-          {market != null ? (
-            <span
-              className="font-medium text-text-secondary"
-              title={fairValue ? `${formatCurrency(market)} · ${fairValue.confidence.toLowerCase()} confidence` : formatCurrency(market)}
-            >
-              {formatCompactCurrency(market)}
-            </span>
-          ) : (
-            <span className="text-text-muted">—</span>
-          )}
+function TableRow({ facts, own, cols, addTo, onSetValuation, onList }: {
+  facts: Facts; own: boolean; cols: string; addTo?: string; onSetValuation: Props["onSetValuation"]; onList: Props["onList"];
+}) {
+  const { player, wage, state } = facts;
+  return (
+    <div role="row" className={`${ROW} ${cols} min-h-[47px] border-t border-rule text-body tabular-nums`}>
+      <div role="cell"><Photo player={player} /></div>
+      <div role="cell" className="min-w-0"><Name facts={facts} /></div>
+      <div role="cell" className="whitespace-nowrap"><Contract facts={facts} addTo={addTo} own={own} /></div>
+      {own && (
+        <div role="cell" className="hidden whitespace-nowrap text-right text-text @4xl:block">
+          {wage != null ? formatCompact(wage)
+            : facts.contractEnd && !facts.loanEnd ? (addTo
+              ? <Link to={addTo} aria-label={`Add ${player.name}'s wage`} className={`${TARGET} ${LINK}`}>Add</Link>
+              : <span className={MUTED}>Not known</span>)
+            : null}
         </div>
       )}
-
-      {/* Form */}
-      <div role="cell" className="text-right">
-        {formScore != null ? (
-          <span className={`font-semibold ${formText(formScore.score)}`}>{formScore.score.toFixed(0)}</span>
-        ) : (
-          <span className="text-text-muted">—</span>
-        )}
-      </div>
-
-      {/* Status */}
-      <div role="cell" className="flex min-w-0 items-center justify-end gap-2">
-        <StatusAction
-          player={player}
-          listingId={listingId}
-          loan={loan}
-          inPlay={inPlay}
-          onUnlist={onUnlist}
-          unlisting={unlisting}
-          onList={onList}
-          flag={flag}
-        />
-      </div>
+      <div role="cell" className="whitespace-nowrap text-right"><Model facts={facts} /></div>
+      {own && <div role="cell" className="whitespace-nowrap text-right text-text"><YourValue facts={facts} onSet={onSetValuation} /></div>}
+      <div role="cell" className="whitespace-nowrap text-right"><Form value={facts.form} /></div>
+      {cols !== PUBLIC_COLS && (
+        <div role="cell" className="whitespace-nowrap text-right">
+          {own ? onList && !facts.loan && <SellButton player={player} onList={onList} />
+            : state && <span className="text-small text-text-secondary">{publicState(player)}</span>}
+        </div>
+      )}
     </div>
   );
 }
 
-// ── Mobile Card (< 768px) — zero horizontal scroll, all key figures visible ──
+/** On someone else's squad: that he's spoken for, without who by. */
+const publicState = (player: SquadPlayer) => (blocksOffers(player.active_deal) ? "Transfer pending" : "In pre-contract talks");
 
-function PlayerCard({
-  player, showContractDetails, formScore, fairValue, listingId, loan, inPlay,
-  onUnlist, unlisting, onSetValuation, onList,
-}: {
-  player: SquadPlayer;
-  showContractDetails: boolean;
-  formScore?: { score: number; trend: number | null };
-  fairValue?: FairValueSignal;
-  listingId?: string;
-  loan?: LoanInfo;
-  inPlay?: InPlay;
-  onUnlist?: (saleId: string, player: { id: string; name: string }) => void;
-  unlisting?: boolean;
-  onSetValuation?: (playerId: string, value: number | null) => void;
-  onList?: (player: { id: string; name: string }) => void;
+function PhoneRow({ facts, own, addTo, onSetValuation, onList }: {
+  facts: Facts; own: boolean; addTo?: string; onSetValuation: Props["onSetValuation"]; onList: Props["onList"];
 }) {
-  const [editingValuation, setEditingValuation] = useState(false);
-  const [draft, setDraft] = useState("");
-  const { contractEnd, contractColour, market, valuation, wage, flag, meta } = usePlayerFacts(player, fairValue, loan, listingId);
-  const editable = !!onSetValuation && !loan;
-
-  function commitValuation() {
-    if (!onSetValuation) return;
-    const value = parseValuation(draft);
-    if (value !== undefined) onSetValuation(player.id, value);
-    setEditingValuation(false);
-  }
-
+  const { player, model, form, contractEnd, yours, loan, state } = facts;
+  const { editable, start, input } = useValueEditor(facts, onSetValuation);
+  const bits: ReactNode[] = [
+    model != null && <>Model {formatCompact(model)}</>,
+    <>{model != null ? "form" : "Form"} {form == null ? "none yet" : <Form value={form} />}</>,
+    // A date to act on, or on another club's squad the only place it shows.
+    !facts.loanEnd && contractEnd && (!own || endsWithinYear(contractEnd))
+      && <span className={endsWithinYear(contractEnd) ? "text-warning-text" : ""}>contract ends {monthYear(contractEnd)}</span>,
+    !own && state && publicState(player).toLowerCase(),
+  ].filter(Boolean);
+  const items: MoreMenuItem[] = [];
+  if (own && onList && !loan) items.push({ label: "Sell", onSelect: () => onList({ id: player.id, name: player.name }) });
+  if (own && editable) items.push({ label: yours != null ? `Change your value (${formatCompact(yours)})` : "Set your value", onSelect: start });
+  if (own && addTo && !facts.loanEnd && !contractEnd) items.push({ label: "Add contract", to: addTo });
   return (
-    <div className="space-y-2.5 px-4 py-3.5 shadow-[inset_0_-1px_0_var(--color-rule-faint)] tabular-nums">
-      {/* Row 1: Identity + Form + Action */}
-      <div className="flex items-start justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <FallbackImage
-            src={player.photo_url}
-            name={player.name}
-            sizeClass="h-9 w-9 text-caption"
-            colorClass={player.position ? POSITION_COLOUR[player.position] : "bg-surface-inset text-text-muted"}
-            className={player.photo_url ? "ring-1 ring-border" : ""}
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <PlayerLink id={player.id} name={player.name} className="truncate text-body font-semibold text-text" />
-              {loan && <LoanPill loan={loan} />}
-            </div>
-            <p className="truncate text-caption text-text-muted">
-              {meta || "—"}
-              {formScore != null && (
-                <span className="ml-1.5 font-semibold text-text-secondary">
-                  · Form {formScore.score.toFixed(0)}
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 text-small">
-          <StatusAction
-            player={player}
-            listingId={listingId}
-            loan={loan}
-            inPlay={inPlay}
-            onUnlist={onUnlist}
-            unlisting={unlisting}
-            onList={onList}
-            flag={flag}
-          />
-        </div>
+    <div className="flex min-h-[58px] items-center gap-3.5 border-t border-rule px-3.5 py-1.5 tabular-nums">
+      <Photo player={player} />
+      <div className="min-w-0 flex-1">
+        <Name facts={facts} />
+        <p className={`text-small ${MUTED}`}>{bits.map((b, i) => <span key={i}>{i > 0 && ", "}{b}</span>)}</p>
       </div>
-
-      {/* Row 2: Asset metrics strip */}
-      <div className={`grid gap-2 rounded-lg bg-surface-inset px-3 py-2 text-small ${showContractDetails ? "grid-cols-3" : "grid-cols-2"}`}>
-        <div>
-          <p className="text-caption text-text-muted">Contract</p>
-          <p className={`font-semibold ${loan ? "text-text-secondary" : contractColour}`}>
-            {loan ? `Loan · ${monthYear(loan.endDate)}` : contractEnd ? monthYear(contractEnd) : "—"}
-          </p>
-        </div>
-
-        {showContractDetails ? (
-          <>
-            <div>
-              <p className="text-caption text-text-muted">Wage/wk</p>
-              <p className="font-semibold text-text">{wage ? formatCompactCurrency(wage) : "—"}</p>
-            </div>
-            <div>
-              <p className="text-caption text-text-muted">Valuation</p>
-              {editingValuation ? (
-                <input
-                  autoFocus
-                  type="text"
-                  inputMode="decimal"
-                  aria-label={`Your valuation of ${player.name}`}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onBlur={commitValuation}
-                  onKeyDown={(e) => { if (e.key === "Enter") commitValuation(); if (e.key === "Escape") setEditingValuation(false); }}
-                  placeholder={market != null ? formatCompactCurrency(market) : "e.g. 18m"}
-                  className="w-full rounded bg-surface px-1.5 py-0.5 text-input text-text ring-1 ring-inset ring-accent focus:outline-none"
-                />
-              ) : (
-                <div className="leading-tight">
-                  {valuation != null ? (
-                    editable ? (
-                      <button
-                        type="button"
-                        onClick={() => { setEditingValuation(true); setDraft(String(+(valuation / 1e6).toFixed(2)) + "m"); }}
-                        className="font-bold text-text underline decoration-dotted underline-offset-[3px]"
-                      >
-                        {formatCompactCurrency(valuation)}
-                      </button>
-                    ) : (
-                      <span className="font-bold text-text">{formatCompactCurrency(valuation)}</span>
-                    )
-                  ) : editable ? (
-                    <button
-                      type="button"
-                      onClick={() => { setEditingValuation(true); setDraft(""); }}
-                      className="font-semibold text-accent underline decoration-dotted underline-offset-[3px]"
-                    >
-                      + set
-                    </button>
-                  ) : (
-                    <span className="font-semibold text-text-secondary">
-                      {market != null ? formatCompactCurrency(market) : "—"}
-                    </span>
-                  )}
-                  {market != null && (valuation != null || editable) && (
-                    <p className="text-caption text-text-muted">Model {formatCompactCurrency(market)}</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          <div>
-            <p className="text-caption text-text-muted">Model value</p>
-            <p className="font-semibold text-text">{market != null ? formatCompactCurrency(market) : "—"}</p>
-          </div>
-        )}
-      </div>
+      {input ? <div className="w-24 shrink-0">{input}</div>
+        : <MoreMenu items={items} label="More" triggerAriaLabel={`More for ${player.name}`} triggerClassName={`min-h-11 px-1 text-body ${LINK}`} />}
     </div>
   );
 }
 
-// ── Position group header ─────────────────────────────────────────────────────
-
-function PositionBand({ label, min, total }: { label: string; min: number; total: number }) {
-  const covered = total >= min;
+function PositionHeading({ label, total, min }: { label: string; total: number; min: number }) {
   return (
-    <div role="row" className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-0.5 bg-surface-quiet px-4 py-1 shadow-[inset_0_-1px_0_var(--color-rule)]">
-      <span className="text-caption font-bold text-text">{label}</span>
-      <span className={`text-caption font-semibold ${covered ? "text-success-text" : "text-danger-text"}`}>
-        {total} of {min} minimum — {covered ? "covered" : "priority gap"}
-      </span>
-    </div>
+    <h4 className="border-t border-rule bg-surface-quiet px-3.5 py-1.5 text-small font-semibold text-text sm:px-[18px]">
+      {label}{" "}
+      {total < min
+        ? <span className="ml-1 text-warning-text">{total} of {min} needed</span>
+        : <span className={`ml-1 font-normal ${MUTED}`}>{total}</span>}
+    </h4>
   );
 }
 
@@ -591,11 +312,10 @@ function PositionBand({ label, min, total }: { label: string; min: number; total
 
 export function SquadTableSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading squad" className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-      <div className="h-[34px] bg-surface-header shadow-[inset_0_-1px_0_var(--color-rule)]" />
-      {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="flex h-10 items-center px-4 shadow-[inset_0_-1px_0_var(--color-rule-faint)]">
-          <div className="h-3 w-full rounded bg-surface-inset" />
+    <div aria-busy="true" aria-label="Loading squad" className="bg-surface ring-1 ring-inset ring-border">
+      {Array.from({ length: 9 }, (_, i) => (
+        <div key={i} className="flex h-[47px] items-center border-t border-rule px-[18px] first:border-t-0">
+          <div className="h-3 w-full bg-surface-inset" />
         </div>
       ))}
     </div>
@@ -605,177 +325,139 @@ export function SquadTableSkeleton() {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 export default function SquadTable({
-  players, showContractDetails = false, formScores, fairValues,
-  onUnlist, unlistingIds, onSetValuation, openListings, loanedIn, inPlay, onList,
-  density = "compact", onDensityChange,
+  players, showContractDetails: own = false, formScores, fairValues,
+  onUnlist, unlistingIds, onSetValuation, openListings, loanedIn, inPlay, onList, addContractTo,
 }: Props) {
   const isTabletUp = useMediaQuery("(min-width: 768px)");
   const [chip, setChip] = useState<ChipKey>("all");
-  const listed = openListings ?? new Map<string, string>();
-  const isInPlay = (p: SquadPlayer) => listed.has(p.id) || !!inPlay?.has(p.id) || isOpenDeal(p.active_deal);
+  const [sort, setSort] = useState<SquadSort>(readSquadSort);
 
-  if (players.length === 0) {
-    return <p className="py-8 text-center text-small text-text-muted">No players in squad.</p>;
-  }
+  if (players.length === 0) return <p className={`py-8 text-center text-small ${MUTED}`}>No players in squad.</p>;
 
-  const counts = {
-    all: players.length,
-    risk: players.filter((p) => p.active_contract?.end_date && monthsUntil(p.active_contract.end_date) < 12).length,
-    inplay: players.filter(isInPlay).length,
-  };
-
-  const filtered = players.filter((p) => {
-    if (chip === "risk") return p.active_contract?.end_date && monthsUntil(p.active_contract.end_date) < 12;
-    if (chip === "inplay") return isInPlay(p);
-    return true;
+  const squad: Facts[] = players.map((player) => {
+    const fair = fairValues?.[player.id];
+    const contract = player.active_contract;
+    const loan = loanOf(player, loanedIn);
+    const isLoanedIn = !!loan && !loan.out;
+    const score = formScores?.[player.id]?.score;
+    return {
+      player,
+      contractEnd: contract?.end_date ?? (own ? null : player.contract_expiry) ?? null,
+      wage: contract?.wage_weekly != null ? Number(contract.wage_weekly) : null,
+      model: fair ? Number(fair.fair_value) : player.market_value != null ? Number(player.market_value) : null,
+      lowConfidence: fair?.confidence === "LOW",
+      yours: own && contract?.club_valuation != null ? Number(contract.club_valuation) : null,
+      form: score ? score : null,
+      loan: loan && `${loan.out ? "Out on loan" : "On loan"}${loan.club ? ` ${loan.out ? "at" : "from"} ${loan.club}` : ""} until ${monthYear(loan.end)}`,
+      loanEnd: loan && !loan.out ? loan.end : null,
+      // A player we've borrowed isn't ours to sell.
+      state: isLoanedIn ? undefined : stateOf(player, inPlay, openListings?.get(player.id)),
+    };
   });
 
-  const byContract = (a: SquadPlayer, b: SquadPlayer) => {
-    const am = a.active_contract?.end_date ? monthsUntil(a.active_contract.end_date) : Infinity;
-    const bm = b.active_contract?.end_date ? monthsUntil(b.active_contract.end_date) : Infinity;
-    return am - bm;
-  };
+  const atRisk = (f: Facts) => !f.loanEnd && endsWithinYear(f.contractEnd);
+  const matches = (f: Facts) => (chip === "inplay" ? !!f.state : chip === "risk" ? atRisk(f) : true);
+  const shown = squad.filter(matches);
+  const playing = own
+    ? shown.filter((f): f is Facts & { state: InPlay } => !!f.state).sort((a, b) => byUrgency(a.state, b.state)) : [];
+  const needYou = playing.filter((f) => f.state.yourMove).length;
+  const sortFacts = (f: Facts) => ({ name: f.player.name, age: f.player.age, contractEnd: f.loanEnd ?? f.contractEnd, form: f.form, model: f.model });
+  const rest = shown.filter((f) => !own || !f.state).sort((a, b) => compareSquad(sort, sortFacts(a), sortFacts(b)));
 
-  const groups = POSITION_TARGETS.map((t) => ({
-    key: t.pos, label: t.label, min: t.min,
-    total: players.filter((p) => p.position === t.pos).length,
-    players: filtered.filter((p) => p.position === t.pos).sort(byContract),
-  }));
-  const unpositioned = filtered.filter((p) => !p.position);
-  if (unpositioned.length > 0) {
-    groups.push({
-      key: "none", label: "Unpositioned", min: 0,
-      total: players.filter((p) => !p.position).length,
-      players: [...unpositioned].sort(byContract),
-    });
-  }
+  const targets: { pos: string | null; label: string; min: number }[] = [...POSITION_TARGETS, { pos: null, label: "No position", min: 0 }];
+  const groups = targets
+    .map((t) => ({
+      ...t,
+      // Everyone in the position, those in play included.
+      total: squad.filter((f) => (f.player.position ?? null) === t.pos).length,
+      rows: rest.filter((f) => (f.player.position ?? null) === t.pos),
+    }))
+    // A filter shows only what matches; the whole squad shows its gaps too.
+    .filter((g) => g.rows.length > 0 || (chip === "all" && g.pos != null));
 
-  const chips: { key: ChipKey; label: string }[] = [
-    { key: "all", label: `All ${counts.all}` },
-    { key: "risk", label: `Contract risk ${counts.risk}` },
-    { key: "inplay", label: `In play ${counts.inplay}` },
-  ];
-
-  const cols = showContractDetails ? SQUAD_COLS : SQUAD_COLS_PUBLIC;
-  const headers = showContractDetails
-    ? ["Player", "Contract", "Wage/wk", "Valuation", "Form", "Status"]
-    : ["Player", "Contract", "Model", "Form", "Status"];
-  const rightFrom = 2;
+  const chips: { key: ChipKey; label: string; count: number }[] = [
+    { key: "all", label: "All", count: squad.length },
+    { key: "inplay", label: "In play", count: squad.filter((f) => f.state).length },
+    { key: "risk", label: "Contract risk", count: squad.filter(atRisk).length },
+  ].filter((c) => own || c.key === "all" || c.count > 0) as { key: ChipKey; label: string; count: number }[];
+  const right = "text-right";
+  const cols = own ? COLS : squad.some((f) => f.state) ? STATUS_COLS : PUBLIC_COLS;
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
           {chips.map((c) => (
-            <button
-              key={c.key}
-              onClick={() => setChip(c.key)}
-              aria-pressed={chip === c.key}
-              className={`shrink-0 whitespace-nowrap px-3 py-[5px] text-caption font-semibold transition-colors ${
-                chip === c.key ? CHIP_ON : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
-              }`}
-            >
-              {c.label}
+            <button key={c.key} type="button" onClick={() => setChip(c.key)} aria-pressed={chip === c.key}
+              className={`min-h-11 whitespace-nowrap px-3 text-small lg:min-h-9 ${
+                chip === c.key ? CHIP_ON : "bg-surface font-medium text-text ring-1 ring-inset ring-input-border hover:ring-accent"}`}>
+              {c.label} {c.count}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3">
-          <span className="whitespace-nowrap text-small text-text-muted">Sorted by contract risk</span>
-          {onDensityChange && (
-            <div role="group" aria-label="Row height" className="hidden md:flex bg-surface ring-1 ring-border">
-              {(["compact", "comfortable"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={density === d}
-                  onClick={() => onDensityChange(d)}
-                  className={`rounded-md px-2 py-0.5 text-caption font-semibold capitalize transition-colors ${
-                    density === d ? SEGMENT_ON : "text-text-muted hover:text-text"
-                  }`}
-                >
-                  {d}
-                </button>
+        <div className="w-full sm:w-auto">
+          <MoreMenu
+            menuLabel="Sort by"
+            label={`Sort: ${SQUAD_SORTS.find((s) => s.key === sort)!.label}`}
+            triggerClassName="min-h-11 w-full whitespace-nowrap bg-surface px-3 text-small font-semibold text-text ring-1 ring-inset ring-input-border hover:ring-accent lg:min-h-9"
+            items={SQUAD_SORTS.map((s) => ({ label: s.label, checked: s.key === sort, onSelect: () => { setSort(s.key); saveSquadSort(s.key); } }))}
+          />
+        </div>
+      </div>
+
+      {playing.length > 0 && (
+        <section aria-labelledby="squad-in-play" className="@container border border-border bg-surface">
+          <h3 id="squad-in-play" className="px-3.5 pb-2.5 pt-3.5 text-section font-semibold text-text sm:px-[18px]">
+            In play{" "}{needYou > 0 && <span className={`ml-1.5 text-small font-normal ${MUTED}`}>{needYou} need{needYou === 1 ? "s" : ""} you</span>}
+          </h3>
+          <ul>
+            {playing.map((f) => (
+              <InPlayRow key={f.player.id} facts={f} onUnlist={onUnlist} unlisting={!!unlistingIds?.has(f.player.id)} onList={onList} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {shown.length === 0 && (
+        <p className={`bg-surface px-[18px] py-6 text-body ring-1 ring-inset ring-border ${MUTED}`}>
+          {chip === "inplay" ? "Nobody is in play." : "No known contract ends in the next year."}
+        </p>
+      )}
+
+      {groups.length > 0 && (
+        <section aria-labelledby="squad-rest" className="@container border border-border bg-surface">
+          <h3 id="squad-rest" className="px-3.5 pb-2.5 pt-3.5 text-section font-semibold text-text sm:px-[18px]">
+            {playing.length > 0 ? "The rest of the squad" : "Squad"}
+          </h3>
+          {isTabletUp ? (
+            <div role="table" aria-label="Squad">
+              <div role="row" className={`${ROW} ${cols} pb-2 text-caption text-text-muted`}>
+                <span role="columnheader" className="col-span-2 pl-[42px] @4xl:pl-[46px]">Player</span>
+                <span role="columnheader">Contract ends</span>
+                {own && <span role="columnheader" className="hidden text-right @4xl:block">Wage a week</span>}
+                <span role="columnheader" className={right}>Model value</span>
+                {own && <span role="columnheader" className={right}>Your value</span>}
+                <span role="columnheader" className={right}>Form</span>
+                {cols !== PUBLIC_COLS && <span role="columnheader" className="sr-only">{own ? "Action" : "Status"}</span>}
+              </div>
+              {groups.map((g) => (
+                <div key={g.label} role="rowgroup" aria-label={g.label}>
+                  <PositionHeading label={g.label} total={g.total} min={g.min} />
+                  {g.rows.map((f) => (
+                    <TableRow key={f.player.id} facts={f} own={own} cols={cols} addTo={addContractTo} onSetValuation={onSetValuation} onList={onList} />
+                  ))}
+                </div>
               ))}
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Desktop & tablet table (≥ 768px) or mobile stacked cards (< 768px) */}
-      {isTabletUp ? (
-      <div className="overflow-x-auto rounded-xl bg-surface ring-1 ring-border">
-        <div role="table" aria-label="Squad" className={showContractDetails ? "min-w-[660px]" : "min-w-[540px]"}>
-          <div
-            role="row"
-            style={{ gridTemplateColumns: cols }}
-            className="grid h-[34px] items-center gap-x-3 bg-surface-header px-4 eyebrow text-text-secondary shadow-[inset_0_-1px_0_var(--color-rule)]"
-          >
-            {headers.map((h, i) => (
-              <span key={h} role="columnheader" className={i >= rightFrom ? "text-right" : ""}>{h}</span>
-            ))}
-          </div>
-
-          {groups.map((g) => (
-            <div key={g.key} role="rowgroup">
-              <PositionBand label={g.label} min={g.min} total={g.total} />
-              {g.players.length === 0 ? (
-                <div role="row" className={`flex items-center px-4 text-small text-text-muted shadow-[inset_0_-1px_0_var(--color-rule-faint)] ${ROW_HEIGHT[density]}`}>
-                  {g.total === 0 ? `No ${g.label.toLowerCase()} in the squad.` : `No ${g.label.toLowerCase()} match this filter.`}
-                </div>
-              ) : (
-                g.players.map((p) => (
-                  <PlayerRow
-                    key={p.id}
-                    player={p}
-                    showContractDetails={showContractDetails}
-                    formScore={formScores?.[p.id]}
-                    fairValue={fairValues?.[p.id]}
-                    listingId={listed.get(p.id)}
-                    inPlay={inPlay?.get(p.id)}
-                    loan={resolveLoan(p, loanedIn)}
-                    onUnlist={onUnlist}
-                    unlisting={unlistingIds?.has(p.id)}
-                    onSetValuation={onSetValuation}
-                    onList={onList}
-                    density={density}
-                    cols={cols}
-                  />
-                ))
-              )}
+          ) : groups.map((g) => (
+            <div key={g.label}>
+              <PositionHeading label={g.label} total={g.total} min={g.min} />
+              {g.rows.map((f) => (
+                <PhoneRow key={f.player.id} facts={f} own={own} addTo={addContractTo} onSetValuation={onSetValuation} onList={onList} />
+              ))}
             </div>
           ))}
-        </div>
-      </div>
-      ) : (
-      <div className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-        {groups.map((g) => (
-          <div key={g.key}>
-            <PositionBand label={g.label} min={g.min} total={g.total} />
-            {g.players.length === 0 ? (
-              <p className="px-4 py-3 text-small text-text-muted shadow-[inset_0_-1px_0_var(--color-rule-faint)]">
-                {g.total === 0 ? `No ${g.label.toLowerCase()} in the squad.` : `No ${g.label.toLowerCase()} match this filter.`}
-              </p>
-            ) : (
-              g.players.map((p) => (
-                <PlayerCard
-                  key={p.id}
-                  player={p}
-                  showContractDetails={showContractDetails}
-                  formScore={formScores?.[p.id]}
-                  fairValue={fairValues?.[p.id]}
-                  listingId={listed.get(p.id)}
-                  inPlay={inPlay?.get(p.id)}
-                  loan={resolveLoan(p, loanedIn)}
-                  onUnlist={onUnlist}
-                  unlisting={unlistingIds?.has(p.id)}
-                  onSetValuation={onSetValuation}
-                  onList={onList}
-                />
-              ))
-            )}
-          </div>
-        ))}
-      </div>
+        </section>
       )}
     </div>
   );

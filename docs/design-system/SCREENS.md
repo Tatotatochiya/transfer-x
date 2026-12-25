@@ -190,33 +190,23 @@ Decided table: Request · Requested by · Amount (right) · Outcome · Decided (
 
 ## Squad (My Club)
 
-Route: `/my-club`.
-restyled to Board v2.
+Route: `/club`. Rebuilt in the app refresh, step 10 ([spec 8.3](../feature_spec/app-refresh/README.md)).
+One column, in this order:
 
-Tier-2 figures: Contracts under 12 months (amber when > 0) · Listed · Average age · Wage room.
+1. **Header:** 60px crest, name, "Premier League, England", "Edit profile" outlined on the right.
+2. **Contracts to add** (`MissingContractsPanel`): the page's one solid button, for someone who can add them. Grey with "See who" for everyone else. Gone when none are missing, and while the profile is being edited.
+3. **Figures** (`SquadFigures`): Players · Contracts ending in a year · Transfer budget left · Wage room a week. What isn't known is under the figure in `warning-text`. Two by two on phones.
+4. **Tabs:** Squad · Stats · Listings {n} · Fixtures.
 
-Filter chips: All {n} · Contract risk {n} · Listed {n} · Open to offers {n} · Injured {n}.
-Right of the chips, 13px muted: `"Sorted by contract risk"`.
+**Squad tab** (`SquadTable`): chips All · In play · Contract risk, and "Sort: Contract end".
 
-**Position groups.** Each group: heading 15px/700 (Goalkeepers / Defenders / Midfielders /
-Forwards) with a verdict beside it at 13px/600 — `"1 of 3 minimum — priority gap"` in `#ac1922`
-when short, `"4 of 4 — covered"` in `#006925` when not. 22px between groups.
+- **In play** comes first: your move in `accent` with a `TimeTag`, soonest first, then the rest in `text-secondary`.
+- **The rest of the squad** by position. The heading has the count, or "1 of 2 needed" in `warning-text` when short. Players in play are counted, not repeated.
+- Columns: player and age · contract ends · wage (list at least 896px wide) · model value · your value · form · Sell. Rows are 47px. Missing data is a word ("None yet", "Not known", "Add"), never a dash.
+- A contract ending within a year is `warning-text`, never red.
+- Phones: name and age, then "Model £18M, form 48", with the actions behind "More".
 
-Player row inside a white ringed card, `14px 20px`, 18px gap, wrapping:
-
-| Element | Basis | Content |
-|---|---|---|
-| Avatar | 38px circle | Initials 14px/700, position colours |
-| Identity | `1 1 170px` | Name 15px/600; age + nationality 12px `#667085` |
-| Contract | `0 1 120px` | 11px label `"Contract ends"`; date 14px/600, red under 6 months, amber under 12 |
-| Wage | `0 1 90px` | 11px label `"Wage / wk"`; 14px/600 |
-| Value | `1 1 190px` | 11px muted `"Market vs your valuation"` left, signed percentage right in its colour; 6px two-segment bar; 12px muted `"{market} market · {valuation} yours"` |
-| Flag | `0 1 110px`, right | 12px/600 coloured — "Offer £4.2M", "42 days left", "Open to offers", "Rising value" |
-
-Rail: "Contract cliff" (three expiry windows with the value at risk in each) · "Wage bill by
-position" · "Age profile" (four bands as 16px horizontal bars).
-
-Mobile: keep avatar, identity, contract and wage. Drop the value bar and flag into a second line.
+**Stats tab** (`SquadCharts`): ages, contracts ending and wages by position, as grey bars.
 
 ---
 
