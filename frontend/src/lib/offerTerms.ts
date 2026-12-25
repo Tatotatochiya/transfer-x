@@ -1,4 +1,4 @@
-import type { Offer, OrderBookEntry } from "../types/api";
+import type { Deal, Offer, OrderBookEntry } from "../types/api";
 import { formatCurrency, formatDate } from "./utils";
 
 /**
@@ -49,4 +49,34 @@ export function purchaseClause(
   const price = num(o.option_to_buy);
   if (price == null) return null;
   return `${o.obligation_to_buy ? "Obligation" : "Option"} to buy at ${formatCurrency(price)}`;
+}
+
+/**
+ * What an agreed deal costs in all, to set against the fee model, and what to
+ * call it. The model prices a permanent transfer, so a loan compares only when
+ * the club must also buy him: loan fee plus purchase price. A loan that may end
+ * with him going back, or a free transfer, has no price to compare: null.
+ */
+export function modelReference(
+  deal: Pick<Deal, "deal_type" | "agreed_fee" | "loan_fee" | "option_to_buy" | "obligation_to_buy" | "obligation_conditions">,
+): { amount: number; label: string } | null {
+  if (isLoan(deal)) {
+    const purchase = num(deal.option_to_buy);
+    if (!deal.obligation_to_buy || purchase == null) return null;
+    return {
+      amount: (num(deal.loan_fee) ?? num(deal.agreed_fee) ?? 0) + purchase,
+      label: deal.obligation_conditions ? "Total if he's bought" : "Total with purchase",
+    };
+  }
+  const fee = num(deal.agreed_fee);
+  return deal.deal_type === "PERMANENT" && fee ? { amount: fee, label: "Agreed fee" } : null;
+}
+
+/** A loan still being agreed whose start date is already behind us. */
+export function loanStartPassed(
+  deal: Pick<Deal, "deal_type" | "status" | "loan_start">, now: Date = new Date(),
+): boolean {
+  if (!isLoan(deal) || !deal.loan_start || (deal.status !== "IN_PROGRESS" && deal.status !== "PENDING_COMPLETION")) return false;
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  return deal.loan_start.slice(0, 10) < today;
 }

@@ -5,6 +5,7 @@ import { useConfirm } from "../../context/ConfirmContext";
 import FairValueBadge from "../players/FairValueBadge";
 import Money from "../ui/Money";
 import { contractSpan } from "../../lib/contractTerms";
+import { loanStartPassed, modelReference } from "../../lib/offerTerms";
 import { formatCurrency, formatDate, formatWage } from "../../lib/utils";
 
 function Row({ label, value, note, span }: { label: string; value: ReactNode; note?: ReactNode; span?: boolean }) {
@@ -94,7 +95,7 @@ export default function DealTermsCard({
             {!isPlayer && fairValue && (
               <FairValueBadge
                 signal={fairValue}
-                referenceLabel="Agreed fee"
+                referenceLabel={modelReference(deal)?.label}
                 side={isBuyer ? "buyer" : "seller"}
               />
             )}
@@ -116,7 +117,11 @@ export default function DealTermsCard({
 
         {loan && (
           <>
-            <Row label="Loan period" value={`${formatDate(deal.loan_start)} – ${formatDate(deal.loan_end)}`} />
+            <Row
+              label="Loan period"
+              value={`${formatDate(deal.loan_start)} – ${formatDate(deal.loan_end)}`}
+              note={loanStartPassed(deal) && <span className="text-warning-text">The start date has passed</span>}
+            />
             <Row label="Wage share" value={(() => {
               const pct = Math.round(Number(deal.wage_split_pct ?? 1) * 100);
               const w = deal.agreed_wage_weekly != null ? Number(deal.agreed_wage_weekly) : null;
