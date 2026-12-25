@@ -196,7 +196,7 @@ async def get_latest_valuations(
 
 
 async def get_reference_prices(
-    db: AsyncSession, players: list[Player]
+    db: AsyncSession, players: list[Player], *, viewer_club_id: uuid.UUID | None = None,
 ) -> dict[uuid.UUID, Decimal]:
     """Asking price per player, in one query — the batch equivalent of the
     single-player endpoint's `reference_price` param, which a batch cannot take
@@ -208,12 +208,19 @@ async def get_reference_prices(
     surface what the detail endpoint withholds. Players with neither are simply
     absent, so their response carries no divergence at all rather than one
     measured against a number nobody asked for.
+
+    A listing that shuts the viewer's club out counts as no listing, as in
+    `GET /sales` and `players.service.open_listing_terms`.
     """
+    from app.clubs.models import Club
+    from app.sales.service import excludes
+
     if not players:
         return {}
     ids = [uuid.UUID(str(p.id)) for p in players]
     result = await db.execute(
-        select(Sale.player_id, Sale.asking_price)
+        select(Sale.player_id, Sale.asking_price, Sale.seller_club_id,
+               Sale.excluded_club_ids, Sale.excluded_leagues)
         .where(
             Sale.player_id.in_(ids),
             Sale.status == SaleStatus.OPEN,
@@ -222,7 +229,15 @@ async def get_reference_prices(
         )
         .order_by(Sale.created_at)  # deterministic if a player somehow has two
     )
-    asking = {row.player_id: row.asking_price for row in result}
+    listings = result.all()
+    viewer = None
+    if viewer_club_id is not None and any(r.excluded_club_ids or r.excluded_leagues for r in listings):
+        viewer = await db.get(Club, viewer_club_id)
+    asking = {
+        r.player_id: r.asking_price
+        for r in listings
+        if viewer is None or str(r.seller_club_id) == str(viewer.id) or not excludes(r, viewer)
+    }
 
     references: dict[uuid.UUID, Decimal] = {}
     for player in players:

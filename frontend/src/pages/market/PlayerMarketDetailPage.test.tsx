@@ -47,6 +47,7 @@ function playerFixture(over: Record<string, unknown> = {}) {
 let player = playerFixture();
 let myOffer: Record<string, unknown> | null = null;
 
+let book: Record<string, unknown> = { entries: [], active_count: 0 };
 let bringIn: { team_name: string; requested_at: string } | null = null;
 
 function serve(url: string) {
@@ -54,7 +55,7 @@ function serve(url: string) {
   if (url === "/clubs/me") return Promise.resolve({ data: ME });
   if (url === "/offers/active-for-player/p1") return Promise.resolve({ data: myOffer });
   if (url === "/players/p1/bring-in") return Promise.resolve({ data: bringIn });
-  if (url.startsWith("/offers/competition")) return Promise.resolve({ data: { entries: [], active_count: 0 } });
+  if (url.startsWith("/offers/competition")) return Promise.resolve({ data: book });
   return Promise.reject(new Error("not needed"));
 }
 
@@ -93,7 +94,7 @@ const primaries = () => document.querySelectorAll(".bg-accent.text-on-accent");
 const bar = () => screen.queryByRole("region", { name: /^Actions for/ });
 
 async function openMore() {
-  const triggers = screen.getAllByRole("button", { name: "More ⋯" });
+  const triggers = screen.getAllByRole("button", { name: "More" });
   await userEvent.click(triggers[triggers.length - 1]);
   return screen.getByRole("menu");
 }
@@ -102,6 +103,7 @@ describe("PlayerMarketDetailPage actions", () => {
   beforeEach(() => {
     player = playerFixture();
     myOffer = null;
+    book = { entries: [], active_count: 0 };
     bringIn = null;
     caps.marketWrite = true;
     listings.map = new Map();
@@ -123,7 +125,7 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(bar()).toBeNull();
     const menu = await openMore();
     expect(within(menu).getByRole("menuitem", { name: "Compare with others" })).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "✦ Ask TransferEx about him" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Ask TransferEx about him" })).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "View Chelsea" })).toHaveAttribute("href", "/clubs/chelsea");
     expect(screen.queryByText("Ask about him")).toBeNull();
   });
@@ -278,16 +280,78 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(await screen.findByRole("link", { name: "Sign in to make an offer" })).toHaveAttribute("href", "/login");
   });
 
-  it("with our offer open: View your offer, and where it stands, never a second Make an offer", async () => {
+  it("countered: one Respond, what they want, and never a second Make an offer", async () => {
     myOffer = {
-      id: "o7", status: "COUNTERED", deal_type: "PERMANENT", fee_amount: "34000000", loan_fee: null,
+      id: "o7", status: "COUNTERED", deal_type: "PERMANENT", fee_amount: "34000000", loan_fee: null, expires_at: null,
       last_actor_club_id: "chelsea", to_club: { id: "chelsea", name: "Chelsea" },
+      events: [
+        { id: "1", event_type: "SENT", actor_club_id: "us", payload: { fee_amount: "30000000" } },
+        { id: "2", event_type: "COUNTERED", actor_club_id: "chelsea", payload: { fee_amount: "34000000" } },
+      ],
     };
     renderPage();
-    const view = await screen.findByRole("link", { name: "View your offer" });
-    expect(view).toHaveAttribute("href", "/offers/o7");
-    expect(screen.getByText("Chelsea countered at £34M. It's your move.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Chelsea want £34M" })).toBeInTheDocument();
+    expect(screen.getByText("You offered £30M.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Respond" })).toHaveAttribute("href", "/offers/o7");
     expect(screen.queryByRole("link", { name: "Make an offer" })).toBeNull();
     expect(primaries()).toHaveLength(1);
+    const menu = await openMore();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Ask his club" }));
+    expect(screen.getByRole("dialog", { name: "Ask Chelsea" })).toBeInTheDocument();
+  });
+
+  it("our offer with them: View your offer, outlined, and nothing solid", async () => {
+    myOffer = { id: "o7", status: "SENT", deal_type: "PERMANENT", fee_amount: "30000000", loan_fee: null, expires_at: null,
+      last_actor_club_id: "us", to_club: { id: "chelsea", name: "Chelsea" }, events: [] };
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Chelsea are considering your £30M offer" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View your offer" })).toHaveAttribute("href", "/offers/o7");
+    expect(primaries()).toHaveLength(0);
+  });
+
+  it("listed: the panel holds the page's one Make an offer; on a phone the bar does", async () => {
+    player = playerFixture({ open_to_offers: true, listed_for: "TRANSFER", asking_price: 31_000_000 });
+    const first = renderPage();
+    const panel = (await screen.findByRole("heading", { name: "Chelsea are asking £31M" })).closest("section")!;
+    expect(screen.getAllByRole("link", { name: "Make an offer" })).toHaveLength(1);
+    expect(within(panel).getByRole("link", { name: "Make an offer" })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Ask his club" })).toBeInTheDocument();
+    first.unmount();
+
+    viewport(390);
+    renderPage();
+    await screen.findByRole("heading", { name: "Chelsea are asking £31M" });
+    expect(screen.getAllByRole("link", { name: "Make an offer" })).toHaveLength(1);
+    expect(within(bar()!).getByRole("link", { name: "Make an offer" })).toBeInTheDocument();
+  });
+
+  it("listed, but the listing shuts us out: nothing says we can buy him", async () => {
+    player = playerFixture({ open_to_offers: true, listed_for: null, asking_price: null });
+    renderPage();
+    await screen.findByRole("link", { name: "Make an offer" });
+    expect(screen.queryByText("You can buy him")).toBeNull();
+  });
+
+  it("our player with bids: Compare offers goes to the best, with List for sale beside it", async () => {
+    player = playerFixture({ current_club: { id: "us", name: "Meridian FC", crest_url: null } });
+    const bid = { kind: "offer", deal_type: "PERMANENT", loan_fee: null, status: "SENT", is_countered: false, is_active: true, your_move: true, expires_at: null };
+    book = { active_count: 2, entries: [
+      { ...bid, id: "o1", club: { id: "a", name: "Leeds" }, fee_amount: 20_000_000 },
+      { ...bid, id: "o2", club: { id: "b", name: "Tottenham" }, fee_amount: 33_500_000 },
+    ] };
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "2 clubs have bid for him" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Compare offers" })).toHaveAttribute("href", "/offers/o2");
+    expect(screen.getByRole("button", { name: "List for sale" })).toBeInTheDocument();
+    expect(primaries()).toHaveLength(1);
+  });
+
+  it("the header says who he is in words", async () => {
+    player = playerFixture({ height: "188", weight: "80 kg" });
+    renderPage();
+    const header = (await screen.findByRole("heading", { level: 1, name: "João Pedro" })).closest("header")!;
+    expect(header).toHaveTextContent("Forward, Chelsea, 24");
+    expect(header).toHaveTextContent("Brazil, 188 cm, 80 kg");
+    expect(header).not.toHaveTextContent(/Contracted|FWD/);
   });
 });

@@ -36,7 +36,8 @@ export function ActionButton({ action, variant, handlers, className = "", size =
 
 /**
  * The player page's actions from 1024px (player-actions D5), beside his
- * name: Shortlist · the secondary · the one primary · More.
+ * name: More, Shortlist, the secondary, the one primary (app-refresh 8.1).
+ * With a panel under the header, the last two are in that.
  */
 export default function PlayerActions({ primary, secondary, handlers, shortlist, more }: {
   primary?: SituationAction;
@@ -47,10 +48,10 @@ export default function PlayerActions({ primary, secondary, handlers, shortlist,
 }) {
   return (
     <>
-      {shortlist}
-      {secondary && <ActionButton action={secondary} variant="secondary" handlers={handlers} className="lg:min-h-10" />}
-      {primary && <ActionButton action={primary} variant="primary" handlers={handlers} className="lg:min-h-10" />}
       {more}
+      {shortlist}
+      {secondary && <ActionButton action={secondary} variant="secondary" handlers={handlers} />}
+      {primary && <ActionButton action={primary} variant="primary" handlers={handlers} />}
     </>
   );
 }

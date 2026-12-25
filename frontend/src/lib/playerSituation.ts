@@ -3,6 +3,7 @@ import type { DealStage } from "../types/enums";
 import { dealStageLabel } from "./badges";
 import { formatDate } from "./utils";
 import { blocksOffers, isOpenDeal } from "./openDeal";
+import type { PlayerBids } from "./playerBids";
 
 /**
  * What the player page offers, by the player's situation (player-actions §4):
@@ -13,8 +14,8 @@ import { blocksOffers, isOpenDeal } from "./openDeal";
  * allowed. The first matching row wins.
  */
 
-export type ActionKey = "sign-in" | "list" | "view-listing" | "view-deal" | "view-offer" | "sign-free-agent" | "make-offer" | "pre-contract" | "ask-club" | "bring-in";
-export type MoreKey = "ask-club" | "compare" | "ask-transferx" | "view-club" | "release-clause";
+export type ActionKey = "sign-in" | "list" | "view-listing" | "view-deal" | "view-offer" | "compare-offers" | "sign-free-agent" | "make-offer" | "pre-contract" | "ask-club" | "bring-in";
+export type MoreKey = "ask-club" | "compare" | "ask-transferx" | "view-club" | "pre-contract" | "release-clause";
 
 export interface SituationAction {
   key: ActionKey;
@@ -23,9 +24,23 @@ export interface SituationAction {
   to?: string;
 }
 
+/**
+ * What's happening with him, said in a panel under the header (app-refresh
+ * 8.1). At most one: your move, then your offer with them, then talks, then
+ * that he's listed. PlayerStatusPanel writes the words.
+ */
+export type SituationPanel =
+  | { kind: "bids"; bids: PlayerBids; canAnswer: boolean }
+  | { kind: "my-offer"; offer: MyOpenOffer }
+  | { kind: "their-talks"; club: string | null }
+  | { kind: "your-talks" }
+  | { kind: "listed"; club: string | null; asking: number | null; loanOnly: boolean };
+
 export interface PlayerSituation {
   /** The §4 row, for tests and debugging. */
   row: number;
+  /** With one, it holds the primary and secondary; the header doesn't. */
+  panel?: SituationPanel;
   primary?: SituationAction;
   secondary?: SituationAction;
   note?: { text: string; tone: "neutral" | "info" };
@@ -61,6 +76,10 @@ export interface SituationInput {
   hasReleaseClause: boolean;
   /** The viewer's club's open offer for him, when it has one (one per club). */
   myOffer?: MyOpenOffer | null;
+  /** The open offers for him, when he's the viewer's player. */
+  bids?: PlayerBids | null;
+  /** His open listing's terms, when this viewer may see them. */
+  listing?: { asking: number | null; loanOnly: boolean } | null;
   /** At an outside club we know: the viewer's club may ask TransferEx to bring it in. */
   canBringIn?: boolean;
   /** Set when an EXTERNAL player's real-world club is already playable on TransferEx. */
@@ -71,8 +90,12 @@ export interface SituationInput {
 
 export interface MyOpenOffer {
   id: string;
-  /** "£30M", or "£450K loan fee". */
+  /** What's on the table: "£30M", or "£450K loan fee". */
   amount: string;
+  /** What the viewer's club last offered, when they've been countered. */
+  yours: string | null;
+  isLoan: boolean;
+  expiresAt: string | null;
   /** The club it's with, masked or not as the offer page shows it. */
   otherName: string;
   /** They countered: it's the viewer's club's move. */
@@ -82,18 +105,16 @@ export interface MyOpenOffer {
 export function playerSituation(i: SituationInput): PlayerSituation {
   const askLabel = i.parentClubName ? `Ask ${i.parentClubName}` : "Ask his club";
   const ask: SituationAction = { key: "ask-club", label: askLabel };
+  const makeOffer: SituationAction = { key: "make-offer", label: "Make an offer", to: `/offers/new?player_id=${i.playerId}` };
   // A club has one open offer per player, so with one the button opens it
-  // (a second would be refused) and a sentence says where it stands.
-  const makeOffer: SituationAction = i.myOffer
-    ? { key: "view-offer", label: "View your offer", to: `/offers/${i.myOffer.id}` }
-    : { key: "make-offer", label: "Make an offer", to: `/offers/new?player_id=${i.playerId}` };
-  const offerNote = i.myOffer
-    ? i.myOffer.isMyTurn
-      ? { tone: "info" as const, text: `${i.myOffer.otherName} countered at ${i.myOffer.amount}. It's your move.` }
-      : { tone: "neutral" as const, text: `Your ${i.myOffer.amount} offer is with ${i.myOffer.otherName}.` }
+  // (a second would be refused) and the panel says where it stands.
+  const offer = i.canMarketWrite ? i.myOffer ?? null : null;
+  const openOffer: SituationAction | undefined = offer
+    ? { key: "view-offer", label: offer.isMyTurn ? "Respond" : "View your offer", to: `/offers/${offer.id}` }
     : undefined;
+  const offerPanel: SituationPanel | undefined = offer ? { kind: "my-offer", offer } : undefined;
   const askTransferX = i.isAuthenticated && !i.isAgent && !i.isPlayerAccount;
-  // Compare and "✦ Ask TransferEx", then "View {club}" where there is one.
+  // Compare and "Ask TransferEx", then "View {club}" where there is one.
   const base = (withClub: boolean): MoreKey[] => [
     "compare",
     ...(askTransferX ? (["ask-transferx"] as MoreKey[]) : []),
@@ -117,18 +138,19 @@ export function playerSituation(i: SituationInput): PlayerSituation {
   // told; other clubs aren't told and carry on as usual.
   const talks = open && !blocksOffers(open) ? open : null;
   if (talks && i.myClubId && i.myClubId === talks.buyer_club?.id) {
-    return out(6, {
-      primary: { key: "view-deal", label: "View the deal", to: `/deals/${talks.id}` },
-      note: { tone: "info", text: "You're in talks with him. Other clubs can still approach him until he agrees terms with one of you." },
-      more: base(!i.isMyPlayer),
-    });
+    const viewDeal: SituationAction = { key: "view-deal", label: "View the deal", to: `/deals/${talks.id}` };
+    // An open offer to his club comes first; the talks are then a sentence.
+    if (offer) {
+      return out(6, {
+        primary: offer.isMyTurn ? openOffer : viewDeal,
+        secondary: offer.isMyTurn ? viewDeal : openOffer,
+        panel: offerPanel,
+        note: { tone: "info", text: "You're also in talks with him about a free move. Other clubs can still approach him until he agrees terms." },
+        more: base(!i.isMyPlayer),
+      });
+    }
+    return out(6, { primary: viewDeal, panel: { kind: "your-talks" }, more: base(!i.isMyPlayer) });
   }
-  const talksNote = talks && i.isMyPlayer
-    ? {
-        tone: "info" as const,
-        text: `${talks.buyer_club?.name ?? "Another club"} is in pre-contract talks with him. You can still sell him until he agrees terms.`,
-      }
-    : undefined;
   const deal = talks ? null : open;
   if (deal) {
     const buyer = deal.buyer_club?.id;
@@ -150,16 +172,37 @@ export function playerSituation(i: SituationInput): PlayerSituation {
     return out(7, { dealBanner: true, more: base(!i.isMyPlayer) });
   }
 
-  // 3–5. His own club.
+  // 3–5. His own club. Bids come before everything else to do with him, and
+  // listing him then sits beside them.
   if (i.isMyPlayer) {
-    if (i.canList && i.listingsKnown && !i.listingId) return out(3, { primary: { key: "list", label: "List for sale" }, note: talksNote, more: base(false) });
-    if (i.canList && i.listingsKnown && i.listingId) {
-      return out(4, { primary: { key: "view-listing", label: "View listing", to: `/sales/${i.listingId}` }, note: talksNote, more: base(false) });
-    }
-    const note = i.onLoanToUs && i.parentClubName
+    const known = i.canList && i.listingsKnown;
+    const list: SituationAction | undefined = !known ? undefined
+      : i.listingId ? { key: "view-listing", label: "View listing", to: `/sales/${i.listingId}` }
+      : { key: "list", label: "List for sale" };
+    const row = !known ? 5 : i.listingId ? 4 : 3;
+    const talksClub = talks ? talks.buyer_club?.name ?? null : null;
+    const onLoanHere = i.onLoanToUs && i.parentClubName
       ? { tone: "neutral" as const, text: `He's on loan to you from ${i.parentClubName}. Only ${i.parentClubName} can sell him.` }
-      : talksNote;
-    return out(5, { note, more: base(false) });
+      : undefined;
+    if (i.bids && !i.onLoanToUs) {
+      const { bids } = i;
+      const label = bids.count > 1 ? "Compare offers" : bids.yourMove && i.canMarketWrite ? "Respond" : "View the offer";
+      return out(row, {
+        primary: { key: "compare-offers", label, to: `/offers/${bids.openId}` },
+        secondary: list,
+        panel: { kind: "bids", bids, canAnswer: i.canMarketWrite },
+        note: talks
+          ? { tone: "info", text: `${talksClub ? `${talksClub} are` : "Another club is"} in pre-contract talks with him. You can still sell him until he agrees terms.` }
+          : undefined,
+        more: base(false),
+      });
+    }
+    return out(row, {
+      primary: list,
+      panel: talks ? { kind: "their-talks", club: talksClub } : undefined,
+      note: onLoanHere,
+      more: base(false),
+    });
   }
 
   // 8. At a club outside TransferEx: an offer could never be answered. A
@@ -212,17 +255,31 @@ export function playerSituation(i: SituationInput): PlayerSituation {
     });
   }
   const clause: MoreKey[] = i.hasReleaseClause ? ["release-clause"] : [];
+  // 11–12 with an offer open: it comes first, and asking his club or a free
+  // move wait in More.
+  if (offer) {
+    return out(i.inPreContractWindow ? 11 : 12, {
+      primary: offer.isMyTurn ? openOffer : undefined,
+      secondary: offer.isMyTurn ? undefined : openOffer,
+      panel: offerPanel,
+      more: ["ask-club", ...base(true), ...(i.inPreContractWindow ? (["pre-contract"] as MoreKey[]) : []), ...clause],
+    });
+  }
+  const listed: SituationPanel | undefined = i.listing
+    ? { kind: "listed", club: i.parentClubName ?? i.clubName, ...i.listing }
+    : undefined;
   // 11. Contract ending within six months: buy now, or agree a free move.
   if (i.inPreContractWindow) {
     return out(11, {
       primary: makeOffer,
       secondary: { key: "pre-contract", label: "Offer a pre-contract" },
-      note: offerNote ?? (i.contractEndDate
+      panel: listed,
+      note: i.contractEndDate
         ? { tone: "neutral", text: `His contract ends ${formatDate(i.contractEndDate)}. You can agree a free move for then, or buy him now.` }
-        : undefined),
+        : undefined,
       more: ["ask-club", ...base(true), ...clause],
     });
   }
-  // 12. Everything else: make an offer (or open ours), or ask first.
-  return out(12, { primary: makeOffer, secondary: ask, note: offerNote, more: [...base(true), ...clause] });
+  // 12. Everything else: make an offer, or ask first.
+  return out(12, { primary: makeOffer, secondary: ask, panel: listed, more: [...base(true), ...clause] });
 }

@@ -74,7 +74,8 @@ async def batch_valuations(
     # list's "best value first" sort and its under-fair-value counter both read
     # `divergence` and both were dead. One extra query for the whole page, never
     # one per row.
-    references = await service.get_reference_prices(db, visible)
+    references = await service.get_reference_prices(
+        db, visible, viewer_club_id=await players_service.viewer_club_id_for(db, current_user))
     from app.players.last_fee import last_transfer_fees
 
     fees = await last_transfer_fees(db, list(rows))

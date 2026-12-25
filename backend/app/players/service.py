@@ -504,20 +504,34 @@ def _with_price(q):
     return q, price
 
 
-async def open_listing_terms(db: AsyncSession, players: list[Player]) -> dict[uuid.UUID, tuple[float | None, ListingAvailability]]:
+async def open_listing_terms(
+    db: AsyncSession, players: list[Player], *, viewer_club_id: uuid.UUID | None = None,
+) -> dict[uuid.UUID, tuple[float | None, ListingAvailability]]:
     """(asking price or None, sale/loan/either) for each player with an open
-    listing, in one query. Old auctions are left out, as in `_with_price`."""
+    listing, in one query. Old auctions are left out, as in `_with_price`, and
+    so is a listing that shuts the viewer's club out, as in `GET /sales`."""
+    from app.clubs.models import Club
     from app.sales.models import Sale, SaleStatus, SaleType
+    from app.sales.service import excludes
 
     ids = [uuid.UUID(str(p.id)) for p in players if p.open_to_offers]
     if not ids:
         return {}
     rows = await db.execute(
-        select(Sale.player_id, Sale.asking_price, Sale.availability)
+        select(Sale.player_id, Sale.asking_price, Sale.availability, Sale.seller_club_id,
+               Sale.excluded_club_ids, Sale.excluded_leagues)
         .where(Sale.player_id.in_(ids), Sale.status == SaleStatus.OPEN, Sale.sale_type != SaleType.AUCTION)
         .order_by(Sale.created_at)
     )
-    return {r.player_id: (float(r.asking_price) if r.asking_price is not None else None, r.availability) for r in rows}
+    listings = rows.all()
+    viewer = None
+    if viewer_club_id is not None and any(r.excluded_club_ids or r.excluded_leagues for r in listings):
+        viewer = await db.get(Club, viewer_club_id)
+    return {
+        r.player_id: (float(r.asking_price) if r.asking_price is not None else None, r.availability)
+        for r in listings
+        if viewer is None or str(r.seller_club_id) == str(viewer.id) or not excludes(r, viewer)
+    }
 
 
 async def list_market_players(

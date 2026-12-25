@@ -110,9 +110,10 @@ class PlayerResponse(BaseModel):
 class MarketPlayerResponse(PlayerResponse):
     """A Browse players row: the player, and what his open listing says.
 
-    Both are None for a signed-out viewer, as `GET /sales` needs a login. For
-    anyone else `listed_for` is set whenever he's listed, so a listing without
-    an asking price can be told from one the viewer can't see.
+    Both are None for a signed-out viewer, as `GET /sales` needs a login, and
+    for a club the listing shuts out. For anyone else `listed_for` is set
+    whenever he's listed, so a listing without an asking price can be told
+    from one the viewer can't see.
     """
     asking_price: float | None = None
     listed_for: ListingAvailability | None = None
@@ -154,8 +155,11 @@ class ActiveLoanStub(BaseModel):
     loanee_world_team: WorldTeamMinimal | None = None
 
 
-class PlayerDetailResponse(PlayerResponse):
-    """Player detail — adds active contract, deal and loan state."""
+class PlayerDetailResponse(MarketPlayerResponse):
+    """Player detail — adds active contract, deal and loan state.
+
+    Only `GET /players/market/{id}` fills in the listing's terms; the club
+    squad endpoints, which share this shape, leave them None."""
     active_contract: ContractResponse | None = None
     active_deal: ActiveDealStub | None = None
     active_loan: ActiveLoanStub | None = None

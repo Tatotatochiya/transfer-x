@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "../../../test/utils";
@@ -49,8 +49,8 @@ describe("Season ledger", () => {
     let set: "output" | "passing" | "defending" = "output";
     const { rerender } = renderWithProviders(<OverviewLedger ledger={LEDGER} statSet={set} onStatSet={(s) => { set = s; }} />);
     expect(screen.getByText("Copa del Rey")).toBeInTheDocument(); // current season expanded
-    expect(screen.getByText("G+A/90")).toBeInTheDocument();
-    expect(screen.getByText("LOAN")).toBeInTheDocument();
+    expect(screen.getByText("G+A per 90")).toBeInTheDocument();
+    expect(screen.getByText(", on loan")).toBeInTheDocument();
     expect(screen.getByText("SEV")).toBeInTheDocument(); // last-5 chip
 
     await userEvent.click(screen.getByRole("tab", { name: "Passing" }));
@@ -60,11 +60,46 @@ describe("Season ledger", () => {
     expect(screen.getByText("81%")).toBeInTheDocument();
   });
 
+  it("folds a season's competitions with one button, once per press", async () => {
+    renderWithProviders(<OverviewLedger ledger={LEDGER} statSet="output" onStatSet={() => undefined} />);
+    const season = screen.getByRole("button", { name: /2024\/25/ });
+    expect(season).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(season);
+    expect(season).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Copa del Rey")).toBeNull();
+    season.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText("Copa del Rey")).toBeInTheDocument();
+  });
+
+  describe("on a phone", () => {
+    const real = window.matchMedia;
+    afterEach(() => { window.matchMedia = real; });
+
+    it("one table with four columns, and the rest in a sheet", async () => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: /max-width: 639px/.test(query), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      }));
+      renderWithProviders(<OverviewLedger ledger={LEDGER} statSet="output" onStatSet={() => undefined} />);
+      const heads = (el: HTMLElement) => within(el).getAllByRole("columnheader").map((h) => h.textContent);
+      const table = screen.getByRole("table");
+      expect(heads(table)).toEqual(["Season", "Apps", "Goals", "Assists", "Rating"]);
+      expect(within(table).getByRole("row", { name: /Copa del Rey/ })).toHaveTextContent("Copa del Rey2108.00");
+
+      await userEvent.click(screen.getByRole("button", { name: "All columns" }));
+      const sheet = screen.getByRole("dialog", { name: "Season stats: output" });
+      expect(heads(sheet)).toEqual(["Season", "Apps (starts)", "Minutes", "G+A per\u00a090", "Shots per\u00a090"]);
+      expect(sheet).toHaveTextContent("22 (18)");
+      await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   it("puts each transfer under its season, with the fee or Undisclosed", () => {
     renderWithProviders(<CareerLedger ledger={LEDGER} />);
     expect(screen.getByText("€ 8M")).toBeInTheDocument();
     expect(screen.getByText("Loan")).toBeInTheDocument();
-    expect(screen.getByText("2 moves · 1 fee")).toBeInTheDocument();
+    expect(screen.getByText("2 moves, 1 fee")).toBeInTheDocument();
   });
 
   it("summarises injuries and shows the season's injury under it", () => {

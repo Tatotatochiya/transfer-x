@@ -1,75 +1,98 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../test/utils";
 import FactsStrip from "./FactsStrip";
 import type { FairValueSignal, PlayerDetail } from "../../../types/api";
 
-const player = { id: "p", name: "D. Rice", market_value: null, wage_weekly: null, active_contract: null } as unknown as PlayerDetail;
+const player = (over: Record<string, unknown> = {}) =>
+  ({ id: "p", name: "D. Rice", status: "CONTRACTED", contract_expiry: null, active_contract: null, ...over }) as unknown as PlayerDetail;
+const model = (over: Partial<FairValueSignal> = {}) =>
+  ({ fair_value: 44_000_000, fair_value_low: 30_800_000, fair_value_high: 57_300_000, confidence: "HIGH", free_transfer_likely: false, ...over }) as FairValueSignal;
 
-describe("FactsStrip last transfer", () => {
-  it("shows what a club last paid for him beside the model's value", () => {
-    renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
-      valuationPending={false} onSaveValuation={vi.fn()}
-      lastTransfer={{ fee_gbp: 99_700_000, fee_display: "€ 116.6M", date: "2023-07-15", from: "West Ham", to: "Arsenal", source: "API-Football" }} />);
-    const cell = screen.getByText("Last transfer").parentElement!;
-    expect(cell).toHaveTextContent("West Ham → Arsenal");
-    expect(cell).toHaveTextContent("2023");
-    expect(cell).toHaveTextContent("API-Football");
-  });
+function show(props: Partial<React.ComponentProps<typeof FactsStrip>> = {}) {
+  const onSave = vi.fn();
+  renderWithProviders(<FactsStrip player={player()} fairValue={model()} form={{ score: null, trend: null }} isMyPlayer={false}
+    valuationPending={false} onSaveValuation={onSave} {...props} />);
+  return onSave;
+}
+const fact = (label: string) => screen.getByText(label).parentElement!;
 
-  it("shows a newer TransferEx move, and keeps the older fee as the last on record (review R-14)", () => {
-    renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
-      valuationPending={false} onSaveValuation={vi.fn()}
-      lastMove={{ date: "2026-12-23", from: "Chelsea", to: "Arsenal" }}
-      lastTransfer={{ fee_gbp: 70_500_000, fee_display: "€ 80.4M", date: "2022-08-31", from: "Leicester", to: "Chelsea", source: "API-Football" }} />);
-    const move = screen.getByText("Last transfer").parentElement!;
-    expect(move).toHaveTextContent("Dec 2026");
-    expect(move).toHaveTextContent("Chelsea → Arsenal");
-    expect(move).not.toHaveTextContent("£");
-    expect(screen.getByText("Last fee on record").parentElement!).toHaveTextContent("£70.5M");
-  });
-
-  it("names a staff-entered source, without its note", () => {
-    renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
-      valuationPending={false} onSaveValuation={vi.fn()}
-      lastTransfer={{ fee_gbp: 105_000_000, fee_display: "£ 105M", date: "2023-07-15", from: "Ajax", to: "Arsenal", source: "Staff-entered" }} />);
-    const cell = screen.getByText("Last transfer").parentElement!;
-    expect(cell).toHaveTextContent("Staff-entered");
-    expect(cell).not.toHaveAttribute("title");
-  });
-
-  it("says when there's no fee on record", () => {
-    renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
-      valuationPending={false} onSaveValuation={vi.fn()} lastTransfer={null} />);
-    expect(screen.getByText(/Last transfer: No fee on record/)).toBeInTheDocument();
+describe("FactsStrip", () => {
+  it("the model's value with its range", () => {
+    show();
+    expect(fact("Model value")).toHaveTextContent("£44M");
+    expect(fact("Model value")).toHaveTextContent("£30.8M low");
+    expect(fact("Model value")).toHaveTextContent("£57.3M high");
   });
 
   it("says a free transfer is likely in place of the range when the model does", () => {
-    const fairValue = { fair_value: 50_000, fair_value_low: 25_000, fair_value_high: 75_000, free_transfer_likely: true } as unknown as FairValueSignal;
-    renderWithProviders(<FactsStrip player={player} fairValue={fairValue} form={{ score: null, trend: null }} isMyPlayer={false}
-      valuationPending={false} onSaveValuation={vi.fn()} lastTransfer={null} />);
-    const cell = screen.getByText("Model value").parentElement!;
-    expect(cell).toHaveTextContent("£50K");
-    expect(cell).toHaveTextContent("Free transfer likely");
-    expect(cell).not.toHaveTextContent("Range");
+    show({ fairValue: model({ fair_value: 50_000, fair_value_low: 25_000, fair_value_high: 75_000, free_transfer_likely: true }) });
+    expect(fact("Model value")).toHaveTextContent("£50K");
+    expect(fact("Model value")).toHaveTextContent("Free transfer likely");
+    expect(fact("Model value")).not.toHaveTextContent("low");
   });
 
-  it("clamps the Bid label inside the card when the offer sits near the low end", () => {
-    const fairValue = { fair_value: 47_400_000, fair_value_low: 29_900_000, fair_value_high: 65_000_000, free_transfer_likely: false } as unknown as FairValueSignal;
-    renderWithProviders(
-      <FactsStrip
-        player={player}
-        fairValue={fairValue}
-        form={{ score: 43, trend: null }}
-        isMyPlayer={false}
-        valuationPending={false}
-        onSaveValuation={vi.fn()}
-        myOffer={{ id: "o1", feeAmount: 30_000_000, isLoan: false }}
-      />,
-    );
-    const bidLabel = screen.getByText("Bid £30M");
-    expect(bidLabel.className).toContain("text-left");
-    expect(bidLabel.className).not.toContain("-translate-x-1/2");
-    expect(bidLabel).toHaveStyle({ left: "0px" });
+  it("If you paid that: what's left, or how much you're short", () => {
+    show({ finance: { transfer_remaining: 180_500_000 } });
+    expect(fact("If you paid that")).toHaveTextContent("£136.5M");
+    expect(fact("If you paid that")).toHaveTextContent("left of your £180.5M");
+  });
+
+  it("If you paid that, short: in amber words, never a minus figure", () => {
+    show({ finance: { transfer_remaining: 40_000_000 } });
+    expect(fact("If you paid that")).toHaveTextContent("£4Mmore than you have");
+    expect(screen.getByText("£4M")).toHaveClass("text-warning-text");
+  });
+
+  it.each([
+    ["no budget to take it from", {}],
+    ["no model value", { finance: { transfer_remaining: 1 }, fairValue: null }],
+    ["a free agent", { finance: { transfer_remaining: 1 }, player: player({ status: "FREE_AGENT" }) }],
+    ["your own player", { finance: { transfer_remaining: 1 }, isMyPlayer: true }],
+  ] as [string, Partial<React.ComponentProps<typeof FactsStrip>>][])("leaves out If you paid that: %s", (_, props) => {
+    show(props);
+    expect(screen.queryByText("If you paid that")).toBeNull();
+  });
+
+  it("your own player has your value there, edited in place", async () => {
+    const onSave = show({ isMyPlayer: true, player: player({ active_contract: { club_valuation: 40_000_000, end_date: "2030-06-30" } }) });
+    expect(fact("Your value")).toHaveTextContent("£40M");
+    await userEvent.click(screen.getByRole("button", { name: "Edit your value" }));
+    const box = screen.getByRole("textbox", { name: "Club valuation in millions of pounds" });
+    await userEvent.clear(box);
+    await userEvent.type(box, "45{Enter}");
+    expect(onSave).toHaveBeenCalledWith(45_000_000);
+  });
+
+  it("the contract in words, amber in its last six months", () => {
+    const end = new Date(); end.setDate(1); end.setMonth(end.getMonth() + 30);
+    show({ player: player({ contract_expiry: end.toISOString() }) });
+    expect(fact("Contract")).toHaveTextContent("2 years 6 months left");
+  });
+
+  it("form with its trend, and its colour", () => {
+    show({ form: { score: 83, trend: -4 } });
+    expect(fact("Form, last 5 games")).toHaveTextContent("834 lower than before");
+    expect(screen.getByText("83")).toHaveClass("text-success-text");
+  });
+
+  it("colours the score it shows, not the one before rounding", () => {
+    show({ form: { score: 39.6, trend: null } });
+    expect(screen.getByText("40")).toHaveClass("text-text");
+  });
+
+  it("says so in words where there's nothing", () => {
+    show({ fairValue: null });
+    expect(fact("Model value")).toHaveTextContent("Not enough recent data");
+    expect(fact("Contract")).toHaveTextContent("Not known");
+    expect(fact("Form, last 5 games")).toHaveTextContent("None yet");
+  });
+
+  it("signed out, points to signing in; a player account has no model value at all", () => {
+    show({ fairValue: null, signedIn: false });
+    expect(fact("Model value")).toHaveTextContent("Sign in to see it");
+    show({ fairValue: null, showModel: false });
+    expect(screen.getAllByText("Model value")).toHaveLength(1);
   });
 });
