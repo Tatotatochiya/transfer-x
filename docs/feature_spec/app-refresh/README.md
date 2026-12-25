@@ -376,7 +376,10 @@ Filters, left on PC and in the sheet below 1024px: keep every filter. "Listed on
 
 - **Facts strip:** model value with its range, "If you paid that" (budget left after the model value), contract, form. "If you paid that" is new: `transfer_remaining` minus the model value, club accounts with a budget only, never on your own player. If it is below zero, show the shortfall in `warning-text`: "£4M more than you have".
 - On your own player that slot is "Your value", with the existing inline edit.
-- `PlayerFitCard` becomes a white card in the right column, "Squad fit", with a `secondary` "Check squad fit" button.
+- `PlayerFitCard` becomes a white card in the right column, "Squad fit", with a `secondary` "Check squad fit" button. **Content built early (2026-12-25), still in its old place in the facts strip:**
+  - "Squad fit · written by AI", then a verdict in words: "Fills a gap", "An upgrade, not a need", "Cover" or "Not needed". No score.
+  - One sentence comparing the player with the club's own in that position, then at most two points for and two against. No "show more".
+  - The server holds it to that: it writes the sentence itself, allows only the verdicts the figures support, and drops points that are too long, repeat the form comparison, or have a figure it didn't supply (`backend/app/ai/fit.py`).
 - **On record** (right column): last transfer, last TransferEx move, wage, release clause, market value, born. Anything missing says so in words. It replaces the line of small text.
 - **Stats table:** columns must fit at 1280px. On phones, one table: Apps, Goals, Assists, Rating, with "All columns" opening the rest in the existing sheet. This replaces the stacked boxes.
 - Keep every panel for agents, players and your own players, and `RealWorldMoveBanner`, `DealBanner` and `PlayerActionNote`.

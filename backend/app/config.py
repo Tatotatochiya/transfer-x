@@ -118,6 +118,8 @@ class Settings(BaseSettings):
     #   "gpt-4o"                  (OpenAI)
     #   "deepseek/deepseek-chat"  (DeepSeek)
     llm_model: str = "claude-sonnet-5"
+    # Squad fit runs on this one, and on LLM_MODEL while it has no key.
+    analysis_llm_model: str = "claude-opus-5-5"
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
     deepseek_api_key: str | None = None

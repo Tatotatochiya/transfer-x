@@ -34,6 +34,7 @@ Then edit `.env`:
 | `DATABASE_URL` | **Leave it unset.** It overrides the `POSTGRES_*` values. |
 | `APISPORTS_KEY` | Optional. Only for the data refresh and the backfill scripts (step 6). |
 | `LLM_MODEL` + one of `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` | Optional. Switches on Ask TransferX, briefings and the ✦ advice. Without a key those features say they're unavailable. |
+| `ANALYSIS_LLM_MODEL` | Optional. The model for squad fit: `claude-opus-5-5` by default, which needs `ANTHROPIC_API_KEY`. Without that key, squad fit uses `LLM_MODEL`. |
 | `LITE_DEFAULT_ON` | `true` opens club accounts in Lite mode. Set `false` if you'll mostly work in the full app. |
 | `DEMO_ENABLED` | `true` lets tester accounts start demo runs. |
 

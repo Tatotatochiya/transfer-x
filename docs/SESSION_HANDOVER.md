@@ -33,7 +33,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
 - The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17 (PR #140). Migrations 0133 to 0135.
 - Read-only production check after #140 (2026-12-25): migrations at 0135, budgets match open deals, two-factor off for everyone, no deal documents to copy, wage budgets sensible. Added the Winter 2027 window (1 January to 1 February 2027, 23:00 UTC).
-- App refresh steps 2 to 4 (branch `app-refresh`): square corners and colours, the shared pieces, and the menu, top bar and tabs. No backend change.
+- Shorter squad fit, on Claude Opus 5.5 once `ANTHROPIC_API_KEY` is set (branch `squad-fit-short`). Production has only a DeepSeek key, so it stays on DeepSeek until the owner adds one in Railway.
+- App refresh steps 2 to 4 (PR #143): square corners and colours, the shared pieces, and the menu, top bar and tabs. No backend change.
 - The [2026-12-25 review](./reviews/2026-12-25-post-pr140-code-and-product-gaps-review.md), checked against the code and corrected, and its fixes B-01, B-02, part of B-05, S-01 and S-03. No migration.
 
 **Important decisions:**

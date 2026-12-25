@@ -81,12 +81,13 @@ async def build_squad_context(db: AsyncSession, club_id: uuid.UUID) -> dict:
 
 
 async def build_player_context(db: AsyncSession, player_id: uuid.UUID, viewer_club_id: uuid.UUID | None = None) -> dict:
-    """Assemble player stats/profile for LLM context. His contract wage and
+    """Assemble player stats/profile for LLM context. The contract wage and
     the holding club's valuation are included only when `viewer_club_id`
     holds the contract; another club gets the public wage estimate."""
     from app.clubs.models import Club
+    from app.players.ledger import aggregate, build_ledger
     from app.players.models import Contract, Player, PlayerVisibility
-    from app.stats.models import PlayerForm, PlayerStats
+    from app.stats.models import PlayerForm
 
     player = await db.get(Player, player_id)
     if not player:
@@ -107,37 +108,20 @@ async def build_player_context(db: AsyncSession, player_id: uuid.UUID, viewer_cl
     )
     contract = contract_result.scalar_one_or_none()
 
-    stats_result = await db.execute(
-        select(PlayerStats)
-        .where(PlayerStats.player_id == player_id)
-        .order_by(PlayerStats.updated_at.desc())
-        .limit(1)
-    )
-    stats = stats_result.scalar_one_or_none()
-
     form_result = await db.execute(
         select(PlayerForm).where(PlayerForm.player_id == player_id)
     )
     form = form_result.scalar_one_or_none()
 
+    # The latest season, every club competition added up, as the player's page shows it.
+    seasons = (await build_ledger(db, player, include_injuries=False))["seasons"]
+    latest = [x for x in seasons if x["season"] == seasons[0]["season"]]
     stats_dict: dict = {}
-    if stats:
-        candidates = {
-            "goals": stats.goals,
-            "assists": stats.assists,
-            "appearances": stats.appearances,
-            "avg_rating": float(stats.avg_rating) if stats.avg_rating else None,
-            "minutes": stats.minutes,
-            "key_passes": stats.key_passes,
-            "pass_accuracy": stats.pass_accuracy,
-            "tackles_total": stats.tackles_total,
-            "interceptions": stats.interceptions,
-            "dribbles_success": stats.dribbles_success,
-            "saves": stats.saves,
-            "yellow_cards": stats.yellow_cards,
-            "red_cards": stats.red_cards,
-        }
-        stats_dict = {k: v for k, v in candidates.items() if v is not None}
+    if latest:
+        totals = aggregate([x["totals"] for x in latest])
+        stats_dict = {"season": latest[0]["label"], "appearances": totals["apps"], "goals": totals["goals"],
+                      "assists": totals["assists"], "minutes": totals["minutes"] or None}
+        stats_dict = {k: v for k, v in stats_dict.items() if v is not None}
 
     return {
         "name": player.name,

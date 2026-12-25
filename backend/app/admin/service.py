@@ -1018,6 +1018,7 @@ async def get_services_and_jobs(db: AsyncSession) -> tuple[list[dict], list[dict
     """What the platform depends on, and whether each is working; and every
     scheduled job with when it last ran and runs next."""
     from app.ai.assist import ai_available
+    from app.ai.client import analysis_model
     from app.common.jobs import JOB_LABELS, RUNS, every
     from app.config import settings
     from app.notifications.models import PushDelivery, PushDeliveryStatus, PushSubscription
@@ -1040,7 +1041,7 @@ async def get_services_and_jobs(db: AsyncSession) -> tuple[list[dict], list[dict
                          "detail": "Not set up (VAPID keys): nothing is pushed to phones"})
     services.append({
         "key": "ai", "label": "AI assistant", "ok": ai_available(),
-        "detail": f"Model {settings.llm_model}" if ai_available() else "Not set up: assistant features are off",
+        "detail": f"Model {settings.llm_model}, squad fit {analysis_model()}" if ai_available() else "Not set up: assistant features are off",
     })
     ok, detail = await _vendor_status()
     services.append({"key": "vendor", "label": "API-Football", "ok": ok, "detail": detail})

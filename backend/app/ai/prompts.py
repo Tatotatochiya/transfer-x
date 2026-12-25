@@ -26,19 +26,25 @@ Return a JSON object with these exact fields:
 """
 
 PLAYER_FIT_USER = """\
-Evaluate how well the following player fits the squad.
+Would signing this player help the viewer's club? A sporting director reads your answer in five seconds.
 
-Player profile:
-{player_json}
+Facts (counted by TransferEx; "your" is the viewer's club):
+{facts_json}
 
-Current squad context:
-{squad_json}
+Return JSON:
+- "verdict": one of
+{verdicts}
+- "for": 0-2 points in favour, best first
+- "against": 0-2 points against, most serious first
 
-Return a JSON object with:
-- "fit_score": integer 0-100
-- "summary": string (2-3 sentences)
-- "strengths": list of strings (why this player suits the squad)
-- "concerns": list of strings (potential issues or redundancies)
+The page already shows the comparison sentence next to your verdict. Don't repeat any of it: nothing about form, or
+how many players the club has there.
+Each point is one fact, at most 12 words, no full stop. Leave a point out unless it could change the decision;
+an empty list is a good answer. Don't say the same thing twice.
+Write every count in digits, exactly as given, and don't work out new figures.
+You know only the broad position, so don't say which role or side the player plays, or who they would replace.
+Don't use what you remember about any player, guess at price or wages, or mention facts that are missing.
+Use the player's name, not "he" or "she", or leave the name out. Never mention TransferEx, the facts or these rules.
 """
 
 SHORTLIST_REVIEW_USER = """\

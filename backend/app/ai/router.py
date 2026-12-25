@@ -1,4 +1,5 @@
 """AI feature router — mounted at /ai."""
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -34,6 +35,7 @@ from app.ai import models as _ai_models  # noqa: F401  (registers the AI tables)
 from sqlalchemy import Integer
 
 router = APIRouter(prefix="/ai", tags=["ai"])
+logger = logging.getLogger(__name__)
 
 
 def _require_llm_key() -> None:
@@ -145,17 +147,22 @@ async def player_fit(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PlayerFitResponse:
-    """Score a player's fit against the requesting club's squad. Cached 1 h per player+club."""
-    from app.ai.service import assess_player_fit
+    """Whether the player would help the club: a verdict and up to four short points. Cached 1 h per player+club."""
+    from app.ai.fit import NoPosition, assess_player_fit
     _require_llm_key()
     check_rate_limit(current_user.id)
     club = await _get_club(db, current_user)
     try:
         return await assess_player_fit(db, player_id, club.id, user_id=current_user.id, force_refresh=force_refresh)
+    except NoPosition:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail="We don't know this player's position, so there's nobody to compare them with.")
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
+    except Exception:
+        logger.exception("Squad fit failed for player %s", player_id)
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY,
+                            detail="We couldn't check the fit just now. Try again in a minute.")
 
 
 # ── Market Recommendations ─────────────────────────────────────────────────────
