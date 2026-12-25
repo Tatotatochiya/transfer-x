@@ -17,6 +17,7 @@ from app.players.schemas import (
     ActiveLoanStub,
     ContractCreateRequest,
     ContractResponse,
+    MarketPlayerResponse,
     PlayerCreateRequest,
     PlayerDetailResponse,
     PlayerResponse,
@@ -49,7 +50,7 @@ async def _viewer_wage_remaining(db: AsyncSession, current_user: User | None) ->
 # ── Player market (public / optional auth) ────────────────────────────────────
 
 
-@router.get("/market", response_model=Paginated[PlayerResponse])
+@router.get("/market", response_model=Paginated[MarketPlayerResponse])
 async def player_market(
     position: PlayerPosition | None = Query(None),
     status: PlayerStatus | None = Query(None),
@@ -77,7 +78,7 @@ async def player_market(
     page_size: int = Query(24, ge=1, le=100),
     current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
-) -> Paginated[PlayerResponse]:
+) -> Paginated[MarketPlayerResponse]:
     from app.world import divisions as division_keys
 
     try:
@@ -116,9 +117,13 @@ async def player_market(
     # discipline) — wage_fit stays null for non-club viewers or players with
     # no prospective wage figure to compare.
     wage_remaining = await _viewer_wage_remaining(db, current_user)
-    items = [PlayerResponse.model_validate(p) for p in players]
+    # One listing lookup for the page too, for signed-in viewers (as /sales).
+    listings = await players_service.open_listing_terms(db, players) if current_user is not None else {}
+    items = [MarketPlayerResponse.model_validate(p) for p in players]
     for item, p in zip(items, players):
         item.wage_fit = players_service.compute_wage_fit(p.wage_weekly, wage_remaining)
+        if (terms := listings.get(item.id)) is not None:
+            item.asking_price, item.listed_for = terms
     return Paginated(
         items=items,
         total=total,

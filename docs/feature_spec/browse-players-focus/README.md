@@ -7,7 +7,7 @@ owner: "TODO — assign a Product Owner"
 
 # Browse Players, players first
 
-**Implemented 2026-11-09.** Part 1 on `quick-fixes-nov`, part 2 on `browse-players-focus`. Where the build differs from the text below, see [Review revisions](#review-revisions) and [Deviations](#deviations).
+**Implemented 2026-11-09.** Part 1 on `quick-fixes-nov`, part 2 on `browse-players-focus`. The cards, rows, phone view switch and "✦" marks below were replaced by [app refresh step 7](../app-refresh/README.md#13-build-order) (2026-12-25). Where the build differs from the text below, see [Review revisions](#review-revisions) and [Deviations](#deviations).
 
 Written against `Tatotatochiya/transfer-x` `main` at `e91795b` (9 Nov 2026). Route: `/players/market`. Page: `frontend/src/pages/market/PlayerMarketPage.tsx` (429 lines).
 

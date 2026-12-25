@@ -6,6 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 
 from app.players.models import PlayerPosition, PlayerStatus, PlayerVisibility, ValuationSource, WageSource
+from app.sales.models import ListingAvailability
 
 
 class ContractResponse(BaseModel):
@@ -104,6 +105,17 @@ class PlayerResponse(BaseModel):
     # B4: populated only for authenticated club viewers with wage data to
     # compare against — see WageFit.
     wage_fit: WageFit | None = None
+
+
+class MarketPlayerResponse(PlayerResponse):
+    """A Browse players row: the player, and what his open listing says.
+
+    Both are None for a signed-out viewer, as `GET /sales` needs a login. For
+    anyone else `listed_for` is set whenever he's listed, so a listing without
+    an asking price can be told from one the viewer can't see.
+    """
+    asking_price: float | None = None
+    listed_for: ListingAvailability | None = None
 
 
 class ActiveDealStub(BaseModel):

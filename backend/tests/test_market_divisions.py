@@ -90,3 +90,30 @@ async def test_buyable_leaves_out_clubs_not_taking_part(client: AsyncClient, db)
     await db.commit()
     assert "Down Man" not in await _names(client, buyable="true")
     assert "Down Man" in await _names(client)  # still there to scout
+
+
+async def test_a_listed_player_carries_his_listings_terms(client: AsyncClient, db):
+    """Browse players tells a listing without a price from one with none it can
+    show. Signed out, neither is there, as `GET /sales` needs a login."""
+    rows = {}
+    for i, (name, terms) in enumerate({
+        "Priced": {"sale_type": "OPEN_TO_OFFERS", "asking_price": 16_000_000},
+        "Open": {"sale_type": "OPEN_TO_OFFERS"},
+        "Loan Only": {"sale_type": "OPEN_TO_OFFERS", "availability": "LOAN"},
+        "Unlisted": None,
+    }.items()):
+        owner, _ = await _sign(client, db, f"terms{i}@test.com", f"Terms {i} FC", name)
+        rows[name] = _auth_headers(owner)
+        if terms:
+            pid = (await client.get("/players/market", params={"search": name}, headers=rows[name])).json()["items"][0]["id"]
+            made = await client.post("/sales", json={"player_id": pid, **terms}, headers=rows[name])
+            assert made.status_code == 201, made.text
+
+    async def terms_of(headers=None):
+        items = (await client.get("/players/market", headers=headers)).json()["items"]
+        return {p["name"]: (p["asking_price"], p["listed_for"]) for p in items if p["name"] in rows}
+
+    assert await terms_of(rows["Unlisted"]) == {
+        "Priced": (16_000_000, "TRANSFER"), "Open": (None, "TRANSFER"), "Loan Only": (None, "LOAN"), "Unlisted": (None, None),
+    }
+    assert set((await terms_of()).values()) == {(None, None)}

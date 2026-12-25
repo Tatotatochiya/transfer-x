@@ -4,7 +4,7 @@ import { formatCompact } from "../../lib/utils";
 /**
  * How the AI player search read a description: the quoted interpretation and
  * a chip per filter it applied. The search itself lives in Browse Players'
- * search box (MarketSearch, "✦ Describe").
+ * search box (MarketSearch, "Describe").
  */
 export function FilterChips({ filters }: { filters: NLParsedFilters }) {
   const chips: string[] = [];
@@ -16,7 +16,7 @@ export function FilterChips({ filters }: { filters: NLParsedFilters }) {
   if (filters.min_height_cm != null) chips.push(`≥${filters.min_height_cm}cm`);
   if (filters.min_form_score != null) chips.push(`form ≥${filters.min_form_score}`);
   if (filters.nationalities?.length) chips.push(filters.nationalities.join(" / "));
-  if (filters.open_to_offers) chips.push("listed");
+  if (filters.open_to_offers) chips.push("for sale");
   if (filters.buyable) chips.push("buyable on TransferEx");
   const m = formatCompact;
   if (filters.max_value === 0) chips.push("free");
@@ -33,7 +33,7 @@ export function FilterChips({ filters }: { filters: NLParsedFilters }) {
       {chips.map((c) => (
         <span
           key={c}
-          className="rounded-md bg-ai-bg px-2 py-0.5 text-caption font-medium text-ai-text ring-1 ring-ai-ring"
+          className="bg-surface px-2 py-0.5 text-caption font-medium text-text-secondary ring-1 ring-border"
         >
           {c}
         </span>

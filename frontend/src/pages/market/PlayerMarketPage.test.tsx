@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../test/utils";
 import { useAuthStore } from "../../store/auth";
@@ -131,15 +131,30 @@ describe("PlayerMarketPage, players first", () => {
     });
   });
 
-  it("below 640px opens in list view; picking grid sticks on this device", async () => {
-    const first = renderWithProviders(<PlayerMarketPage />);
-    expect(await screen.findByRole("link", { name: /Player 01/ })).toHaveAttribute("href", "/players/market/p1");
-    await userEvent.click(screen.getByRole("button", { name: "Switch to grid view" }));
-    expect(localStorage.getItem("playerMarketView.phone")).toBe("grid");
-    first.unmount();
+  it("a phone has one layout, whatever the account prefers; from 640px the view switch is there", async () => {
+    const phone = renderWithProviders(<PlayerMarketPage />);
+    expect(await screen.findByRole("link", { name: "Player 01" })).toHaveAttribute("href", "/players/market/p1");
+    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+    phone.unmount();
 
+    viewport(768);
     renderWithProviders(<PlayerMarketPage />);
-    expect(await screen.findByRole("button", { name: "Switch to list view" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Switch to list view" }));
+    expect(screen.getByRole("button", { name: "Switch to grid view" })).toBeInTheDocument();
+    expect(await screen.findAllByRole("link", { name: "Make offer" })).not.toHaveLength(0);
+  });
+
+  it("says No model value only once the values are back", async () => {
+    let answer: (v: unknown) => void = () => {};
+    api.get.mockImplementation((url: string, config?: { params?: Params }) =>
+      url === "/valuation/players" ? new Promise((res) => { answer = res; }) : serve(url, config));
+    renderWithProviders(<PlayerMarketPage />);
+    await screen.findByRole("link", { name: "Player 01" });
+    expect(screen.queryByText("No model value")).toBeNull();
+    await waitFor(() => expect(api.get.mock.calls.some(([url]) => url === "/valuation/players")).toBe(true));
+    answer({ data: { valuations: { p1: { fair_value: 44_000_000, fair_value_low: 40_000_000, fair_value_high: 48_000_000, confidence: "HIGH", divergence: null } } } });
+    expect(await screen.findByText("£44M")).toBeInTheDocument();
+    expect(screen.getAllByText("No model value")).toHaveLength(39);
   });
 
   it("Show more requests page 2 and appends it", async () => {
@@ -153,7 +168,7 @@ describe("PlayerMarketPage, players first", () => {
     expect(screen.queryByRole("button", { name: /more$/ })).toBeNull();
   });
 
-  it("✦ Describe runs the AI search, shows how it read it, and Back restores the list", async () => {
+  it("Describe runs the AI search, shows how it read it, and Back restores the list", async () => {
     api.post.mockResolvedValue({ data: {
       total: 1,
       filters: { position: "DEF", min_age: null, max_age: 23, min_form_score: null, nationalities: null, min_height_cm: null, open_to_offers: null, interpreted_as: "young defenders" },
@@ -161,11 +176,11 @@ describe("PlayerMarketPage, players first", () => {
     } });
     renderWithProviders(<PlayerMarketPage />);
     await screen.findByText("60 players");
-    await userEvent.click(screen.getByRole("button", { name: "✦ Describe" }));
+    await userEvent.click(screen.getByRole("button", { name: "Describe" }));
     await userEvent.type(screen.getByRole("searchbox", { name: "Search players" }), "young left-back{Enter}");
 
     expect(api.post).toHaveBeenCalledWith("/ai/player-search", { query: "young left-back", buyable: true });
-    expect(await screen.findByText("Interpreted as:")).toBeInTheDocument();
+    expect(await screen.findByText("How the AI read it:")).toBeInTheDocument();
     expect(screen.getByText("age 21 · defender")).toBeInTheDocument();
     expect(screen.getByText("1 player found")).toBeInTheDocument();
 
@@ -204,7 +219,9 @@ describe("PlayerMarketPage, players first", () => {
 
   it("a club sees its budget and the picks row after the fifth player", async () => {
     renderWithProviders(<PlayerMarketPage />);
-    expect(await screen.findByText(/a week in wages/)).toHaveTextContent("£232.5M to spend · £49.9M a week in wages");
+    expect((await screen.findByText("£232.5M")).parentElement).toHaveTextContent("£232.5M to spend");
+    await screen.findByText("60 players");
+    expect(screen.getByText(/a week in wages/)).toHaveTextContent("60 players · £49.9M a week in wages");
     const picks = await screen.findByRole("button", { name: /Picks for your squad gaps/ });
     const items = within(picks.closest("ul")!).getAllByRole("listitem");
     expect(items.indexOf(picks.closest("li")!)).toBe(5);
@@ -225,6 +242,17 @@ describe("PlayerMarketPage, players first", () => {
     await waitFor(() => expect(lastOf(marketCalls())).toMatchObject({ divisions: "championship,league_one,league_two" }));
     await userEvent.click(chip);
     await waitFor(() => expect(lastOf(marketCalls())).not.toHaveProperty("divisions"));
+  });
+
+  it("still opens on its own divisions when the account loads after the saved views", async () => {
+    clubDivision = "premier_league";
+    const user = useAuthStore.getState().user!;
+    useAuthStore.setState({ user: null });
+    renderWithProviders(<PlayerMarketPage />);
+    await waitFor(() => expect(api.get.mock.calls.some(([url]) => url === "/clubs/me/search-views")).toBe(true));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    act(() => useAuthStore.setState({ user }));
+    expect(await screen.findByRole("button", { name: "Remove filter Premier League, Championship" })).toBeInTheDocument();
   });
 
   it("a default saved view wins over the division default", async () => {

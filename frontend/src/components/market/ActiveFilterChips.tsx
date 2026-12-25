@@ -31,6 +31,7 @@ export function activeFilterChips(f: PlayerFilterState): ActiveFilterChip[] {
   // "On TransferEx" is the default, so removing it turns it off rather than
   // resetting it.
   if (f.buyable) chips.push({ key: "buyable", label: "On TransferEx", remove: (x) => ({ ...x, buyable: false }) });
+  if (f.open_to_offers) chips.push({ key: "listed", label: "For sale", remove: reset("open_to_offers") });
   if (f.divisions) chips.push({ key: "divisions", label: divisionsLabel(f.divisions), remove: reset("divisions") });
   if (f.position) chips.push({ key: "position", label: f.position, remove: reset("position") });
   if (f.status) chips.push({ key: "status", label: STATUS_LABEL[f.status] ?? f.status, remove: reset("status") });
@@ -56,7 +57,6 @@ export function activeFilterChips(f: PlayerFilterState): ActiveFilterChip[] {
     chips.push({ key: "contract", label: `Contract ends within ${f.contract_expiry_months} months`, remove: reset("contract_expiry_months") });
   }
   if (f.min_form_score) chips.push({ key: "form", label: `Form ${f.min_form_score}+`, remove: reset("min_form_score") });
-  if (f.open_to_offers) chips.push({ key: "listed", label: "Listed", remove: reset("open_to_offers") });
   if (f.nationality) chips.push({ key: "nationality", label: f.nationality, remove: reset("nationality") });
   if (f.club_search) chips.push({ key: "club", label: `Club: ${f.club_search}`, remove: reset("club_search") });
   if (f.min_goals) chips.push({ key: "goals", label: `Goals ${f.min_goals}+`, remove: reset("min_goals") });

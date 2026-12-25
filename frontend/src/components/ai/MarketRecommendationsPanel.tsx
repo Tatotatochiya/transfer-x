@@ -4,21 +4,10 @@ import { Link } from "react-router-dom";
 import { useMarketRecommendations } from "../../hooks/useAI";
 import { positionVariant } from "../../lib/badges";
 import type { PlayerPosition } from "../../types/enums";
+import { formText } from "../../lib/form";
 import Badge from "../ui/Badge";
+import Button from "../ui/Button";
 import Spinner from "../ui/Spinner";
-
-function FitBar({ score }: { score: number }) {
-  const colour =
-    score >= 70 ? "bg-success" : score >= 45 ? "bg-warning-fill" : "bg-danger";
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-1.5 flex-1 bg-border overflow-hidden">
-        <div className={`h-full ${colour}`} style={{ width: `${score}%` }} />
-      </div>
-      <span className="w-6 text-right text-caption font-bold text-text">{score}</span>
-    </div>
-  );
-}
 
 interface MarketRecommendationsPanelProps {
   positionFilter?: string;
@@ -38,22 +27,17 @@ export function MarketRecommendationsPanel({
   );
 
   return (
-    <div className="mb-4 rounded-xl bg-surface ring-1 ring-ai-ring">
-      <div className="flex items-center justify-between px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-body font-semibold text-text">✦ Recommended for You</span>
-          {data && (
-            <span className="text-small text-text-muted">{data.total_candidates} candidates scanned</span>
-          )}
+    <div className="mb-4 rounded-xl bg-surface ring-1 ring-border">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-body font-semibold text-text">Recommended for you</p>
+          <p className="text-small text-text-muted">
+            Written by AI, from your squad and {data ? `${data.total_candidates} players` : "the players"} on the market
+          </p>
         </div>
         <div className="flex items-center gap-2">
           {!enabled ? (
-            <button
-              onClick={() => setEnabled(true)}
-              className="rounded-lg bg-ai-bg px-3 py-1 text-caption font-semibold text-ai-text ring-1 ring-ai-ring hover:brightness-95 transition-colors"
-            >
-              Generate
-            </button>
+            <Button variant="secondary" size="sm" onClick={() => setEnabled(true)}>Generate</Button>
           ) : (
             <button
               onClick={() => setOpen((v) => !v)}
@@ -95,7 +79,7 @@ export function MarketRecommendationsPanel({
                     <div className="mb-0.5 flex items-center gap-2">
                       <Link
                         to={`/players/market/${rec.player_id}`}
-                        className="truncate text-body font-semibold text-text hover:text-ai-text transition-colors"
+                        className="truncate text-body font-semibold text-text hover:text-accent transition-colors"
                       >
                         {rec.name}
                       </Link>
@@ -107,9 +91,7 @@ export function MarketRecommendationsPanel({
                     </div>
                     <p className="text-small text-text-muted leading-relaxed">{rec.reason}</p>
                   </div>
-                  <div className="w-24 shrink-0">
-                    <FitBar score={rec.fit_score} />
-                  </div>
+                  <span className={`shrink-0 text-small font-semibold tabular-nums ${formText(rec.fit_score)}`}>Fit {rec.fit_score}</span>
                 </li>
               ))}
             </ul>

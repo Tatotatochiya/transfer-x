@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
@@ -8,7 +8,6 @@ import { usePreferencesStore } from "../../store/preferences";
 import type { Club, FairValueSignal, Paginated, Player, PlayerForm, PlayerSearchView } from "../../types/api";
 import PlayerCard from "../../components/players/PlayerCard";
 import PlayerListRow from "../../components/players/PlayerListRow";
-import PlayerRow, { rowFromPlayer, rowFromSearchResult } from "../../components/players/PlayerRow";
 import PlayerFilters, {
   ClubSearchField,
   DEFAULT_PLAYER_FILTERS,
@@ -24,7 +23,7 @@ import Sheet from "../../components/ui/Sheet";
 import Spinner from "../../components/ui/Spinner";
 import { MarketRecommendationsPanel } from "../../components/ai/MarketRecommendationsPanel";
 import { FilterChips } from "../../components/ai/NLPlayerSearch";
-import MarketHeader, { BudgetLine } from "../../components/market/MarketHeader";
+import MarketHeader, { MarketCountLine } from "../../components/market/MarketHeader";
 import MarketSearch from "../../components/market/MarketSearch";
 import MarketToolbar, { SortMenu } from "../../components/market/MarketToolbar";
 import ActiveFilterChips, { activeFilterCount } from "../../components/market/ActiveFilterChips";
@@ -33,6 +32,8 @@ import RecommendationsRow from "../../components/market/RecommendationsRow";
 import { useCompare } from "../../context/CompareContext";
 import { fetchMarket } from "../../lib/marketQuery";
 import { nearbyDivisions } from "../../lib/divisions";
+import { rowFromPlayer, rowFromSearchResult } from "../../lib/playerRow";
+import type { PriceViewer } from "../../lib/playerPrice";
 
 // ── Saveable filter keys (search + club_search are intentionally excluded) ────
 
@@ -85,18 +86,6 @@ function getInitialView(): ViewMode {
   return usePreferencesStore.getState().defaultMarketView as ViewMode;
 }
 
-// Below 640px the page opens in list view unless the person picked grid here,
-// on this device (D5). From 640px the account preference applies as before.
-const PHONE_VIEW_KEY = "playerMarketView.phone";
-
-function getPhoneView(): ViewMode {
-  try {
-    return localStorage.getItem(PHONE_VIEW_KEY) === "grid" ? "grid" : "list";
-  } catch {
-    return "list";
-  }
-}
-
 /** How many columns an auto-fill grid is showing, so a full-width row can follow the first row. */
 function useGridColumns(el: HTMLElement | null): number {
   const [cols, setCols] = useState(1);
@@ -129,12 +118,15 @@ export default function PlayerMarketPage() {
   const { compareIds } = useCompare();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const isWide = useMediaQuery("(min-width: 640px)");
+  // Beside the menu and the rail, the list has room for columns from 1180px.
+  const roomBesideRail = useMediaQuery("(min-width: 1180px)");
+  const listHasColumns = isDesktop ? roomBesideRail : isWide;
 
   const [filters, setFilters] = useState<PlayerFilterState>(DEFAULT_PLAYER_FILTERS);
   const [page, setPage] = useState(1);
   const [wideView, setWideView] = useState<ViewMode>(getInitialView);
-  const [phoneView, setPhoneView] = useState<ViewMode>(getPhoneView);
-  const view = isWide ? wideView : phoneView;
+  // A phone has one layout, the ruled list; from 640px the account preference applies.
+  const view = isWide ? wideView : "list";
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [recsOpen, setRecsOpen] = useState(false);
@@ -168,7 +160,9 @@ export default function PlayerMarketPage() {
       setDefaultsSettled(true);
       return;
     }
-    if (!viewsFetched || (isClub && !myClubFetched)) return;
+    // On a reload the token is back before the account is: until then a club
+    // doesn't look like one, and its default would be skipped for good.
+    if (!user || !viewsFetched || (isClub && !myClubFetched)) return;
     if (!defaultApplied.current) {
       defaultApplied.current = true;
       const def = views.find((v) => v.is_default);
@@ -181,7 +175,7 @@ export default function PlayerMarketPage() {
       }
     }
     setDefaultsSettled(true);
-  }, [isAuthenticated, isClub, viewsFetched, myClubFetched, views, myClub]);
+  }, [isAuthenticated, user, isClub, viewsFetched, myClubFetched, views, myClub]);
   const marketEnabled = !isAuthenticated || defaultsSettled;
 
   const createViewMutation = useMutation({
@@ -232,13 +226,8 @@ export default function PlayerMarketPage() {
   }
 
   function handleViewChange(v: ViewMode) {
-    if (isWide) {
-      setWideView(v);
-      try { localStorage.setItem("playerMarketView", v); } catch { /* storage unavailable */ }
-    } else {
-      setPhoneView(v);
-      try { localStorage.setItem(PHONE_VIEW_KEY, v); } catch { /* storage unavailable */ }
-    }
+    setWideView(v);
+    try { localStorage.setItem("playerMarketView", v); } catch { /* storage unavailable */ }
   }
 
   async function handleCreate(name: string, f: PlayerFilterState = filters) {
@@ -317,6 +306,16 @@ export default function PlayerMarketPage() {
   });
   const fairValues: Record<string, FairValueSignal> = Object.assign({}, ...valuationQueries.map((q) => q.data ?? {}));
 
+  // "No model value" is only said of players whose page of values has come back.
+  const valuesKnown = new Set(pageIds.flatMap((ids, i) => (valuationQueries[i]?.isSuccess ? ids.split(",") : [])));
+
+  const rows = players.map((p) => rowFromPlayer(
+    p,
+    fairValues[p.id] ?? (valuesKnown.has(p.id) ? null : undefined),
+    formScores[p.id]?.score,
+    !isClub ? "other" : myClub && p.current_club?.id === myClub.id ? "owner" : "buyer",
+  ));
+
   // ── "Show n more": focus the first new row once it lands ─────────────────
 
   const rowRefs = useRef<(HTMLElement | null)[]>([]);
@@ -364,7 +363,7 @@ export default function PlayerMarketPage() {
   );
 
   const results = describing ? (
-    <DescribeResults nl={nl} onBack={leaveDescribe} />
+    <DescribeResults nl={nl} viewer={(club) => (!isClub ? "other" : myClub && club === myClub.name ? "owner" : "buyer")} onBack={leaveDescribe} />
   ) : (
     <>
       {isLoading && <div className="flex justify-center py-16"><Spinner size="lg" /></div>}
@@ -382,43 +381,30 @@ export default function PlayerMarketPage() {
       {players.length > 0 && (
         <>
           {view === "grid" && (
-            <ul ref={setGridEl} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-              {players.map((player, i) => (
-                <GridItem key={player.id} index={i} rowRefs={rowRefs} after={!isDesktop && i === gridCols - 1 ? recsRow : null}>
-                  <PlayerCard
-                    player={player}
-                    formScore={formScores[player.id]?.score}
-                    fairValueSignal={fairValues[player.id]}
-                  />
+            // Two across on a tablet and three on a laptop, by the width there
+            // is: the menu and the rail take theirs first.
+            <ul ref={setGridEl} className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3 lg:grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
+              {rows.map((row, i) => (
+                <GridItem key={row.id} index={i} rowRefs={rowRefs} after={!isDesktop && i === gridCols - 1 ? recsRow : null}>
+                  <PlayerCard row={row} />
                 </GridItem>
               ))}
             </ul>
           )}
 
-          {view === "list" && !isWide && (
-            <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-              {players.map((player, i) => (
-                <ListItem key={player.id} after={i === 4 ? recsRow : null}>
-                  <PlayerRow
-                    ref={(el) => { rowRefs.current[i] = el; }}
-                    row={rowFromPlayer(player, fairValues[player.id], formScores[player.id]?.score)}
-                  />
-                </ListItem>
-              ))}
-            </ul>
-          )}
-
-          {view === "list" && isWide && (
-            <ul className="space-y-2.5">
-              {players.map((player, i) => (
-                <li key={player.id} ref={(el) => { rowRefs.current[i] = el; }} tabIndex={-1} className="focus:outline-none">
-                  <PlayerListRow
-                    player={player}
-                    formScore={formScores[player.id]?.score}
-                    fairValueSignal={fairValues[player.id]}
-                    canAct={isClub}
-                  />
-                </li>
+          {view === "list" && (
+            <ul className="divide-y divide-rule bg-surface ring-1 ring-border @container">
+              {rows.map((row, i) => (
+                <Fragment key={row.id}>
+                  <li ref={(el) => { rowRefs.current[i] = el; }} tabIndex={-1} className="focus:outline-none">
+                    {listHasColumns ? (
+                      <PlayerListRow row={row} wage={players[i].wage_weekly} lastTransfer={fairValues[row.id]?.last_transfer} canAct={isClub && !(myClub && players[i].current_club?.id === myClub.id)} />
+                    ) : (
+                      <PlayerCard row={row} layout="row" />
+                    )}
+                  </li>
+                  {!isDesktop && i === 4 && recsRow && <li>{recsRow}</li>}
+                </Fragment>
               ))}
             </ul>
           )}
@@ -453,23 +439,24 @@ export default function PlayerMarketPage() {
     // On phones the compare bar is fixed at the bottom: leave room for it so
     // it never covers "Show n more".
     <div className={compareIds.length > 0 ? "pb-24 lg:pb-0" : ""}>
-      <MarketHeader total={describing ? undefined : total} club={isClub && isWide ? myClub : null} />
+      <MarketHeader total={describing ? undefined : total} club={isClub ? myClub : null} compact={!isWide} />
 
       {!isDesktop && (
         <>
-          <div className="mt-3 sm:hidden">{search}</div>
+          {/* pb-px: the pinned toolbar below would cover the box's bottom edge. */}
+          <div className="mt-3 pb-px sm:hidden">{search}</div>
           <MarketToolbar
             filters={filters}
             onSort={handleSort}
             activeCount={filterCount}
             view={view}
-            onViewChange={handleViewChange}
+            onViewChange={isWide ? handleViewChange : undefined}
             onOpenFilters={() => setFiltersOpen(true)}
             search={isWide ? search : undefined}
           />
           <div className="mt-1 space-y-2">
             <ActiveFilterChips filters={filters} onChange={handleFiltersChange} />
-            {isClub && !isWide && <BudgetLine club={myClub} />}
+            {!isWide && <MarketCountLine total={describing ? undefined : total} club={isClub ? myClub : null} />}
           </div>
           <div className="mt-3">{results}</div>
 
@@ -509,10 +496,10 @@ export default function PlayerMarketPage() {
       )}
 
       {isDesktop && (
-        <div className="mt-4 grid grid-cols-[250px_1fr] gap-6">
+        <div className="mt-4 grid grid-cols-[230px_minmax(0,1fr)] gap-5">
           <aside aria-label="Filters" className="sticky top-20 h-fit max-h-[calc(100vh-6rem)] space-y-5 overflow-y-auto pb-2 [scrollbar-width:thin]">
             {isAuthenticated && (
-              <Card>
+              <Card noPadding className="p-3.5">
                 <ViewSwitcher
                   views={views}
                   activeViewId={activeViewId}
@@ -526,8 +513,8 @@ export default function PlayerMarketPage() {
                 />
               </Card>
             )}
-            <Card>
-              <div className="space-y-3">
+            <Card noPadding className="p-3.5">
+              <div className="space-y-4">
                 <PlayerFilters filters={filters} onChange={handleFiltersChange} />
                 <ClubSearchField filters={filters} onChange={handleFiltersChange} />
                 <ViewToggle view={view} onViewChange={handleViewChange} />
@@ -556,15 +543,6 @@ export default function PlayerMarketPage() {
   );
 }
 
-function ListItem({ children, after }: { children: React.ReactNode; after: React.ReactNode }) {
-  return (
-    <>
-      {children}
-      {after && <li className="border-t border-rule">{after}</li>}
-    </>
-  );
-}
-
 function GridItem({ children, after, index, rowRefs }: {
   children: React.ReactNode;
   after: React.ReactNode;
@@ -574,13 +552,13 @@ function GridItem({ children, after, index, rowRefs }: {
   return (
     <>
       <li ref={(el) => { rowRefs.current[index] = el; }} tabIndex={-1} className="min-w-0 focus:outline-none">{children}</li>
-      {after && <li className="col-span-full overflow-hidden rounded-xl">{after}</li>}
+      {after && <li className="col-span-full ring-1 ring-border">{after}</li>}
     </>
   );
 }
 
 /** The AI search's results in place of the list (browse-players-focus §5.7). */
-function DescribeResults({ nl, onBack }: { nl: ReturnType<typeof useNLPlayerSearch>; onBack: () => void }) {
+function DescribeResults({ nl, viewer, onBack }: { nl: ReturnType<typeof useNLPlayerSearch>; viewer: (club: string | null) => PriceViewer; onBack: () => void }) {
   const back = (
     <button type="button" onClick={onBack} className="min-h-11 text-body font-semibold text-accent hover:text-accent-hover">
       ← Back to all players
@@ -607,14 +585,14 @@ function DescribeResults({ nl, onBack }: { nl: ReturnType<typeof useNLPlayerSear
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <p className="text-body font-semibold text-text-secondary">Interpreted as:</p>
+        <p className="text-body font-semibold text-text-secondary">How the AI read it:</p>
         <FilterChips filters={data.filters} />
       </div>
       {data.players.length === 0 ? (
         <EmptyState title="No players matched" body="Try describing him another way." />
       ) : (
-        <ul className="overflow-hidden rounded-xl bg-surface ring-1 ring-border">
-          {data.players.map((p) => <PlayerRow key={p.player_id} row={rowFromSearchResult(p)} />)}
+        <ul className="divide-y divide-rule bg-surface ring-1 ring-border">
+          {data.players.map((p) => <li key={p.player_id}><PlayerCard layout="row" row={rowFromSearchResult(p, viewer(p.current_club))} /></li>)}
         </ul>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -183,7 +183,7 @@ Browse Players has a sticky left filter rail from 1024px (it scrolls on its own 
 
 ## Grids
 
-Card grids use `grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))`, never breakpoint column counts. Breakpoints measure the window and ignore the sidebar and any rail, which squeezed Browse Players' cards to ~165px at 1280px.
+Card grids use `grid-template-columns: repeat(auto-fill, minmax(<smallest card>, 1fr))`, never breakpoint column counts (Browse players: 280px, and 228px from 1024px). Breakpoints measure the window and ignore the sidebar and any rail, which squeezed Browse Players' cards to ~165px at 1280px.
 
 ## Touch targets
 

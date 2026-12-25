@@ -18,8 +18,8 @@ describe("activeFilterChips", () => {
       club_search: "Arsenal", min_goals: "10", min_assists: "5", min_appearances: "20", min_avg_rating: "7",
     });
     expect(all).toEqual([
-      "On TransferEx", "MID", "Free agents", "Age 18–25", "£2–10M price", "€5–20M market value", "Contract ends within 12 months",
-      "Form 60+", "Listed", "Sweden", "Club: Arsenal", "Goals 10+", "Assists 5+", "Apps 20+", "Rating 7.0+",
+      "On TransferEx", "For sale", "MID", "Free agents", "Age 18–25", "£2–10M price", "€5–20M market value", "Contract ends within 12 months",
+      "Form 60+", "Sweden", "Club: Arsenal", "Goals 10+", "Assists 5+", "Apps 20+", "Rating 7.0+",
     ]);
   });
 

@@ -51,21 +51,22 @@ describe("PlayerFilters", () => {
     expect(lastCall.min_age).toBe("25");
   });
 
-  it("reveals the secondary fields (status, open to offers, nationality) behind More filters", async () => {
+  it("reveals the secondary fields (status, nationality) behind More filters", async () => {
     setup();
     expect(screen.queryByPlaceholderText("Nationality…")).not.toBeInTheDocument();
     await userEvent.click(screen.getByText(/More filters/));
     expect(screen.getByPlaceholderText("Nationality…")).toBeInTheDocument();
   });
 
-  it("toggles the Listed only filter once More filters is open", async () => {
+  it("has On TransferEx and For sale side by side, without opening More filters", async () => {
     const { onChange } = setup({ open_to_offers: false });
-    await userEvent.click(screen.getByText(/More filters/));
-    const toggle = screen.getByText("Listed only").nextSibling as HTMLElement;
-    await userEvent.click(toggle);
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ open_to_offers: true })
-    );
+    expect(screen.getByRole("button", { name: "On TransferEx" })).toHaveAttribute("aria-pressed", "true");
+    const sale = screen.getByRole("button", { name: "For sale" });
+    expect(sale).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(sale);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ open_to_offers: true, buyable: true }));
+    await userEvent.click(screen.getByRole("button", { name: "On TransferEx" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ buyable: false }));
   });
 
   it("calls onChange with nationality when nationality input changes", async () => {

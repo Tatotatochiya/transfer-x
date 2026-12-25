@@ -96,7 +96,6 @@ export function ClubSearchField({ filters, onChange, layout = "rail" }: {
 function countActiveFilters(f: PlayerFilterState): number {
   let n = 0;
   if (f.status) n++;
-  if (f.open_to_offers) n++;
   if (f.nationality) n++;
   if (f.min_goals) n++;
   if (f.min_assists) n++;
@@ -131,28 +130,6 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
 
   return (
     <div className="space-y-3">
-      {/* Buyable — kept visible: whether a player can be signed here at all is
-          the first thing a buying club needs to know, and most of the market
-          plays for clubs that are not on TransferEx. */}
-      <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 ${sheet ? "" : "lg:min-h-0"}`}>
-        <span className="text-small text-text-secondary">
-          Buyable on TransferEx only
-          <span className="block text-small text-text-muted">
-            Clubs on TransferEx, and free agents
-          </span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={filters.buyable}
-          aria-label="Buyable on TransferEx only"
-          onClick={() => set("buyable", !filters.buyable)}
-          className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${filters.buyable ? "bg-accent" : "bg-border"}`}
-        >
-          <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${filters.buyable ? "translate-x-4" : ""}`} />
-        </button>
-      </label>
-
       {/* Division: none picked is every division. */}
       <div>
         <div className="mb-1.5 flex items-center justify-between">
@@ -204,6 +181,29 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
             );
           })}
         </div>
+      </div>
+
+      {/* Kept in view: whether he can be signed here at all is the first thing a
+          buying club needs, and most of the market plays for clubs that aren't
+          on TransferEx. */}
+      <div>
+        <p className="mb-1.5 text-caption font-semibold text-text-secondary">Availability</p>
+        <div className="flex flex-wrap gap-1.5">
+          {([["buyable", "On TransferEx"], ["open_to_offers", "For sale"]] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filters[key]}
+              onClick={() => set(key, !filters[key])}
+              className={`rounded-lg px-2.5 font-semibold ring-1 transition-colors ${sheet ? "min-h-11 text-body" : "py-1.5 text-caption"} ${
+                filters[key] ? "bg-accent-bg text-selected-text ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-small text-text-muted">On TransferEx includes free agents.</p>
       </div>
 
       {/* What he would cost here: the asking price, else the fee model (the Cheapest sort's rule). */}
@@ -277,15 +277,6 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
               <option value="FREE_AGENT">Free Agent</option>
             </select>
           </div>
-          <label className={`flex items-center justify-between rounded-lg bg-surface ring-1 ring-input-border cursor-pointer ${sheet ? "min-h-12 px-3" : "px-[11px] py-[9px]"}`}>
-            <span className="text-small text-text-secondary">Listed only</span>
-            <div
-              onClick={(e) => { e.preventDefault(); set("open_to_offers", !filters.open_to_offers); }}
-              className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${filters.open_to_offers ? "bg-accent" : "bg-border"}`}
-            >
-              <span className={`absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform ${filters.open_to_offers ? "translate-x-4" : ""}`} />
-            </div>
-          </label>
           <div className={fieldCls}><input type="text" placeholder="Nationality…" value={filters.nationality} onChange={(e) => set("nationality", e.target.value)} className={inputCls} /></div>
           <div className="grid grid-cols-2 gap-1.5">
             <div className={fieldCls}><input type="number" min={0} placeholder="Goals ≥" value={filters.min_goals} onChange={(e) => set("min_goals", e.target.value)} className={numInputCls} /></div>
@@ -297,7 +288,7 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
       )}
 
       {/* The sheet has its own "Clear all" in the header. */}
-      {!sheet && (moreCount > 0 || filters.divisions || filters.position || filters.club_search || filters.min_age || filters.max_age || filters.min_price || filters.max_price || filters.min_value || filters.max_value || filters.contract_expiry_months || filters.min_form_score) && (
+      {!sheet && (moreCount > 0 || filters.open_to_offers || filters.divisions || filters.position || filters.club_search || filters.min_age || filters.max_age || filters.min_price || filters.max_price || filters.min_value || filters.max_value || filters.contract_expiry_months || filters.min_form_score) && (
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_PLAYER_FILTERS, search: filters.search, sort_by: filters.sort_by, sort_dir: filters.sort_dir })}
