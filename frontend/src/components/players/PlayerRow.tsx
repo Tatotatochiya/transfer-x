@@ -4,6 +4,7 @@ import type { FairValueSignal, NLPlayerSearchResult, Player } from "../../types/
 import type { PlayerPosition } from "../../types/enums";
 import { playerPrice, type PlayerPrice } from "../../lib/playerPrice";
 import { formatCompactCurrency } from "../../lib/utils";
+import { formText } from "../../lib/form";
 import AddToShortlistButton from "../scouting/AddToShortlistButton";
 import FallbackImage from "../ui/FallbackImage";
 
@@ -28,14 +29,6 @@ const POS_AVATAR: Record<PlayerPosition, string> = {
   MID: "bg-pos-mid-bg text-pos-mid-text",
   FWD: "bg-pos-fwd-bg text-pos-fwd-text",
 };
-
-/** The same bands as FormBadge. */
-function formText(score: number): string {
-  if (score >= 75) return "text-success-text";
-  if (score >= 55) return "text-success-text-alt";
-  if (score >= 35) return "text-warning-text";
-  return "text-danger-text";
-}
 
 export function rowFromPlayer(player: Player, signal?: FairValueSignal | null, form?: number | null): PlayerRowData {
   return {

@@ -175,7 +175,7 @@ export default function OfferStatusCard({
         </>
       }
       actions={actionsNode || undefined}
-      footer={reminder ? <div className="mt-4 border-t border-rule pt-3">{reminder}</div> : undefined}
+      footer={reminder ? <div className="mt-4 border-t border-rule pt-3 empty:hidden">{reminder}</div> : undefined}
     >
       {changes && desktop ? changes : null}
     </StatusCardShell>

@@ -32,8 +32,8 @@ describe("playerStatusLabel", () => {
 
 describe("saleTypeLabel", () => {
   it("AUCTION → Auction",               () => expect(saleTypeLabel("AUCTION")).toBe("Auction"));
-  it("OPEN_TO_OFFERS → Open to Offers", () => expect(saleTypeLabel("OPEN_TO_OFFERS")).toBe("Open to Offers"));
-  it("FIXED_PRICE → Fixed Price",       () => expect(saleTypeLabel("FIXED_PRICE")).toBe("Fixed Price"));
+  it("OPEN_TO_OFFERS → Open to offers", () => expect(saleTypeLabel("OPEN_TO_OFFERS")).toBe("Open to offers"));
+  it("FIXED_PRICE → Fixed price",       () => expect(saleTypeLabel("FIXED_PRICE")).toBe("Fixed price"));
 });
 
 describe("offerStatusVariant", () => {

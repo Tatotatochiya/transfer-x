@@ -29,3 +29,20 @@ it("shows the place when the seller shares ranking", async () => {
   show({ other_interest: true, active_count: 3, your_rank: 2 });
   expect(await screen.findByText("#2")).toBeInTheDocument();
 });
+
+const countered = { fee_amount: 22_000_000, asked_amount: 28_000_000, status: "COUNTERED", is_countered: true, is_active: true, deal_type: "PERMANENT" };
+
+it("after a counter, the buyer's figure is their bid and the seller's is what they ask (review R-11)", async () => {
+  show({ your_entry: countered });
+  expect(await screen.findByText("£22,000,000")).toBeInTheDocument();
+  expect(screen.getByText("They ask £28,000,000")).toBeInTheDocument();
+  expect(screen.getByText("Countered")).toBeInTheDocument();
+});
+
+it("leaves the buyer's own offer out where the page already shows it", async () => {
+  api.get.mockResolvedValue({ data: { sale_id: "s1", role: "buyer", active_count: null, entries: [], summary: "", tiers: [],
+    other_interest: true, your_rank: null, is_leading: false, your_entry: countered } });
+  renderWithProviders(<BuyerOrderBook saleId="s1" hideOwn />);
+  expect(await screen.findByText(/other interest/)).toBeInTheDocument();
+  expect(screen.queryByText("£22,000,000")).not.toBeInTheDocument();
+});

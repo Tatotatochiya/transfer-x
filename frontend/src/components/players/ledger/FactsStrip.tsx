@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 
+import { formText } from "../../../lib/form";
 import { parseValuation } from "../../../lib/money";
 import { formatCompactIn, formatCurrency } from "../../../lib/utils";
-import type { FairValueSignal, LastTransfer, PlayerDetail } from "../../../types/api";
+import type { FairValueSignal, LastTransfer, PlayerDetail, PlayerLedger } from "../../../types/api";
 
 /**
  * The player profile 3-module hero band + secondary facts strip:
@@ -19,15 +20,15 @@ const money = (raw: number | string | null | undefined, currency?: string | null
   const sym = currency === "EUR" ? "€" : currency === "USD" ? "$" : "£";
   return formatCompactIn(sym, v);
 };
-const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+export const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
-function monthsRemaining(iso: string): number {
+export function monthsRemaining(iso: string): number {
   const end = new Date(iso);
   const now = new Date();
   return (end.getFullYear() - now.getFullYear()) * 12 + end.getMonth() - now.getMonth();
 }
 
-function timeLeft(months: number): string {
+export function timeLeft(months: number): string {
   if (months <= 0) return "Ending";
   const years = Math.floor(months / 12);
   const rem = months % 12;
@@ -75,10 +76,13 @@ export default function FactsStrip({
   valuationPending,
   onSaveValuation,
   lastTransfer,
+  lastMove = null,
   myOffer = null,
   heroSlot = null,
 }: {
   lastTransfer?: LastTransfer | null;
+  /** He has moved on TransferEx since; `lastTransfer` is then the older fee. */
+  lastMove?: PlayerLedger["last_move"];
   player: PlayerDetail;
   fairValue: FairValueSignal | null;
   form: { score: number | null; trend: number | null };
@@ -153,9 +157,9 @@ export default function FactsStrip({
     : timeLeft(monthsLeft);
 
   // Secondary populated facts vs collapsed missing metadata line.
-  const hasSecondary = !!lastTransfer || player.market_value != null || wage != null || (!isMyPlayer && contract?.release_clause != null);
+  const hasSecondary = !!lastTransfer || !!lastMove || player.market_value != null || wage != null || (!isMyPlayer && contract?.release_clause != null);
   const missing: string[] = [];
-  if (!lastTransfer) missing.push("Last transfer: No fee on record");
+  if (!lastTransfer) missing.push(lastMove ? "Last fee: None on record" : "Last transfer: No fee on record");
   if (player.market_value == null) missing.push("Market value: Not on record");
   if (wage == null) missing.push("Wage: Not public");
   if (!isMyPlayer && contract?.release_clause == null) missing.push("Release clause: None on record");
@@ -300,7 +304,7 @@ export default function FactsStrip({
             <span className="text-caption font-semibold text-text-secondary">Form (last 5)</span>
             <div className="mt-2">
               <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className={`text-title font-bold ${form.score == null ? "text-text" : form.score >= 60 ? "text-success-text" : form.score >= 40 ? "text-text" : "text-warning-text"}`}>
+                <span className={`text-title font-bold ${form.score == null ? "text-text" : formText(form.score)}`}>
                   {form.score == null ? "—" : Math.round(form.score)}
                 </span>
                 {form.trend != null && form.trend !== 0 && (
@@ -324,9 +328,16 @@ export default function FactsStrip({
       {/* Populated secondary facts strip */}
       {hasSecondary && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] overflow-hidden rounded-[10px] bg-surface ring-1 ring-border">
-          {lastTransfer && (
+          {lastMove && (
             <Cell
               label="Last transfer"
+              value={monthYear(lastMove.date)}
+              sub={[lastMove.from && lastMove.to ? `${lastMove.from} → ${lastMove.to}` : lastMove.to ? `To ${lastMove.to}` : null, "TransferEx"].filter(Boolean).join(" · ")}
+            />
+          )}
+          {lastTransfer && (
+            <Cell
+              label={lastMove ? "Last fee on record" : "Last transfer"}
               value={money(lastTransfer.fee_gbp)}
               sub={[
                 monthYear(lastTransfer.date),

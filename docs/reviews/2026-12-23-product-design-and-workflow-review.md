@@ -216,7 +216,13 @@ FIFA's agent fee cap needs a decision too. In July 2026 the EU's top court [supp
 | R-08 | fixed 2026-12-23, for messages and documents |
 | R-09 | fixed 2026-12-23: above the tabs, as are the player page's buttons, which the tabs covered |
 | R-10 | fixed 2026-12-23: React hooks lint, and a browser test of one transfer on desktop and phone ([testing strategy](../engineering/testing-strategy.md#browser-test)) |
-| R-11 to R-19 | ☐ (R-11: the ranking card's labels were fixed with R-02) |
+| R-11 | fixed 2026-12-25: the seller's figure is always an ask or a counter on the buyer's page |
+| R-12 | fixed 2026-12-25: photo, asking price, model value, last fee and contract end on the offer form |
+| R-13 | ☐ |
+| R-14 | fixed 2026-12-25: the player page shows the TransferEx move, without its fee, and the older fee as "Last fee on record" |
+| R-15 to R-17 | ☐ (R-15: the offer and commission forms' labels were tied to their fields with R-10) |
+| R-18 | fixed 2026-12-25 |
+| R-19 | ☐ |
 
 ## Related documents
 

@@ -1,3 +1,5 @@
+import { formText } from "../../lib/form";
+
 interface Props {
   score: number;
   trend?: number | null;
@@ -5,10 +7,9 @@ interface Props {
 }
 
 function formColour(score: number): string {
-  if (score >= 75) return "bg-success-bg text-success-text ring-success-ring";
-  if (score >= 55) return "bg-success-bg text-success-text-alt ring-success-ring";
-  if (score >= 35) return "bg-warning-bg text-warning-text ring-warning-ring";
-  return "bg-danger-bg text-danger-text ring-danger-ring";
+  const box = score >= 55 ? "bg-success-bg ring-success-ring"
+    : score >= 35 ? "bg-warning-bg ring-warning-ring" : "bg-danger-bg ring-danger-ring";
+  return `${box} ${formText(score)}`;
 }
 
 function trendArrow(trend: number | null | undefined): string {

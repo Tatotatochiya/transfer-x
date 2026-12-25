@@ -23,7 +23,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _FEE_RE = re.compile(r"(?P<cur>€|£|\$|&pound;|&euro;)?\s*(?P<num>\d+(?:[.,]\d+)?)\s*(?P<unit>mln|[MmKkBb])?", re.I)
@@ -63,6 +63,40 @@ def format_fee_display(amount: float, currency: str) -> str:
     if amount >= 1_000_000:
         return f"{symbol} {amount / 1_000_000:g}M"
     return f"{symbol} {amount / 1_000:g}K"
+
+
+async def latest_move(db: AsyncSession, player_id: uuid.UUID, last_transfer: dict | None) -> dict | None:
+    """His newest completed TransferEx transfer, `{"date", "from", "to"}`, when
+    `last_transfer` doesn't already show it (review R-14). Without this, a
+    player who moved this week still reads "Last transfer 2022": his deal's fee
+    may not count as evidence of his price (`transferx_deal_fees_enabled`), may
+    be undisclosed, or there was none.
+
+    It carries no fee for that reason. Loans don't count, and nor do demo and
+    test deals, as in Recent Transfers. None once he has moved again since."""
+    from app.clubs.models import Club
+    from app.deals.models import Deal, DealStatus, DealType
+    from app.demo.service import shared_deals
+    from app.players.models import PlayerTransfer
+
+    deal = (await db.execute(select(Deal).where(
+        Deal.player_id == player_id, Deal.status == DealStatus.COMPLETED, Deal.deal_type != DealType.LOAN,
+        Deal.completed_at.is_not(None), await shared_deals(db),
+    ).order_by(Deal.completed_at.desc()).limit(1))).scalars().first()
+    if deal is None:
+        return None
+    day = _day(deal.completed_at)
+    if last_transfer and last_transfer["date"] >= day.isoformat():
+        return None
+    later = (await db.execute(select(PlayerTransfer.id).where(
+        PlayerTransfer.player_id == player_id, PlayerTransfer.transfer_date > day,
+        func.lower(func.coalesce(PlayerTransfer.transfer_type, "")) != "loan",
+    ).limit(1))).first()
+    if later:
+        return None
+    names = dict((await db.execute(select(Club.id, Club.name).where(
+        Club.id.in_([c for c in (deal.buyer_club_id, deal.seller_club_id) if c])))).all())
+    return {"date": day.isoformat(), "from": names.get(deal.seller_club_id), "to": names.get(deal.buyer_club_id)}
 
 
 async def last_transfer_fees(db: AsyncSession, player_ids) -> dict[uuid.UUID, dict]:

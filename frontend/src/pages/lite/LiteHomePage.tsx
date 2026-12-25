@@ -94,7 +94,7 @@ export default function LiteHomePage() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-lite-title font-extrabold leading-tight tracking-[-0.025em] text-text sm:text-lite-title-lg">
-          {greeting()}, {user?.first_name ?? home.club_name}.
+          {greeting()}{user?.first_name ? `, ${user.first_name}` : ""}.
         </h1>
         <p className="mt-2 text-lite-section text-text-secondary">{situation(home)}</p>
         {home.briefing_headline && (

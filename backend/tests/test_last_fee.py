@@ -210,3 +210,63 @@ async def test_the_player_page_and_the_value_api_show_it(client: AsyncClient, db
     assert one["last_transfer"]["from"] == "West Ham" and one["last_transfer"]["date"] == "2023-07-15"
     batch = (await client.get(f"/valuation/players?ids={p.id}", headers=h)).json()
     assert batch["valuations"][str(p.id)]["last_transfer"]["fee_display"] == "€ 116.6M"
+
+
+async def test_a_move_whose_fee_isnt_shown_still_updates_his_last_transfer(client: AsyncClient, db, monkeypatch):
+    """Review R-14: after a completed transfer the player page still read "Last
+    transfer 2022", because the deal's fee didn't count. The move shows, never
+    its fee, and only to members."""
+    from app.config import settings
+    from app.deals.models import Deal, DealStage, DealStatus, DealType
+    from tests.test_deals import _get_club_id
+
+    monkeypatch.setattr(settings, "transferx_deal_fees_enabled", False)
+    buyer = await _register(client, "move_buyer@fee-example.com", club_name="Move Buyers")
+    seller = await _register(client, "move_seller@fee-example.com", club_name="Move Sellers")
+    p = await _player(db)
+    db.add(_move(p, date(2023, 7, 15), "€ 116.6M"))
+    deal = Deal(buyer_club_id=uuid.UUID(await _get_club_id(client, _auth_headers(buyer))),
+                seller_club_id=uuid.UUID(await _get_club_id(client, _auth_headers(seller))),
+                player_id=p.id, agreed_fee=Decimal(28_123_456), status=DealStatus.COMPLETED,
+                stage=DealStage.COMPLETED, completed_at=datetime(2026, 8, 30, 12, tzinfo=timezone.utc))
+    db.add(deal)
+    await db.commit()
+
+    async def ledger(headers=None):
+        r = await client.get(f"/players/market/{p.id}/ledger", headers=headers or {})
+        assert r.status_code == 200, r.text
+        assert "28123456" not in r.text
+        return r.json()
+
+    member = _auth_headers(buyer)
+    got = await ledger(member)
+    assert got["last_move"] == {"date": "2026-08-30", "from": "Move Sellers", "to": "Move Buyers"}
+    assert got["last_transfer"]["date"] == "2023-07-15", "the older fee stays, as the last on record"
+    assert (await ledger())["last_move"] is None, "signed-out visitors don't see TransferEx moves"
+
+    # Not for a loan, a test deal, or once he has moved again.
+    for field, value, back in (("deal_type", DealType.LOAN, DealType.PERMANENT), ("is_test", True, False)):
+        setattr(deal, field, value)
+        await db.commit()
+        assert (await ledger(member))["last_move"] is None, field
+        setattr(deal, field, back)
+        await db.commit()
+    db.add(_move(p, date(2026, 10, 1), "N/A", out="Move Buyers", to="Elsewhere"))
+    await db.commit()
+    assert (await ledger(member))["last_move"] is None
+
+
+async def test_a_move_isnt_repeated_when_its_fee_is_shown(client: AsyncClient, db):
+    from app.deals.models import Deal, DealStage, DealStatus
+    from tests.test_deals import _get_club_id
+
+    buyer = await _register(client, "once_buyer@fee-example.com", club_name="Once Buyers")
+    seller = await _register(client, "once_seller@fee-example.com", club_name="Once Sellers")
+    p = await _player(db)
+    db.add(Deal(buyer_club_id=uuid.UUID(await _get_club_id(client, _auth_headers(buyer))),
+                seller_club_id=uuid.UUID(await _get_club_id(client, _auth_headers(seller))),
+                player_id=p.id, agreed_fee=Decimal(30_000_000), status=DealStatus.COMPLETED,
+                stage=DealStage.COMPLETED, completed_at=datetime(2026, 8, 30, 12, tzinfo=timezone.utc)))
+    await db.commit()
+    got = (await client.get(f"/players/market/{p.id}/ledger", headers=_auth_headers(buyer))).json()
+    assert got["last_transfer"]["source"] == "TransferEx" and got["last_move"] is None

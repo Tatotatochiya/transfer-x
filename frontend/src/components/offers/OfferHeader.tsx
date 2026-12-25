@@ -17,10 +17,13 @@ import { formatCompact, formatDate } from "../../lib/utils";
 export default function OfferHeader({
   offer,
   side = null,
+  amountLabel,
   moreMenu,
 }: {
   offer: Offer;
   side?: "buyer" | "seller" | null;
+  /** Whose figure it is: "Your offer", "They ask" (review R-11). */
+  amountLabel?: string;
   moreMenu: ReactNode;
 }) {
   const isActive = offer.status === "SENT" || offer.status === "COUNTERED";
@@ -72,6 +75,7 @@ export default function OfferHeader({
       amount={offerHeadline(offer, formatCompact)}
       facts={
         <>
+          {amountLabel && <><span className="font-semibold text-text-secondary">{amountLabel}</span> · </>}
           {isLoan(offer) ? "Loan" : "Permanent"} · {payment}
           {offer.deal && <span className="ml-2">· Offer {offerStatusLabel(offer.status).toLowerCase()}</span>}
         </>

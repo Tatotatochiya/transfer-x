@@ -30,8 +30,11 @@ export function standingMarkers(
   const mine = rounds.filter((r) => r.side === "me" && r.fee != null);
   const list: Marker[] = [];
   if (theirs.length) {
-    list.push({ key: "first", label: "Their 1st", value: theirs[0].fee!, dot: "h-3.5 w-3.5 bg-surface ring-2 ring-text-muted", text: "text-text-secondary" });
-    list.push({ key: "theirs", label: "Current offer", value: theirs[theirs.length - 1].fee!, dot: "h-4 w-4 bg-accent ring-4 ring-accent-bg", text: "text-accent", isCurrent: true });
+    list.push({ key: "first", label: side === "buyer" ? "Their 1st ask" : "Their 1st", value: theirs[0].fee!, dot: "h-3.5 w-3.5 bg-surface ring-2 ring-text-muted", text: "text-text-secondary" });
+    list.push({ key: "theirs", label: side === "buyer" ? "Their ask" : "Current offer", value: theirs[theirs.length - 1].fee!,
+      // The bid is the blue dot for both clubs; the seller's figure is the ask.
+      dot: side === "buyer" ? "h-3.5 w-3.5 bg-surface ring-2 ring-warning-fill" : "h-4 w-4 bg-accent ring-4 ring-accent-bg",
+      text: side === "buyer" ? "text-warning-text" : "text-accent", isCurrent: side === "seller" });
   }
   if (modelValue != null && modelValue > 0) {
     list.push({ key: "model", label: "Model", value: modelValue, dot: "h-3 w-3 bg-text ring-2 ring-surface", text: "text-text" });

@@ -242,14 +242,21 @@ export default function OfferDetailPage() {
   ) : null;
 
   const moreMenu = <OfferMoreMenu offer={offer} isParty={isParty} canWithdraw={canWithdraw} isSeller={isSeller} onWithdraw={withdraw} />;
-  const termsHeading = !isParty ? "The offer" : change && change.actorClubId === myClubId ? "Your offer"
-    : change ? "Their offer" : isBuyer ? "Your offer" : "Their offer";
+  // Whose terms are on the table. The buying club offers and the selling club
+  // counters, so the seller's ask is never called an offer (review R-11).
+  const mineOnTable = change ? change.actorClubId === myClubId : isBuyer;
+  const termsHeading = !isParty ? "The offer"
+    : isBuyer ? (mineOnTable ? "Your offer" : "Their counter")
+    : mineOnTable ? "Your counter" : "Their offer";
+  const amountLabel = !isParty || !isActive || isLoan(offer) ? undefined
+    : isBuyer ? (mineOnTable ? "Your offer" : "They ask")
+    : mineOnTable ? "You ask" : "Their offer";
 
   const bids = isSeller ? (
     <SellerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id}
       isOpen={isActive} selectedId={offer.id} />
   ) : (
-    <BuyerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id} />
+    <BuyerOrderBook saleId={offer.sale_id ?? undefined} playerId={offer.sale_id ? undefined : offer.player_id} hideOwn />
   );
   const bidsHeading = isSeller ? (standing ? `Other bids · ${standing.short}` : book?.active_count != null ? `Other bids · ${book.active_count}` : "Other bids")
     : ranking && book?.your_rank != null ? `Ranking · ${ranking.short}` : "Other offers";
@@ -292,7 +299,7 @@ export default function OfferDetailPage() {
 
   return (
     <div>
-      <OfferHeader offer={offer} side={side} moreMenu={moreMenu} />
+      <OfferHeader offer={offer} side={side} amountLabel={amountLabel} moreMenu={moreMenu} />
       {isActive && offer.expires_at && (
         <div className="mt-2"><ExpiryLine at={offer.expires_at} label="Offer expires" /></div>
       )}

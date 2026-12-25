@@ -94,6 +94,23 @@ describe("OfferDetailPage, answer first", () => {
     useAuthStore.setState({ accessToken: "t", user: { id: "u", email: "sd@ashfield.test", user_type: "CLUB", is_superuser: false } as never });
   });
 
+  it("after the seller's counter, the buyer reads their ask as an ask, never as an offer (review R-11)", async () => {
+    me = BUYER;
+    current = offer({
+      status: "COUNTERED", fee_amount: "4800000.00", last_actor_club_id: SELLER,
+      events: [
+        { id: "e1", offer_id: "o1", event_type: "SENT", actor_club_id: BUYER, payload: { fee_amount: "4200000" }, created_at: "2026-11-03T09:00:00Z" },
+        { id: "e2", offer_id: "o1", event_type: "COUNTERED", actor_club_id: SELLER, payload: { fee_amount: "4800000", previous: { fee_amount: "4200000" } }, created_at: "2026-11-04T09:00:00Z" },
+      ],
+    });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Their counter" })).toBeInTheDocument();
+    expect(screen.getAllByText("They ask").length).toBeGreaterThan(0);
+    expect(screen.getByRole("img", { name: /Their ask £4,800,000\..*|.*Their ask £4,800,000\./ })).toHaveAccessibleName(/Your offer £4,200,000/);
+    expect(screen.queryByRole("heading", { name: "Your offer" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Current offer")).not.toBeInTheDocument();
+  });
+
   it("names the player as the heading, and offers Accept and Counter", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Marcus Webb" })).toBeInTheDocument();

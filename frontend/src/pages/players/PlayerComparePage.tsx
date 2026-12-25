@@ -1,8 +1,9 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { PlayerDetail, PlayerForm, PlayerStats } from "../../types/api";
 import Badge from "../../components/ui/Badge";
+import PlayerPicker from "../../components/players/PlayerPicker";
 import FormBadge from "../../components/players/FormBadge";
 import Spinner from "../../components/ui/Spinner";
 import ClubLink from "../../components/ui/ClubLink";
@@ -88,10 +89,18 @@ function SectionRow({ label }: { label: string }) {
 // ── Main page ──────────────────────────────────────────────────────────────────
 
 export default function PlayerComparePage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const idA = params.get("a");
   const idB = params.get("b");
+
+  function choose(slot: "a" | "b", id: string | null) {
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      if (id) next.set(slot, id); else next.delete(slot);
+      return next;
+    }, { replace: true });
+  }
 
   const fetchPlayer = (id: string | null) =>
     id ? api.get<PlayerDetail>(`/players/market/${id}`).then((r) => r.data) : Promise.resolve(null);
@@ -115,9 +124,21 @@ export default function PlayerComparePage() {
 
   if (!idA || !idB) {
     return (
-      <div className="py-20 text-center text-text-muted">
-        Select two players from the market to compare.{" "}
-        <button onClick={() => navigate("/players/market")} className="text-accent hover:underline">Browse players</button>
+      <div className="max-w-3xl">
+        <h1 className="text-title-sm sm:text-title font-bold text-text">Compare players</h1>
+        <p className="mt-1 text-body text-text-secondary">Choose two players to see them side by side.</p>
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          {([["a", "First player", idA, idB, playerA], ["b", "Second player", idB, idA, playerB]] as const).map(([slot, label, id, otherId, player]) =>
+            id ? (
+              <div key={slot}>
+                <p className="mb-1.5 text-body font-semibold text-text-secondary">{label}</p>
+                <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 ring-1 ring-border">
+                  <span className="truncate text-body font-semibold text-text">{player?.name ?? "…"}</span>
+                  <button type="button" onClick={() => choose(slot, null)} className="text-body font-semibold text-accent hover:underline">Change</button>
+                </div>
+              </div>
+            ) : <PlayerPicker key={slot} label={label} excludeId={otherId} onPick={(picked) => choose(slot, picked)} />)}
+        </div>
       </div>
     );
   }
@@ -148,7 +169,10 @@ export default function PlayerComparePage() {
         ← Back
       </button>
 
-      <h1 className="mb-6 text-title-sm sm:text-title font-bold text-text">Player Comparison</h1>
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-title-sm sm:text-title font-bold text-text">Compare players</h1>
+        <Link to="/compare" className="text-body font-semibold text-accent hover:underline">Compare other players</Link>
+      </div>
 
       <div className="rounded-2xl bg-surface ring-1 ring-border overflow-hidden">
         <table className="w-full">

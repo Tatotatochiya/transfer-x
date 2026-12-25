@@ -789,10 +789,12 @@ async def get_player_ledger(
     # TX-30: the shared rule (owning club, the player, staff), not only the creator.
     await _require_player_visible(db, player, current_user)
     ledger = await build_ledger(db, player, include_injuries=current_user is not None)
-    from app.players.last_fee import last_transfer_fees
+    from app.players.last_fee import last_transfer_fees, latest_move
 
     # What a club last paid for him, shown beside the model's value.
     ledger["last_transfer"] = (await last_transfer_fees(db, [player.id])).get(player.id)
+    # A newer TransferEx move whose fee isn't shown. Members only, as Recent Transfers is.
+    ledger["last_move"] = await latest_move(db, player.id, ledger["last_transfer"]) if current_user else None
     # Staff see every case; others never the "behind TransferEx" one, nor his deals.
     ledger["real_world"] = real_world.for_viewer((await real_world.check(db, [player])).get(player.id),
                                                  staff=bool(current_user and current_user.is_superuser))

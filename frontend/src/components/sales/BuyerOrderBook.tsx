@@ -2,15 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { OrderBook } from "../../types/api";
 import Spinner from "../ui/Spinner";
+import { offerStatusLabel } from "../../lib/badges";
+import type { OfferStatus } from "../../types/enums";
 import { formatCurrency } from "../../lib/utils";
 import { offerHeadline } from "../../lib/offerTerms";
 
 interface Props {
   saleId?: string;
   playerId?: string;
+  /** Leave out the buyer's own offer: the offer page already shows it, and what they ask. */
+  hideOwn?: boolean;
 }
 
-export default function BuyerOrderBook({ saleId, playerId }: Props) {
+export default function BuyerOrderBook({ saleId, playerId, hideOwn = false }: Props) {
   const queryKey = saleId ? ["sales", saleId, "order-book"] : ["offers", "competition", playerId];
   const queryFn = saleId
     ? () => api.get<OrderBook>(`/sales/${saleId}/order-book`).then((r) => r.data)
@@ -95,7 +99,7 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
       )}
 
       {/* Your own entry */}
-      {ob.your_entry && (
+      {ob.your_entry && !hideOwn && (
         <div className="px-4 py-3">
           <p className="text-caption font-semibold text-text-secondary mb-2">
             Your offer
@@ -103,13 +107,9 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
           <div className="rounded-lg bg-surface-inset ring-1 ring-success-ring px-3 py-2.5">
             <div className="flex items-center justify-between">
               <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
-                ob.your_entry.status === "ACTIVE" || ob.your_entry.status === "SENT"
-                  ? "bg-success-bg text-success-text"
-                  : ob.your_entry.status === "COUNTERED"
-                  ? "bg-warning-bg text-warning-text"
-                  : "bg-surface-inset text-text-muted"
+                ob.your_entry.is_countered ? "bg-warning-bg text-warning-text" : "bg-surface-inset text-text-muted"
               }`}>
-                {ob.your_entry.status}
+                {offerStatusLabel(ob.your_entry.status as OfferStatus)}
               </span>
               <div className="text-right">
                 <p className="text-body font-bold text-text tabular-nums">
@@ -122,11 +122,9 @@ export default function BuyerOrderBook({ saleId, playerId }: Props) {
                 )}
               </div>
             </div>
-            {ob.your_entry.is_countered && (
+            {ob.your_entry.asked_amount != null && (
               <p className="mt-1 text-small text-warning-text-alt">
-                {ob.your_entry.asked_amount != null
-                  ? `They asked ${formatCurrency(ob.your_entry.asked_amount)}`
-                  : "Countered"}
+                They ask {formatCurrency(ob.your_entry.asked_amount)}
               </p>
             )}
           </div>
