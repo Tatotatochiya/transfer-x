@@ -112,13 +112,13 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
       })()}
 
       {/* Base track */}
-      <div className="absolute inset-x-0 top-[50px] h-2 rounded-full bg-border-quiet" />
+      <div className="absolute inset-x-0 top-[50px] h-2 bg-border-quiet" />
 
       {/* Shaded model confidence band */}
       {modelLow != null && modelHigh != null && modelHigh > modelLow && (
         <div
           aria-hidden
-          className="absolute top-[50px] h-2 rounded-full bg-accent-bg-strong"
+          className="absolute top-[50px] h-2 bg-accent-bg-strong"
           style={{
             left: `${pos(modelLow)}%`,
             width: `${Math.max(2, pos(modelHigh) - pos(modelLow))}%`,
@@ -130,7 +130,7 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
       {first && current && first.value !== current.value && (
         <div
           aria-hidden
-          className="absolute top-[50px] h-2 rounded-full bg-accent"
+          className="absolute top-[50px] h-2 bg-accent"
           style={{
             left: `${Math.min(pos(first.value), pos(current.value))}%`,
             width: `${Math.max(2, Math.abs(pos(current.value) - pos(first.value)))}%`,
@@ -147,7 +147,7 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
         return (
           <div key={m.key} aria-hidden>
             <span
-              className={`absolute ${dotTop} z-10 -translate-x-1/2 rounded-full ${m.dot}`}
+              className={`absolute ${dotTop} z-10 -translate-x-1/2 ${m.dot}`}
               style={{ left: `${p}%` }}
             />
             <span

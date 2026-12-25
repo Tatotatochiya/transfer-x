@@ -55,12 +55,6 @@ export default function StatusCardShell({
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-center lg:gap-7">
         <div className="min-w-0 sm:flex-[1_1_360px] lg:flex-1">
           <p className={`eyebrow flex items-center gap-2 ${overlineClassName ?? t.overline}`}>
-            {tone === "you" && (
-              <span
-                aria-hidden="true"
-                className={`inline-block h-2 w-2 shrink-0 rounded-full ${isUrgent ? "bg-danger" : "bg-accent"}`}
-              />
-            )}
             <span>
               {overline}
               {meta && (

@@ -247,7 +247,6 @@ export default function ApprovalsPage() {
             <Card tier={1} noPadding className="mb-6">
               <div className="flex items-center justify-between border-b border-danger-border bg-danger-bg px-5 py-3 rounded-t-xl">
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-danger" />
                   <span className="text-caption font-bold text-danger-heading">Waiting on your decision — {pending.length}</span>
                 </div>
               </div>

@@ -37,7 +37,7 @@ function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
   const mine = item.needs_you;
   return (
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 bg-surface ring-1 ${mine ? "ring-2 ring-accent" : "ring-border"} ${
-      lite ? "rounded-[20px] px-5 py-4" : "rounded-xl px-4 py-3"}`}>
+      lite ? "px-5 py-4" : "rounded-xl px-4 py-3"}`}>
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-2">
           <p className={`font-bold text-text ${lite ? "text-headline" : "text-body"}`}>
@@ -56,11 +56,11 @@ function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {who && (
-          <span className={`rounded-full px-2.5 py-0.5 font-semibold ${mine ? "bg-accent-bg text-accent" : "bg-surface-inset text-text-secondary"} ${
+          <span className={`px-2.5 py-0.5 font-semibold ${mine ? "bg-accent-bg text-accent" : "bg-surface-inset text-text-secondary"} ${
             lite ? "text-body" : "text-caption"}`}>{who}</span>
         )}
         {item.at_risk && (
-          <span className={`rounded-full bg-danger-bg px-2.5 py-0.5 font-semibold text-danger-text ${lite ? "text-body" : "text-caption"}`}>
+          <span className={`bg-danger-bg px-2.5 py-0.5 font-semibold text-danger-text ${lite ? "text-body" : "text-caption"}`}>
             At risk · {item.steps_left} step{item.steps_left === 1 ? "" : "s"} left
           </span>
         )}

@@ -120,7 +120,7 @@ function ChecklistShell({
             className="flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-surface-inset"
           >
             <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ${
+              className={`flex h-5 w-5 shrink-0 items-center justify-center ring-1 ${
                 step.done
                   ? "bg-success-bg ring-success-ring text-success-text"
                   : "bg-surface-inset ring-input-border text-transparent"

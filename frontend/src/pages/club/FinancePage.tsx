@@ -45,7 +45,7 @@ function FinanceSection({ title, total, remaining, reserved, committed, spent, f
       <p className="text-small text-text-muted">left of {heroFn(total)}{totalNote && ` · ${totalNote}`}</p>
       {warning && <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-small text-warning-text ring-1 ring-warning-ring">{warning}</p>}
 
-      <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-border-quiet">
+      <div className="mt-3 flex h-2.5 w-full overflow-hidden bg-border-quiet">
         {spent !== undefined && <div className="h-full bg-text" style={{ width: `${pct(spent)}%` }} />}
         <div className="h-full bg-text-secondary" style={{ width: `${pct(committed)}%` }} />
         <div className="h-full bg-text-muted" style={{ width: `${pct(reserved)}%` }} />
@@ -55,7 +55,7 @@ function FinanceSection({ title, total, remaining, reserved, committed, spent, f
         {legend.map((row) => (
           <div key={row.label} className="flex items-center justify-between text-caption">
             <span className="flex items-center gap-2 text-text-secondary">
-              <span className={`h-[9px] w-[9px] rounded-[2px] ${row.swatch}`} />
+              <span className={`h-[9px] w-[9px] ${row.swatch}`} />
               {row.label}
             </span>
             <span className="font-semibold text-text">{formatFn(row.value)}</span>

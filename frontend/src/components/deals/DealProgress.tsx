@@ -27,7 +27,7 @@ export default function DealProgress({ deal, negotiation }: { deal: Deal; negoti
       {/* Phone */}
       <div className="sm:hidden">
         <p className="text-body font-semibold text-text">{label}</p>
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border-quiet">
+        <div className="mt-2 h-1.5 w-full overflow-hidden bg-border-quiet">
           <div className={`h-full ${collapsed ? "bg-text-muted" : "bg-success-dot"}`} style={{ width: `${(step / stages.length) * 100}%` }} />
         </div>
         <button
@@ -45,7 +45,7 @@ export default function DealProgress({ deal, negotiation }: { deal: Deal; negoti
               <li key={s} className="flex items-start gap-3">
                 <span
                   aria-hidden
-                  className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-caption font-bold ${
+                  className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center text-caption font-bold ${
                     states[i] === "done" ? "bg-success text-white" : states[i] === "now" ? "bg-accent text-on-accent" : "bg-surface ring-2 ring-input-border"
                   }`}
                 >
@@ -73,11 +73,9 @@ export default function DealProgress({ deal, negotiation }: { deal: Deal; negoti
               : st === "done" ? "text-text-secondary"
               : st === "now" ? "bg-accent-bg-strong text-accent-active font-semibold"
               : "text-text-muted";
-            const dot = collapsed ? "bg-input-border" : st === "done" ? "bg-success-dot" : st === "now" ? "bg-accent" : "bg-input-border";
             return (
               <li key={s} className="flex flex-auto items-center last:flex-none" aria-current={st === "now" ? "step" : undefined}>
-                <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-[11px] py-[5px] text-caption ${pill}`}>
-                  <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+                <span className={`inline-flex shrink-0 items-center gap-1.5 px-[11px] py-[5px] text-caption ${pill}`}>
                   {STAGE_SHORT[s]}
                 </span>
                 {i < stages.length - 1 && <span aria-hidden className="mx-1 h-px min-w-[6px] flex-1 bg-border lg:mx-2" />}

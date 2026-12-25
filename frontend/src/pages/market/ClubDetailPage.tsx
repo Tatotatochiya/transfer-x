@@ -188,12 +188,12 @@ export default function ClubDetailPage() {
               >
                 {t.label}
                 {t.id === "squad" && squadData && (
-                  <span className="ml-1.5 rounded-full bg-surface px-1.5 py-0.5 text-caption text-text-secondary">
+                  <span className="ml-1.5 bg-surface px-1.5 py-0.5 text-caption text-text-secondary">
                     {squadData.total}
                   </span>
                 )}
                 {t.id === "listings" && (listingsCount ?? 0) > 0 && (
-                  <span className="ml-1.5 rounded-full bg-success-bg px-1.5 py-0.5 text-caption text-success-text">
+                  <span className="ml-1.5 bg-success-bg px-1.5 py-0.5 text-caption text-success-text">
                     {listingsCount}
                   </span>
                 )}

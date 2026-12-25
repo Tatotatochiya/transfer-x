@@ -444,12 +444,12 @@ export default function MyClubPage() {
               >
                 {t.label}
                 {t.id === "squad" && squadData && (
-                  <span className="ml-1.5 rounded-full bg-surface-inset px-1.5 py-0.5 text-caption text-text-secondary">
+                  <span className="ml-1.5 bg-surface-inset px-1.5 py-0.5 text-caption text-text-secondary">
                     {squadData.total}
                   </span>
                 )}
                 {t.id === "listings" && salesData && salesData.total > 0 && (
-                  <span className="ml-1.5 rounded-full bg-accent-bg px-1.5 py-0.5 text-caption text-accent-active">
+                  <span className="ml-1.5 bg-accent-bg px-1.5 py-0.5 text-caption text-accent-active">
                     {salesData.total}
                   </span>
                 )}

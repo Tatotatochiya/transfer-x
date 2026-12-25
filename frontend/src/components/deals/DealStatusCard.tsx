@@ -330,7 +330,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
           <li key={s.key} className="flex items-center gap-2.5">
             <span
               aria-hidden
-              className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-caption font-bold ${
+              className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center text-caption font-bold ${
                 s.done ? "bg-success text-white" : isNext ? "ring-2 ring-accent" : "ring-1 ring-input-border"
               }`}
             >

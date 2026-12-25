@@ -79,7 +79,7 @@ function WageBillByPosition({ players }: { players: SquadPlayer[] }) {
               <span className="text-text">{p.pos}</span>
               <span className="font-semibold text-text">{formatCompact(p.total)}</span>
             </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border-quiet">
+            <div className="mt-1 h-1.5 w-full overflow-hidden bg-border-quiet">
               <div className="h-full bg-accent-soft" style={{ width: `${(p.total / max) * 100}%` }} />
             </div>
           </div>

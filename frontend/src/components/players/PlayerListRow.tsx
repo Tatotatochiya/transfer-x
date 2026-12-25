@@ -48,7 +48,7 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
     <div
       onMouseEnter={prefetch}
       onClick={() => navigate(`/players/market/${player.id}`)}
-      className={`cursor-pointer rounded-[14px] bg-surface ring-1 px-5 py-4 transition-all hover:ring-accent ${
+      className={`cursor-pointer bg-surface ring-1 px-5 py-4 transition-all hover:ring-accent ${
         bargain ? "ring-success-ring" : "ring-border"
       }`}
     >
@@ -148,8 +148,7 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
         <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
           <Badge variant={displayStatus.variant}>{displayStatus.label}</Badge>
           {player.open_to_offers && (
-            <span className="flex items-center gap-0.5 rounded-full bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring" title="Listed by his club">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            <span className="flex items-center gap-0.5 bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring" title="Listed by his club">
               <span className="text-caption font-semibold text-success-text">Listed</span>
             </span>
           )}

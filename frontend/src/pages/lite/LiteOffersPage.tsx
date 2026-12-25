@@ -71,11 +71,11 @@ export default function LiteOffersPage() {
                         />
                       )}
                       {!item.side && (
-                        <span className="rounded-full bg-danger-bg px-3 py-0.5 text-lite-caption font-semibold text-danger-text">
+                        <span className="bg-danger-bg px-3 py-0.5 text-lite-caption font-semibold text-danger-text">
                           {KIND_WORD[item.kind]}
                         </span>
                       )}
-                      <span className="rounded-full bg-accent-bg px-3 py-0.5 text-lite-caption font-bold text-accent">
+                      <span className="bg-accent-bg px-3 py-0.5 text-lite-caption font-bold text-accent">
                         Your move
                       </span>
                     </div>

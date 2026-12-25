@@ -218,7 +218,7 @@ function TransferRow({ move }: { move: PlayerLedger["transfers"][number] }) {
       <span className="w-[62px] font-bold tabular-nums text-text">
         {move.date ? new Date(move.date).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "—"}
       </span>
-      <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${loan ? "bg-warning-bg text-warning-text" : "bg-accent-bg text-accent"}`}>
+      <span className={`px-2 py-0.5 text-caption font-semibold ${loan ? "bg-warning-bg text-warning-text" : "bg-accent-bg text-accent"}`}>
         {loan ? "Loan" : "Transfer"}
       </span>
       <span className="min-w-0 truncate">
@@ -336,7 +336,7 @@ function AvailCell({ pct }: { pct: number }) {
 
 function InjuryPill({ injury }: { injury: LedgerInjury }) {
   return (
-    <span className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-caption font-semibold ${
+    <span className={`inline-block max-w-full truncate px-2 py-0.5 text-caption font-semibold ${
       injury.severe ? "bg-danger-bg text-danger-text" : "bg-warning-bg text-warning-text"
     }`}>
       {injury.type ?? "Injury"}

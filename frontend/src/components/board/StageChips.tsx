@@ -22,7 +22,7 @@ export default function StageChips({ total, stages, selected, onSelect }: {
             role="radio"
             aria-checked={on}
             onClick={() => onSelect(c.key)}
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-small font-semibold ring-1 ${
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 px-3 text-small font-semibold ring-1 ${
               on ? "bg-accent-bg text-text ring-accent-ring" : "bg-surface text-text-secondary ring-input-border"
             }`}
           >

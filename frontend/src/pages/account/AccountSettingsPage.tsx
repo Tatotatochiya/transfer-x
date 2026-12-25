@@ -129,7 +129,7 @@ export default function AccountSettingsPage() {
 
         {/* Profile */}
         <Card className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-inset text-section font-bold text-text-secondary ring-1 ring-border">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-surface-inset text-section font-bold text-text-secondary ring-1 ring-border">
             {(user?.first_name ?? user?.email)?.[0]?.toUpperCase() ?? "?"}
           </div>
           <div className="min-w-0 flex-1">

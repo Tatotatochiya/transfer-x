@@ -169,7 +169,6 @@ export default function YourTransfersCard({ waiting, board, myPendingApprovals =
       {waiting.length > 0 && (
         <section aria-labelledby="waiting-heading" className="pb-2">
           <h3 id="waiting-heading" className="flex items-center gap-1.5 px-4 pb-1.5 text-caption font-bold text-text-secondary sm:px-5">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-danger" />
             Waiting on you <span className="tabular-nums">{waiting.length}</span>
           </h3>
           <ul className="mx-2.5 divide-y divide-rule-faint rounded-xl ring-1 ring-danger-ring">

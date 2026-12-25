@@ -427,7 +427,7 @@ function PriorityBadgeControl({
   item: ShortlistItem;
   onSave?: (priority: number) => void;
 }) {
-  const pillCls = `inline-flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold ${
+  const pillCls = `inline-flex h-6 w-6 items-center justify-center text-caption font-bold ${
     PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"
   }`;
 
@@ -441,7 +441,7 @@ function PriorityBadgeControl({
       value={item.priority}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => onSave(Number(e.target.value))}
-      className={`h-7 cursor-pointer rounded-full px-2 text-center text-caption font-bold ring-1 ring-input-border focus:outline-none focus:ring-accent ${
+      className={`h-7 cursor-pointer px-2 text-center text-caption font-bold ring-1 ring-input-border focus:outline-none focus:ring-accent ${
         PRIORITY_DOT_CLS[item.priority] ?? "bg-surface-inset text-text-muted"
       }`}
     >

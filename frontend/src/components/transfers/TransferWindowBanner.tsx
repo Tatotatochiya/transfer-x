@@ -26,7 +26,6 @@ export default function TransferWindowBanner() {
     return (
       <div className="mb-6 flex items-center justify-between rounded-xl bg-success-bg px-5 py-3 ring-1 ring-success-ring">
         <div className="flex items-center gap-3">
-          <span className="h-2 w-2 rounded-full bg-success animate-pulse shrink-0" />
           <div>
             <span className="text-body font-semibold text-success-text">{w.name}</span>
             <span className="ml-2 text-small text-success-text-alt">is open</span>
@@ -42,7 +41,6 @@ export default function TransferWindowBanner() {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface-inset px-5 py-3 ring-1 ring-border">
       <div className="flex items-center gap-3">
-        <span className="h-2 w-2 rounded-full bg-text-muted shrink-0" />
         <span className="text-small text-text-secondary">
           <span className="font-semibold text-text">The transfer window is closed.</span>{" "}
           You can still make offers and agree deals. They complete when it opens.

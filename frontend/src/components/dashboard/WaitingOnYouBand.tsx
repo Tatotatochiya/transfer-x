@@ -62,7 +62,6 @@ export default function WaitingOnYouBand({
     <Card tier={1} noPadding className="mb-[18px]">
       <div className="flex items-center justify-between border-b border-danger-border bg-danger-bg px-4 py-3 rounded-t-xl sm:px-5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-danger" />
           <span className="text-caption font-bold text-danger-heading">{heading} — {items.length}</span>
         </div>
         <span className="text-small text-text-muted">Sorted by deadline</span>

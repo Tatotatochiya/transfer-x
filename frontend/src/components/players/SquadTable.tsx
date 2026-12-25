@@ -100,7 +100,7 @@ function InPlayLink({ inPlay }: { inPlay: InPlay }) {
       title={inPlay.detail}
       className={`${HIT} flex min-w-0 items-center gap-1.5 font-semibold hover:underline ${inPlay.yourMove ? "text-accent" : "text-warning-text"}`}
     >
-      {inPlay.yourMove && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="Your move" />}
+      {inPlay.yourMove && <span className="h-1.5 w-1.5 shrink-0 bg-accent" aria-label="Your move" />}
       <span className="truncate">{inPlay.label}</span>
       <span aria-hidden>→</span>
     </Link>
@@ -147,7 +147,7 @@ function LoanPill({ loan }: { loan: LoanInfo }) {
   const end = new Date(loan.endDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return (
     <span
-      className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
+      className="shrink-0 bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
       title={`Out on loan${loan.clubName ? ` at ${loan.clubName}` : ""} until ${end}.`}
     >
       Out on loan
@@ -673,7 +673,7 @@ export default function SquadTable({
               key={c.key}
               onClick={() => setChip(c.key)}
               aria-pressed={chip === c.key}
-              className={`shrink-0 whitespace-nowrap rounded-[20px] px-3 py-[5px] text-caption font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap px-3 py-[5px] text-caption font-semibold transition-colors ${
                 chip === c.key ? "bg-ink text-white" : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
               }`}
             >

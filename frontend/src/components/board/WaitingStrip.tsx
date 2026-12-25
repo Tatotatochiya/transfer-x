@@ -15,7 +15,7 @@ export default function WaitingStrip({ rows, onOpen }: { rows: BoardCard[]; onOp
     <div role="region" aria-label="Waiting on you"
       className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-surface px-4 py-2.5 text-small ring-1 ring-danger-ring">
       <span className="flex items-center gap-1.5 font-semibold text-danger-text">
-        <span aria-hidden className="h-2 w-2 rounded-full bg-danger" />Waiting on you
+        Waiting on you
       </span>
       {rows.map((c, i) => {
         const left = countdownLeft(c.deadline, now);

@@ -125,7 +125,7 @@ export default function LiteAskPage() {
       </div>
       <form
         onSubmit={(e) => { e.preventDefault(); send(text); }}
-        className="flex min-h-[4.25rem] flex-wrap items-center gap-3 rounded-[18px] bg-surface px-4 py-2 ring-2 ring-ai-ring"
+        className="flex min-h-[4.25rem] flex-wrap items-center gap-3 bg-surface px-4 py-2 ring-2 ring-ai-ring"
       >
         <span className="text-lite-headline text-ai-text" aria-hidden="true">✦</span>
         <input
@@ -147,7 +147,7 @@ export default function LiteAskPage() {
             }`}
           >
             {listening ? (
-              <><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white motion-reduce:animate-none" aria-hidden="true" /> Listening…</>
+              <><span className="h-2.5 w-2.5 animate-pulse bg-white motion-reduce:animate-none" aria-hidden="true" /> Listening…</>
             ) : (
               <>🎙 Speak</>
             )}
@@ -171,7 +171,7 @@ export default function LiteAskPage() {
                 key={s}
                 type="button"
                 onClick={() => send(s)}
-                className="min-h-[4.75rem] rounded-[16px] bg-surface px-5 text-left text-lite-section font-semibold text-text ring-1 ring-border hover:ring-2 hover:ring-ai-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-[4.75rem] bg-surface px-5 text-left text-lite-section font-semibold text-text ring-1 ring-border hover:ring-2 hover:ring-ai-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {s}
               </button>
@@ -183,18 +183,18 @@ export default function LiteAskPage() {
       <div className="flex flex-col gap-5">
         {thread.map((turn, i) => (
           <div key={thread.length - i} className="flex flex-col gap-3">
-            <p className="max-w-[85%] self-end rounded-[18px] bg-ink px-5 py-3 text-lite-body font-semibold text-white dark:bg-surface-inset dark:text-text">
+            <p className="max-w-[85%] self-end bg-ink px-5 py-3 text-lite-body font-semibold text-white dark:bg-surface-inset dark:text-text">
               {turn.input === "voice" && <span className="mr-1" aria-label="Spoken">🎙</span>}
               {turn.input === "voice" ? `“${turn.question}”` : turn.question}
             </p>
             {!turn.done ? (
-              <div className="animate-pulse space-y-2 rounded-[20px] bg-surface px-6 py-5 ring-1 ring-border motion-reduce:animate-none">
+              <div className="animate-pulse space-y-2 bg-surface px-6 py-5 ring-1 ring-border motion-reduce:animate-none">
                 <div className="h-4 w-3/4 rounded bg-surface-inset" />
                 <div className="h-4 w-1/2 rounded bg-surface-inset" />
                 <div className="h-4 w-2/3 rounded bg-surface-inset" />
               </div>
             ) : (
-              <div className="rounded-[20px] bg-surface px-6 py-5 ring-1 ring-border">
+              <div className="bg-surface px-6 py-5 ring-1 ring-border">
                 <p className="text-lite-section leading-normal text-text">
                   {turn.error ?? (turn.fallback || !turn.answer
                     ? `I don't have an answer for that yet. These might help, or I can pass the question to ${contactLabel}.`
@@ -202,14 +202,14 @@ export default function LiteAskPage() {
                 </p>
 
                 {turn.proposal && (
-                  <div className="mt-4 rounded-[16px] bg-accent-bg px-5 py-4 ring-1 ring-accent-ring">
+                  <div className="mt-4 bg-accent-bg px-5 py-4 ring-1 ring-accent-ring">
                     <p className="text-lite-caption font-semibold text-text-secondary">Ready to check · nothing sent yet</p>
                     <p className="mt-1 text-lite-section font-extrabold text-text">{PROPOSAL_TITLE[turn.proposal.kind](turn.proposal)}</p>
                     {turn.proposal.club && <p className="text-lite-body text-text-secondary">{turn.proposal.kind === "bid" ? "To" : "With"} {turn.proposal.club}</p>}
                     <button
                       type="button"
                       onClick={() => navigate(turn.proposal!.card_path)}
-                      className="mt-3 min-h-[3.25rem] rounded-[13px] bg-accent px-5 text-lite-body font-bold text-on-accent"
+                      className="mt-3 min-h-[3.25rem] bg-accent px-5 text-lite-body font-bold text-on-accent"
                     >
                       Check and confirm →
                     </button>
@@ -223,7 +223,7 @@ export default function LiteAskPage() {
                         key={l.path}
                         type="button"
                         onClick={() => navigate(l.path)}
-                        className={`min-h-[3.25rem] rounded-[13px] px-5 text-lite-body font-bold ${
+                        className={`min-h-[3.25rem] px-5 text-lite-body font-bold ${
                           j === 0 && !turn.proposal ? "bg-accent text-on-accent" : "bg-surface text-text ring-1 ring-border hover:ring-accent"
                         }`}
                       >
@@ -238,7 +238,7 @@ export default function LiteAskPage() {
                     verb="Send to"
                     sendNow
                     draft={turn.question}
-                    className="mt-3 min-h-[3.25rem] rounded-[13px] bg-accent px-5 text-lite-body font-bold text-on-accent"
+                    className="mt-3 min-h-[3.25rem] bg-accent px-5 text-lite-body font-bold text-on-accent"
                   />
                 )}
                 {!turn.error && !turn.fallback && turn.answer && (

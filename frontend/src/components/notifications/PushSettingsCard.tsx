@@ -75,7 +75,7 @@ const MODE_SUMMARY: Record<PushMode, string> = {
 };
 
 function Dot({ className }: { className: string }) {
-  return <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${className}`} />;
+  return <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 ${className}`} />;
 }
 
 function Row({ children }: { children: React.ReactNode }) {

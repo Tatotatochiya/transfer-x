@@ -4,7 +4,7 @@ export interface FallbackImageProps {
   src?: string | null;
   /** Source of the initials; never shown as alt text. */
   name: string;
-  /** Circle for players, rounded square for clubs. */
+  /** Player photos cover the box, club crests sit inside it. */
   kind?: "player" | "club";
   /** The box's final size, e.g. "h-12 w-12 text-lg". */
   sizeClass: string;
@@ -38,7 +38,7 @@ function tooSmallForInitials(sizeClass: string): boolean {
  * A player photo or club crest that falls back to initials when there's no
  * image or it fails to load. The box always has its final size, so nothing
  * shifts when an image errors. A box under 28px shows a plain neutral
- * circle instead of initials.
+ * square instead of initials.
  */
 export default function FallbackImage({
   src,
@@ -54,12 +54,11 @@ export default function FallbackImage({
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
 
-  const shape = kind === "club" ? "rounded-md" : "rounded-full";
   const showImage = !!src && !failed;
   const dot = !showImage && tooSmallForInitials(sizeClass);
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden font-bold leading-none ${shape} ${sizeClass} ${
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden font-bold leading-none ${sizeClass} ${
         showImage ? (fit === "cover" ? "bg-surface-inset" : "") : dot ? "bg-border" : colorClass
       } ${className}`}
     >

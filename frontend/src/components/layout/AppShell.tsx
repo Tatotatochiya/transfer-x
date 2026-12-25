@@ -81,7 +81,7 @@ export default function AppShell({ children }: AppShellProps) {
           <span
             aria-label={`${yourMoveCount} waiting on you`}
             title={`${yourMoveCount} waiting on you`}
-            className="hidden md:flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger-bg-badge px-1.5 text-caption font-bold text-danger-heading tabular-nums"
+            className="hidden md:flex h-5 min-w-[1.25rem] items-center justify-center bg-danger-bg-badge px-1.5 text-caption font-bold text-danger-heading tabular-nums"
           >
             {yourMoveCount > 99 ? "99+" : yourMoveCount}
           </span>

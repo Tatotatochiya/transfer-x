@@ -46,7 +46,7 @@ function DealBanner({ deal }: { deal: ActiveDealStub }) {
   if (isOpenDeal(deal)) {
     return (
       <div className="mb-4 flex items-start gap-3 rounded-xl bg-warning-bg px-5 py-4 ring-1 ring-warning-ring">
-        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warning-bg text-warning-text font-bold text-caption">!</div>
+        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center bg-warning-bg text-warning-text font-bold text-caption">!</div>
         <div>
           <p className="text-body font-semibold text-warning-text">Transfer in progress</p>
           <p className="mt-0.5 text-small text-text-muted">
@@ -65,7 +65,7 @@ function DealBanner({ deal }: { deal: ActiveDealStub }) {
   // COMPLETED
   return (
     <div className="mb-4 flex items-start gap-3 rounded-xl bg-success-bg px-5 py-4 ring-1 ring-success-ring">
-      <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-bg text-success-text font-bold text-caption">✓</div>
+      <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center bg-success-bg text-success-text font-bold text-caption">✓</div>
       <div>
         <p className="text-body font-semibold text-success-text">Recently transferred</p>
         <p className="mt-0.5 text-small text-text-muted">
@@ -122,7 +122,7 @@ function TabBar({
     >
       {/* sliding underline */}
       <span
-        className="absolute bottom-0 h-0.5 rounded-full bg-accent transition-all duration-200"
+        className="absolute bottom-0 h-0.5 bg-accent transition-all duration-200"
         style={inkStyle}
       />
       {tabs.map((t) => (
@@ -671,16 +671,15 @@ export default function PlayerMarketDetailPage() {
               )}
               {/* open_to_offers now means "listed" (sales/service.sync_listed_flag). */}
               {player.open_to_offers && (
-                <span className="flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-caption font-semibold text-success-text">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" /> Listed
+                <span className="flex items-center gap-1 bg-success-bg px-2 py-0.5 text-caption font-semibold text-success-text">
+                  Listed
                 </span>
               )}
               {isMyPlayer && competition && !!competition.active_count && (
                 <button
                   onClick={() => navigate("/board?side=SELLING")}
-                  className="flex items-center gap-1 rounded-full bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent hover:bg-accent-bg-strong"
+                  className="flex items-center gap-1 bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent hover:bg-accent-bg-strong"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                   {competition.active_count} active offer{competition.active_count !== 1 ? "s" : ""}
                 </button>
               )}
@@ -776,7 +775,7 @@ export default function PlayerMarketDetailPage() {
               { id: "injuries", label: "Injuries", count: injuryCount ? String(injuryCount) : undefined },
             ]}
           />
-          <div className="rounded-[14px] bg-surface p-4 ring-1 ring-border">
+          <div className="bg-surface p-4 ring-1 ring-border">
             {ledgerLoading || !ledger ? (
               <div className="flex justify-center py-10"><Spinner size="md" /></div>
             ) : activeTab === "career" ? (

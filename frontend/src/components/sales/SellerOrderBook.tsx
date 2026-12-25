@@ -146,7 +146,7 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
 
             {/* Status + accept button row */}
             <div className="relative mt-1.5 flex items-center justify-between pl-9">
-              <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
+              <span className={`px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
                 {offerStatusLabel(entry.status as OfferStatus)}
               </span>
               {isOpen && (
@@ -189,7 +189,7 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
                       {offerHeadline(entry)}
                     </p>
                   </div>
-                  <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
+                  <span className={`px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
                     {offerStatusLabel(entry.status as OfferStatus)}
                   </span>
                 </div>

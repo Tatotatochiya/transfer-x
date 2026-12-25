@@ -1,6 +1,6 @@
 ---
 title: "Design Tokens"
-last_updated: 2026-12-12
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -124,6 +124,25 @@ acceptable for non-text elements only (an inactive dot, a disabled progress trac
 | `--color-warning-text-alt` | `#865100` | `48% 0.14 80` |
 | `--color-warning-fill` | `#d29923` | `72% 0.14 80` |
 
+### Tags and steps
+
+Pairs of background and text, each at least 6:1 in both themes. Values are light / dark.
+
+| Token | Background | Text | Used for |
+|---|---|---|---|
+| `--tag-urgent-*` | `#b42318` / `#b42318` | `#ffffff` / `#ffffff` | Under 24 hours left |
+| `--tag-soon-*` | `#ffd98a` / `#5a4413` | `#5c3200` / `#fcd34d` | 1 or 2 days left |
+| `--tag-act-*` | `#d9e6f8` / `#172d4f` | `#174a95` / `#b9d4fd` | For sale |
+| `--tag-plain-*` | `#e6e9ed` / `#263449` | `#344054` / `#cbd5e1` | 3 days or more left |
+| `--step-done-*` | `#d3ebdc` / `#123d25` | `#0f5a32` / `#86efac` | A finished step |
+| `--step-now-*` | `#215fbc` / `#5b9bf8` | `#ffffff` / `#0b1220` | The current step, your move |
+| `--step-wait-*` | `#475467` / `#cbd5e1` | `#ffffff` / `#0b1220` | The current step, someone else's move |
+| `--step-next-*` | `#e0e4e9` / `#1e293b` | `#475467` / `#cbd5e1` | A step to come |
+
+- `--row-urgent-bg` (`#fdf1f0` / `#2a1215`) is the background of a row with under 24 hours left.
+- `--selected-text` (`#0347a2` / `#93bdfb`) is the text on `accent-bg`: the active menu item and selected chips. `accent-active` there is only 4.38:1 in dark.
+- On `accent-bg` and `row-urgent-bg`, small text is `text-secondary`, never `text-muted`.
+
 ### Position colours (squad and player rows)
 
 Positions are categories: every position uses `--pos-*` tokens that are neutral (`#344054` on
@@ -218,19 +237,13 @@ Standing conventions:
 
 Always lay out sibling groups with flex/grid + `gap`. No margin-based spacing between siblings.
 
-## Radii
+## Corners
 
-| Value | Used for |
-|---|---|
-| 6px | Progress bar segments, small swatches |
-| 7px | Logo tile |
-| 8px | Buttons, inputs, nav items, badges |
-| 9px | Count badges (pill) |
-| 10px | Stat tiles, message bubbles |
-| 12px | Cards, panels |
-| 14px | Large feature cards (bid ladder, decision cards) |
-| 20px | Filter chips, stage pills |
-| 50% | Avatars, status dots |
+Every corner is square ([app refresh](../feature_spec/app-refresh/README.md#2-theme-frontendsrcindexcss) D1). `--radius` and `--radius-xs` … `--radius-4xl` are `0px` in `index.css`, so the `rounded-sm` … `rounded-4xl` classes already in the code draw square corners. Don't add new ones.
+
+**Round shapes that stay:** spinners, radio inputs, and on/off switches (track and knob). Only switches use `rounded-full`. The design-system test's `round` rule fails on `rounded-full` or `rounded-[Npx]` anywhere else; its `ROUND_OK` list names the switches.
+
+Avatars, player photos, badges, counts, chips, progress bars and step markers are all square. A dot that is the only sign of something (unread messages) is a 6px square with a label. No dot goes beside words that already say the same thing.
 
 ## Shadows
 
@@ -252,7 +265,7 @@ No blurs above 2px anywhere. No coloured glows.
 | Destructive | `#ffffff` | `#9b1e22` | `1px solid #f0d3d3` |
 | Ghost | transparent | `#667085` | none |
 
-Padding `10px 18px`, radius 8px, Body (15px)/600 label (`sm`: Small), `white-space: nowrap`.
+Padding `10px 18px`, square corners, Body (15px)/600 label (`sm`: Small), `white-space: nowrap`.
 Hover: primary → `#1050ac`; secondary → background `#f9fafb`.
 Focus: `outline: 2px solid #215fbc; outline-offset: 2px`. Never remove the focus ring.
 
@@ -260,7 +273,7 @@ Focus: `outline: 2px solid #215fbc; outline-offset: 2px`. Never remove the focus
 
 ## Progress and comparison bars
 
-Track `#eaecf0`, height 6px (inline) or 10px (finance), radius half the height.
+Track `#eaecf0`, height 6px (inline) or 10px (finance), square ends.
 Segments sit in a flex row and are painted in order, no gaps between them.
 Finance bars are ink: spent `text`, committed `text-secondary`, reserved `text-muted`, free = the track. Never accent.
 

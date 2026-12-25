@@ -125,12 +125,12 @@ export default function ContactForm() {
     window.setTimeout(() => nameRef.current?.focus(), 0);
   }
 
-  const card = "rounded-[20px] bg-surface p-5 ring-1 ring-border shadow-[0_18px_40px_-24px_rgba(16,24,40,0.25)] sm:p-7";
+  const card = "bg-surface p-5 ring-1 ring-border shadow-[0_18px_40px_-24px_rgba(16,24,40,0.25)] sm:p-7";
 
   if (state === "sent") {
     return (
       <div ref={doneRef} tabIndex={-1} role="status" className={`${card} focus:outline-none`}>
-        <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-success-bg text-success-text">
+        <span aria-hidden="true" className="grid h-11 w-11 place-items-center bg-success-bg text-success-text">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
         <p className="mt-4 text-headline font-bold text-text">Thanks, {sentName}.</p>

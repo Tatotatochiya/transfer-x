@@ -22,15 +22,15 @@ export default function OrderBookPreview({ className = "" }: { className?: strin
           <p className="text-body font-bold text-text">Marcus Webb</p>
           <p className="text-small text-text-muted">MID · Meridian FC</p>
         </div>
-        <span className="shrink-0 rounded-full bg-surface-inset px-2.5 py-1 text-caption font-semibold text-text-secondary">Order book · 3</span>
+        <span className="shrink-0 bg-surface-inset px-2.5 py-1 text-caption font-semibold text-text-secondary">Order book · 3</span>
       </div>
       {/* The price ladder: labels alternate above and below so they never overlap. */}
       <div className="relative mx-5 mt-2 mb-1 h-[68px]">
-        <div className="absolute inset-x-0 top-[31px] h-1.5 rounded-full bg-surface-inset" />
-        <div className="absolute top-[31px] h-1.5 rounded-full bg-border" style={{ left: "50%", width: "38%" }} />
+        <div className="absolute inset-x-0 top-[31px] h-1.5 bg-surface-inset" />
+        <div className="absolute top-[31px] h-1.5 bg-border" style={{ left: "50%", width: "38%" }} />
         {MARKERS.map((m) => (
           <span key={m.label} className="absolute top-[34px] -translate-x-1/2 -translate-y-1/2" style={{ left: `${m.at}%` }}>
-            <span className={`block rounded-full ${m.dot}`} />
+            <span className={`block ${m.dot}`} />
             <span className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-caption font-semibold text-text-secondary ${m.below ? "top-4" : "bottom-4"}`}>
               {m.label}
             </span>

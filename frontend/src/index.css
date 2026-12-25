@@ -37,6 +37,12 @@
   --text-lite-title: 32px;    --text-lite-title--line-height: 40px;
   --text-lite-title-lg: 40px; --text-lite-title-lg--line-height: 48px;
   --text-lite-display: 36px;  --text-lite-display--line-height: 44px;
+
+  /* Every corner is square (app-refresh D1): this squares every rounded-sm to
+     rounded-4xl class. rounded-full stays round, for switches only. */
+  --radius: 0px;
+  --radius-xs: 0px;   --radius-sm: 0px;   --radius-md: 0px;   --radius-lg: 0px;
+  --radius-xl: 0px;   --radius-2xl: 0px;  --radius-3xl: 0px;  --radius-4xl: 0px;
 }
 
 /* Status overlines and table column headers: the only uppercase text.
@@ -138,6 +144,26 @@
   --color-dir-loan-bg: var(--dir-loan-bg);
   --color-dir-loan-text: var(--dir-loan-text);
   --color-dir-loan-ring: var(--dir-loan-ring);
+
+  /* Time and status tags, and the steps of a deal (app-refresh 2.3) */
+  --color-tag-urgent-bg: var(--tag-urgent-bg);
+  --color-tag-urgent-text: var(--tag-urgent-text);
+  --color-tag-soon-bg: var(--tag-soon-bg);
+  --color-tag-soon-text: var(--tag-soon-text);
+  --color-tag-act-bg: var(--tag-act-bg);
+  --color-tag-act-text: var(--tag-act-text);
+  --color-tag-plain-bg: var(--tag-plain-bg);
+  --color-tag-plain-text: var(--tag-plain-text);
+  --color-step-done-bg: var(--step-done-bg);
+  --color-step-done-text: var(--step-done-text);
+  --color-step-now-bg: var(--step-now-bg);
+  --color-step-now-text: var(--step-now-text);
+  --color-step-wait-bg: var(--step-wait-bg);
+  --color-step-wait-text: var(--step-wait-text);
+  --color-step-next-bg: var(--step-next-bg);
+  --color-step-next-text: var(--step-next-text);
+  --color-row-urgent-bg: var(--row-urgent-bg);
+  --color-selected-text: var(--selected-text);
 
   --color-ink: var(--ink);
 
@@ -246,6 +272,29 @@
   --dir-loan-text: #6d28d9;
   --dir-loan-ring: #ddd6fe;
 
+  /* Tags: how long is left. Steps: how far a deal has got. Each pair is
+     at least 6:1 in both themes. */
+  --tag-urgent-bg: #b42318;
+  --tag-urgent-text: #ffffff;
+  --tag-soon-bg: #ffd98a;
+  --tag-soon-text: #5c3200;
+  --tag-act-bg: #d9e6f8;
+  --tag-act-text: #174a95;
+  --tag-plain-bg: #e6e9ed;
+  --tag-plain-text: #344054;
+  --step-done-bg: #d3ebdc;
+  --step-done-text: #0f5a32;
+  --step-now-bg: #215fbc;
+  --step-now-text: #ffffff;
+  --step-wait-bg: #475467;
+  --step-wait-text: #ffffff;
+  --step-next-bg: #e0e4e9;
+  --step-next-text: #475467;
+  /* A row with under 24 hours left */
+  --row-urgent-bg: #fdf1f0;
+  /* Text on accent-bg: the active menu item, selected chips */
+  --selected-text: #0347a2;
+
   /* The one deliberately-inverted element (active filter chip) */
   --ink: #14171f;
 }
@@ -338,6 +387,27 @@
   --dir-loan-bg: #2e1065;
   --dir-loan-text: #c4b5fd;
   --dir-loan-ring: #4c1d95;
+
+  --tag-urgent-bg: #b42318;
+  --tag-urgent-text: #ffffff;
+  --tag-soon-bg: #5a4413;
+  --tag-soon-text: #fcd34d;
+  --tag-act-bg: #172d4f;
+  --tag-act-text: #b9d4fd;
+  --tag-plain-bg: #263449;
+  --tag-plain-text: #cbd5e1;
+  --step-done-bg: #123d25;
+  --step-done-text: #86efac;
+  --step-now-bg: #5b9bf8;
+  --step-now-text: #0b1220;
+  --step-wait-bg: #cbd5e1;
+  --step-wait-text: #0b1220;
+  --step-next-bg: #1e293b;
+  --step-next-text: #cbd5e1;
+  /* A row with under 24 hours left */
+  --row-urgent-bg: #2a1215;
+  /* Text on accent-bg: the active menu item, selected chips */
+  --selected-text: #93bdfb;
 
   --ink: #f8fafc;
 }

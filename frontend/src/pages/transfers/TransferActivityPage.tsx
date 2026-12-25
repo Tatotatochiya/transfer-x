@@ -306,9 +306,9 @@ function PositionBar({ position, count, total, spend }: { position: string; coun
         <span className="font-medium text-text-secondary">{position}</span>
         <span className="tabular-nums text-text-muted">{count} · {formatCompact(spend)}</span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-border">
+      <div className="h-1.5 w-full bg-border">
         <div
-          className={`h-1.5 rounded-full ${COLORS[position] ?? "bg-text-muted"} transition-all`}
+          className={`h-1.5 ${COLORS[position] ?? "bg-text-muted"} transition-all`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -415,8 +415,8 @@ function AnalyticsTab() {
                       <span className="text-text-secondary">{label}</span>
                       <span className="text-text-muted tabular-nums">{count} ({pct}%)</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-border">
-                      <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${pct}%` }} />
+                    <div className="h-1.5 w-full bg-border">
+                      <div className={`h-1.5 ${color}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );

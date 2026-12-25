@@ -191,7 +191,7 @@ export default function AdminHealthPage() {
               <div className="divide-y divide-rule-faint rounded-xl bg-surface ring-1 ring-border">
                 {data.services.map((s) => (
                   <div key={s.key} className="flex items-start gap-3 px-5 py-3">
-                    <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${s.ok ? "bg-success" : "bg-warning-fill"}`} />
+                    <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 ${s.ok ? "bg-success" : "bg-warning-fill"}`} />
                     <div className="min-w-0">
                       <p className="text-body font-semibold text-text">
                         {s.label} <span className="sr-only">{s.ok ? "working" : "needs attention"}</span>
@@ -248,7 +248,7 @@ export default function AdminHealthPage() {
           {/* Summary banner */}
           {data.healthy ? (
             <div className="mb-6 rounded-xl bg-success-bg ring-1 ring-success-ring px-6 py-4 flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-success-bg text-success-text font-bold">
+              <div className="flex h-8 w-8 items-center justify-center bg-success-bg text-success-text font-bold">
                 ✓
               </div>
               <div>

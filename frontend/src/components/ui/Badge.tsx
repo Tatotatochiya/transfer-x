@@ -32,7 +32,7 @@ export default function Badge({ variant = "neutral", children, className = "" }:
   return (
     <span
       className={`inline-flex items-center text-caption ${
-        pill ? "rounded-full px-2 py-0.5 font-semibold ring-1" : ""
+        pill ? "px-2 py-0.5 font-semibold ring-1" : ""
       } ${variantClasses[variant]} ${className}`}
     >
       {children}

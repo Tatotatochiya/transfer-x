@@ -51,7 +51,7 @@ function TransferRow({ t }: { t: PlayerTransfer }) {
         </div>
         <div className="flex items-center gap-2">
           {t.transfer_type && (
-            <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ring-1 ${typeCls}`}>
+            <span className={`px-2 py-0.5 text-caption font-semibold ring-1 ${typeCls}`}>
               {t.transfer_type}
             </span>
           )}

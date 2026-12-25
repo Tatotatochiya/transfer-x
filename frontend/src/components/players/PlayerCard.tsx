@@ -118,8 +118,7 @@ export default function PlayerCard({ player, formScore, formTrend, fairValueSign
 
           {/* Listed — open_to_offers now means he has an open listing. */}
           {player.open_to_offers && (
-            <span className="flex items-center gap-0.5 rounded-full bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            <span className="flex items-center gap-0.5 bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring">
               <span className="text-caption font-semibold text-success-text">Listed</span>
             </span>
           )}

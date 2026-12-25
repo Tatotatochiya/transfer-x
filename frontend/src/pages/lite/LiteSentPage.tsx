@@ -50,8 +50,8 @@ function Stepper({ steps }: { steps: ProgressStep[] }) {
         return (
           <li key={i} className="flex gap-4" aria-current={s.state === "current" ? "step" : undefined}>
             <div className="flex flex-col items-center">
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lite-caption font-extrabold ${node}`}>
-                {s.state === "done" ? "✓" : s.state === "current" ? <span className="h-2.5 w-2.5 rounded-full bg-accent" /> : s.state === "ended" ? "!" : null}
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center text-lite-caption font-extrabold ${node}`}>
+                {s.state === "done" ? "✓" : s.state === "current" ? <span className="h-2.5 w-2.5 bg-accent" /> : s.state === "ended" ? "!" : null}
               </span>
               {!last && <span className={`w-[3px] flex-1 min-h-6 ${s.state === "done" ? "bg-accent" : "bg-border"}`} />}
             </div>
@@ -84,7 +84,7 @@ function UndoBar({ executeAt, onUndo, busy }: { executeAt: string; onUndo: () =>
   return (
     <div
       role="status"
-      className={`fixed bottom-6 left-1/2 z-50 w-[min(620px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-[18px] bg-ink text-white shadow-2xl transition-all duration-200 ease-out ${
+      className={`fixed bottom-6 left-1/2 z-50 w-[min(620px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden bg-ink text-white shadow-2xl transition-all duration-200 ease-out ${
         gone ? "pointer-events-none translate-y-8 opacity-0" : "opacity-100"
       }`}
     >
@@ -172,7 +172,7 @@ export default function LiteSentPage() {
         <header className="flex flex-col items-start gap-4">
           <span
             aria-hidden="true"
-            className={`flex h-16 w-16 items-center justify-center rounded-full text-lite-title font-extrabold ${
+            className={`flex h-16 w-16 items-center justify-center text-lite-title font-extrabold ${
               failed ? "bg-danger-bg text-danger-text"
                 : held ? "bg-warning-bg text-warning-text"
                 : "bg-success-bg text-success-text"
@@ -204,8 +204,8 @@ export default function LiteSentPage() {
             <p className="mt-1 text-lite-title font-extrabold text-text">
               {liteMoney(money.transfer_remaining)} <span className="text-lite-body font-semibold text-text-muted">of {liteMoney(money.transfer_budget)}</span>
             </p>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-inset">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (money.transfer_remaining / Math.max(1, money.transfer_budget)) * 100))}%` }} />
+            <div className="mt-3 h-2.5 overflow-hidden bg-surface-inset">
+              <div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (money.transfer_remaining / Math.max(1, money.transfer_budget)) * 100))}%` }} />
             </div>
             <p className="mt-3 text-lite-caption text-text-muted">
               {data.status === "HELD" ? "Nothing is held until it's sent." : "Money held for an offer is released if it's turned down or withdrawn."}

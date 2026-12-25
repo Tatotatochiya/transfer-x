@@ -34,9 +34,7 @@ export default function Avatar({ name, crestUrl, role, isSuperuser, size = "md",
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden font-bold ${
-        role === "CLUB" ? "rounded-lg" : "rounded-full"
-      } ${SIZE_CLASSES[size]} ${roleClass} ${ringClass} ${className}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden font-bold ${SIZE_CLASSES[size]} ${roleClass} ${ringClass} ${className}`}
       style={ringColour && !isSuperuser ? { boxShadow: `0 0 0 2px ${ringColour}` } : undefined}
     >
       {crestUrl ? (

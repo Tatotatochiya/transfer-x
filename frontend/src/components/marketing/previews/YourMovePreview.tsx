@@ -6,7 +6,7 @@ export default function YourMovePreview({ className = "" }: { className?: string
     <PreviewCard className={className} caption="Waiting on you: Ashfield United countered £4.2M for Marcus Webb; reply in 2 days.">
       <div className="rounded-2xl px-4 py-3.5 ring-1 ring-inset ring-danger-ring">
         <p className="flex items-center gap-1.5 text-caption font-bold text-text-secondary">
-          <span className="h-1.5 w-1.5 rounded-full bg-danger" /> Waiting on you
+          Waiting on you
         </p>
         <div className="mt-2 flex items-center gap-3">
           <span className="min-w-0 flex-1">

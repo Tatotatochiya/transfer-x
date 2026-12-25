@@ -37,7 +37,7 @@ export function ActionCardShell({
   return (
     <div className="grid overflow-hidden rounded-3xl bg-surface ring-1 ring-border lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="flex flex-col gap-5 px-6 py-7 sm:px-8">
-        <span className={`self-start rounded-full px-3 py-1 text-lite-caption font-semibold ${PILL[tone]}`}>
+        <span className={`self-start px-3 py-1 text-lite-caption font-semibold ${PILL[tone]}`}>
           {pill}
         </span>
         <h1 className="text-lite-title font-extrabold leading-tight tracking-[-0.02em] text-text">{title}</h1>
@@ -138,7 +138,7 @@ export function MoneyPanel({ money, loading, what }: { money: OfferMoney | undef
       </div>
       {!money.on_completion && total > 0 && (
         <div>
-          <div className="flex h-3 overflow-hidden rounded-full bg-border" aria-hidden="true">
+          <div className="flex h-3 overflow-hidden bg-border" aria-hidden="true">
             <span className="h-full bg-accent" style={{ width: pct(Math.max(0, after)) }} />
             <span
               className="h-full bg-[repeating-linear-gradient(45deg,var(--color-warning-fill)_0_6px,transparent_6px_12px)]"
@@ -174,7 +174,7 @@ export function MoneyPanel({ money, loading, what }: { money: OfferMoney | undef
 export function Done({ title, body, links }: { title: string; body: string; links: { to: string; label: string }[] }) {
   return (
     <div className="flex flex-col items-start gap-5 rounded-3xl bg-surface px-6 py-8 ring-1 ring-border sm:px-8">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success-bg text-lite-title font-extrabold text-success-text" aria-hidden="true">
+      <span className="flex h-16 w-16 items-center justify-center bg-success-bg text-lite-title font-extrabold text-success-text" aria-hidden="true">
         ✓
       </span>
       <h1 className="text-lite-title font-extrabold tracking-[-0.02em] text-text sm:text-lite-title-lg">{title}</h1>

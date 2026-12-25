@@ -35,8 +35,8 @@ export default function Hero() {
     <section aria-labelledby="hero-title" className="relative overflow-hidden bg-surface">
     <Container className="grid items-center gap-10 pt-7 pb-14 sm:pt-12 sm:pb-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:py-[72px]">
       <div>
-        <p className="inline-flex items-center gap-2 rounded-full bg-surface-inset px-3.5 py-1.5 text-small font-semibold text-text-secondary">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-mark" />
+        <p className="inline-flex items-center gap-2 bg-surface-inset px-3.5 py-1.5 text-small font-semibold text-text-secondary">
+          <span aria-hidden="true" className="h-2 w-2 bg-brand-mark" />
           {HERO.eyebrow}
         </p>
         <h1 id="hero-title" className="mt-5 max-w-[620px] text-hero-sm font-bold tracking-[-0.02em] text-text sm:text-hero-md lg:text-hero lg:tracking-[-0.025em]">

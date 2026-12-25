@@ -58,7 +58,7 @@ export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: bo
           <PlayerLink id={card.player_id} name={card.player_name} photoUrl={card.player_photo_url ?? null} size="md" />
           {card.player_position && <span className="shrink-0 text-small font-normal text-text-muted">{card.player_position}</span>}
         </p>
-        {yours && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-danger" aria-label="Your move" />}
+        {yours && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-danger" aria-label="Your move" />}
       </div>
       {(card.counterparty || showSide) && (
         <p className="mt-0.5 truncate text-small text-text-muted">

@@ -175,7 +175,7 @@ export default function ViewSwitcher({
                 {view.is_default && <span className="shrink-0 text-warning-fill" title="Default view">★</span>}
                 <span className="truncate">{view.name}</span>
                 {isActive && isModified && (
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-fill" title="Unsaved changes" />
+                  <span className="h-1.5 w-1.5 shrink-0 bg-warning-fill" title="Unsaved changes" />
                 )}
               </button>
 

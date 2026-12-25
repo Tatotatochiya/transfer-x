@@ -138,7 +138,7 @@ function DemoPill() {
         type="button"
         onClick={() => start.mutate()}
         disabled={start.isPending}
-        className="fixed bottom-[calc(1rem+var(--action-bar-h,0px)+var(--bottom-nav-h,0px))] right-4 z-[60] rounded-full bg-surface px-4 py-2 text-body font-semibold text-text shadow-lg ring-1 ring-border hover:ring-accent disabled:opacity-60"
+        className="fixed bottom-[calc(1rem+var(--action-bar-h,0px)+var(--bottom-nav-h,0px))] right-4 z-[60] bg-surface px-4 py-2 text-body font-semibold text-text shadow-lg ring-1 ring-border hover:ring-accent disabled:opacity-60"
       >
         Start demo
       </button>
@@ -262,7 +262,7 @@ function DemoPill() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full bg-warning-fill px-4 py-2 text-body font-bold text-ink shadow-lg"
+        className="flex items-center gap-2 bg-warning-fill px-4 py-2 text-body font-bold text-ink shadow-lg"
       >
         <span aria-hidden>●</span> Demo · {run.changes} change{run.changes === 1 ? "" : "s"}
       </button>

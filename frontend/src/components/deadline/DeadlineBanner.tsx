@@ -16,7 +16,7 @@ export default function DeadlineBanner({ lite = false }: { lite?: boolean }) {
     <div
       role="status"
       className={`flex flex-wrap items-center gap-3 bg-danger-bg ring-1 ring-danger-border ${
-        lite ? "rounded-[18px] px-5 py-4" : "mb-4 rounded-xl px-4 py-3"
+        lite ? "px-5 py-4" : "mb-4 rounded-xl px-4 py-3"
       }`}
     >
       <span className="min-w-0 flex-1">

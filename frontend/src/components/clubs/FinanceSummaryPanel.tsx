@@ -7,8 +7,8 @@ function MiniBar({ used, total }: { used: number; total: number }) {
   const pct = total > 0 ? Math.min((used / total) * 100, 100) : 0;
   const colour = pct > 85 ? "bg-danger" : pct > 60 ? "bg-warning-fill" : "bg-success";
   return (
-    <div className="mt-1.5 h-1.5 w-full rounded-full bg-border">
-      <div className={`h-1.5 rounded-full transition-all ${colour}`} style={{ width: `${pct}%` }} />
+    <div className="mt-1.5 h-1.5 w-full bg-border">
+      <div className={`h-1.5 transition-all ${colour}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

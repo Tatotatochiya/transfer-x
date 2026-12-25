@@ -68,7 +68,7 @@ export default function MedicalResultDialog({ open, onClose, medicalCheck, actio
                   }`}
                 >
                   <span className="flex items-center gap-2 text-body font-bold">
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full text-caption ${selected ? MEDICAL[s].dot : "ring-1 ring-border text-text-muted"}`} aria-hidden>
+                    <span className={`flex h-5 w-5 items-center justify-center text-caption ${selected ? MEDICAL[s].dot : "ring-1 ring-border text-text-muted"}`} aria-hidden>
                       {selected ? MEDICAL[s].icon : ""}
                     </span>
                     <span className={selected ? "" : "text-text"}>{MEDICAL[s].choice}</span>

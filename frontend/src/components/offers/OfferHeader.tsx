@@ -50,7 +50,7 @@ export default function OfferHeader({
             {isBuyerMasked(offer) ? (
               <>
                 {buyerLabel(offer)}
-                <span className="ml-1.5 rounded-full bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-muted ring-1 ring-border">
+                <span className="ml-1.5 bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-muted ring-1 ring-border">
                   Anonymous
                 </span>
               </>
@@ -61,7 +61,7 @@ export default function OfferHeader({
           <span className="hidden lg:inline text-text-muted">· offer made {formatDate(offer.created_at)}</span>
           {isActive && offer.expires_at && (
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold tabular-nums ring-1 ${
+              className={`inline-flex items-center px-2.5 py-0.5 text-caption font-semibold tabular-nums ring-1 ${
                 deadline.state === "danger" || deadline.state === "expired"
                   ? "bg-danger-bg text-danger-text ring-danger-ring"
                   : "bg-surface-inset text-text-secondary ring-border"

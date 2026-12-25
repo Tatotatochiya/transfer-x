@@ -265,7 +265,7 @@ export default function BoardPage() {
           ? (["BUYING", "SELLING"] as const).map((lane) => (
             <section key={lane} aria-label={SIDE_STYLE[lane].label} className="mb-5">
               <h2 className="mb-2 flex items-center gap-2 text-body font-bold text-text">
-                <span className={`h-4 w-1 rounded-full ${SIDE_STYLE[lane].bar}`} aria-hidden />
+                <span className={`h-4 w-1 ${SIDE_STYLE[lane].bar}`} aria-hidden />
                 {SIDE_STYLE[lane].label}
                 <span className="text-caption font-semibold tabular-nums text-text-muted">
                   {lane === "BUYING" ? board.counts.buying : board.counts.selling}

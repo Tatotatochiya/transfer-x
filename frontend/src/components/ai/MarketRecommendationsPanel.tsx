@@ -12,8 +12,8 @@ function FitBar({ score }: { score: number }) {
     score >= 70 ? "bg-success" : score >= 45 ? "bg-warning-fill" : "bg-danger";
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 flex-1 rounded-full bg-border overflow-hidden">
-        <div className={`h-full rounded-full ${colour}`} style={{ width: `${score}%` }} />
+      <div className="h-1.5 flex-1 bg-border overflow-hidden">
+        <div className={`h-full ${colour}`} style={{ width: `${score}%` }} />
       </div>
       <span className="w-6 text-right text-caption font-bold text-text">{score}</span>
     </div>

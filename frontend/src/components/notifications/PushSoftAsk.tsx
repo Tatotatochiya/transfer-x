@@ -138,9 +138,9 @@ export default function PushSoftAsk() {
             aria-modal="true"
             aria-labelledby="push-ask-title"
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full flex-col gap-3 rounded-t-[26px] bg-surface px-5 pb-[26px] pt-[22px] shadow-xl"
+            className="flex w-full flex-col gap-3 bg-surface px-5 pb-[26px] pt-[22px] shadow-xl"
           >
-            <span aria-hidden className="mx-auto -mt-2.5 mb-1 h-[5px] w-10 rounded-full bg-border" />
+            <span aria-hidden className="mx-auto -mt-2.5 mb-1 h-[5px] w-10 bg-border" />
             <h2 id="push-ask-title" className="text-headline font-bold text-text">Get offers on this phone</h2>
             {blocked ? (
               <>

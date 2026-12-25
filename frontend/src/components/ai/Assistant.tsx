@@ -156,7 +156,7 @@ export function OfferAdvisor({
       {data && rec && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2.5 py-0.5 text-caption font-semibold ring-1 ${rec.className}`}>{rec.label}</span>
+            <span className={`px-2.5 py-0.5 text-caption font-semibold ring-1 ${rec.className}`}>{rec.label}</span>
             {data.facts.fee_vs_model_pct != null && (
               <span className="text-small text-text-muted">
                 {data.facts.fee_vs_model_pct >= 0 ? "+" : ""}{Math.round(data.facts.fee_vs_model_pct)}% vs model

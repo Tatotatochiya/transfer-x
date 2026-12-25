@@ -275,7 +275,7 @@ export default function CreateOfferPage() {
         />
         <div className="rounded-xl bg-warning-bg ring-1 ring-warning-ring px-6 py-5 space-y-3">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warning-bg text-warning-text font-bold text-caption">!</div>
+            <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center bg-warning-bg text-warning-text font-bold text-caption">!</div>
             <div>
               <p className="text-body font-semibold text-warning-text">
                 You already have an active offer for {player?.name ?? "this player"}

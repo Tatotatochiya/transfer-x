@@ -338,7 +338,7 @@ export default function AskPage() {
       </div>
 
       {context && (
-        <p className="mb-3 inline-flex items-center gap-2 self-start rounded-full bg-accent-bg px-3 py-1 text-caption font-semibold text-accent ring-1 ring-accent-ring">
+        <p className="mb-3 inline-flex items-center gap-2 self-start bg-accent-bg px-3 py-1 text-caption font-semibold text-accent ring-1 ring-accent-ring">
           About {context.name || `this ${context.type}`}
           <button type="button" aria-label="Stop asking about this" onClick={() => setContext(null)} className="text-accent/70 hover:text-accent">✕</button>
         </p>
@@ -392,7 +392,7 @@ export default function AskPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       {t.result.follow_ups.map((f) => (
                         <button key={f} type="button" onClick={() => send(f)}
-                          className="rounded-full px-3 py-1 text-caption font-medium text-text-secondary ring-1 ring-border hover:text-text hover:ring-accent">
+                          className="px-3 py-1 text-caption font-medium text-text-secondary ring-1 ring-border hover:text-text hover:ring-accent">
                           {f}
                         </button>
                       ))}

@@ -221,7 +221,7 @@ export function NotificationBell({ size = "sm" }: { size?: "sm" | "touch" }) {
       {count > 0 && (
         <span
           aria-hidden
-          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-caption font-bold leading-none text-white"
+          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center bg-danger px-1 text-caption font-bold leading-none text-white"
         >
           {count > 99 ? "99+" : count}
         </span>
@@ -231,7 +231,7 @@ export function NotificationBell({ size = "sm" }: { size?: "sm" | "touch" }) {
 }
 
 // 32px rows on desktop; 48px touch rows in the drawer below 1024px.
-const ROW = "flex min-h-12 items-center gap-2.5 rounded-[7px] px-2 text-body font-medium no-underline transition-colors lg:h-8 lg:min-h-0";
+const ROW = "flex min-h-12 items-center gap-2.5 px-2 text-body font-medium no-underline transition-colors lg:h-8 lg:min-h-0";
 // An inset outline, so the nav's overflow-y-auto never clips it.
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 const ROW_ICON = "h-[18px] w-[18px] shrink-0 lg:h-4 lg:w-4";
@@ -272,7 +272,7 @@ function SidebarLink({ item, waiting = 0 }: { item: NavItem; waiting?: number })
               nav" keeps meaning exactly one thing. */}
           {waiting > 0 && (
             <span
-              className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-caption font-bold text-white leading-none"
+              className="ml-auto flex h-5 min-w-5 items-center justify-center bg-danger px-1 text-caption font-bold text-white leading-none"
               aria-label={`${waiting} waiting on you`}
             >
               {waiting > 99 ? "99+" : waiting}

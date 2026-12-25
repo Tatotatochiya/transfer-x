@@ -134,7 +134,7 @@ export default function LoansPanel({ canAct }: { canAct: boolean }) {
     if (loan.option_to_buy == null) return null;
     return (
       <span
-        className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border"
+        className="bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border"
         title={
           loan.obligation_to_buy
             ? `Must be bought for ${formatCurrency(loan.option_to_buy)} when the loan ends` +

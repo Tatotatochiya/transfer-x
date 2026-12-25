@@ -61,7 +61,7 @@ export default function MobileBottomNav({ yourMoveCount }: { yourMoveCount: numb
             {item.badge != null && item.badge > 0 && (
               <span
                 aria-label={`${item.badge} waiting on you`}
-                className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-danger-bg-badge px-1 text-caption font-bold text-danger-heading tabular-nums"
+                className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center bg-danger-bg-badge px-1 text-caption font-bold text-danger-heading tabular-nums"
               >
                 {item.badge > 99 ? "99+" : item.badge}
               </span>

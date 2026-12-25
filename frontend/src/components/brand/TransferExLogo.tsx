@@ -24,7 +24,7 @@ export default function TransferExLogo({ size = 28, football = false, markOnly =
       </svg>
       {!markOnly && (
         <>
-          <span aria-hidden="true" className="w-0.5 self-stretch rounded-full bg-input-border" />
+          <span aria-hidden="true" className="w-0.5 self-stretch bg-input-border" />
           <span aria-hidden="true" className="flex flex-col leading-none">
             <span className="text-text" style={{ fontSize: Math.round(size * 0.77), fontWeight: 800, letterSpacing: "-0.02em" }}>
               Transfer<span className="text-brand-mark">Ex</span>

@@ -138,9 +138,9 @@ function CoreGrid({ s }: { s: PlayerStats }) {
             </span>
           </div>
           {starterPct != null && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div className="h-1.5 w-full overflow-hidden bg-border">
               <div
-                className="h-full rounded-full bg-success transition-all"
+                className="h-full bg-success transition-all"
                 style={{ width: `${starterPct}%` }}
               />
             </div>
@@ -247,9 +247,9 @@ function FormBlock({ form }: { form: PlayerForm }) {
         <p className="mt-0.5 text-small text-text-muted">Last {form.games_considered} games</p>
       </div>
       <div className="flex items-center gap-3">
-        <div className="hidden sm:block w-28 overflow-hidden rounded-full bg-border h-2">
+        <div className="hidden sm:block w-28 overflow-hidden bg-border h-2">
           <div
-            className={`h-full rounded-full transition-all ${barColour}`}
+            className={`h-full transition-all ${barColour}`}
             style={{ width: `${Math.min(100, score)}%` }}
           />
         </div>
@@ -317,7 +317,7 @@ export default function StatsPanel({ stats, form }: Props) {
               {primary.league_id ? (LEAGUE_NAMES[primary.league_id] ?? primary.team_name ?? "—") : (primary.team_name ?? "—")}
             </span>
             {primary.position_played && (
-              <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-secondary">
+              <span className="bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-secondary">
                 {primary.position_played}
               </span>
             )}

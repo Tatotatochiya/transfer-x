@@ -23,7 +23,7 @@ export default function PreviewCard({ caption, className = "", children }: {
 /** Initials in a grey disc, as the app shows a player or club without a photo. */
 export function Initials({ text, size = "h-[34px] w-[34px]" }: { text: string; size?: string }) {
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full bg-surface-inset text-caption font-bold text-text-secondary ${size}`}>
+    <span className={`grid shrink-0 place-items-center bg-surface-inset text-caption font-bold text-text-secondary ${size}`}>
       {text}
     </span>
   );

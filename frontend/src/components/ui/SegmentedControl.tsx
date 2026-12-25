@@ -52,7 +52,7 @@ export default function SegmentedControl({ items, active, onChange, size = "md",
             onClick={() => onChange(item.key)}
             onKeyDown={(e) => onKeyDown(e, i)}
             aria-label={item.badge ? `${item.label}, ${item.badge} ${item.badgeLabel ?? "new"}` : undefined}
-            className={`${sizing} rounded-[9px] px-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`${sizing} px-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               selected
                 ? "bg-surface font-semibold text-text shadow-[0_1px_2px_rgba(16,24,40,0.1)]"
                 : "font-medium text-text-secondary hover:text-text"
@@ -60,7 +60,7 @@ export default function SegmentedControl({ items, active, onChange, size = "md",
           >
             {item.label}
             {!!item.badge && item.badge > 0 && (
-              <span aria-hidden className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 align-[1px] text-caption font-bold leading-none text-on-accent">
+              <span aria-hidden className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 align-[1px] text-caption font-bold leading-none text-on-accent">
                 {item.badge > 99 ? "99+" : item.badge}
               </span>
             )}

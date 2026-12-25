@@ -28,7 +28,7 @@ export default function FormBadge({ score, trend, size = "sm" }: Props) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full ring-1 font-semibold tabular-nums ${colour} ${
+      className={`inline-flex items-center ring-1 font-semibold tabular-nums ${colour} ${
         size === "md"
           ? "px-2.5 py-1 text-body"
           : "px-1.5 py-0.5 text-caption"

@@ -20,7 +20,7 @@ function AssessmentRow({ a }: { a: ShortlistPlayerAssessment }) {
   const p = PRIORITY_STYLES[a.fit_priority] ?? PRIORITY_STYLES.low;
   return (
     <li className="flex items-start gap-3 px-4 py-3">
-      <div className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${p.dot}`} />
+      <div className={`mt-1.5 h-2 w-2 shrink-0 ${p.dot}`} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-body font-semibold text-text">{a.name}</span>
@@ -81,7 +81,7 @@ export function ShortlistReviewPanel({ shortlistId, itemCount }: ShortlistReview
             </button>
           )}
           {verdict && (
-            <span className={`rounded-full px-2.5 py-0.5 text-caption font-semibold ring-1 ${verdict.cls}`}>
+            <span className={`px-2.5 py-0.5 text-caption font-semibold ring-1 ${verdict.cls}`}>
               {verdict.label}
             </span>
           )}

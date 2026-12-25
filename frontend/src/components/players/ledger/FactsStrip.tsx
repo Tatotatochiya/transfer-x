@@ -177,7 +177,7 @@ export default function FactsStrip({
                 {fairValue ? money(fairValue.fair_value) : "—"}
               </span>
               {fairValue?.free_transfer_likely && (
-                <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-border">
+                <span className="bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-border">
                   Free transfer likely
                 </span>
               )}
@@ -242,9 +242,9 @@ export default function FactsStrip({
 
           {showSpectrum && fvLow != null && fvHigh != null && fvMid != null && (
             <div className={bid != null ? "mt-8" : "mt-5"}>
-              <div className="relative h-2.5 rounded-full bg-surface-inset ring-1 ring-border">
+              <div className="relative h-2.5 bg-surface-inset ring-1 ring-border">
                 <div
-                  className="absolute inset-y-0 rounded-full bg-accent-bg-strong"
+                  className="absolute inset-y-0 bg-accent-bg-strong"
                   style={{
                     left: `${specPos(fvLow)}%`,
                     width: `${Math.max(4, specPos(fvHigh) - specPos(fvLow))}%`,
@@ -253,7 +253,7 @@ export default function FactsStrip({
                 <span
                   aria-hidden="true"
                   title={`Model ${money(fvMid)}`}
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text ring-2 ring-surface"
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 bg-text ring-2 ring-surface"
                   style={{ left: `${specPos(fvMid)}%` }}
                 />
                 {bid != null && bidPos != null && (
@@ -268,7 +268,7 @@ export default function FactsStrip({
                     <span
                       aria-hidden="true"
                       title={`Your offer ${money(bid)}`}
-                      className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
+                      className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 bg-accent ring-2 ring-surface"
                       style={{ left: `${bidPos}%` }}
                     />
                   </>
@@ -290,7 +290,7 @@ export default function FactsStrip({
             <div className="mt-2">
               <p className="text-headline font-bold tabular-nums text-text">{end ? monthYear(end) : "—"}</p>
               {urgencyText && (
-                <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-caption font-semibold ${urgencyCls}`}>
+                <span className={`mt-1.5 inline-block px-2 py-0.5 text-caption font-semibold ${urgencyCls}`}>
                   {urgencyText}
                 </span>
               )}
@@ -327,7 +327,7 @@ export default function FactsStrip({
 
       {/* Populated secondary facts strip */}
       {hasSecondary && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] overflow-hidden rounded-[10px] bg-surface ring-1 ring-border">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] overflow-hidden bg-surface ring-1 ring-border">
           {lastMove && (
             <Cell
               label="Last transfer"

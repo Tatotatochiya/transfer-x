@@ -216,7 +216,7 @@ export default function AgentClientPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-text-muted">Status</span>
-                <span className={`rounded-full px-2 py-0.5 text-caption font-medium ring-1 ${CLIENT_STATUS_COLORS[clientStatus]}`}>
+                <span className={`px-2 py-0.5 text-caption font-medium ring-1 ${CLIENT_STATUS_COLORS[clientStatus]}`}>
                   {CLIENT_STATUS_LABELS[clientStatus]}
                 </span>
               </div>
@@ -252,7 +252,7 @@ export default function AgentClientPage() {
               <div className="space-y-2">
                 {alerts.slice(0, 10).map((alert) => (
                   <div key={alert.id} className="flex items-start gap-2.5 rounded-lg bg-surface-inset px-3 py-2">
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${ALERT_SEVERITY_DOT[alert.severity]}`} />
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 ${ALERT_SEVERITY_DOT[alert.severity]}`} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-caption font-semibold text-text-secondary">
@@ -291,7 +291,7 @@ export default function AgentClientPage() {
                           : "bg-surface-inset ring-input-border text-text-muted hover:text-text hover:ring-accent"
                       }`}
                     >
-                      {clientStatus === s && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                      {clientStatus === s && <span className="h-1.5 w-1.5 bg-current" />}
                       {CLIENT_STATUS_LABELS[s]}
                     </button>
                   ))}

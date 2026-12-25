@@ -143,7 +143,7 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Your account"
-        className="flex h-[2.75rem] w-[2.75rem] items-center justify-center overflow-hidden rounded-full bg-accent-bg text-lite-body font-extrabold text-accent ring-1 ring-border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex h-[2.75rem] w-[2.75rem] items-center justify-center overflow-hidden bg-accent-bg text-lite-body font-extrabold text-accent ring-1 ring-border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {identity.crestUrl ? <FallbackImage src={identity.crestUrl} name={initial} kind="club" sizeClass="h-full w-full" colorClass="" /> : initial}
       </button>
@@ -151,7 +151,7 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(23.75rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-5 shadow-2xl ring-1 ring-border"
+          className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(23.75rem,calc(100vw-2rem))] bg-surface p-5 shadow-2xl ring-1 ring-border"
         >
           <p className="text-lite-body font-extrabold text-text">{identity.name ?? "Your club"}</p>
           {identity.subLabel && <p className="text-lite-caption text-text-muted">{identity.subLabel}</p>}
