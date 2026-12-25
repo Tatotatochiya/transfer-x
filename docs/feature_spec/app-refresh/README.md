@@ -499,9 +499,9 @@ Also update the changelog and `SESSION_HANDOVER.md`.
 One commit per step. Each step leaves the app working and the tests passing. Pull requests: step 1 with this spec; steps 2 to 4 together; then a page, or two small ones, at a time.
 
 1. **Figures:** the two fixes at the end of 8.2, with tests. *Built 2026-12-25.*
-2. **Theme:** 2.1 to 2.3, the `rounded-full` sweep, `PAIRS`, the `round` rule.
-3. **Shared pieces:** section 3, with tests for `timeTone`, `Direction`, form bands and step states.
-4. **Shell:** section 4.
+2. **Theme:** 2.1 to 2.3, the `rounded-full` sweep, `PAIRS`, the `round` rule. *Built 2026-12-25.*
+3. **Shared pieces:** section 3, with tests for `timeTone`, `Direction`, form bands and step states. *Built 2026-12-25. "Your move" is already blue in the shared pieces; the rest of section 9 waits for step 11. Step labels start at 768px, not 640px (3.5).*
+4. **Shell:** section 4. *Built 2026-12-25. The side menu never had a Deadline day item, so there was none to keep: the page is reached from its banner. The `--dir-*` tokens went here, since nothing used them.*
 5. **Dashboard:** section 5, with `groupWaiting`.
 6. **Offer page:** section 6.
 7. **Browse players:** section 7.
