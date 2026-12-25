@@ -904,8 +904,7 @@ async def record_loan(
 
 HOLD = ("API-Football has {player} playing for {club}. TransferEx staff are checking his registration "
         "before this deal can complete.")
-LOAN_NOTE = ("API-Football has {player} on loan at {club}. A loan doesn't change who holds his "
-             "registration, so this deal can go ahead.")
+LOAN_NOTE = "In real life {player} is on loan at {club}. That doesn't affect this deal."
 
 
 async def deal_notice(db: AsyncSession, deal, *, today: date | None = None) -> dict:

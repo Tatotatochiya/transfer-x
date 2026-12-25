@@ -31,6 +31,15 @@ describe("DealProgress", () => {
     expect(row()[2]).toHaveClass("bg-step-wait-bg");
   });
 
+  it("says Done at the end, and can be the line alone", () => {
+    const { unmount } = render(<DealProgress deal={deal({ status: "COMPLETED", stage: "COMPLETED" })} negotiation={null} yourMove={false} />);
+    expect(screen.getByText("Done")).toBeInTheDocument();
+    unmount();
+    render(<DealProgress deal={deal()} negotiation={null} yourMove lineOnly />);
+    expect(screen.getByText(/^Step 3 of 6:/)).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
   it("greys every step once the deal has collapsed", () => {
     render(<DealProgress deal={deal({ status: "COLLAPSED" })} negotiation={null} yourMove={false} />);
     expect(screen.getAllByText("Collapsed at personal terms")).toHaveLength(2);

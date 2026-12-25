@@ -36,6 +36,12 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **A clearer deal page (app refresh step 9):** the steps come first, then what to do next beside a new Key dates card: today, when the buying club's window opens, and when the deal collapses.
+- The terms are in cards. "What you pay" (or "What Chelsea get") adds a loan fee and a compulsory purchase together and compares the total with the model. "Loan terms" says who pays his wages in pounds: "All £52,000 a week".
+- Phones and tablets have four tabs: Terms, Messages, Documents and More. Old `?tab=` links still work.
+- "Mark fee undisclosed" moved into the deal's More menu.
+- When there's nothing to do on a deal, it says so.
+- `GET /deals/{id}/real-world` also returns `window_country`.
 - **A clearer player page (app refresh step 8):** one panel at the top says what's happening and holds the buttons: "3 clubs have bid for him", "Chelsea want £36M", or "Chelsea are asking £16M" with the gap to the model.
 - One card of facts under it: the model's value and range, what paying it would leave of your budget, his contract with the time left, and form. On your own player, your value replaces the budget and is edited there.
 - Season stats are one table with full column names. Phones show four columns, and "All columns" opens the rest.

@@ -80,7 +80,7 @@ describe("getDealStatus: finished deals", () => {
 
   it("a completed deal without instalments was paid on completion", () => {
     const v = getDealStatus(deal({ status: "COMPLETED", stage: "COMPLETED" }), viewer());
-    expect(v.body).toBe("Paid on completion.");
+    expect(v.body).toBe("The £5.4M fee was paid on completion.");
     expect(v.secondary).toBeUndefined();
   });
 
@@ -105,19 +105,18 @@ describe("getDealStatus: confirmed", () => {
     expect(v.secondary).toEqual({ kind: "open-messages", label: "Message Castlebrook" });
   });
 
-  it("is on hold when he moved in real life, with the window as a strip too", () => {
+  it("is on hold when he moved in real life, whatever the window does", () => {
     const v = getDealStatus(confirmed(), viewer({ realWorld: { hold: "API-Football has him at Arsenal.", window: "The window in England is closed." } }));
     expect(v).toMatchObject({ tone: "hold", overline: "Completion on hold", headline: "Completion waits: Bram Wouters has moved in real life" });
     expect(v.body).toContain("Only completing the transfer waits");
     expect(v.primary).toBeUndefined();
-    expect(v.strips).toHaveLength(1);
-    expect(v.strips[0].title).toBe("Completes when the transfer window opens");
+    expect(v.strips).toEqual([]);
   });
 
   it("waits for a closed window", () => {
     const v = getDealStatus(confirmed(), viewer({ realWorld: { hold: null, window: "The window in England is closed." } }));
     expect(v).toMatchObject({ tone: "hold", headline: "Completes when the transfer window opens", strips: [] });
-    expect(v.body).toContain("Both clubs are told when it opens");
+    expect(v.body).toBe("The paperwork is done. Both clubs are told when the window opens.");
   });
 
   it("staff see it is ready", () => {
@@ -161,9 +160,20 @@ describe("getDealStatus: paperwork", () => {
     expect(v.secondary).toBeUndefined();
   });
 
-  it("R-e: a hold and a closed window both show as strips before Confirmed", () => {
-    const v = getDealStatus(paperwork(), viewer({ realWorld: { hold: "He moved.", window: "Closed." } }));
-    expect(v.strips.map((s) => s.title)).toEqual(["Completion on hold: moved in real life", "Completes when the transfer window opens"]);
+  it("R-e: before Confirmed only a hold is a strip; the window is in Key dates and a loan elsewhere under the terms", () => {
+    const strips = (realWorld: { hold: string | null; window: string | null; note?: string }) =>
+      getDealStatus(paperwork(), viewer({ realWorld })).strips.map((s) => s.title);
+    expect(strips({ hold: "He moved.", window: "Closed." })).toEqual(["Completion on hold: moved in real life"]);
+    expect(strips({ hold: null, window: "Closed.", note: "On loan elsewhere." })).toEqual([]);
+  });
+});
+
+describe("getDealStatus: waiting with nothing else to say", () => {
+  const preparing = deal({ stage: "PERSONAL_TERMS", commission_agent_id: "a", agent: { id: "a", display_name: "Sofia Reyes", agency_name: "SR" } });
+
+  it("promises the alert only to the buying club, the one that gets it", () => {
+    expect(getDealStatus(preparing, viewer())).toMatchObject({ tone: "wait", body: "Nothing for you to do. You'll get an alert when they're ready." });
+    expect(getDealStatus(preparing, viewer({ side: "seller" }))).toMatchObject({ tone: "wait", body: "Nothing for you to do." });
   });
 });
 
@@ -269,7 +279,7 @@ describe("getDealStatus: agent negotiation", () => {
 
   it("with no negotiation record, a club waits on the agent", () => {
     expect(getDealStatus(an(), viewer({ negotiation: undefined })))
-      .toMatchObject({ tone: "wait", headline: "Luka Brandt hasn't proposed his commission yet" });
+      .toMatchObject({ tone: "wait", headline: "Luka Brandt hasn't proposed their commission yet" });
   });
 });
 

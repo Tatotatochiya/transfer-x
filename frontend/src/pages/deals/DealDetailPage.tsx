@@ -13,7 +13,7 @@ import AgentNegotiationWorkspace from "../../components/deals/AgentNegotiationWo
 import AgreedOfferHistory from "../../components/deals/AgreedOfferHistory";
 import CollapseDealDialog from "../../components/deals/CollapseDealDialog";
 import DealHeader from "../../components/deals/DealHeader";
-import ExpiryLine from "../../components/transfer/ExpiryLine";
+import DealKeyDates from "../../components/deals/DealKeyDates";
 import DealMoreMenu from "../../components/deals/DealMoreMenu";
 import { AskToCancelDialog, CancellationRequestBanner, canAskToCancel } from "../../components/deals/DealCancellation";
 import DealNotes from "../../components/deals/DealNotes";
@@ -34,14 +34,20 @@ import { modelReference } from "../../lib/offerTerms";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
 
-type Tab = "overview" | "messages" | "documents" | "history" | "activity";
-const TABS: Tab[] = ["overview", "messages", "documents", "history", "activity"];
+/** `history` and `activity` are tabs from 1024px and open rows in More below it. */
+type Tab = "terms" | "messages" | "documents" | "more" | "history" | "activity";
+const TABS: Tab[] = ["terms", "messages", "documents", "more", "history", "activity"];
+
+/** The section ?tab= asks for; "overview" is what Terms was called before. */
+function tabFrom(param: string | null): Tab {
+  return (TABS as string[]).includes(param ?? "") ? (param as Tab) : "terms";
+}
 
 function focusHeadline() {
   requestAnimationFrame(() => document.getElementById("deal-status-headline")?.focus());
 }
 
-/** A row in the phone and tablet Overview that opens in place; its content
+/** A row in the phone and tablet More tab that opens in place; its content
  *  (and its queries) render only once it is open. */
 function DisclosureRow({ id, title, sub, open, onToggle, children }: {
   id: string; title: string; sub: string; open: boolean; onToggle: () => void; children: ReactNode;
@@ -53,7 +59,7 @@ function DisclosureRow({ id, title, sub, open, onToggle, children }: {
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
-        className="flex min-h-16 w-full items-center justify-between gap-3 px-4 text-left"
+        className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left"
       >
         <span>
           <span className="block text-body font-semibold text-text">{title}</span>
@@ -67,10 +73,10 @@ function DisclosureRow({ id, title, sub, open, onToggle, children }: {
 }
 
 /**
- * The deal room, answer first (docs/feature_spec/deal-room-focus): who the
- * deal is for, what to do next and how far along it is, before anything
- * else. Header → status card → progress → sections (tabs below 1024px, a
- * main column and a messages rail from 1024px).
+ * The deal room, answer first (docs/feature_spec/deal-room-focus, app-refresh
+ * 8.2): who the deal is for, how far along it is, what to do next and by
+ * when, before anything else. Then the sections: tabs below 1024px, a main
+ * column and a messages rail from 1024px.
  */
 export default function DealDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -82,10 +88,11 @@ export default function DealDetailPage() {
   const isPlayer = user?.user_type === "PLAYER";
   const isStaff = user?.is_superuser ?? false;
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const isPhone = useMediaQuery("(max-width: 639px)") && !isDesktop;
   const [params, setParams] = useSearchParams();
-  const param = (TABS as string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
+  const param = tabFrom(params.get("tab"));
   const [railTab, setRailTab] = useState<"messages" | "documents">(param === "documents" ? "documents" : "messages");
-  const [mainTab, setMainTab] = useState<"overview" | "history" | "activity">(param === "history" || param === "activity" ? param : "overview");
+  const [mainTab, setMainTab] = useState<"terms" | "history" | "activity">(param === "history" || param === "activity" ? param : "terms");
   const [disclosures, setDisclosures] = useState<Set<string>>(() => new Set(param === "history" || param === "activity" ? [param] : []));
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [medicalOpen, setMedicalOpen] = useState(false);
@@ -139,7 +146,7 @@ export default function DealDetailPage() {
   }
   if (isError || !deal) {
     return (
-      <div className="rounded-xl bg-danger-bg px-5 py-4 text-small text-danger-text ring-1 ring-danger-border">
+      <div className="bg-danger-bg px-5 py-4 text-small text-danger-text ring-1 ring-danger-border">
         Deal not found.{" "}
         <button onClick={() => navigate(-1)} className="underline">Go back</button>
       </div>
@@ -169,10 +176,12 @@ export default function DealDetailPage() {
     terms?.player_consent === "PENDING" && !terms.player_has_account && terms.agent_id == null;
   const canRecordMedical = isStaff || (isBuyer && atPaperwork && deal.status === "IN_PROGRESS" && canDealWrite);
   const viewerSide: "buyer" | "seller" | null = isBuyer ? "buyer" : isSeller ? "seller" : null;
+  const side = isAgent ? null : viewerSide;
+  const canHideFee = deal.status !== "COLLAPSED" && ((isParty && (canDealWrite || can("FINANCE_WRITE"))) || isStaff);
   const canSeeRoom = isParty || isAgent || isPlayer;
 
   const view = getDealStatus(deal, {
-    side: isAgent ? null : viewerSide, isAgent, isPlayer, isStaff, canWrite: canDealWrite,
+    side, isAgent, isPlayer, isStaff, canWrite: canDealWrite,
     canSetPersonalTerms, canRecordConsent, canRecordMedical, negotiation, realWorld,
   });
 
@@ -180,7 +189,8 @@ export default function DealDetailPage() {
   function writeTab(t: Tab) {
     setParams((p) => { const n = new URLSearchParams(p); n.set("tab", t); return n; }, { replace: true });
   }
-  const section: Tab = param === "messages" || param === "documents" ? param : "overview";
+  const section = param === "messages" || param === "documents" ? (canSeeRoom ? param : "terms")
+    : param === "terms" ? "terms" : "more";
   function toggleDisclosure(key: string) {
     setDisclosures((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   }
@@ -190,8 +200,8 @@ export default function DealDetailPage() {
     requestAnimationFrame(() => document.getElementById("deal-sections")?.scrollIntoView({ block: "start" }));
   }
   function showSchedule() {
-    if (isDesktop) setMainTab("overview");
-    writeTab("overview");
+    if (isDesktop) setMainTab("terms");
+    writeTab("terms");
     setScheduleOpen(true);
     requestAnimationFrame(() => document.getElementById("deal-terms-heading")?.scrollIntoView({ block: "start", behavior: "smooth" }));
   }
@@ -219,14 +229,14 @@ export default function DealDetailPage() {
   ) : null;
   const notes = <DealNotes deal={deal} canAdd={isParty && !!isActive && canDealWrite} />;
 
-  const overview = (
+  const termsTab = (
     <div className="space-y-4">
       {isAgent && deal.stage === "AGENT_NEGOTIATION" && deal.status === "IN_PROGRESS" && (
         <AgentNegotiationWorkspace dealId={deal.id} negotiation={negotiation ?? null} />
       )}
       <TermsDiffSpine dealId={deal.id} isBuyer={isBuyer} />
       <DealTermsCard
-        deal={deal} isPlayer={isPlayer} isBuyer={isBuyer} fairValue={fairValue}
+        deal={deal} side={side} isPlayer={isPlayer} isBuyer={isBuyer} fairValue={fairValue}
         canRecordMedical={canRecordMedical} onRecordMedical={() => setMedicalOpen(true)}
         scheduleOpen={scheduleOpen} onToggleSchedule={() => setScheduleOpen((v) => !v)}
         canManagePostCompletion={deal.status === "COMPLETED" && ((isParty && (canDealWrite || can("FINANCE_WRITE"))) || isStaff)}
@@ -234,30 +244,29 @@ export default function DealDetailPage() {
         onUpdateClauseStatus={(clauseId, status) => actions.updateClauseStatus.mutate({ clauseId, status })}
         instalmentPending={actions.markInstalmentPaid.isPending}
         clausePending={actions.updateClauseStatus.isPending}
-        canToggleFeeVisibility={deal.status !== "COLLAPSED" && ((isParty && (canDealWrite || can("FINANCE_WRITE"))) || isStaff)}
-        onToggleFeeVisibility={(undisclosed) => actions.setFeeVisibility.mutate(undisclosed)}
-        feeVisibilityPending={actions.setFeeVisibility.isPending}
       />
+      {!realWorld?.hold && realWorld?.note && <p className="text-body text-text-muted">{realWorld.note}</p>}
       {isStaff && <DealStaffTools deal={deal} />}
-      {!isDesktop && (
-        <div className="rounded-xl bg-surface ring-1 ring-border">
-          {history && (
-            <DisclosureRow id="deal-history" title="How this was agreed" sub="The offer and its negotiation"
-              open={disclosures.has("history")} onToggle={() => toggleDisclosure("history")}>
-              {history}
-            </DisclosureRow>
-          )}
-          <DisclosureRow id="deal-notes" title="Notes"
-            sub={deal.deal_notes.length ? `${deal.deal_notes.length} note${deal.deal_notes.length === 1 ? "" : "s"}` : "No notes yet"}
-            open={disclosures.has("notes")} onToggle={() => toggleDisclosure("notes")}>
-            {notes}
-          </DisclosureRow>
-          <DisclosureRow id="deal-activity" title="Activity" sub={`Everything that happened on this deal since ${formatDate(deal.created_at)}`}
-            open={disclosures.has("activity")} onToggle={() => toggleDisclosure("activity")}>
-            <DealTimeline dealId={deal.id} />
-          </DisclosureRow>
-        </div>
+    </div>
+  );
+
+  const moreTab = (
+    <div className="bg-surface ring-1 ring-border">
+      {history && (
+        <DisclosureRow id="deal-history" title="How this was agreed" sub="The offer and its negotiation"
+          open={disclosures.has("history")} onToggle={() => toggleDisclosure("history")}>
+          {history}
+        </DisclosureRow>
       )}
+      <DisclosureRow id="deal-notes" title="Notes"
+        sub={deal.deal_notes.length ? `${deal.deal_notes.length} note${deal.deal_notes.length === 1 ? "" : "s"}` : "No notes yet"}
+        open={disclosures.has("notes")} onToggle={() => toggleDisclosure("notes")}>
+        {notes}
+      </DisclosureRow>
+      <DisclosureRow id="deal-activity" title="Activity" sub={`Everything that happened on this deal since ${formatDate(deal.created_at)}`}
+        open={disclosures.has("activity")} onToggle={() => toggleDisclosure("activity")}>
+        <DealTimeline dealId={deal.id} />
+      </DisclosureRow>
     </div>
   );
 
@@ -270,98 +279,107 @@ export default function DealDetailPage() {
       onCollapse={() => setCollapseOpen(true)}
       canAskToCancel={canAskToCancel(deal, isParty, canDealWrite)}
       onAskToCancel={() => setCancelOpen(true)}
+      feeUndisclosed={!!deal.fee_undisclosed}
+      onToggleFeeVisibility={canHideFee && !actions.setFeeVisibility.isPending
+        ? () => actions.setFeeVisibility.mutate(!deal.fee_undisclosed) : undefined}
     />
   );
 
   return (
     <div>
-      <DealHeader deal={deal} moreMenu={moreMenu} />
-      {/* Product ADR 0014: an uncompleted deal collapses when the buying
-          club's window closes. */}
-      {isActive && deal.expires_at && (
-        <div className="mt-2"><ExpiryLine at={deal.expires_at} label="Collapses unless completed by" /></div>
-      )}
+      <DealHeader deal={deal} side={side} moreMenu={moreMenu} />
 
       {isParty && deal.cancellation_requested_by_club_id && (
         <div className="mt-4">
           <CancellationRequestBanner deal={deal} myClubId={myClub?.id} canDealWrite={canDealWrite} />
         </div>
       )}
-      <div className="mt-4">
-        <DealStatusCard
-          view={view} deal={deal} viewerSide={isAgent ? null : viewerSide} actions={actions}
-          onOpenMessages={openMessages} onShowSchedule={showSchedule} onRecordMedical={() => setMedicalOpen(true)}
-          reminder={(view.tone === "wait" || view.tone === "you") && (isParty || isAgent) ? <MoveReminder subjectType="deal" subjectId={deal.id} /> : undefined}
-        />
-        <DemoDealControls dealId={deal.id} waiting={view.tone === "wait" && isParty} waitingOn={view.overline} />
-      </div>
-      <div className="mt-3">
-        <DealProgress deal={deal} negotiation={negotiation} yourMove={view.tone === "you"} />
-      </div>
+
+      {/* A phone's Messages tab is the conversation, with only the step above it. */}
+      {isPhone && section === "messages" ? (
+        <DealProgress deal={deal} negotiation={negotiation} yourMove={view.tone === "you"} lineOnly />
+      ) : (
+        <>
+          <div className="mt-4">
+            <DealProgress deal={deal} negotiation={negotiation} yourMove={view.tone === "you"} />
+          </div>
+          <div className="mt-4 grid gap-4 xl:auto-cols-fr xl:grid-flow-col xl:gap-5">
+            <DealStatusCard
+              view={view} deal={deal} viewerSide={side} actions={actions}
+              onOpenMessages={openMessages} onShowSchedule={showSchedule} onRecordMedical={() => setMedicalOpen(true)}
+              reminder={(view.tone === "wait" || view.tone === "you") && (isParty || isAgent) ? <MoveReminder subjectType="deal" subjectId={deal.id} /> : undefined}
+            />
+            <DealKeyDates deal={deal} realWorld={realWorld} yours={view.tone === "you"} />
+          </div>
+          <DemoDealControls dealId={deal.id} waiting={view.tone === "wait" && isParty} waitingOn={view.overline} />
+        </>
+      )}
 
       {isDesktop ? (
-        <div className={`mt-4 ${canSeeRoom ? "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5" : ""}`}>
-          <div className="min-w-0">
-            <Tabs
-              className="mb-4"
-              active={mainTab}
-              onChange={(k) => { setMainTab(k as typeof mainTab); writeTab(k as Tab); }}
-              tabs={[
-                { key: "overview", label: "Overview" },
-                ...(history ? [{ key: "history", label: "How this was agreed" }] : []),
-                { key: "activity", label: "Activity" },
-              ]}
-            />
-            {mainTab === "history" && history ? (
-              <div className="rounded-xl bg-surface p-5 ring-1 ring-border">{history}</div>
-            ) : mainTab === "activity" ? (
-              <div className="space-y-6 rounded-xl bg-surface p-5 ring-1 ring-border">
-                <section>
-                  <h3 className="mb-2 text-body font-bold text-text">Notes</h3>
-                  {notes}
-                </section>
-                <section>
-                  <h3 className="mb-3 text-body font-bold text-text">Activity</h3>
-                  <DealTimeline dealId={deal.id} />
-                </section>
-              </div>
-            ) : overview}
-          </div>
-          {canSeeRoom && (
-            <aside aria-label="Messages and documents" className="sticky top-20 flex max-h-[calc(100vh-104px)] flex-col rounded-xl bg-surface ring-1 ring-border">
-              <div className="p-3">
-                <SegmentedControl
-                  idPrefix="deal-rail" ariaLabel="Messages and documents" size="sm"
-                  items={[{ key: "messages", label: "Messages", badge: unread, badgeLabel: "unread" }, { key: "documents", label: "Documents" }]}
-                  active={railTab}
-                  onChange={(k) => { setRailTab(k as typeof railTab); writeTab(k as Tab); }}
-                />
-              </div>
-              <div role="tabpanel" id={`deal-rail-panel-${railTab}`} aria-labelledby={`deal-rail-tab-${railTab}`}
-                className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5">
-                {railTab === "messages" ? messages : documents}
-              </div>
-            </aside>
-          )}
-        </div>
-      ) : (
-        <div id="deal-sections" className="mt-5 scroll-mt-16">
-          {canSeeRoom && (
-            <div className="mb-4">
-              <SegmentedControl
-                idPrefix="deal-section" ariaLabel="Deal sections"
-                items={[{ key: "overview", label: "Overview" }, { key: "messages", label: "Messages", badge: unread, badgeLabel: "unread" }, { key: "documents", label: "Documents" }]}
-                active={section}
-                onChange={(k) => writeTab(k as Tab)}
-              />
+        <>
+          <Tabs
+            className="mb-5 mt-5"
+            ariaLabel="Deal sections"
+            active={mainTab === "history" && !history ? "terms" : mainTab}
+            onChange={(k) => { setMainTab(k as typeof mainTab); writeTab(k as Tab); }}
+            tabs={[
+              { key: "terms", label: "Terms" },
+              ...(history ? [{ key: "history", label: "How this was agreed" }] : []),
+              { key: "activity", label: "Activity" },
+            ]}
+          />
+          <div className={canSeeRoom ? "grid grid-cols-[minmax(0,1fr)_320px] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_336px]" : ""}>
+            <div className="min-w-0">
+              {mainTab === "history" && history ? (
+                <div className="bg-surface p-5 ring-1 ring-border">{history}</div>
+              ) : mainTab === "activity" ? (
+                <div className="space-y-6 bg-surface p-5 ring-1 ring-border">
+                  <section>
+                    <h3 className="mb-2 text-section font-semibold text-text">Notes</h3>
+                    {notes}
+                  </section>
+                  <section>
+                    <h3 className="mb-3 text-section font-semibold text-text">Activity</h3>
+                    <DealTimeline dealId={deal.id} />
+                  </section>
+                </div>
+              ) : termsTab}
             </div>
-          )}
-          <div role={canSeeRoom ? "tabpanel" : undefined} id={`deal-section-panel-${section}`}
-            aria-labelledby={canSeeRoom ? `deal-section-tab-${section}` : undefined}>
-            {section === "messages" && canSeeRoom ? <div className="rounded-xl bg-surface p-4 ring-1 ring-border">{messages}</div>
-              : section === "documents" && canSeeRoom ? <div className="rounded-xl bg-surface p-4 ring-1 ring-border">{documents}</div>
-              : overview}
+            {canSeeRoom && (
+              <aside aria-label="Messages and documents" className="sticky top-20 flex max-h-[calc(100vh-104px)] flex-col bg-surface ring-1 ring-border">
+                <div className="p-3">
+                  <SegmentedControl
+                    idPrefix="deal-rail" ariaLabel="Messages and documents" size="sm"
+                    items={[{ key: "messages", label: "Messages", badge: unread, badgeLabel: "unread" }, { key: "documents", label: "Documents" }]}
+                    active={railTab}
+                    onChange={(k) => { setRailTab(k as typeof railTab); writeTab(k as Tab); }}
+                  />
+                </div>
+                <div role="tabpanel" id={`deal-rail-panel-${railTab}`} aria-labelledby={`deal-rail-tab-${railTab}`}
+                  className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5">
+                  {railTab === "messages" ? messages : documents}
+                </div>
+              </aside>
+            )}
           </div>
+        </>
+      ) : (
+        <div id="deal-sections" className="mt-4 scroll-mt-16">
+          <Tabs
+            className="mb-4"
+            ariaLabel="Deal sections"
+            active={section}
+            onChange={(k) => writeTab(k as Tab)}
+            tabs={[
+              { key: "terms", label: "Terms" },
+              ...(canSeeRoom ? [{ key: "messages", label: "Messages", count: unread }, { key: "documents", label: "Documents" }] : []),
+              { key: "more", label: "More" },
+            ]}
+          />
+          {section === "messages" ? <div className="bg-surface p-4 ring-1 ring-border">{messages}</div>
+            : section === "documents" ? <div className="bg-surface p-4 ring-1 ring-border">{documents}</div>
+            : section === "more" ? moreTab
+            : termsTab}
         </div>
       )}
 

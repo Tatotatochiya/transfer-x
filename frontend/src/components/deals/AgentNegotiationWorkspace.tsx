@@ -163,7 +163,8 @@ export default function AgentNegotiationWorkspace({
           {editing ? (
             <>
               <Button
-                variant="primary"
+                // "Accept counter" is the page's solid button while a counter waits.
+                variant={negotiation?.proposed_by === "BUYER" && club === "PENDING" ? "secondary" : "primary"}
                 size="sm"
                 loading={saveMutation.isPending}
                 onClick={handleSave}

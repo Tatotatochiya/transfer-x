@@ -338,34 +338,44 @@ the Offer history tab from 1024px).
 
 Route: `/deals/:id`. Reference: same file, "Contract negotiation".
 
-Answer first ([spec](../feature_spec/deal-room-focus/README.md)). Four blocks in this order on
-every device: header → status card → progress → sections.
+Answer first ([spec](../feature_spec/deal-room-focus/README.md), restyled by
+[app refresh 8.2](../feature_spec/app-refresh/README.md)). In this order on every device:
+header → steps → status panel and key dates → sections.
 
-**Header** — "← Back", the player as the page's only h1 (22px/700, 24px at `lg`) beside a 52px
-photo or initials, the route `{seller} → {buyer}` (and the agent at `lg`), and the fee with
-"{type} · {payment}". The More menu (Ask TransferX, Collapse deal…) sits at the right. No status
-badge.
+**Header** — "← Back" with More (a text link) at the right. The player as the page's only h1
+beside a 60px photo (hidden on phones), "**Loan to Fulham** from Chelsea, then they must buy" or
+"**To Fulham** from Chelsea, permanent", then position and agent. The selling club isn't told its
+own name. The fee is on the right with "fee" or "loan fee" under it. More holds Ask TransferEx,
+the undisclosed-fee switch, asking to cancel, and Collapse deal.
 
-**Status card** — the one place that says what happens next: an overline ("Your move", "Waiting
-on {club}", "Completed"…) with a due date or idle days, a 19–20px/700 headline, one or two plain
-sentences, and the primary and secondary buttons (full width on phones, a 200–220px column from
-`sm`). A 3px bar along the top is
-blue for your move, dark grey when waiting, amber on hold, green when done, red when collapsed. At Paperwork the checklist
-sits inside it (behind "Show the 4 paperwork steps" on phones). Real-world and window notices are
-amber strips at its foot. Worked out by `components/deals/dealStatus.ts`.
+**Steps** — the shared arrows (`DealProgress`): labelled from 768px; on phones "Step 3 of 6:
+Personal terms" above them and "Show all stages" below.
 
-**Progress** — phones: "Step n of N · {stage}", a 6px bar and "Show all stages". From `sm`: the
-pill row (Agreement · Agent · Personal terms · Paperwork · Confirmed · Completed; Agent only with
-an agent) and a sentence of what each stage agreed.
+**Status panel** — the one place that says what happens next (`StatusCardShell`): "Your move",
+"Waiting on {club}", "Completed"… with the time left or idle days, a headline, one or two plain
+sentences and the buttons (full width on phones). Its top bar is blue for your move, dark grey
+when waiting, amber on hold, green when done, red when collapsed. A wait with nothing else to say
+reads "Nothing for you to do." At Paperwork the checklist sits inside it (behind "Show the 4
+paperwork steps" on phones). A real-life move that holds completion is an amber strip at its
+foot. Worked out by `components/deals/dealStatus.ts`.
 
-**Sections** — below 1024px a segmented control, Overview · Messages · Documents, with "How this
-was agreed", Notes and Activity as disclosure rows in Overview. From 1024px the main column has
-tabs (Overview · How this was agreed · Activity) and a 340px sticky rail holds Messages ·
-Documents. `?tab=` names the section on every device.
+**Key dates** (`DealKeyDates`) — beside the panel from 1280px, under it below: today, when the
+buying club's window opens, and when the deal collapses. The time left is only coloured when it's
+the viewer's move. Hidden once the deal is over, or when it has no dates.
 
-**Agreed terms** — one card, two columns from `sm`: fee (with fair value), loan terms, payment
-(the instalments open in place), sell-on, wage and contract, signing bonus, agent commission,
-add-ons (open in place), player consent and medical.
+**Sections** — from 1024px, tabs (Terms · How this was agreed · Activity) with a 320px sticky
+rail (336px from 1280px) for Messages · Documents. Below 1024px, tabs (Terms · Messages ·
+Documents · More), where More holds "How this was agreed", Notes and Activity as disclosure rows.
+On phones the Messages tab leaves out the steps, panel and dates, and keeps one line for the step.
+`?tab=` names the section on every device; the old `overview` opens Terms.
+
+**Terms** (`DealTermsCard`) — two white cards, side by side when there's room. "What Chelsea get"
+(the seller), "What you pay" (the buyer) or "What Fulham pay" (anyone else): the fee, the purchase
+after a loan, a total under a thick rule when he must be bought, then the model's value, range
+and the gap. "Loan terms" (starts, ends, who pays his wages in pounds, early recall) or "Deal
+terms" (payment, sell-on, add-ons; the schedule and add-ons open in place). "Player and agent"
+appears once there's a wage, bonus, commission, consent or medical. A loan elsewhere in real life
+that doesn't affect the deal is one muted line under the cards.
 
 **Terms diff** — the spine of the screen. Header `"Terms — version {n} proposed by {club}"` with
 `"{n} of {n} terms changed · sent {when}"` beneath, and the state right in amber.

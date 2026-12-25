@@ -4,9 +4,8 @@ import { useNavigate } from "react-router-dom";
 import type { PlayerDetail } from "../../types/api";
 import FallbackImage from "../ui/FallbackImage";
 import ClubLink from "../ui/ClubLink";
+import { positionLabel } from "../../lib/badges";
 import VerifiedBadge from "../verification/VerifiedBadge";
-
-const POSITION: Record<string, string> = { GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", FWD: "Forward" };
 
 // Heights and weights arrive as bare numbers from the vendor ("195"); give them units.
 const unit = (v: string | null | undefined, u: string) => (v ? (/^\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()} ${u}` : v) : null);
@@ -33,7 +32,7 @@ export default function PlayerHeader({ player, isMyPlayer, controls, actions }: 
   const loan = player.active_loan;
   const parent = loan?.parent_club?.name ?? loan?.parent_world_team?.name;
   const who = list([
-    player.position && <b className="font-semibold text-text">{POSITION[player.position] ?? player.position}</b>,
+    player.position && <b className="font-semibold text-text">{positionLabel(player.position)}</b>,
     isMyPlayer ? "your player"
       : clubName ? (
         <ClubLink id={player.current_club?.id ?? player.on_platform_club_id} worldTeamId={player.world_team?.id} name={clubName} />

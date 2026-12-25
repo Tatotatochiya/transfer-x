@@ -132,14 +132,15 @@ describe("DealDetailPage, answer first", () => {
     const rail = await screen.findByRole("complementary", { name: "Messages and documents" });
     expect(within(rail).getByText("MESSAGES")).toBeInTheDocument();
     expect(screen.getAllByText("MESSAGES")).toHaveLength(1);
-    expect(screen.queryByRole("tablist", { name: "Deal sections" })).not.toBeInTheDocument();
+    const sections = screen.getByRole("tablist", { name: "Deal sections" });
+    expect(within(sections).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Terms", "Activity"]);
   });
 
   it("collapse is in the More menu only, for a club that can write, and opens the dialog", async () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: /Collapse deal/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "More ⋯" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Collapse deal…" }));
     const dialog = screen.getByRole("dialog", { name: "Collapse this deal?" });
     await userEvent.type(within(dialog).getByLabelText("Reason (optional)"), "Failed the medical");
@@ -152,7 +153,7 @@ describe("DealDetailPage, answer first", () => {
     renderPage();
     expect(await screen.findByText("Your club's move")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark the agreement signed" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "More ⋯" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
     expect(screen.queryByRole("menuitem", { name: "Collapse deal…" })).not.toBeInTheDocument();
   });
 
@@ -184,29 +185,67 @@ describe("DealDetailPage, answer first", () => {
       current = deal(loan);
       withModel();
       renderPage();
-      expect(await screen.findByText("Total with purchase £10.5M")).toBeInTheDocument();
-      expect(screen.getByText("48.8% under model")).toBeInTheDocument();
-      expect(screen.queryByText(/9\d(\.\d)?% under/)).not.toBeInTheDocument();
+      expect(await screen.findByText("Total is 48.8% under")).toBeInTheDocument();
+      const money = screen.getByRole("region", { name: "What you pay" });
+      expect(money).toHaveTextContent("Loan fee£1.5MYou must then buy him for£9MTotal£10.5MModel valuerange £15M to £26.1M£20.5M");
     });
 
     it("shows the model alone for a loan with only an option", async () => {
       current = deal({ ...loan, obligation_to_buy: false });
       withModel();
       renderPage();
-      expect(await screen.findByText("Model £20.5M")).toBeInTheDocument();
-      expect(screen.queryByText(/under model/)).not.toBeInTheDocument();
+      expect(await screen.findByText("Model value")).toBeInTheDocument();
+      expect(screen.getByText("You can then buy him for")).toBeInTheDocument();
+      expect(screen.queryByText("Total")).not.toBeInTheDocument();
+      expect(screen.queryByText(/% (under|over)/)).not.toBeInTheDocument();
     });
 
     it("says when a loan's start date has passed, until it completes", async () => {
       current = deal(loan);
       const { unmount } = renderPage();
-      expect(await screen.findByText("The start date has passed")).toBeInTheDocument();
+      expect(await screen.findByText("This date has passed")).toBeInTheDocument();
       unmount();
       current = deal({ ...loan, status: "COMPLETED", stage: "COMPLETED" });
       renderPage();
-      expect(await screen.findByText("Loan period")).toBeInTheDocument();
-      expect(screen.queryByText("The start date has passed")).not.toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Loan terms" })).toBeInTheDocument();
+      expect(screen.queryByText("This date has passed")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps old ?tab= links working in the new tabs", async () => {
+    const { unmount } = renderPage("/deals/d1?tab=overview");
+    expect(await screen.findByRole("tab", { name: "Terms" })).toHaveAttribute("aria-selected", "true");
+    unmount();
+    renderPage("/deals/d1?tab=activity");
+    expect(await screen.findByText("TIMELINE")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "More" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("hides the fee from the More menu", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Mark fee undisclosed" }));
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/deals/d1/fee-visibility", { fee_undisclosed: true }));
+  });
+
+  it("puts the window and the collapse date in Key dates, and a loan elsewhere under the terms", async () => {
+    current = deal({ expires_at: "2030-02-01T23:00:00Z" });
+    api.get.mockImplementation(async (url: string) => url.endsWith("/real-world")
+      ? { data: { hold: null, note: "In real life he is on loan at Aston Villa.", window: "Closed.", window_opens_at: "2030-01-01T00:00:00Z", window_country: "England" } }
+      : serve(url));
+    renderPage();
+    const dates = await screen.findByRole("region", { name: "Key dates" });
+    await waitFor(() => expect(dates).toHaveTextContent("England’s window opens. The deal can complete from here."));
+    expect(screen.getByText("In real life he is on loan at Aston Villa.")).toBeInTheDocument();
+    expect(screen.queryByText("Moved in real life")).not.toBeInTheDocument();
+  });
+
+  it("has one solid button, and an open form takes it over", async () => {
+    current = deal({ stage: "PERSONAL_TERMS" });
+    const solid = () => screen.getAllByRole("button").filter((b) => b.classList.contains("bg-accent")).map((b) => b.textContent);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Propose terms" }));
+    expect(solid()).toEqual(["Send to player"]);
   });
 
   it("lets a writing club party mark instalments paid and update add-on clauses on a completed deal", async () => {

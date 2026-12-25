@@ -31,7 +31,7 @@ const NOTE_MAX = 200;
 
 function NoteField({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="sm:col-span-3">
+    <div className="@md:col-span-3">
       <label htmlFor={id} className="mb-1 block text-small font-medium text-text-secondary">Note to the other side <span className="text-text-muted">(optional)</span></label>
       <input id={id} value={value} maxLength={NOTE_MAX} onChange={(e) => onChange(e.target.value)} className={INPUT} />
     </div>
@@ -51,7 +51,7 @@ function ProposeTermsForm({ dealId, actions, onCancel, initial, submitLabel }: {
   const loan = useContractEndDates(dealId).data?.length === 0;  // no end date of its own
   const [note, setNote] = useState("");
   return (
-    <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-3">
+    <div className="@container mt-4 border-t border-rule pt-4"><div className="grid gap-3 @md:grid-cols-3">
       <div>
         <label htmlFor="pt-wage" className="mb-1 block text-small font-medium text-text-secondary">Weekly wage (£)</label>
         <CurrencyInput id="pt-wage" value={wage} onChange={setWage} className={INPUT} />
@@ -62,7 +62,7 @@ function ProposeTermsForm({ dealId, actions, onCancel, initial, submitLabel }: {
       </div>
       <ContractEndField dealId={dealId} id="pt-end" value={end} onChange={setEnd} className={INPUT} />
       {initial && <NoteField id="pt-note" value={note} onChange={setNote} />}
-      <div className="flex flex-wrap gap-2 sm:col-span-3">
+      <div className="flex flex-wrap gap-2 @md:col-span-3">
         <Button
           variant="primary"
           size="lg"
@@ -79,7 +79,7 @@ function ProposeTermsForm({ dealId, actions, onCancel, initial, submitLabel }: {
         </Button>
         <Button variant="ghost" size="lg" onClick={onCancel}>Cancel</Button>
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -99,7 +99,7 @@ function CommissionCounterForm({ actions, onCancel, initialPayer, flatOnly }: {
     ? flatAmount !== "" && !Number.isNaN(flatVal) && flatVal >= 0
     : pct !== "" && pctVal >= 0 && pctVal < 100;
   return (
-    <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-3">
+    <div className="@container mt-4 border-t border-rule pt-4"><div className="grid gap-3 @md:grid-cols-3">
       {flatOnly ? (
         <div>
           <label htmlFor="cc-amount" className="mb-1 block text-small font-medium text-text-secondary">Commission amount (£)</label>
@@ -119,7 +119,7 @@ function CommissionCounterForm({ actions, onCancel, initialPayer, flatOnly }: {
         </select>
       </div>
       <NoteField id="cc-note" value={note} onChange={setNote} />
-      <div className="flex flex-wrap gap-2 sm:col-span-3">
+      <div className="flex flex-wrap gap-2 @md:col-span-3">
         <Button
           variant="primary"
           size="lg"
@@ -136,7 +136,7 @@ function CommissionCounterForm({ actions, onCancel, initialPayer, flatOnly }: {
         </Button>
         <Button variant="ghost" size="lg" onClick={onCancel}>Cancel</Button>
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -270,7 +270,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
     const cls = `w-full ${danger ? "text-danger-text-alt" : ""}`;
     if (a.kind === "open-profile") {
       return (
-        <Link to="/player/profile" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-body font-semibold text-on-accent no-underline shadow-sm hover:bg-accent-hover">
+        <Link to="/player/profile" className="inline-flex min-h-12 w-full items-center justify-center bg-accent px-5 py-2.5 text-body font-semibold text-on-accent no-underline hover:bg-accent-hover">
           {a.label}
         </Link>
       );
@@ -279,7 +279,8 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
       ? inline === a.kind : undefined;
     return (
       <Button
-        variant={primary ? "primary" : "secondary"}
+        // An open form has the solid button.
+        variant={primary && !inline ? "primary" : "secondary"}
         size="lg"
         className={cls}
         loading={pending(a)}
@@ -323,7 +324,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
   const steps = deal.paperwork ?? [];
   const nextMine = steps.find((s) => !s.done && s.owner === viewerSide);
   const checklist = view.showChecklist && steps.length > 0 && (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
       {steps.map((s) => {
         const mine = s.owner === viewerSide;
         const isNext = nextMine?.key === s.key;
@@ -348,6 +349,8 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
 
   return (
     <StatusCardShell
+      stacked
+      className="h-full"
       tone={view.tone}
       overline={view.overline}
       meta={view.meta}
@@ -369,19 +372,19 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
             <button
               type="button"
               onClick={() => run(view.tertiary!)}
-              className="min-h-11 w-full text-body font-semibold text-danger-text-alt hover:underline lg:min-h-0"
+              className="min-h-11 w-full px-2 text-body font-semibold text-danger-text-alt hover:underline lg:min-h-0"
             >
               {view.tertiary.label}
             </button>
           )}
-          {advanceError && <p role="alert" className="text-body text-danger-text">{advanceError}</p>}
+          {advanceError && <p role="alert" className="basis-full text-body text-danger-text">{advanceError}</p>}
         </>
       )}
       footer={
         <>
           {checklist && (
             <>
-              <div className="hidden border-t border-rule pt-3 mt-4 sm:block lg:hidden">{checklist}</div>
+              <div className="mt-4 hidden border-t border-rule pt-3 sm:block">{checklist}</div>
               <div className="sm:hidden">
                 <button
                   type="button"
@@ -417,7 +420,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
           {inline === "record-consent" && <RecordConsentForm deal={deal} actions={actions} onCancel={() => setInline(null)} />}
 
           {view.strips.map((s) => (
-            <div key={s.title} role="note" className="mt-3 rounded-lg bg-warning-bg px-3 py-2.5 text-small text-warning-text">
+            <div key={s.title} role="note" className="mt-3 bg-warning-bg px-3 py-2.5 text-small text-warning-text">
               <p className="font-semibold">{s.title}</p>
               <p>{s.body}</p>
             </div>
@@ -426,7 +429,6 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
         </>
       }
     >
-      {checklist && <div className="hidden lg:block lg:w-[300px] lg:shrink-0">{checklist}</div>}
       {ending && endDialog()}
     </StatusCardShell>
   );

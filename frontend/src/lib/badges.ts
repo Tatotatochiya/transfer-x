@@ -198,3 +198,8 @@ export const ALERT_TYPE_LABELS: Record<AlertType, string> = {
   VALUATION_CHANGE: "Valuation change",
   CLUB_INTEREST:    "Club interest",
 };
+
+const POSITION: Record<string, string> = { GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", FWD: "Forward" };
+
+/** "Forward" for FWD, for headers with room for the word. */
+export const positionLabel = (position: string): string => POSITION[position] ?? position;

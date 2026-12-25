@@ -467,7 +467,8 @@ async def deal_real_world(
     Football has the player at another club, and TransferEx staff check his
     registration first; `note`: a loan elsewhere (nothing waits); `window`:
     the buying club's transfer window is closed, so it completes when the
-    next opens (`window_opens_at`). Same access as the deal."""
+    next opens (`window_opens_at`, and `window_country` when that window is one
+    country's own). Same access as the deal."""
     from app.deals.models import DealStatus
     from app.players import real_world
     from app.transfer_window import service as window_service
@@ -476,12 +477,13 @@ async def deal_real_world(
     if not await room_service.is_deal_participant(db, deal, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a party to this deal")
     if deal.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
-        return {"hold": None, "note": None, "window": None, "window_opens_at": None}
-    opens = await window_service.hold_until(db, deal)
+        return {"hold": None, "note": None, "window": None, "window_opens_at": None, "window_country": None}
+    opening = await window_service.next_opening(db, deal)
     return {
         **await real_world.deal_notice(db, deal),
         "window": await window_service.completion_hold(db, deal),
-        "window_opens_at": opens.isoformat() if opens else None,
+        "window_opens_at": window_service._utc(opening.opens_at).isoformat() if opening else None,
+        "window_country": opening.country if opening else None,
     }
 
 
