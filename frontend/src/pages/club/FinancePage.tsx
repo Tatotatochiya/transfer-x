@@ -10,6 +10,7 @@ import ResponsiveTable, { type ResponsiveColumn } from "../../components/ui/Resp
 import Spinner from "../../components/ui/Spinner";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useToast } from "../../context/ToastContext";
+import { wageBudgetWarning, yearlyFromWeekly } from "../../lib/budgetSanity";
 import { formatCompact, formatCurrency, formatWage, getApiError } from "../../lib/utils";
 
 // ── Budget card — four-segment bar (spent / committed / reserved / free) ─────
@@ -24,9 +25,12 @@ interface FinanceSectionProps {
   formatFn: (v: number) => string;
   /** The hero figure and its total: compact. The breakdown rows stay full. */
   heroFn: (v: number) => string;
+  /** The total another way, e.g. a year's wages. */
+  totalNote?: string;
+  warning?: string | null;
 }
 
-function FinanceSection({ title, total, remaining, reserved, committed, spent, formatFn, heroFn }: FinanceSectionProps) {
+function FinanceSection({ title, total, remaining, reserved, committed, spent, formatFn, heroFn, totalNote, warning }: FinanceSectionProps) {
   const pct = (v: number) => (total > 0 ? Math.min((v / total) * 100, 100) : 0);
   const legend = [
     ...(spent !== undefined ? [{ label: "Spent", value: spent, swatch: "bg-text" }] : []),
@@ -38,7 +42,8 @@ function FinanceSection({ title, total, remaining, reserved, committed, spent, f
     <Card>
       <p className="text-caption font-semibold text-text-secondary">{title}</p>
       <p className="mt-2 text-display-sm sm:text-display font-bold text-text tabular-nums">{heroFn(remaining)}</p>
-      <p className="text-small text-text-muted">left of {heroFn(total)}</p>
+      <p className="text-small text-text-muted">left of {heroFn(total)}{totalNote && ` · ${totalNote}`}</p>
+      {warning && <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-small text-warning-text ring-1 ring-warning-ring">{warning}</p>}
 
       <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-border-quiet">
         {spent !== undefined && <div className="h-full bg-text" style={{ width: `${pct(spent)}%` }} />}
@@ -269,6 +274,10 @@ export default function FinancePage() {
   }
 
   const finance = club?.finance;
+  const wageBudget = Number(finance?.wage_budget_total_weekly ?? 0);
+  // Ten times, not the staff form's three: a club still adding contracts holds few wages.
+  const wageWarning = wageBudgetWarning(
+    wageBudget, Number(finance?.wage_reserved_weekly ?? 0) + Number(finance?.wage_committed_weekly ?? 0), 10);
 
   return (
     <div>
@@ -299,6 +308,8 @@ export default function FinancePage() {
               committed={Number(finance.wage_committed_weekly)}
               formatFn={formatWage}
               heroFn={(v) => `${formatCompact(v)}/wk`}
+              totalNote={wageBudget > 0 ? `${formatCompact(yearlyFromWeekly(wageBudget))} a year` : undefined}
+              warning={wageWarning && `${wageWarning} If this budget is wrong, ask TransferEx staff to correct it.`}
             />
           </div>
 

@@ -246,21 +246,20 @@ async def list_my_alerts(
     profile: AgentProfile = Depends(get_current_agent_profile),
     db: AsyncSession = Depends(get_db),
 ) -> list[ClientAlertResponse]:
-    from app.players.models import Player
+    from app.valuation.service import get_latest_valuations
 
-    alerts = await alerts_service.list_alerts_for_agent(db, profile.id)
-    player_ids = {a.player_id for a in alerts}
-    names: dict[uuid.UUID, str] = {}
-    if player_ids:
-        result = await db.execute(select(Player.id, Player.name).where(Player.id.in_(player_ids)))
-        names = {row[0]: row[1] for row in result.all()}
-
-    responses = []
-    for a in alerts:
-        resp = ClientAlertResponse.model_validate(a)
-        resp.player_name = names.get(a.player_id)
-        responses.append(resp)
-    return responses
+    rows = await alerts_service.list_alerts_for_agent(db, profile.id)
+    values = await get_latest_valuations(db, list({player.id for _, player in rows}))
+    return [
+        ClientAlertResponse.model_validate(alert).model_copy(update={
+            "player_name": player.name,
+            "player_position": player.position.value if player.position else None,
+            "player_photo_url": player.photo_url,
+            "contract_expiry": player.contract_expiry,
+            "value": values[player.id].fair_value if player.id in values else player.market_value,
+        })
+        for alert, player in rows
+    ]
 
 
 @router.post("/me/alerts/{alert_id}/read", response_model=ClientAlertResponse)

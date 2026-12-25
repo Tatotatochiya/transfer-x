@@ -92,3 +92,8 @@ class ClientAlertResponse(BaseModel):
     is_read: bool
     created_at: datetime
     player_name: str | None = None
+    # The agent's home only: what it sorts and groups by.
+    player_position: str | None = None
+    player_photo_url: str | None = None
+    contract_expiry: date | None = None
+    value: Decimal | None = None  # the model's value, else his market value

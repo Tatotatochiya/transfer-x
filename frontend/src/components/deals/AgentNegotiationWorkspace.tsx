@@ -12,12 +12,10 @@ import { formatCurrency, getApiError } from "../../lib/utils";
 
 function AgreementChip({ label, status }: { label: string; status: string }) {
   const color =
-    status === "AGREED"   ? "bg-success-bg text-success-text ring-success-ring" :
-    status === "DECLINED" ? "bg-danger-bg text-danger-text ring-danger-ring"     :
-                             "bg-surface-inset text-text-muted ring-border";
+    status === "AGREED" ? "bg-success-bg text-success-text ring-success-ring" : "bg-danger-bg text-danger-text ring-danger-ring";
   return (
     <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-semibold ring-1 ${color}`}>
-      {label}: {status === "AGREED" ? "agreed" : status === "DECLINED" ? "declined" : "waiting"}
+      {label}: {status === "AGREED" ? "agreed" : "declined"}
     </span>
   );
 }
@@ -70,7 +68,14 @@ export default function AgentNegotiationWorkspace({
     saveMutation.mutate(payload);
   }
 
-  const clubAgreed = negotiation?.club_agreement === "AGREED";
+  // Whose move it is, as the status card and the Board say it (review R-16).
+  const club = negotiation?.club_agreement ?? "PENDING";
+  const proposed = negotiation?.commission_pct != null || negotiation?.commission_amount != null;
+  const turn = club === "AGREED" ? null
+    : club === "DECLINED" ? "The club declined these terms"
+    : !proposed ? "Your move: propose your commission"
+    : negotiation?.proposed_by === "BUYER" ? "Your move: answer the club's counter"
+    : "Waiting for the club's answer";
 
   return (
     <div>
@@ -78,7 +83,7 @@ export default function AgentNegotiationWorkspace({
         <p className="text-caption font-semibold text-role-agent-text">
           Negotiation workspace
         </p>
-        <AgreementChip label="Club" status={negotiation?.club_agreement ?? "PENDING"} />
+        {club !== "PENDING" && <AgreementChip label="Club" status={club} />}
       </div>
 
       <div className="rounded-xl bg-surface-inset px-5 py-4 ring-1 ring-border">
@@ -141,10 +146,10 @@ export default function AgentNegotiationWorkspace({
           </dl>
         )}
         <div className="mt-3">
-          {clubAgreed ? (
+          {turn === null ? (
             <span className="text-caption font-semibold text-success-text">✓ Club has agreed</span>
           ) : (
-            <span className="text-small text-text-muted">Awaiting club agreement</span>
+            <span className={`text-small ${turn.startsWith("Your move") ? "font-semibold text-accent" : "text-text-muted"}`}>{turn}</span>
           )}
         </div>
         {negotiation && (
