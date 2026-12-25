@@ -27,16 +27,17 @@ Copy given in quotes is the exact wording to use. These are the screens as desig
 
 **Desktop sidebar** — 232px, white, `1px solid #e4e7ec` right border, sticky full height.
 
-- Header: 60px tall, `0 20px`, bottom border. 28px accent tile with a 16px lightning glyph, then
-  "TransferX" at 15px/700.
-- Nav: `16px 12px`, groups separated by 20px. Group label 11px/600 uppercase, `0.04em`, muted,
-  `0 10px`, 6px below.
-- Nav item: `8px 10px`, radius 8, 14px. Inactive `#475467`/500. Active `#eaf2ff` background,
-  `#1050ac` text, 600.
-- Count badge: 11px/700, radius 9, `1px 7px`. Neutral `#f0f1f3` on `#667085`. Alert (items
-  needing this user) `#ffdcd7` on `#9e151e`. **No background and no padding when the count is
-  absent** — a common bug in the first implementation.
-- Footer: 30px avatar tile, club name 13px/600, role 11px muted.
+- Logo row: 52px tall, bottom border.
+- Groups are 12px apart, each under a Caption (13px) muted heading in sentence case.
+- Item: words only, no icon. 32px tall on desktop, 48px in the drawer. Active: `accent-bg`,
+  `selected-text`, 600, and a 3px `accent` bar down its left edge.
+- Count of what's waiting on you: a blue square, `on-accent` on `accent`. Nothing at zero.
+- Footer: the account button (crest, club name, role) and its menu.
+
+**Desktop top bar** — 56px: "Sell a player" (clubs that can trade), "Alerts 13", search.
+
+**Below 1024px** — a top bar, a drawer with the same menu, and five tabs for club members. See
+[RESPONSIVE.md](./RESPONSIVE.md#navigation).
 
 **Page container** — max-width 1280px, centred, padding `28px 32px 64px`.
 

@@ -140,9 +140,6 @@ const PAIRS: [string, string][] = [
   ["selected-text", "accent-bg"],
   ["text", "row-urgent-bg"], ["text-secondary", "row-urgent-bg"], ["text-secondary", "accent-bg"],
   ["danger-text", "row-urgent-bg"], ["accent", "row-urgent-bg"],
-  ["dir-buy-text", "dir-buy-bg"],
-  ["dir-sell-text", "dir-sell-bg"],
-  ["dir-loan-text", "dir-loan-bg"],
   ...(["gk", "def", "mid", "fwd"].map((p) => [`pos-${p}-text`, `pos-${p}-bg`]) as [string, string][]),
 ];
 

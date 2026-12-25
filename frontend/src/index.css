@@ -156,16 +156,6 @@
   --color-pos-fwd-text: var(--pos-fwd-text);
   --color-pos-fwd-bg: var(--pos-fwd-bg);
 
-  --color-dir-buy-bg: var(--dir-buy-bg);
-  --color-dir-buy-text: var(--dir-buy-text);
-  --color-dir-buy-ring: var(--dir-buy-ring);
-  --color-dir-sell-bg: var(--dir-sell-bg);
-  --color-dir-sell-text: var(--dir-sell-text);
-  --color-dir-sell-ring: var(--dir-sell-ring);
-  --color-dir-loan-bg: var(--dir-loan-bg);
-  --color-dir-loan-text: var(--dir-loan-text);
-  --color-dir-loan-ring: var(--dir-loan-ring);
-
   /* Time and status tags, and the steps of a deal (app-refresh 2.3) */
   --color-tag-urgent-bg: var(--tag-urgent-bg);
   --color-tag-urgent-text: var(--tag-urgent-text);
@@ -282,17 +272,6 @@
   --pos-fwd-text: #344054;
   --pos-fwd-bg: #eef0f3;
 
-  /* Directional transfer badges (BUY / SELL / LOAN) */
-  --dir-buy-bg: #eff6ff;
-  --dir-buy-text: #1d4ed8;
-  --dir-buy-ring: #bfdbfe;
-  --dir-sell-bg: #fef3c7;
-  --dir-sell-text: #92400e;
-  --dir-sell-ring: #fde68a;
-  --dir-loan-bg: #f5f3ff;
-  --dir-loan-text: #6d28d9;
-  --dir-loan-ring: #ddd6fe;
-
   /* Tags: how long is left. Steps: how far a deal has got. Each pair is
      at least 6:1 in both themes. */
   --tag-urgent-bg: #b42318;
@@ -399,16 +378,6 @@
   --pos-fwd-text: #cbd5e1;
   --pos-fwd-bg: #1e293b;
 
-  --dir-buy-bg: #172554;
-  --dir-buy-text: #93c5fd;
-  --dir-buy-ring: #1e3a8a;
-  --dir-sell-bg: #451a03;
-  --dir-sell-text: #fcd34d;
-  --dir-sell-ring: #78350f;
-  --dir-loan-bg: #2e1065;
-  --dir-loan-text: #c4b5fd;
-  --dir-loan-ring: #4c1d95;
-
   --tag-urgent-bg: #b42318;
   --tag-urgent-text: #ffffff;
   --tag-soon-bg: #5a4413;
@@ -478,52 +447,26 @@ body {
  *   npx vite build && python scripts/gen_color_mix_fallback.py
  */
 @supports not (color: color-mix(in lab, red, red)) {
-  .bg-accent\/10{background-color:rgba(33,95,188,0.1)}
-  .bg-accent\/60{background-color:rgba(33,95,188,0.6)}
-  .bg-danger\/10{background-color:rgba(197,54,55,0.1)}
   .bg-ink\/35{background-color:rgba(20,23,31,0.35)}
   .bg-ink\/40{background-color:rgba(20,23,31,0.4)}
   .bg-ink\/60{background-color:rgba(20,23,31,0.6)}
-  .bg-success\/10{background-color:rgba(0,123,42,0.1)}
   .bg-success\/20{background-color:rgba(0,123,42,0.2)}
-  .bg-success\/60{background-color:rgba(0,123,42,0.6)}
   .bg-surface-inset\/60{background-color:rgba(249,250,251,0.6)}
+  .bg-surface\/95{background-color:rgba(255,255,255,0.95)}
   .bg-text-muted\/15{background-color:rgba(102,112,133,0.15)}
-  .bg-warning-fill\/10{background-color:rgba(210,153,35,0.1)}
-  .bg-warning-fill\/15{background-color:rgba(210,153,35,0.15)}
-  .ring-accent\/20{--tw-ring-color:rgba(33,95,188,0.2)}
-  .ring-danger\/20{--tw-ring-color:rgba(197,54,55,0.2)}
-  .ring-success\/20{--tw-ring-color:rgba(0,123,42,0.2)}
-  .ring-success\/30{--tw-ring-color:rgba(0,123,42,0.3)}
-  .ring-warning-fill\/20{--tw-ring-color:rgba(210,153,35,0.2)}
-  .ring-warning-fill\/30{--tw-ring-color:rgba(210,153,35,0.3)}
-  .ring-warning-fill\/40{--tw-ring-color:rgba(210,153,35,0.4)}
   .text-accent\/70{color:rgba(33,95,188,0.7)}
   .text-on-accent\/85{color:rgba(255,255,255,0.85)}
   .text-success-text\/70{color:rgba(0,105,37,0.7)}
   .text-text-muted\/70{color:rgba(102,112,133,0.7)}
   .text-warning-text\/80{color:rgba(122,74,0,0.8)}
 
-  [data-theme="dark"] .bg-accent\/10{background-color:rgba(91,155,248,0.1)}
-  [data-theme="dark"] .bg-accent\/60{background-color:rgba(91,155,248,0.6)}
-  [data-theme="dark"] .bg-danger\/10{background-color:rgba(239,68,68,0.1)}
   [data-theme="dark"] .bg-ink\/35{background-color:rgba(248,250,252,0.35)}
   [data-theme="dark"] .bg-ink\/40{background-color:rgba(248,250,252,0.4)}
   [data-theme="dark"] .bg-ink\/60{background-color:rgba(248,250,252,0.6)}
-  [data-theme="dark"] .bg-success\/10{background-color:rgba(34,197,94,0.1)}
   [data-theme="dark"] .bg-success\/20{background-color:rgba(34,197,94,0.2)}
-  [data-theme="dark"] .bg-success\/60{background-color:rgba(34,197,94,0.6)}
   [data-theme="dark"] .bg-surface-inset\/60{background-color:rgba(30,41,59,0.6)}
+  [data-theme="dark"] .bg-surface\/95{background-color:rgba(15,23,42,0.95)}
   [data-theme="dark"] .bg-text-muted\/15{background-color:rgba(148,163,184,0.15)}
-  [data-theme="dark"] .bg-warning-fill\/10{background-color:rgba(217,119,6,0.1)}
-  [data-theme="dark"] .bg-warning-fill\/15{background-color:rgba(217,119,6,0.15)}
-  [data-theme="dark"] .ring-accent\/20{--tw-ring-color:rgba(91,155,248,0.2)}
-  [data-theme="dark"] .ring-danger\/20{--tw-ring-color:rgba(239,68,68,0.2)}
-  [data-theme="dark"] .ring-success\/20{--tw-ring-color:rgba(34,197,94,0.2)}
-  [data-theme="dark"] .ring-success\/30{--tw-ring-color:rgba(34,197,94,0.3)}
-  [data-theme="dark"] .ring-warning-fill\/20{--tw-ring-color:rgba(217,119,6,0.2)}
-  [data-theme="dark"] .ring-warning-fill\/30{--tw-ring-color:rgba(217,119,6,0.3)}
-  [data-theme="dark"] .ring-warning-fill\/40{--tw-ring-color:rgba(217,119,6,0.4)}
   [data-theme="dark"] .text-accent\/70{color:rgba(91,155,248,0.7)}
   [data-theme="dark"] .text-on-accent\/85{color:rgba(11,18,32,0.85)}
   [data-theme="dark"] .text-success-text\/70{color:rgba(74,222,128,0.7)}
