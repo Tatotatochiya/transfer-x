@@ -9,8 +9,8 @@ import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 
 interface Props {
   playerId: string;
-  /** compact = small boxed icon; plain = an icon with no box, 44px below 1024px; default = icon + label */
-  size?: "compact" | "default" | "icon" | "plain";
+  /** compact = small boxed icon; plain = an icon with no box, 44px below 1024px; link = the word alone, as a text link; default = the word in a button */
+  size?: "compact" | "default" | "plain" | "link";
   /** The trigger's accessible name, e.g. "Shortlist João Pedro". */
   label?: string;
 }
@@ -129,21 +129,23 @@ export default function AddToShortlistButton({ playerId, size = "default", label
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`flex items-center gap-1.5 rounded-lg transition-colors ${size === "plain" ? "" : "ring-1"} ${
+        className={`flex items-center gap-1.5 rounded-lg transition-colors ${size === "plain" || size === "link" ? "" : "ring-1"} ${
           size === "plain"
             ? "h-11 w-11 justify-center text-text-muted hover:text-text lg:h-8 lg:w-8"
-            : size === "icon"
-            ? "h-11 w-11 justify-center bg-surface ring-inset ring-input-border text-text-secondary hover:text-text"
+            : size === "link"
+            ? "min-h-11 px-2.5 text-body font-medium text-accent hover:underline"
             : isCompact
             ? "p-1.5 bg-surface-inset ring-input-border hover:bg-border hover:ring-input-border text-text-muted hover:text-text"
-            : "min-h-11 lg:min-h-10 px-3 py-2 bg-surface ring-inset ring-input-border hover:bg-surface-inset text-body font-medium text-text-secondary hover:text-text"
+            : "min-h-11 bg-surface px-[18px] text-body font-semibold text-text-secondary ring-input-border hover:bg-surface-inset"
         }`}
       >
         {/* Bookmark icon */}
-        <svg aria-hidden className={isCompact ? "h-3.5 w-3.5" : size === "plain" ? "h-[18px] w-[18px] lg:h-4 lg:w-4" : size === "icon" ? "h-5 w-5" : "h-4 w-4"} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-        </svg>
-        {size === "default" && <span>Shortlist</span>}
+        {(isCompact || size === "plain") && (
+          <svg aria-hidden className={isCompact ? "h-3.5 w-3.5" : "h-[18px] w-[18px] lg:h-4 lg:w-4"} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+        )}
+        {(size === "default" || size === "link") && <span>Shortlist</span>}
       </button>
 
       {open && (

@@ -118,7 +118,9 @@ async def player_market(
     # no prospective wage figure to compare.
     wage_remaining = await _viewer_wage_remaining(db, current_user)
     # One listing lookup for the page too, for signed-in viewers (as /sales).
-    listings = await players_service.open_listing_terms(db, players) if current_user is not None else {}
+    listings = await players_service.open_listing_terms(
+        db, players, viewer_club_id=await players_service.viewer_club_id_for(db, current_user),
+    ) if current_user is not None else {}
     items = [MarketPlayerResponse.model_validate(p) for p in players]
     for item, p in zip(items, players):
         item.wage_fit = players_service.compute_wage_fit(p.wage_weekly, wage_remaining)
@@ -186,6 +188,11 @@ async def player_market_detail(
     if deal:
         data.active_deal = await deals_service.active_deal_stub_for_viewer(
             db, deal, current_user, viewer_club_id=viewer_club_id, viewer_club_known=True)
+
+    if current_user is not None:
+        terms = await players_service.open_listing_terms(db, [player], viewer_club_id=viewer_club_id)
+        if player.id in terms:
+            data.asking_price, data.listed_for = terms[player.id]
 
     # A loan is public knowledge, and practically necessary here: during one
     # `current_club` is the loanee, so a club that addressed an approach there

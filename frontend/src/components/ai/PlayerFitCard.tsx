@@ -26,15 +26,15 @@ export function PlayerFitCard({ playerId }: { playerId: string }) {
   ] : [];
 
   return (
-    <section aria-labelledby="squad-fit" className="flex h-full flex-col bg-surface p-4 ring-1 ring-border">
-      <h2 id="squad-fit" className="text-caption font-semibold text-text-secondary">
-        Squad fit{data && !isFetching && <span className="font-normal text-text-muted"> · written by AI</span>}
+    <section aria-labelledby="squad-fit" className="bg-surface p-4 ring-1 ring-border sm:p-5">
+      <h2 id="squad-fit" className="text-section font-semibold text-text">
+        Squad fit{data && !isFetching && <span className="text-small font-normal text-text-muted"> · written by AI</span>}
       </h2>
 
       {!asked && (
         <>
-          <p className="mb-3 mt-1.5 text-small text-text-secondary">Would this player help your squad?</p>
-          <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => setAsked(true)}>
+          <p className="mb-3 text-body text-text-muted">See how he compares with your squad&rsquo;s depth and ages.</p>
+          <Button variant="secondary" className="w-full" onClick={() => setAsked(true)}>
             Check squad fit
           </Button>
         </>
@@ -48,8 +48,8 @@ export function PlayerFitCard({ playerId }: { playerId: string }) {
 
       {asked && error && !isFetching && (
         <>
-          <p className="mb-3 mt-1.5 text-small text-danger-text">{getApiError(error, "We couldn't check the fit just now.")}</p>
-          <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => refetch()}>Try again</Button>
+          <p className="mb-3 mt-1 text-body text-danger-text">{getApiError(error, "We couldn't check the fit just now.")}</p>
+          <Button variant="secondary" className="w-full" onClick={() => refetch()}>Try again</Button>
         </>
       )}
 

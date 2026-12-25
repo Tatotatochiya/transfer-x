@@ -392,15 +392,28 @@ Verified green, Pending amber).
 
 ## Player profile
 
-Route: `/players/market/:id`. Spec: [`player-actions`](../feature_spec/player-actions/README.md).
+Route: `/players/market/:id`. Specs: [`player-actions`](../feature_spec/player-actions/README.md) and [app refresh 8.1](../feature_spec/app-refresh/README.md).
 
-**Header** — the shared `TransferHeader`: "← Back", photo, the name as the only h1, then the badges (position, status, Listed, active offers), the club · age · nationality · height · born line, and the loan line.
+**Header** (`PlayerHeader`): "← Back", photo, the name as the only h1, "**Forward**, Manchester City, 25" ("your player" or "free agent" in place of the club), then nationality, height and weight, then the loan line. More and Shortlist sit on the right.
 
-**One blue button**, chosen by his situation (`lib/playerSituation`): Make an offer, or **View your offer** when your club already has one open (with "Your £X offer is with {club}." or "{club} countered at £X. It's your move.") · Sign him (free agent) · List for sale / View listing (his own club) · View the deal (a deal your club is on) · Sign in to make an offer. A secondary beside it: Ask his club (or Ask {parent club}) · Offer a pre-contract. Everything else is in More: Compare with others, ✦ Ask TransferX about him, View {club}, Ask his club when it isn't the secondary, and "Pay the release clause (£X)…" last, in red, after a divider. Shortlist stays visible.
+**Status panel** (`PlayerStatusPanel`, on `StatusCardShell`), at most one, the first that applies (`lib/playerSituation`):
 
-**Blocked actions are a sentence**, never a disabled button: no role to trade, a club off TransferX, a deal in progress, on loan to you, a free agent's terms, a contract ending within six months.
+1. bids for your player: "3 clubs have bid for him", the best one and its gap to the model, "First ends in 6 days"
+2. your open offer: "Chelsea want £36M" or "Chelsea are considering your £80M offer"
+3. talks, yours or theirs
+4. his listing, for a club that could make an offer: "Chelsea are asking £16M"
 
-**From 1024px** the actions sit right of the name: Shortlist · secondary · primary · More. **Below 1024px** the secondary and primary are pinned in a bottom bar (48px buttons, safe-area padding); the back row holds a Shortlist icon button and More.
+**One blue button**, chosen by his situation: Make an offer · Respond (their counter, or the one bid) · Compare offers (several bids) · Sign him (free agent) · List for sale / View listing (his own club) · View the deal · Sign in to make an offer. While the other club is considering your offer there is none, only an outlined "View your offer". A secondary beside it: Ask his club · Offer a pre-contract · List for sale. Everything else is in More, with "Pay the release clause (£X)…" last, in red, after a divider.
+
+With a panel, both buttons are in it from 1024px; without one they're in the header. **Below 1024px** they're pinned in a bottom bar (48px buttons, safe-area padding), and Shortlist and More are links in the back row.
+
+**Blocked actions are a sentence**, never a disabled button: no role to trade, a club off TransferEx, a deal in progress, on loan to you, a free agent's terms, a contract ending within six months.
+
+**Facts** (`FactsStrip`): one card with the model's value and range, "If you paid that" (what's left of your budget; "Your value", edited in place, on your own player), contract with time left, and form. Anything the viewer can't see is left out or says "Sign in to see it".
+
+**Tabs:** Overview, Career, Injuries. Overview is "Season stats" (`SeasonLedger`), a real table with Output, Passing and Defending. Phones show four columns, and "All columns" opens the rest in a `Sheet`.
+
+**Right column from 1280px**, below the table on anything narrower: Squad fit or Offers or Representation, then On record (`OnRecordCard`). A missing value is said in words ("None known", "Not public").
 
 ---
 

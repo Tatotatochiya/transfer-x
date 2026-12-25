@@ -376,7 +376,7 @@ Filters, left on PC and in the sheet below 1024px: keep every filter. "Listed on
 
 - **Facts strip:** model value with its range, "If you paid that" (budget left after the model value), contract, form. "If you paid that" is new: `transfer_remaining` minus the model value, club accounts with a budget only, never on your own player. If it is below zero, show the shortfall in `warning-text`: "£4M more than you have".
 - On your own player that slot is "Your value", with the existing inline edit.
-- `PlayerFitCard` becomes a white card in the right column, "Squad fit", with a `secondary` "Check squad fit" button. **Content built early (2026-12-25), still in its old place in the facts strip:**
+- `PlayerFitCard` becomes a white card in the right column, "Squad fit", with a `secondary` "Check squad fit" button. **Content built early (2026-12-25), moved to the right column in step 8:**
   - "Squad fit · written by AI", then a verdict in words: "Fills a gap", "An upgrade, not a need", "Cover" or "Not needed". No score.
   - One sentence comparing the player with the club's own in that position, then at most two points for and two against. No "show more".
   - The server holds it to that: it writes the sentence itself, allows only the verdicts the figures support, and drops points that are too long, repeat the form comparison, or have a figure it didn't supply (`backend/app/ai/fit.py`).
@@ -526,7 +526,19 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *A phone no longer has the grid switch, since it has one layout. From 640px the switch stays, and the list view adds nationality, last fee and wage.*
    - *The result count, wage budget, filter chips and saved views, which the pictures leave out, stay.*
    - *On a touch screen of 1024px or more there's no hover, so Compare and Shortlist always show.*
-8. **Player page:** 8.1.
+8. **Player page:** 8.1. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *Two columns start at 1280px. From 1024 to 1279px the page is one column, because the season table needs the width beside the menu.*
+   - *The table lists every season and the career total, with competitions folding out; the picture shows one season. Its first column is headed "Season". The last five ratings and internationals stay under it.*
+   - *"Back" goes to where you came from, so it isn't "Back to players".*
+   - *With a panel, both of the page's main buttons are in it, and the header keeps More and Shortlist. Below 1024px they stay in the bar at the bottom.*
+   - *Your own player with bids keeps "List for sale" or "View listing" beside "Compare offers". One bid says "Respond", or "View the offer" when it's their move.*
+   - *When his club has countered, "Respond" is the solid button. While they're considering your offer there is no solid button, only "View your offer".*
+   - *Only one panel shows. Talks that lose out to an offer or bids are said in a sentence under the header.*
+   - *A loan-only listing says "You can take him on loan". A listing with no price has no gap to the model.*
+   - *Viewers who can't bid (agents, players, signed out) get no "For sale" panel: "Listed" is the first line of On record. Signed out, it has no price.*
+   - *The mark for your bid on the value range is gone: the offer page makes that comparison.*
+   - *A game he wasn't rated in shows a dash, not 0.0.*
+   - *"Who might want him" keeps its ✦ and purple until step 11.*
 9. **Deal page:** 8.2.
 10. **My Club:** 8.3.
 11. **Everything else:** section 9, then remove the tokens in 2.4.

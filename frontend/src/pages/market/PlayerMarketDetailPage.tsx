@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -6,24 +6,22 @@ import type { ActiveDealStub, BringInStatus, Club, FairValueSignal, Offer, Order
 import { useAuthStore } from "../../store/auth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useOpenListings } from "../../hooks/useListing";
-import Badge from "../../components/ui/Badge";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import Button from "../../components/ui/Button";
-import ClubLink from "../../components/ui/ClubLink";
 import Spinner from "../../components/ui/Spinner";
-import VerifiedBadge from "../../components/verification/VerifiedBadge";
-import {
-  positionVariant,
-  playerStatusLabel,
-  playerStatusVariant,
-} from "../../lib/badges";
+import Tabs from "../../components/ui/Tabs";
 import { formatCompact, formatCurrency, getApiError } from "../../lib/utils";
 import { askAboutPath } from "../../lib/ask";
+import { summariseBids } from "../../lib/playerBids";
+import { standingMoves } from "../../lib/offerChanges";
 import { playerSituation } from "../../lib/playerSituation";
-import TransferHeader from "../../components/transfer/TransferHeader";
 import MoreMenu, { type MoreMenuItem } from "../../components/transfer/MoreMenu";
-import PlayerActions, { type ActionHandlers } from "../../components/players/PlayerActions";
+import PlayerHeader from "../../components/players/PlayerHeader";
+import PlayerStatusPanel from "../../components/players/PlayerStatusPanel";
+import OnRecordCard from "../../components/players/OnRecordCard";
+import PlayerActions, { ActionButton, type ActionHandlers } from "../../components/players/PlayerActions";
 import PlayerActionBar, { ACTION_BAR_HEIGHT } from "../../components/players/PlayerActionBar";
-import { offerHeadline } from "../../lib/offerTerms";
+import { isLoan, offerHeadline } from "../../lib/offerTerms";
 import PlayerActionNote from "../../components/players/PlayerActionNote";
 import AddToShortlistButton from "../../components/scouting/AddToShortlistButton";
 import AskAboutPlayerModal from "../../components/enquiries/AskAboutPlayerModal";
@@ -37,7 +35,6 @@ import { CareerLedger, InjuriesLedger, OverviewLedger, type StatSet } from "../.
 import { PlayerFitCard } from "../../components/ai/PlayerFitCard";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useToast } from "../../context/ToastContext";
-import FallbackImage from "../../components/ui/FallbackImage";
 import { isOpenDeal } from "../../lib/openDeal";
 
 // ── Deal banner ───────────────────────────────────────────────────────────────
@@ -85,64 +82,12 @@ function DealBanner({ deal }: { deal: ActiveDealStub }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ── Tab bar ────────────────────────────────────────────────────────────────────
-
 type ProfileTab = "overview" | "career" | "injuries";
 const PROFILE_TABS: ProfileTab[] = ["overview", "career", "injuries"];
 
-interface TabDef { id: ProfileTab; label: string; count?: string }
-
-function TabBar({
-  tabs,
-  active,
-  onChange,
-}: {
-  tabs: TabDef[];
-  active: ProfileTab;
-  onChange: (t: ProfileTab) => void;
-}) {
-  const barRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLButtonElement>(null);
-  const [inkStyle, setInkStyle] = useState<React.CSSProperties>({});
-
-  useEffect(() => {
-    const bar = barRef.current;
-    const btn = activeRef.current;
-    if (bar && btn) {
-      const barRect = bar.getBoundingClientRect();
-      const btnRect = btn.getBoundingClientRect();
-      setInkStyle({ left: btnRect.left - barRect.left, width: btnRect.width });
-    }
-  }, [active]);
-
-  return (
-    <div
-      ref={barRef}
-      className="relative flex gap-1 border-b border-rule pb-px"
-    >
-      {/* sliding underline */}
-      <span
-        className="absolute bottom-0 h-[3px] bg-accent transition-all duration-200"
-        style={inkStyle}
-      />
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          ref={t.id === active ? activeRef : undefined}
-          onClick={() => onChange(t.id)}
-          className={`px-3 py-2 text-body transition-colors ${
-            t.id === active
-              ? "font-semibold text-selected-text"
-              : "font-medium text-text-secondary hover:text-text"
-          }`}
-        >
-          {t.label}
-          {t.count && <span className="ml-1.5 text-caption font-semibold text-text-muted">{t.count}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** The trigger for More below 1024px: a word on the back row, like Shortlist beside it. */
+const MORE_LINK = "inline-flex min-h-11 items-center px-2.5 text-body font-medium text-accent hover:underline";
+const MORE_BUTTON = "min-h-11 bg-surface px-[18px] text-body font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset hover:text-text";
 
 // ── Agent representation card ─────────────────────────────────────────────────
 
@@ -200,16 +145,14 @@ function AgentRepresentationCard({ playerId }: { playerId: string }) {
   const INPUT = "w-full rounded bg-surface px-2 py-1.5 text-caption text-text ring-1 ring-input-border focus:outline-none focus:ring-success";
 
   return (
-    <div className="rounded-xl bg-surface ring-1 ring-border px-4 py-4">
-      <p className="mb-3 text-caption font-semibold text-text-secondary">
-        Representation
-      </p>
+    <div className="bg-surface p-4 ring-1 ring-border sm:p-5">
+      <h2 className="mb-2 text-section font-semibold text-text">Representation</h2>
 
       {/* Whose representation this is: yours (revocable), or another agent's. */}
       {mandates.length > 0 && (
         <div className="mb-3 divide-y divide-rule-faint">
           {mandates.map((m) => (
-            <div key={m.id} className="flex items-start justify-between gap-2 py-2 text-caption">
+            <div key={m.id} className="flex items-start justify-between gap-2 py-2 text-body">
               <p className="min-w-0 text-text-secondary">
                 {m.is_mine ? (
                   <span className="font-semibold text-success-text">You represent him</span>
@@ -299,10 +242,10 @@ function AgentRepresentationCard({ playerId }: { playerId: string }) {
 function OffersPanel({ book, onOpen }: { book: OrderBook; onOpen: () => void }) {
   const active = book.entries.filter((e) => e.is_active).slice(0, 5);
   return (
-    <div className="rounded-xl bg-surface px-3.5 py-3 ring-1 ring-border">
+    <div className="bg-surface p-4 ring-1 ring-border sm:px-5">
       <div className="mb-1 flex items-center justify-between">
-        <p className="text-body font-semibold text-text">Offers</p>
-        <button onClick={onOpen} className="text-small font-semibold text-accent hover:underline">Open inbox →</button>
+        <h2 className="text-section font-semibold text-text">Offers</h2>
+        <button onClick={onOpen} className="min-h-11 text-small font-semibold text-accent hover:underline lg:min-h-0">All your offers</button>
       </div>
       {active.length === 0 ? (
         <p className="text-small text-text-muted">No active offers.</p>
@@ -327,6 +270,13 @@ function OffersPanel({ book, onOpen }: { book: OrderBook; onOpen: () => void }) 
   );
 }
 
+/** What your club last offered, in short, for "You offered £30M." Null for a loan. */
+function yourLastFee(offer: Offer, clubId: string | undefined): string | null {
+  const mine = standingMoves(offer.events).filter((e) => !!clubId && e.actor_club_id === clubId);
+  const fee = mine[mine.length - 1]?.payload?.fee_amount;
+  return isLoan(offer) || fee == null || fee === "" ? null : formatCompact(Number(fee));
+}
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export default function PlayerMarketDetailPage() {
@@ -337,6 +287,7 @@ export default function PlayerMarketDetailPage() {
   const { addToast } = useToast();
   const { accessToken, user } = useAuthStore();
   const { can } = useClubCapabilities();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const isAuthenticated = !!accessToken;
   const isAgent = user?.user_type === "AGENT";
   const isPlayerAccount = user?.user_type === "PLAYER";
@@ -541,52 +492,7 @@ export default function PlayerMarketDetailPage() {
     );
   }
 
-  const clubCrest = player.current_club?.crest_url ?? player.world_team?.crest_url ?? null;
-  const clubName  = player.current_club?.name ?? player.world_team?.name ?? player.team_name ?? null;
-  const isContracted = !!(player.current_club || player.world_team || player.team_name);
-
-  // Bio fields — shown to anyone if data is available
-  const bioChips: { label: string; value: string }[] = [];
-  if (player.age)         bioChips.push({ label: "Age", value: String(player.age) });
-  if (player.nationality) bioChips.push({ label: "Nat.", value: player.nationality });
-  if (player.height)      bioChips.push({ label: "Height", value: player.height });
-  if (player.weight)      bioChips.push({ label: "Weight", value: player.weight });
-  if (player.birth_date) {
-    const dob = new Date(player.birth_date).toLocaleDateString("en-GB", {
-      day: "numeric", month: "short", year: "numeric",
-    });
-    bioChips.push({ label: "Born", value: dob });
-  }
-  if (player.birth_country && !player.birth_place) {
-    bioChips.push({ label: "From", value: player.birth_country });
-  }
-  if (player.birth_place) {
-    const place = [player.birth_place, player.birth_country].filter(Boolean).join(", ");
-    bioChips.push({ label: "From", value: place });
-  }
-
-  const metaItems: ReactNode[] = [];
-  if (clubName) metaItems.push(
-    <span key="club" className="flex items-center gap-1.5 font-medium text-text">
-      {clubCrest && <FallbackImage src={clubCrest} name={clubName} kind="club" sizeClass="h-4 w-4 text-caption" colorClass="bg-surface-inset text-text-muted" />}
-      <ClubLink
-        id={player.current_club?.id ?? player.on_platform_club_id}
-        worldTeamId={player.world_team?.id}
-        name={clubName}
-      />
-    </span>,
-  );
-  if (player.age) metaItems.push(<span key="age">{player.age} yrs</span>);
-  if (player.nationality) metaItems.push(<span key="nat">{player.nationality}</span>);
-  // Heights and weights arrive as bare numbers from the vendor ("195"); give them units.
-  const unit = (v: string | null | undefined, u: string) => (v ? (/^\d+(\.\d+)?$/.test(v.trim()) ? `${v.trim()} ${u}` : v) : null);
-  if (player.height || player.weight) metaItems.push(<span key="hw">{[unit(player.height, "cm"), unit(player.weight, "kg")].filter(Boolean).join(" · ")}</span>);
-  if (player.birth_date) metaItems.push(
-    <span key="born">
-      Born {new Date(player.birth_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-      {player.birth_place ? `, ${player.birth_place}` : ""}
-    </span>,
-  );
+  const clubName = player.current_club?.name ?? player.world_team?.name ?? player.team_name ?? null;
 
   // ── Actions: which show and where (player-actions §4); whether each is
   // allowed is the flags above, unchanged. ──────────────────────────────────
@@ -604,13 +510,19 @@ export default function PlayerMarketDetailPage() {
     canBringIn: !!myClub && !!outsideTeam && !player.on_platform_club_id,
     onPlatformClubId: player.on_platform_club_id ?? null,
     bringInRequestedAt: bringIn?.requested_at ?? null,
+    bids: isMyPlayer ? summariseBids(competition) : null,
+    listing: player.listed_for ? { asking: player.asking_price ?? null, loanOnly: player.listed_for === "LOAN" } : null,
     myOffer: myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
       id: myOffer.id,
       amount: offerHeadline(myOffer, formatCompact),
       otherName: myOffer.to_club?.name ?? clubName ?? "his club",
       isMyTurn: myOffer.last_actor_club_id != null && myOffer.last_actor_club_id !== myClub?.id,
+      yours: yourLastFee(myOffer, myClub?.id),
+      isLoan: isLoan(myOffer),
+      expiresAt: myOffer.expires_at,
     } : null,
   });
+  const { panel } = situation;
   const handlers: ActionHandlers = {
     pending: signFreeAgentMutation.isPending ? "sign-free-agent" : preContractMutation.isPending ? "pre-contract"
       : bringInMutation.isPending ? "bring-in" : null,
@@ -634,16 +546,21 @@ export default function PlayerMarketDetailPage() {
     switch (k) {
       case "ask-club": return [{ label: situation.askLabel, onSelect: () => setAskOpen(true) }];
       case "compare": return [{ label: has(player.id) ? "Remove from compare" : "Compare with others", onSelect: () => toggle(player.id) }];
-      case "ask-transferx": return [{ label: "✦ Ask TransferEx about him", to: askAboutPath("player", player.id, player.name) }];
+      case "ask-transferx": return [{ label: "Ask TransferEx about him", to: askAboutPath("player", player.id, player.name) }];
       case "view-club": return clubPath && clubName ? [{ label: `View ${clubName}`, to: clubPath }] : [];
+      case "pre-contract": return [{ label: "Offer a pre-contract", onSelect: () => void handlePreContract() }];
       case "release-clause":
         return clause != null
           ? [{ label: `Pay the release clause (${formatCurrency(clause)})…`, onSelect: () => void handleTriggerReleaseClause(), danger: true, dividerBefore: true }]
           : [];
     }
   });
-  const more = <MoreMenu items={moreItems} />;
 
+  // What his listing says, for On record, unless the panel is saying it.
+  const sale = !player.open_to_offers || panel?.kind === "listed" ? null
+    : player.listed_for === "LOAN" ? "For loan"
+    : player.asking_price != null ? `Asking ${formatCompact(player.asking_price)}`
+    : player.listed_for ? "Open to offers" : "For sale";
   const moves = ledger?.transfers.length ?? 0;
   const injuryCount = ledger?.injuries
     ? ledger.injuries.periods.filter((p) => ledger.seasons.some((s) => s.season === p.season)).length
@@ -653,74 +570,42 @@ export default function PlayerMarketDetailPage() {
     // Room below 1024px for the bottom action bar and the compare tray above
     // it (96px, as Browse Players leaves), so neither hides the end of the page.
     <div
-      className="mx-auto flex max-w-[1280px] flex-col gap-3 lg:!pb-0"
+      className="mx-auto flex max-w-[1280px] flex-col gap-4 lg:!pb-0"
       style={bottomRoom ? { paddingBottom: bottomRoom } : undefined}
     >
-      <TransferHeader
-        player={{ id: player.id, name: player.name, position: player.position ?? null, photoUrl: player.photo_url ?? null }}
-        linkName={false}
-        sub={
-          <div className="mt-1 flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {player.is_verified_player && <VerifiedBadge />}
-              {player.position && <Badge variant={positionVariant(player.position)}>{player.position}</Badge>}
-              {isContracted ? (
-                <Badge variant="neutral">Contracted</Badge>
-              ) : (
-                <Badge variant={playerStatusVariant(player.status)}>{playerStatusLabel(player.status)}</Badge>
-              )}
-              {/* open_to_offers now means "listed" (sales/service.sync_listed_flag). */}
-              {player.open_to_offers && (
-                <span className="flex items-center gap-1 bg-success-bg px-2 py-0.5 text-caption font-semibold text-success-text">
-                  Listed
-                </span>
-              )}
-              {isMyPlayer && competition && !!competition.active_count && (
-                <button
-                  onClick={() => navigate("/board?side=SELLING")}
-                  className="flex items-center gap-1 bg-accent-bg px-2 py-0.5 text-caption font-semibold text-accent hover:bg-accent-bg-strong"
-                >
-                  {competition.active_count} active offer{competition.active_count !== 1 ? "s" : ""}
-                </button>
-              )}
-            </div>
-            {metaItems.length > 0 && (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-secondary">
-                {metaItems.map((m, i) => (
-                  <span key={i} className="flex items-center gap-2">{i > 0 && <span aria-hidden="true" className="text-text-muted">·</span>}{m}</span>
-                ))}
-              </p>
-            )}
-            {/* A loan is public knowledge, and it changes who an approach
-                goes to: the club shown above holds his registration, but
-                the parent club owns him and is the one who can sell. */}
-            {player.active_loan && (
-              <p className="text-small text-accent">
-                On loan at {player.active_loan.loanee_club?.name ?? player.active_loan.loanee_world_team?.name ?? "another club"} until{" "}
-                {new Date(player.active_loan.end_date).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-                {(player.active_loan.parent_club?.name ?? player.active_loan.parent_world_team?.name) && (
-                  <span className="text-text-muted"> · owned by {player.active_loan.parent_club?.name ?? player.active_loan.parent_world_team?.name}</span>
-                )}
-              </p>
-            )}
-          </div>
-        }
-        moreMenu={
-          <div className="flex items-center gap-2">
-            {!isMyPlayer && <AddToShortlistButton playerId={player.id} size="icon" label={`Shortlist ${player.name}`} />}
-            {more}
-          </div>
+      <PlayerHeader
+        player={player}
+        isMyPlayer={isMyPlayer}
+        controls={
+          <>
+            {!isMyPlayer && <AddToShortlistButton playerId={player.id} size="link" label={`Shortlist ${player.name}`} />}
+            <MoreMenu items={moreItems} label="More" triggerClassName={MORE_LINK} />
+          </>
         }
         actions={
           <PlayerActions
-            primary={situation.primary}
-            secondary={situation.secondary}
+            // One solid button a page: with a panel, it's in the panel.
+            primary={panel ? undefined : situation.primary}
+            secondary={panel ? undefined : situation.secondary}
             handlers={handlers}
             shortlist={!isMyPlayer ? <AddToShortlistButton playerId={player.id} /> : undefined}
-            more={more}
+            more={<MoreMenu items={moreItems} label="More" triggerClassName={MORE_BUTTON} />}
           />
         }
       />
+
+      {panel && (
+        <PlayerStatusPanel
+          panel={panel}
+          model={isPlayerAccount ? null : fairValue}
+          actions={isDesktop && (situation.primary || situation.secondary) ? (
+            <>
+              {situation.primary && <ActionButton action={situation.primary} variant="primary" handlers={handlers} />}
+              {situation.secondary && <ActionButton action={situation.secondary} variant="secondary" handlers={handlers} />}
+            </>
+          ) : undefined}
+        />
+      )}
 
       <PlayerActionNote note={situation.note} />
 
@@ -743,67 +628,61 @@ export default function PlayerMarketDetailPage() {
       {/* API-Football has him at another club than his TransferEx registration */}
       {ledger?.real_world && <RealWorldMoveBanner move={ledger.real_world} isMyPlayer={isMyPlayer} />}
 
-      {/* 3-module hero band + secondary facts strip */}
       <FactsStrip
         player={player}
-        fairValue={isAuthenticated && !isPlayerAccount ? fairValue : null}
+        fairValue={fairValue}
         form={{ score: ledger?.form.score ?? null, trend: ledger?.form.trend ?? null }}
         isMyPlayer={isMyPlayer}
+        signedIn={isAuthenticated}
+        showModel={!isPlayerAccount}
+        finance={user?.user_type === "CLUB" ? myClub?.finance ?? null : null}
         valuationPending={valuationMutation.isPending}
         onSaveValuation={(v) => valuationMutation.mutate(v)}
-        lastTransfer={ledger?.last_transfer ?? null}
-        lastMove={ledger?.last_move ?? null}
-        myOffer={myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
-          id: myOffer.id,
-          feeAmount: myOffer.fee_amount != null ? Number(myOffer.fee_amount) : null,
-          isLoan: myOffer.deal_type === "LOAN",
-        } : null}
-        heroSlot={isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer ? (
-          <PlayerFitCard playerId={player.id} />
-        ) : null}
       />
 
-      {/* Body: the ledger, and the panels for this viewer */}
-      <div className="mt-1 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-3">
-          <TabBar
-            active={activeTab}
-            onChange={setActiveTab}
-            tabs={[
-              { id: "overview", label: "Overview" },
-              { id: "career", label: "Career", count: moves ? `${moves} move${moves === 1 ? "" : "s"}` : undefined },
-              { id: "injuries", label: "Injuries", count: injuryCount ? String(injuryCount) : undefined },
-            ]}
-          />
-          <div className="bg-surface p-4 ring-1 ring-border">
-            {ledgerLoading || !ledger ? (
-              <div className="flex justify-center py-10"><Spinner size="md" /></div>
-            ) : activeTab === "career" ? (
-              <CareerLedger ledger={ledger} />
-            ) : activeTab === "injuries" ? (
-              <InjuriesLedger ledger={ledger} />
-            ) : (
-              <OverviewLedger ledger={ledger} statSet={statSet} onStatSet={setStatSet} />
-            )}
-          </div>
-        </div>
+      <Tabs
+        className="mt-1"
+        active={activeTab}
+        onChange={(t) => setActiveTab(t as ProfileTab)}
+        tabs={[
+          { key: "overview", label: "Overview" },
+          { key: "career", label: "Career", count: moves },
+          { key: "injuries", label: "Injuries", count: injuryCount ?? undefined },
+        ]}
+      />
 
-        <div className="flex flex-col gap-3">
+      {/* The table needs the whole width until 1280px, beside the menu. */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="min-w-0 bg-surface p-4 ring-1 ring-border sm:p-5">
+          {ledgerLoading || !ledger ? (
+            <div className="flex justify-center py-10"><Spinner size="md" /></div>
+          ) : activeTab === "career" ? (
+            <CareerLedger ledger={ledger} />
+          ) : activeTab === "injuries" ? (
+            <InjuriesLedger ledger={ledger} />
+          ) : (
+            <OverviewLedger ledger={ledger} statSet={statSet} onStatSet={setStatSet} />
+          )}
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          {isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer && <PlayerFitCard playerId={player.id} />}
           {isMyPlayer && competition && <OffersPanel book={competition} onOpen={() => navigate("/board?side=SELLING")} />}
+          {isAgent && !isMyPlayer && id && (
+            <AgentRepresentationCard playerId={id} />
+          )}
+          <OnRecordCard player={player} ledger={ledger} isMyPlayer={isMyPlayer} signedIn={isAuthenticated} sale={sale} />
           {isPlayerAccount && (
-            <div className="rounded-xl bg-surface px-3.5 py-3 text-caption text-text-secondary ring-1 ring-border">
-              <p className="mb-1 text-body font-semibold text-text">Your profile</p>
+            <div className="bg-surface p-4 text-body text-text-secondary ring-1 ring-border sm:p-5">
+              <p className="mb-1 text-section font-semibold text-text">Your profile</p>
               Clubs see your season record, transfers and public injury history. Your contract terms stay private to you,
               your club and your agent.
             </div>
           )}
-          {/* His own account: invite him so he answers personal terms himself */}
-          {isMyPlayer && <PlayerAccountCard playerId={player.id} playerName={player.name} canInvite={can("TEAM_MANAGE")} />}
           {/* Selling: clubs whose squads look short in his position */}
           {isMyPlayer && can("MARKET_WRITE") && <PotentialBuyersPanel playerId={player.id} />}
-          {isAgent && !isMyPlayer && id && (
-            <AgentRepresentationCard playerId={id} />
-          )}
+          {/* His own account: invite him so he answers personal terms himself */}
+          {isMyPlayer && <PlayerAccountCard playerId={player.id} playerName={player.name} canInvite={can("TEAM_MANAGE")} />}
         </div>
       </div>
 
