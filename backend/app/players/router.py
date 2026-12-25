@@ -176,9 +176,11 @@ async def player_market_detail(
     # holding club's own valuation (players.service.contract_for_viewer).
     data.active_contract = await players_service.contract_for_viewer(db, current_user, active_contract)
 
-    deal = await deals_service.get_active_deal_for_player(db, player_id)
+    viewer_club_id = await players_service.viewer_club_id_for(db, current_user) if current_user is not None else None
+    deal = await deals_service.get_active_deal_for_player(db, player_id, viewer_club_id=viewer_club_id)
     if deal:
-        data.active_deal = await deals_service.active_deal_stub_for_viewer(db, deal, current_user)
+        data.active_deal = await deals_service.active_deal_stub_for_viewer(
+            db, deal, current_user, viewer_club_id=viewer_club_id, viewer_club_known=True)
 
     # A loan is public knowledge, and practically necessary here: during one
     # `current_club` is the loanee, so a club that addressed an approach there
@@ -249,7 +251,7 @@ async def _resolve_direct_signing_context(
     from sqlalchemy import select as sa_select
     from app.clubs import service as clubs_service
     from app.deals import service as deals_service
-    from app.deals.models import Deal, DealStage, DealStatus, DealType
+    from app.deals.models import Deal, DealStatus
 
     club = await clubs_service.get_club_for_user(db, current_user.id)
     if club is None:
@@ -274,16 +276,13 @@ async def _resolve_direct_signing_context(
                 )
             # Another club's permanent/loan transfer or a signed free-agent/pre-contract
             # (already past personal terms) blocks new approaches.
-            if d.deal_type not in (DealType.FREE_TRANSFER, DealType.PRE_CONTRACT) or d.stage in (
-                DealStage.PAPERWORK, DealStage.CONFIRMED, DealStage.COMPLETED,
-            ):
+            if d.blocks_offers:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail="This player already has a transfer deal in progress.",
                 )
     else:
-        active_deal = await deals_service.get_active_deal_for_player(db, player_id)
-        if deals_service.is_open(active_deal):
+        if await deals_service.blocking_deal_for_player(db, player_id) is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This player already has a transfer deal in progress.",

@@ -1,6 +1,6 @@
 ---
 title: "Backend Architecture"
-last_updated: 2026-11-12
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Technical Owner"
 ---
@@ -96,14 +96,15 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 | `refresh_watch` | 1 h | Slack alert when the 17:00 or 22:00 data refresh didn't run |
 | `client_alerts` | 6 h | Agents' client alerts (contract expiry, valuation change, interest) |
 | `enrichment_sync` | 24 h | External valuation and wage enrichment |
-| `approval_expiry` | 24 h | Expires pending approvals and tells the requester |
+| `approval_expiry` | 1 h | Expires pending approvals and tells the requester |
 | `expire_mandates` | 24 h | Expires mandates past their end date |
+| `expire_contracts` | 24 h | Ends contracts past their last day: the player becomes a free agent and his wage is released ([product ADR 0017](../product/decisions/0017-a-contract-ends-when-its-date-passes.md)) |
 | `deal_sla` | 24 h | Flags deals stuck in pending completion past their SLA deadline (flags; doesn't collapse) |
 | `real_world_alerts` | 1 h | Tells each club which of its players API-Football has at other clubs: one notification listing them, again only when the list grows (`players/real_world.py`) |
 | `move_reminders` | 1 h | Reminds whoever holds the move on an open offer, deal or enquiry at 3 and 7 days without movement (the second escalates); skips anything idle over 30 days (`app/reminders/`) |
 | `deadline_reminders` | 15 min | Deadline day: pushes each club with transfers open once at 24, 6 and 2 hours before the window closes (`app/deadline/`) |
 | `loan_lifecycle` | 24 h | Returns loans at expiry, warns two weeks ahead, converts obligations |
-| `monitoring_retention` | 24 h | Deletes monitoring data past retention |
+| `monitoring_retention` | 24 h | Deletes monitoring data past retention, and sign-in attempts older than a day |
 | `demo_auto_reset` | 24 h | Resets demo runs left open for 14 days (only with `DEMO_ENABLED`) |
 | `demo_house_clubs` | 5 s | House clubs answer offers and do their side of deals in open demos (only with `DEMO_ENABLED`; `demo/house.py`) |
 

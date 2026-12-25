@@ -1,6 +1,6 @@
 ---
 title: "Authentication & Permissions"
-last_updated: 2026-10-11
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Technical Lead"
 ---
@@ -36,7 +36,7 @@ JWT-based. Verified against `app/auth/` and `frontend/src/store/auth.ts` on 2026
 
 **Sign-in.**
 - By email, or by username (the part before the "@"). A username shared by two accounts gets the same answer as a wrong password, so the answer doesn't say which usernames exist (TX-05).
-- **Throttle (TX-05).** Five wrong passwords for one account, or thirty from one address, in 15 minutes, and further attempts get 429 for the rest of the window. The counts live in Postgres (`rate_limit_hits`, `app/common/rate_limit.py`), so they survive deploys and hold across processes. The password-reset limit (five per address and per email in 15 minutes) uses the same table.
+- **Throttle (TX-05).** Five wrong passwords for one account, or thirty from one address, in 15 minutes, and further attempts get 429 for the rest of the window. The counts live in Postgres (`rate_limit_hits`, `app/common/rate_limit.py`), so they survive deploys and hold across processes. The password-reset limit (five per address and per email in 15 minutes) uses the same table. So does a limit of five wrong codes in 15 minutes on turning two-factor on or off and on making new recovery codes. Rows older than a day are deleted daily.
 - Accounts come from invitations: clubs at `/join`, staff from the club's Team page, players from their club at `/join/player`. Self-registration is refused unless the `ALLOW_*_SELF_REGISTRATION` settings are on, which they are only in tests.
 
 **Password reset.** A one-time link (hashed, 24 hours) that signs the person out everywhere once used.
@@ -45,7 +45,7 @@ JWT-based. Verified against `app/auth/` and `frontend/src/store/auth.ts` on 2026
 - **Who.** Anyone can turn it on in Account settings. When `TWO_FACTOR_REQUIRED_FOR_APPROVERS` is on (off by default, and off in production for now), club owners, staff roles with `APPROVE_ACTIONS` (Sporting Director, Finance) and TransferEx staff are asked to. With it off, no one is asked, held at set-up, or stopped from turning it off. The first time they're asked (sign-in or `/auth/me`) starts a 14-day grace period; after it, until it's on, `get_current_user` refuses everything except `/auth/me`, `/auth/2fa/*` and `/auth/logout` (403, header `X-Two-Factor: required`) and the app goes to set-up. They can't turn it off.
 - **Set-up.** `POST /auth/2fa/setup` gives a secret and an `otpauth://` link; `POST /auth/2fa/enable` with a code turns it on and returns ten one-time recovery codes, shown once (stored as bcrypt hashes). `POST /auth/2fa/recovery-codes` replaces them; `POST /auth/2fa/disable` takes the password and a code.
 - **Sign-in.** With it on, `POST /auth/login` returns a five-minute `two_factor_challenge` instead of tokens; `POST /auth/login/2fa` with the challenge and a code (or a recovery code) returns them. A code can't be used twice. Wrong codes are throttled like passwords.
-- **Secrets** are encrypted with a key derived from `JWT_SECRET_KEY`: rotating that secret means everyone sets two-factor up again.
+- **Secrets** are encrypted with a key derived from `JWT_SECRET_KEY`: rotating that secret locks out everyone with two-factor on, recovery codes included, until staff reset theirs (Admin → Users). Not fixed yet (review S-02).
 - **Lost phone and recovery codes.** TransferEx staff reset it from Admin → Users ("Reset two-factor", `POST /admin/users/{id}/two-factor/reset`). It needs a reason (audited as `user.two_factor_reset`), signs the person out everywhere, and emails them. Their 14 days start again. Staff can't reset their own; another member of staff does.
 
 > **TODO (TX-05, deferred):** move the refresh token from `localStorage` to an HttpOnly, SameSite cookie. In production the app and API are on different `*.up.railway.app` sites, which browsers treat as third-party, so the cookie would be blocked. Do it once both are on one custom domain (decided 2026-12-22).
@@ -74,7 +74,7 @@ Viewing is not a capability — club data visibility comes with membership itsel
 
 **Staff onboarding** is invitation-based provisioning, never open signup: the owner invites by email + role; a single-use token (sha256-hashed at rest, 7-day expiry) is emailed and returned exactly once in the create response; the invitee sets their own password at `POST /auth/invitations/{token}/accept` and is logged straight in. Removal deletes the `ClubStaff` row **and** deactivates the `User` (`is_active=False`, checked on every request) — access dies immediately, live JWT or not. Removal also clears what the club left on the person's account rather than the club's (`clubs/service.py::_clear_club_work`): their notifications, push devices and deliveries, unused one-tap email decisions, Lite actions still waiting to be sent, and Lite's resume link. A removed staff member can later accept an invitation from another club on the same account (P2.2), and none of the old club's data follows them (TX-03). Their own settings (time zone, notification preferences) stay.
 
-**Spending approvals** (per-club, single-amount policy on `ClubFinance.approval_threshold`, null = off): a captured action stores its validated payload in `pending_approvals` — nothing reserved, nothing executed. OWNER/SPORTING_DIRECTOR approve (re-executing with everything re-validated fresh; domain failures land `APPROVED_FAILED` with reason) or reject; the requester may cancel; a daily job expires stale requests after 24h. The approval row records both requester and decider.
+**Spending approvals** (per-club, single-amount policy on `ClubFinance.approval_threshold`, null = off): a captured action stores its validated payload in `pending_approvals` — nothing reserved, nothing executed. OWNER/SPORTING_DIRECTOR approve (re-executing with everything re-validated fresh; domain failures land `APPROVED_FAILED` with reason) or reject; the requester may cancel; requests last 24 hours: an hourly job expires them, and approving one past its time expires it instead of carrying it out. The approval row records both requester and decider.
 
 ## Authorization pattern
 

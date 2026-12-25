@@ -6,7 +6,7 @@ import { parseValuation } from "../../lib/money";
 import { formatCompactCurrency, formatCurrency } from "../../lib/utils";
 import PlayerLink from "../ui/PlayerLink";
 import FallbackImage from "../ui/FallbackImage";
-import { isOpenDeal } from "../../lib/openDeal";
+import { blocksOffers, isOpenDeal } from "../../lib/openDeal";
 
 /**
  * The squad view (docs/feature_spec/ui-ux-overhaul-and-fixes §3 P1-C):
@@ -196,7 +196,7 @@ function StatusAction({
           </>
         );
       }
-      if (isOpenDeal(player.active_deal)) {
+      if (blocksOffers(player.active_deal)) {
         return <span className="font-semibold text-warning-text">Transfer pending</span>;
       }
       return (
@@ -241,10 +241,12 @@ function usePlayerFacts(
     ? { label: "On loan", colour: "text-accent" }
     : loan?.direction === "out"
     ? { label: "Out on loan", colour: "text-warning-text" }
-    : isOpenDeal(player.active_deal)
+    : blocksOffers(player.active_deal)
     ? { label: "Transfer pending", colour: "text-warning-text" }
     : listingId
     ? { label: "Listed", colour: "text-accent" }
+    : isOpenDeal(player.active_deal)
+    ? { label: "In pre-contract talks", colour: "text-warning-text" }
     : null;
 
   const meta = [player.age ? `${player.age}` : null, player.nationality].filter(Boolean).join(" · ");

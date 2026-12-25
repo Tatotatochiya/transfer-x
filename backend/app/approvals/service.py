@@ -219,21 +219,26 @@ async def approve_and_execute(
 
     Success → APPROVED_EXECUTED; any domain failure (offer no longer open,
     budget insufficient, window shut, entity deleted) → APPROVED_FAILED with
-    the reason recorded and both parties notified. Never raises for domain
-    failures; raises PermissionError only for status-machine violations.
+    the reason recorded and both parties notified. A request past its
+    `expires_at` → EXPIRED, whether or not the job has got to it (review
+    B-05). Never raises for domain failures; raises PermissionError only for
+    status-machine violations.
     """
     # Lock the approval row so two approvers cannot execute the same approval
     # concurrently, and wrap replay in a savepoint so a mid-execution domain
     # failure rolls back partial mutations before recording APPROVED_FAILED.
     await db.refresh(approval, attribute_names=["status", "decided_at"], with_for_update=True)
     _require_pending(approval)
+    if _is_past_expiry(approval):
+        await _expire(db, approval)
+        return approval
     approval.decided_by_user_id = uuid.UUID(str(decided_by.id))
     approval.decided_at = datetime.now(timezone.utc)
 
     try:
         async with db.begin_nested():
             await _execute(db, approval)
-    except ValueError as exc:
+    except (ValueError, PermissionError) as exc:
         approval.status = ApprovalStatus.APPROVED_FAILED
         approval.failure_reason = str(exc)
         await db.flush()
@@ -281,8 +286,7 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
         if existing:
             raise ValueError("The club already has an active offer for this player")
         from app.deals import service as deals_service
-        active_deal = await deals_service.get_active_deal_for_player(db, player_id)
-        if deals_service.is_open(active_deal):
+        if await deals_service.blocking_deal_for_player(db, player_id) is not None:
             raise ValueError("This player already has a transfer deal in progress")
 
         from app.deals.models import DealType
@@ -468,8 +472,7 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
         player = await players_service.get_player_by_id(db, player_id)
         if player is None:
             raise ValueError("Player no longer exists")
-        active_deal = await deals_service.get_active_deal_for_player(db, player_id)
-        if deals_service.is_open(active_deal):
+        if await deals_service.blocking_deal_for_player(db, player_id) is not None:
             raise ValueError("This player already has a transfer deal in progress")
         await players_service.trigger_release_clause(db, player, buyer_club_id=club_id)
 
@@ -498,25 +501,32 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
 # ── Expiry job ────────────────────────────────────────────────────────────────
 
 
+def _is_past_expiry(approval: PendingApproval) -> bool:
+    expires = approval.expires_at
+    if expires.tzinfo is None:  # SQLite drops tzinfo
+        expires = expires.replace(tzinfo=timezone.utc)
+    return expires <= datetime.now(timezone.utc)
+
+
+async def _expire(db: AsyncSession, approval: PendingApproval) -> None:
+    approval.status = ApprovalStatus.EXPIRED
+    approval.decided_at = datetime.now(timezone.utc)
+    await db.flush()
+    await _notify_requester(
+        db, approval,
+        f"Your {approval.action_type.value.replace('_', ' ').lower()} "
+        f"(£{approval.amount:,.0f}) expired without a decision",
+    )
+
+
 async def expire_stale_approvals(db: AsyncSession) -> int:
-    """Daily job: PENDING approvals past their expires_at → EXPIRED, requester notified."""
-    now = datetime.now(timezone.utc)
+    """Hourly job: PENDING approvals past their expires_at → EXPIRED, requester notified."""
     result = await db.execute(
         select(PendingApproval).where(PendingApproval.status == ApprovalStatus.PENDING)
     )
     count = 0
     for approval in result.scalars():
-        expires = approval.expires_at
-        if expires.tzinfo is None:  # SQLite drops tzinfo
-            expires = expires.replace(tzinfo=timezone.utc)
-        if expires <= now:
-            approval.status = ApprovalStatus.EXPIRED
-            approval.decided_at = now
-            await db.flush()
-            await _notify_requester(
-                db, approval,
-                f"Your {approval.action_type.value.replace('_', ' ').lower()} "
-                f"(£{approval.amount:,.0f}) expired without a decision",
-            )
+        if _is_past_expiry(approval):
+            await _expire(db, approval)
             count += 1
     return count

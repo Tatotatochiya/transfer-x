@@ -118,6 +118,9 @@ class ActiveDealStub(BaseModel):
     agreed_fee: Decimal | None = None
     fee_undisclosed: bool = False
     completed_at: datetime | None = None
+    # False for talks that don't pause new offers or listings: a free agent,
+    # or a pre-contract, before the player agrees terms (Deal.blocks_offers).
+    blocks_offers: bool = True
 
 
 class ActiveLoanStub(BaseModel):

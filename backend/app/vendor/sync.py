@@ -224,9 +224,11 @@ async def sync_player_stats(
             player.position = fields["position"]
 
         # Same rule as the league/team sync path: never overwrite team_name for
-        # a player currently under a TransferEx contract.
+        # a player currently under a TransferEx contract, or put a free agent
+        # back at the club he left.
         if fields.get("team_name") and player.current_club_id is None:
-            player.team_name = fields["team_name"]
+            if fields["team_name"].lower() not in await _clubs_he_left(db, player):
+                player.team_name = fields["team_name"]
 
     await db.flush()
     return {
@@ -235,6 +237,23 @@ async def sync_player_stats(
         "snapshots_created": snapshots_created,
         "stats_updated": stats_updated,
     }
+
+
+async def _clubs_he_left(db: AsyncSession, player) -> set[str]:
+    """Names (lower case) of the TransferEx clubs a free agent used to be at.
+
+    API-Football keeps last season's clubs in his stats, so without this the
+    next refresh would put a player whose contract ended back at his old club,
+    and he'd be refused as "under contract to a club outside TransferEx".
+    Only free agents are looked up, so the league sync stays one query a player."""
+    from app.clubs.models import Club
+    from app.players.models import Contract, PlayerStatus
+
+    if player.status != PlayerStatus.FREE_AGENT:
+        return set()
+    return {name.lower() for name in (await db.execute(
+        select(Club.name).join(Contract, Contract.club_id == Club.id).where(Contract.player_id == player.id)
+    )).scalars()}
 
 
 async def _upsert_player_from_api_data(
@@ -328,9 +347,10 @@ async def _upsert_player_from_api_data(
     # is authoritative then; overwriting team_name would leave stale vendor
     # data to silently resurface once the contract lapses.
     if player.current_club_id is None:
+        left = await _clubs_he_left(db, player)
         for stat_entry in statistics:
             team = stat_entry.get("team") or {}
-            if team.get("name"):
+            if team.get("name") and team["name"].lower() not in left:
                 player.team_name = team["name"]
                 break
 

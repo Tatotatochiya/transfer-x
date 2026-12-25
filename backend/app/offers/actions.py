@@ -178,11 +178,11 @@ async def create_offer(db: AsyncSession, user: User, club, body: OfferCreateRequ
             409, {"message": "You already have an active offer for this player.", "offer_id": str(existing.id)},
         )
 
-    # Guard: cannot make offers while a deal is already in progress for this player
+    # Guard: cannot make offers while a deal is already in progress for this
+    # player. Pre-contract talks he hasn't agreed don't count (review B-02).
     from app.deals import service as deals_service
 
-    active_deal = await deals_service.get_active_deal_for_player(db, body.player_id)
-    if deals_service.is_open(active_deal):
+    if await deals_service.blocking_deal_for_player(db, body.player_id) is not None:
         raise OfferActionError(
             409, "This player already has a transfer deal in progress. New offers cannot be made at this time.",
         )

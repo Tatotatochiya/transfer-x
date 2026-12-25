@@ -4,7 +4,8 @@ the web process, which forgot every count on each deploy.
 
 A hit is one row: a key (e.g. "login:acct:sam") and when. A check counts the
 key's rows inside the window. Rows older than the longest window are
-deleted as the key is written, so the table stays small.
+deleted as the key is written, and daily for keys nobody tries again
+(monitoring/retention.py), so the table stays small.
 """
 import uuid
 from datetime import datetime, timedelta, timezone

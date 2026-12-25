@@ -165,4 +165,27 @@ describe("playerSituation: a confirmed deal waiting to complete", () => {
     expect(s.primary).toMatchObject({ key: "view-deal", label: "View the deal", to: "/deals/d1" });
     expect(s.row).toBe(6);
   });
+
+  describe("pre-contract talks he hasn't agreed", () => {
+    const talks = (buyer: string, seller: string): ActiveDealStub =>
+      ({ ...deal(buyer, seller), stage: "PERSONAL_TERMS", blocks_offers: false });
+
+    it("his own club can still list him, and is told who is talking to him", () => {
+      const s = playerSituation(input({ isMyPlayer: true, canList: true, listingsKnown: true, activeDeal: talks("arsenal", ME) }));
+      expect(s.primary?.key).toBe("list");
+      expect(s.note?.text).toBe("Arsenal is in pre-contract talks with him. You can still sell him until he agrees terms.");
+    });
+
+    it("the club in talks opens its deal, and isn't told offers are paused", () => {
+      const s = playerSituation(input({ activeDeal: talks(ME, "chelsea") }));
+      expect(s.primary?.to).toBe("/deals/d1");
+      expect(s.note?.text).not.toContain("paused");
+    });
+
+    it("anyone else carries on as usual", () => {
+      const s = playerSituation(input({ activeDeal: talks("arsenal", "chelsea") }));
+      expect(s.row).toBe(12);
+      expect(s.dealBanner).toBe(false);
+    });
+  });
 });

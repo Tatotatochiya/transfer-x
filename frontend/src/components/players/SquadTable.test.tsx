@@ -66,6 +66,22 @@ describe("SquadTable", () => {
     expect(onSetValuation).not.toHaveBeenCalled();
   });
 
+  it("still offers Sell while another club is in pre-contract talks he hasn't agreed", () => {
+    const talks = (blocks_offers: boolean) => ({
+      ...SQUAD[1],
+      active_deal: {
+        id: "d1", status: "IN_PROGRESS" as const, stage: "PERSONAL_TERMS", buyer_club: null, seller_club: null,
+        agreed_fee: 0, completed_at: null, blocks_offers,
+      },
+    });
+    const { unmount } = renderWithProviders(<SquadTable players={[talks(false)]} showContractDetails onList={vi.fn()} onUnlist={vi.fn()} />);
+    expect(screen.getAllByRole("button", { name: "Sell" }).length).toBeGreaterThan(0);
+    unmount();
+    renderWithProviders(<SquadTable players={[talks(true)]} showContractDetails onList={vi.fn()} onUnlist={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Sell" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Transfer pending").length).toBeGreaterThan(0);
+  });
+
   it("never offers List or a valuation edit for a loaned-in player", () => {
     const onList = vi.fn();
     renderWithProviders(

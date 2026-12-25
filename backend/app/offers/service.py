@@ -1886,6 +1886,34 @@ async def expire_stale_offers(db: AsyncSession) -> int:
     return count
 
 
+async def close_offers_for_ended_contract(db: AsyncSession, player) -> int:
+    """His contract ended (players/contract_expiry.py), so there's no club to
+    buy him from: his open offers expire, what they held is released, and both
+    clubs are told. Returns how many."""
+    from app.notifications import service as notif_service
+    from app.notifications.models import NotificationType
+
+    offers = list((await db.execute(
+        select(Offer).where(Offer.player_id == player.id,
+                            Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED])).with_for_update()
+    )).scalars())
+    for offer in offers:
+        await _release_offer_budget(db, offer)
+        offer.status = OfferStatus.EXPIRED
+        db.add(OfferEvent(
+            offer_id=offer.id, event_type=OfferEventType.EXPIRED, payload={"reason": "contract_ended"},
+        ))
+        await notif_service.notify_club(
+            db, offer.from_club_id, type=NotificationType.OFFER_REJECTED,
+            message=f"{player.name}'s contract has ended, so your offer is closed and the money it held is released. "
+                    "He's a free agent: you can approach him directly",
+            link=f"/offers/{offer.id}", related_player_id=offer.player_id,
+        )
+    if offers:
+        await db.flush()
+    return len(offers)
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 

@@ -31,11 +31,14 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 3 (PR #128): user-visible fixes TX-08, 10, 11, 16, 25, 38.
 - Stage 4 (PR #129): sign-in throttle and two-factor sign-in (TX-05), documents in Postgres (TX-06), one deal per player past personal terms (TX-13), mutual cancellation (TX-17), job locks and entrypoint (TX-24). Migration 0130.
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
-- The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17. Migrations 0133 to 0135.
+- The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17 (PR #140). Migrations 0133 to 0135.
+- Read-only production check after #140 (2026-12-25): migrations at 0135, budgets match open deals, two-factor off for everyone, no deal documents to copy, wage budgets sensible. Added the Winter 2027 window (1 January to 1 February 2027, 23:00 UTC).
+- The [2026-12-25 review](./reviews/2026-12-25-post-pr140-code-and-product-gaps-review.md), checked against the code and corrected, and its fixes B-01, B-02, part of B-05, S-01 and S-03. No migration.
 
 **Important decisions:**
+- A contract ends the day after its last day, once any loan or agreed transfer is done ([ADR 0017](./product/decisions/0017-a-contract-ends-when-its-date-passes.md), 2026-12-25).
 - "Last transfer" on a player's page follows a completed TransferEx transfer, without its fee when that fee is undisclosed or not counted. `transferx_deal_fees_enabled` keeps test deals out of real fee data (2026-12-25).
-- Two-factor: optional for everyone. Asking owners, Sporting Directors, Finance and TransferEx staff, and requiring it 14 days later, waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS`, which stays off in production for now (product owner, 2026-12-22). Staff can reset a lost two-factor from Admin → Users. Rotating `JWT_SECRET_KEY` resets everyone's two-factor.
+- Two-factor: optional for everyone. Asking owners, Sporting Directors, Finance and TransferEx staff, and requiring it 14 days later, waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS`, which stays off in production for now (product owner, 2026-12-22). Staff can reset a lost two-factor from Admin → Users. Rotating `JWT_SECRET_KEY` locks out everyone with two-factor on until staff reset theirs (S-02).
 - The refresh-token cookie waits for a custom domain (the app and API are different `*.up.railway.app` sites).
 - Deal documents are stored in Postgres, not object storage.
 - Migration 0131 sets "Hide amounts" on for every existing user: nothing records who chose to show them.
@@ -53,11 +56,14 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Still in memory, so still one API process: the WebSocket connection list and the AI assistant's history and cache.
 
 **Risks:**
+- 18 production contracts end on 2027-01-31, a made-up date from `backend/scripts/mock_contract_end_dates.py`. Unless those dates are changed, the players become free agents on 1 February.
+- The player data refresh has stopped before starting since 2026-12-22: the API-Football daily allowance fell to about 100 requests, probably a lapsed plan.
+- Production sends no email, password resets included: no SMTP settings.
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
 - Fix R-13, R-15 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
-- Run the read-only production check (migrations 0130 to 0135, two-factor off, documents copied into Postgres), and look for wage budgets that are really yearly figures: locally Arsenal, Liverpool and Chelsea hold £100M to £230M a week. Staff can correct them on Admin → Clubs.
+- From the 2026-12-25 review, decide the money rules first: who confirms a payment (B-04), whether a paid add-on moves budgets (B-03), and whether bonuses, commission and wages need approval (the rest of B-05). S-02 is a small fix, needed before two-factor is turned on.
 
 ## Related documents
 
