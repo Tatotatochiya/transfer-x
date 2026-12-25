@@ -1,6 +1,6 @@
 ---
 title: "Responsive Behaviour"
-last_updated: 2026-12-12
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -37,25 +37,35 @@ audience.
 Compact since 2026-10-02 ([spec](../feature_spec/compact-sidebar/README.md)), so a club's whole
 nav fits a 13-inch laptop (about 790px of page) without scrolling:
 
-- Rows are 32px, with a bare 16px icon (no tile), and 12px between groups.
-- Notifications is a bell with its unread count in the 52px logo row, not a nav row.
+- Rows are 32px, words only (no icons), with 12px between groups. The active one has a tint and a
+  3px blue bar down its left edge; counts of what's waiting on you are blue.
+- Listings isn't in a club's menu: Browse players covers it. `/sales` still works.
 - The footer is one account button opening a menu upwards: Settings, Notification settings,
   Switch to Lite mode (clubs only) and Log out.
 - The nav still scrolls when the window is shorter than it; focus outlines are inset so the
   scroll container never clips them.
 
+**Top bar (≥1024px):** "Sell a player", "Alerts 13" (a grey count) and search, all quiet.
+
 **Tablet and mobile (<1024px):** the sidebar becomes an off-canvas drawer.
 
 - A sticky top app bar appears, 56px tall, white, `1px solid #e4e7ec` bottom border, containing:
-  hamburger (44×44 target) · TransferX logotype · a badge showing total "your move" count ·
-  search icon · notifications bell (44×44) · avatar.
-- The drawer slides from the left, 280px wide, full height, with the **same content and the same
-  labels** as the desktop sidebar. Never a condensed version. Its rows, the account button and the
+  hamburger (44×44 target) · logo · search · notifications bell with a grey count (44×44) · avatar.
+- The drawer slides from the left, 280px wide, full height, with the **same content and the same labels** as the desktop sidebar, plus "Sell a player". Never a condensed version. Its rows, the account button and the
   account menu's items stay 48px tall for touch. Escape with the account menu open closes only
   the menu.
 - Backdrop `rgba(20,23,31,0.4)`. Tapping it or pressing Escape closes the drawer.
 - The drawer traps focus while open and returns focus to the hamburger on close.
 - Body scroll locks while the drawer is open.
+
+**Bottom tabs (<1024px, club members only)** (`MobileBottomNav`): Home, Transfers, Market, Club, Ask.
+
+- Words only, 44px tall, with a 2px blue line on top of the active tab.
+- Transfers has a blue count of the transfers waiting on you, the same as the side menu. Approvals
+  aren't in it. The app icon's badge counts both.
+- Not on an offer, a deal or a player (`/offers/:id`, `/deals/:id`, `/players/market/:id`): each has
+  a Back link and its own buttons. The tabs unmount there, so `--bottom-nav-h` goes and the player
+  page's action bar sits on the bottom edge.
 
 ## Club Dashboard
 
@@ -227,7 +237,7 @@ Cards keep their internal padding at all sizes except tier-1 mobile cards, which
 
 - **One primary (blue) button per screen**: the action the screen is for. Everything else is
   secondary, a text button, or in More.
-- **The top bar never has one.** Its "Find players" / "Sell a player" are navigation, styled quietly.
+- **The top bar never has one.** "Sell a player" and "Alerts" are plain text links.
 - No disabled buttons that explain themselves in a tooltip: say why in a sentence, and offer the
   useful next step.
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -218,13 +219,13 @@ export default function ApprovalsPage() {
         </p>
       )}
 
-      <div className="mb-5 flex w-fit gap-1 rounded-xl bg-surface-inset p-1">
+      <div className="mb-5 flex w-fit bg-surface ring-1 ring-border">
         {(["PENDING", "ALL"] as Filter[]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
-              filter === f ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+              filter === f ? SEGMENT_ON : "text-text-muted hover:text-text"
             }`}
           >
             {f === "PENDING" ? "Pending" : "All"}
@@ -247,7 +248,6 @@ export default function ApprovalsPage() {
             <Card tier={1} noPadding className="mb-6">
               <div className="flex items-center justify-between border-b border-danger-border bg-danger-bg px-5 py-3 rounded-t-xl">
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-danger" />
                   <span className="text-caption font-bold text-danger-heading">Waiting on your decision — {pending.length}</span>
                 </div>
               </div>

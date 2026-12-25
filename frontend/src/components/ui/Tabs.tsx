@@ -1,6 +1,8 @@
 export interface TabItem {
   key: string;
   label: string;
+  /** Beside the label, as plain text: "Listings 1". Hidden at 0. */
+  count?: number;
 }
 
 interface TabsProps {
@@ -17,7 +19,7 @@ interface TabsProps {
  */
 export default function Tabs({ tabs, active, onChange, className = "" }: TabsProps) {
   return (
-    <div className={`flex gap-1 border-b border-rule ${className}`} role="tablist">
+    <div className={`flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`} role="tablist">
       {tabs.map((tab) => {
         const isActive = tab.key === active;
         return (
@@ -26,13 +28,13 @@ export default function Tabs({ tabs, active, onChange, className = "" }: TabsPro
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`min-h-11 lg:min-h-0 border-b-2 px-4 py-2.5 text-body transition-colors ${
+            className={`min-h-11 focus-visible:outline-offset-[-2px] lg:min-h-0 shrink-0 whitespace-nowrap border-b-[3px] px-4 py-2.5 text-body transition-colors ${
               isActive
-                ? "border-accent font-semibold text-text"
+                ? "border-accent font-semibold text-selected-text"
                 : "border-transparent font-medium text-text-secondary hover:text-text"
             }`}
           >
-            {tab.label}
+            {tab.label}{!!tab.count && <span className="ml-1.5 tabular-nums">{tab.count}</span>}
           </button>
         );
       })}

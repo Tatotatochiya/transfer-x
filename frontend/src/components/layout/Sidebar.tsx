@@ -1,47 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { useIdentity, type IdentityRole } from "../../hooks/useIdentity";
 import { useUpdatePreferences } from "../../hooks/usePreferences";
-import api from "../../lib/api";
 import Avatar from "../ui/Avatar";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import TransferExLogo from "../brand/TransferExLogo";
 import Icon from "./Icon";
-import type { IconName } from "./Icon";
-import { countByKind, useClubDashboard } from "../../hooks/useClubDashboard";
-import type { DashboardItem, UnreadCount, UserType } from "../../types/api";
+import SellPlayerLink from "./SellPlayerLink";
+import { countByKind, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
+import type { UserType } from "../../types/api";
 
 const ROLE_LABEL: Record<IdentityRole, string> = { CLUB: "Club", AGENT: "Agent", PLAYER: "Player" };
-
-/**
- * Which nav destination each B2 `kind` belongs to.
- *
- * Keyed by route rather than label so a renamed nav item can't silently drop
- * its badge.
- */
-const WAITING_ROUTE: Record<DashboardItem["kind"], string> = {
-  // Everything a transfer is waiting on shows on the Transfers board
-  // (product ADR 0008); approvals keep their own page.
-  offer:    "/board",
-  deal:     "/board",
-  approval: "/club/approvals",
-  enquiry:  "/board",
-};
 
 interface NavItem {
   label: string;
   to: string;
-  icon: IconName;
   end?: boolean;      // exact match for active state (React Router NavLink `end`)
   // TRA-151: capability-gated items (server matrix via useClubCapabilities)
   gate?: "TEAM_MANAGE" | "APPROVALS";
   /** Hidden when signed out, in a group that also has public items. */
   authRequired?: boolean;
-  /** AI destination: tinted with ai tokens even when inactive. */
-  ai?: boolean;
 }
 
 interface NavGroup {
@@ -56,7 +36,7 @@ const ADMIN_GROUP: NavGroup = {
   authRequired: true,
   superuserOnly: true,
   items: [
-    { label: "Admin Panel", to: "/admin", icon: "settings" },
+    { label: "Admin panel", to: "/admin" },
   ],
 };
 
@@ -67,40 +47,40 @@ const STAFF_GROUPS: NavGroup[] = [
     title: "Admin",
     authRequired: true,
     items: [
-      { label: "Overview",   to: "/admin",         icon: "layout-dashboard", end: true },
-      { label: "Users",      to: "/admin/users",   icon: "user" },
-      { label: "Clubs",      to: "/admin/clubs",   icon: "shield" },
-      { label: "Players",    to: "/admin/players", icon: "users" },
-      { label: "Real-world moves", to: "/admin/real-world-moves", icon: "arrow-right-left" },
-      { label: "Demo", to: "/admin/demo", icon: "bolt" },
-      { label: "Sales",      to: "/admin/sales",   icon: "tag" },
-      { label: "Deals",      to: "/admin/deals",   icon: "arrow-right-left" },
-      { label: "Offers",     to: "/admin/offers",  icon: "send" },
-      { label: "Audit log",  to: "/admin/audit",   icon: "list" },
+      { label: "Overview",   to: "/admin", end: true },
+      { label: "Users",      to: "/admin/users" },
+      { label: "Clubs",      to: "/admin/clubs" },
+      { label: "Players",    to: "/admin/players" },
+      { label: "Real-world moves", to: "/admin/real-world-moves" },
+      { label: "Demo", to: "/admin/demo" },
+      { label: "Sales",      to: "/admin/sales" },
+      { label: "Deals",      to: "/admin/deals" },
+      { label: "Offers",     to: "/admin/offers" },
+      { label: "Audit log",  to: "/admin/audit" },
     ],
   },
   {
     title: "Operations",
     authRequired: true,
     items: [
-      { label: "Verification",     to: "/admin/verification",     icon: "check" },
-      { label: "Bring them in",    to: "/admin/bring-in",         icon: "user-plus" },
-      { label: "Contact requests", to: "/admin/contact-requests", icon: "inbox" },
-      { label: "Transfer windows", to: "/admin/windows",          icon: "gavel" },
-      { label: "Health",           to: "/admin/health",       icon: "bolt" },
-      { label: "Jobs",             to: "/admin/jobs",         icon: "columns" },
-      { label: "Errors",           to: "/admin/errors",       icon: "bell" },
-      { label: "Analytics",        to: "/admin/analytics",    icon: "crosshair" },
-      { label: "AI",               to: "/admin/ai",           icon: "message" },
-      { label: "Vendor sync",      to: "/admin/vendor",       icon: "inbox" },
-      { label: "Import",           to: "/admin/import",       icon: "user-plus" },
+      { label: "Verification",     to: "/admin/verification" },
+      { label: "Bring them in",    to: "/admin/bring-in" },
+      { label: "Contact requests", to: "/admin/contact-requests" },
+      { label: "Transfer windows", to: "/admin/windows" },
+      { label: "Health",           to: "/admin/health" },
+      { label: "Jobs",             to: "/admin/jobs" },
+      { label: "Errors",           to: "/admin/errors" },
+      { label: "Analytics",        to: "/admin/analytics" },
+      { label: "AI",               to: "/admin/ai" },
+      { label: "Vendor sync",      to: "/admin/vendor" },
+      { label: "Import",           to: "/admin/import" },
     ],
   },
   {
     title: "Market",
     items: [
-      { label: "Browse Players",   to: "/players/market", icon: "users" },
-      { label: "Recent Transfers", to: "/transfers",      icon: "crosshair" },
+      { label: "Browse players",   to: "/players/market" },
+      { label: "Recent transfers", to: "/transfers" },
     ],
   },
 ];
@@ -113,16 +93,16 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         title: "Agency",
         authRequired: true,
         items: [
-          { label: "Pipeline",     to: "/agent/pipeline",  icon: "layout-dashboard", end: true },
-          { label: "My Roster",   to: "/agent/dashboard", icon: "briefcase",        end: true },
-          { label: "Agent Profile", to: "/agent/profile", icon: "user" },
+          { label: "Pipeline",     to: "/agent/pipeline", end: true },
+          { label: "My roster",   to: "/agent/dashboard",        end: true },
+          { label: "Agent profile", to: "/agent/profile" },
         ],
       },
       {
         title: "Market",
         items: [
-          { label: "Browse Players", to: "/players/market", icon: "crosshair" },
-          { label: "Transfers",      to: "/transfers",      icon: "arrow-right-left" },
+          { label: "Browse players", to: "/players/market" },
+          { label: "Transfers",      to: "/transfers" },
         ],
       },
       ADMIN_GROUP,
@@ -134,15 +114,15 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
       {
         title: "Market",
         items: [
-          { label: "Browse Players", to: "/players/market", icon: "users" },
-          { label: "Transfers",      to: "/transfers",      icon: "arrow-right-left" },
+          { label: "Browse players", to: "/players/market" },
+          { label: "Transfers",      to: "/transfers" },
         ],
       },
       {
-        title: "My Profile",
+        title: "My profile",
         authRequired: true,
         items: [
-          { label: "My Profile", to: "/player/profile", icon: "user", end: true },
+          { label: "My profile", to: "/player/profile", end: true },
         ],
       },
       ADMIN_GROUP,
@@ -151,38 +131,37 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
 
   // CLUB / unauthenticated / STAFF / ADMIN
   //
-  // Grouped by what the club is doing — buying or selling — rather than by
-  // the platform's object types (offers, sales, deals). A signed-out visitor
-  // sees only Buying's public items: the market and the listings.
+  // Grouped by what the club is doing rather than by the platform's object
+  // types (offers, sales, deals). Listings aren't here: Browse players has
+  // them. A signed-out visitor sees only Find players' public items.
   return [
     {
       title: "Home",
       authRequired: true,
       items: [
-        { label: "Dashboard", to: "/dashboard", icon: "layout-dashboard" },
+        { label: "Dashboard", to: "/dashboard" },
         // Every player the club is buying or selling, once (product ADR 0008).
-        { label: "Transfers", to: "/board", icon: "columns" },
+        { label: "Transfers", to: "/board" },
         // Ask TransferEx as an analyst (AI analyst spec, Phase A).
-        { label: "Ask TransferEx", to: "/ask", icon: "sparkles", ai: true },
+        { label: "Ask TransferEx", to: "/ask" },
       ],
     },
     {
       title: "Find players",
       items: [
-        { label: "Browse Players", to: "/players/market",      icon: "users" },
-        { label: "Listings",       to: "/sales",               icon: "tag", end: true },
-        { label: "Shortlists",     to: "/scouting/shortlists", icon: "list", authRequired: true },
-        { label: "Recent Transfers", to: "/transfers",         icon: "crosshair" },
+        { label: "Browse players", to: "/players/market" },
+        { label: "Shortlists",     to: "/scouting/shortlists", authRequired: true },
+        { label: "Recent transfers", to: "/transfers" },
       ],
     },
     {
       title: "Club",
       authRequired: true,
       items: [
-        { label: "My Club",   to: "/club",           icon: "shield", end: true },
-        { label: "Finance",   to: "/club/finance",   icon: "wallet" },
-        { label: "Team",      to: "/club/team",      icon: "user-plus", gate: "TEAM_MANAGE" },
-        { label: "Approvals", to: "/club/approvals", icon: "check", gate: "APPROVALS" },
+        { label: "My Club",   to: "/club", end: true },
+        { label: "Finance",   to: "/club/finance" },
+        { label: "Team",      to: "/club/team", gate: "TEAM_MANAGE" },
+        { label: "Approvals", to: "/club/approvals", gate: "APPROVALS" },
       ],
     },
     ADMIN_GROUP,
@@ -194,91 +173,29 @@ interface SidebarProps {
   onMobileClose: () => void;
 }
 
-/**
- * The notifications bell: in the sidebar's logo row, and in the phone and
- * tablet top bar (AppShell). One query, shared by both through its key.
- */
-export function NotificationBell({ size = "sm" }: { size?: "sm" | "touch" }) {
-  const { data } = useQuery<UnreadCount>({
-    queryKey: ["notifications", "unread-count"],
-    queryFn: () => api.get<UnreadCount>("/notifications/unread-count").then((r) => r.data),
-    refetchInterval: 300_000,
-    staleTime: 60_000,
-  });
-  const count = data?.count ?? 0;
-  return (
-    <NavLink
-      to="/notifications"
-      title="Notifications"
-      aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"}
-      className={({ isActive }) =>
-        `relative flex shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-colors no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-          size === "touch" ? "h-11 w-11" : "h-8 w-8"
-        } ${isActive ? "bg-accent-bg text-accent ring-accent-ring" : "text-text-secondary ring-border hover:bg-surface-inset"}`
-      }
-    >
-      <Icon name="bell" className={size === "touch" ? "h-5 w-5" : "h-4 w-4"} />
-      {count > 0 && (
-        <span
-          aria-hidden
-          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-caption font-bold leading-none text-white"
-        >
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
-    </NavLink>
-  );
-}
-
 // 32px rows on desktop; 48px touch rows in the drawer below 1024px.
-const ROW = "flex min-h-12 items-center gap-2.5 rounded-[7px] px-2 text-body font-medium no-underline transition-colors lg:h-8 lg:min-h-0";
+const ROW = "relative flex min-h-12 items-center gap-2.5 px-2 text-body font-medium no-underline transition-colors lg:h-8 lg:min-h-0";
 // An inset outline, so the nav's overflow-y-auto never clips it.
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
-const ROW_ICON = "h-[18px] w-[18px] shrink-0 lg:h-4 lg:w-4";
+const ROW_QUIET = "text-text-secondary hover:bg-surface-inset";
+// The active page: a tint, and a bar down its left edge.
+const ROW_ACTIVE = "bg-accent-bg font-semibold text-selected-text before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent";
 
 function SidebarLink({ item, waiting = 0 }: { item: NavItem; waiting?: number }) {
   return (
     <NavLink
       to={item.to}
       end={item.end}
-      className={({ isActive }) =>
-        `${ROW} ${FOCUS} ${
-          isActive
-            ? item.ai ? "bg-ai-bg" : "bg-accent-bg"
-            : "hover:bg-surface-inset"
-        }`
-      }
+      className={({ isActive }) => `${ROW} ${FOCUS} ${isActive ? ROW_ACTIVE : ROW_QUIET}`}
     >
-      {({ isActive }) => (
-        <>
-          <Icon
-            name={item.icon}
-            className={`${ROW_ICON} ${
-              item.ai ? "text-ai-text" : isActive ? "text-accent" : "text-text-muted"
-            }`}
-          />
-          <span
-            className={`whitespace-nowrap ${
-              isActive
-                ? item.ai ? "text-ai-text font-semibold" : "text-accent font-semibold"
-                : "text-text-secondary"
-            }`}
-          >
-            {item.label}
-          </span>
-          {/* A count, not a bare dot: TOKENS/CLAUDE.md rule 10 says colour is
-              never the only carrier of meaning, and the number is its own
-              label. Same danger red the bell's badge uses, so "red in the
-              nav" keeps meaning exactly one thing. */}
-          {waiting > 0 && (
-            <span
-              className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-caption font-bold text-white leading-none"
-              aria-label={`${waiting} waiting on you`}
-            >
-              {waiting > 99 ? "99+" : waiting}
-            </span>
-          )}
-        </>
+      <span className="whitespace-nowrap">{item.label}</span>
+      {waiting > 0 && (
+        <span
+          className="ml-auto flex h-5 min-w-5 items-center justify-center bg-accent px-1 text-caption font-bold text-on-accent leading-none tabular-nums"
+          aria-label={`${waiting} waiting on you`}
+        >
+          {waiting > 99 ? "99+" : waiting}
+        </span>
       )}
     </NavLink>
   );
@@ -453,15 +370,12 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   // B2: one aggregate call, counted per section. Club accounts only — agents
   // and player accounts have no club dashboard, and asking for one 403s.
   const { data: dashboard } = useClubDashboard(isAuthenticated && userType === "CLUB" && hasClub);
-  const waitingByRoute = (() => {
-    const byKind = countByKind(dashboard?.waiting_on_you);
-    const byRoute: Record<string, number> = {};
-    for (const [kind, route] of Object.entries(WAITING_ROUTE)) {
-      // Several kinds share the Transfers board, so add, don't overwrite.
-      byRoute[route] = (byRoute[route] ?? 0) + (byKind[kind as DashboardItem["kind"]] ?? 0);
-    }
-    return byRoute;
-  })();
+  // Everything a transfer is waiting on shows on the Transfers board
+  // (product ADR 0008); approvals keep their own page.
+  const waitingByRoute: Record<string, number> = {
+    "/board": transfersWaiting(dashboard?.waiting_on_you),
+    "/club/approvals": countByKind(dashboard?.waiting_on_you).approval,
+  };
 
   // Only meaningfully "traps" below 1024px, where the aside is the
   // off-canvas drawer — on desktop the aside is always open/persistent, so
@@ -493,12 +407,11 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         className={`fixed top-0 left-0 z-50 flex h-full w-[280px] flex-col border-r border-border bg-surface transition-transform duration-200
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 lg:w-[232px]`}
       >
-        {/* Logo, and the notifications bell */}
+        {/* Logo. Alerts are in the top bar. */}
         <div className="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-border pl-[18px] pr-3">
           <Link to="/" aria-label="TransferEx home" className={`flex-1 min-w-0 rounded no-underline ${FOCUS}`}>
             <TransferExLogo size={22} />
           </Link>
-          {isAuthenticated && <NotificationBell />}
         </div>
 
         {/* Nav. It scrolls only when the window is shorter than the nav
@@ -510,13 +423,15 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             if (group.superuserOnly && !user?.is_superuser) return null;
             return (
               <div key={group.title}>
-                <p className="flex h-[22px] items-center px-2 text-caption font-semibold text-text-secondary">
+                <p className="flex h-[22px] items-center px-2 text-caption text-text-muted">
                   {group.title}
                 </p>
                 <div className="flex flex-col">
                   {group.items.map((item) => (
                     <SidebarLink key={item.to} item={item} waiting={waitingByRoute[item.to] ?? 0} />
                   ))}
+                  {/* In the top bar from 1024px. */}
+                  {group.title === "Club" && <SellPlayerLink className={`${ROW} ${ROW_QUIET} ${FOCUS} lg:hidden`} />}
                 </div>
               </div>
             );
@@ -528,9 +443,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           <AccountMenu onLogout={handleLogout} />
         ) : (
           <div className="border-t border-border px-2.5 py-2">
-            <NavLink to="/login" className={`${ROW} ${FOCUS} text-text-secondary hover:bg-surface-inset`}>
-              <Icon name="log-out" className={`${ROW_ICON} text-text-muted`} />
-              <span>Login</span>
+            <NavLink to="/login" className={`${ROW} ${FOCUS} ${ROW_QUIET}`}>
+              Login
             </NavLink>
           </div>
         )}

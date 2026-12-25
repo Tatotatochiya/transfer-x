@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import FairValueBadge from "./FairValueBadge";
 import type { FairValueSignal, ValuationDivergence } from "../../types/api";
 import type { ValuationBand } from "../../types/enums";
@@ -43,81 +44,52 @@ describe("FairValueBadge", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("full strip shows model value, range, divergence and confidence", () => {
-    render(
-      <FairValueBadge
-        signal={makeSignal({ divergence: divergence("ABOVE", 20.3) })}
-      />
-    );
-    expect(screen.getByText(/Asking £80M/)).toBeInTheDocument();
-    expect(screen.getByText(/Model £66\.5M/)).toBeInTheDocument();
-    expect(screen.getByText(/range £56\.6M–£76\.5M/)).toBeInTheDocument();
-    expect(screen.getByText(/\+20% above model/)).toBeInTheDocument();
+  it("full strip: the price, the model and the gap in words, the rest in the breakdown", async () => {
+    render(<FairValueBadge signal={makeSignal({ divergence: divergence("ABOVE", 20.3) })} />);
+    expect(screen.getByText("Asking £80M")).toBeInTheDocument();
+    expect(screen.getByText("Model £66.5M")).toBeInTheDocument();
+    expect(screen.getByText("20.3% over model")).toBeInTheDocument();
+    expect(screen.queryByText(/confidence|range/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Valuation breakdown" }));
+    expect(screen.getByText("Range £56.6M–£76.5M")).toBeInTheDocument();
     expect(screen.getByText(/HIGH confidence/)).toBeInTheDocument();
+    expect(screen.getByText(/as of/)).toBeInTheDocument();
   });
 
   it("uses the referenceLabel when given", () => {
-    render(
-      <FairValueBadge
-        signal={makeSignal({ divergence: divergence("IN_LINE", 2.0) })}
-        referenceLabel="Agreed fee"
-      />
-    );
-    expect(screen.getByText(/Agreed fee £80M/)).toBeInTheDocument();
+    render(<FairValueBadge signal={makeSignal({ divergence: divergence("IN_LINE", 1.5) })} referenceLabel="Agreed fee" />);
+    expect(screen.getByText("Agreed fee £80M")).toBeInTheDocument();
   });
 
-  it("omits reference and divergence when divergence is null", () => {
+  it("shows the model alone when there's nothing to compare", () => {
     render(<FairValueBadge signal={makeSignal()} />);
-    expect(screen.queryByText(/Asking/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/above model|below model|in line/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Model £66\.5M/)).toBeInTheDocument();
+    expect(screen.queryByText(/Asking|over|under/)).not.toBeInTheDocument();
+    expect(screen.getByText("Model £66.5M")).toBeInTheDocument();
   });
 
-  const bandCases: Array<[ValuationBand, number, RegExp, string]> = [
-    ["WELL_BELOW", -30.0, /−30% well below model/, "text-success-text"],
-    ["BELOW", -19.4, /−19% below model/, "text-success-text-alt"],
-    ["IN_LINE", 2.0, /\+2% in line with model/, "text-text-muted"],
-    ["ABOVE", 20.3, /\+20% above model/, "text-warning-text"],
-    ["WELL_ABOVE", 45.0, /\+45% well above model/, "text-danger-text"],
-  ];
-
-  bandCases.forEach(([band, pct, phrase, colour]) => {
-    it(`renders ${band} with its phrase and colour`, () => {
-      render(<FairValueBadge signal={makeSignal({ divergence: divergence(band, pct) })} />);
-      const el = screen.getByText(phrase);
-      expect(el).toHaveClass(colour);
-    });
+  it("colours the gap from the viewer's side", () => {
+    const signal = makeSignal({ divergence: divergence("WELL_ABOVE", 45) });
+    const { unmount } = render(<FairValueBadge signal={signal} />);
+    expect(screen.getByText("45% over model")).toHaveClass("text-warning-text");
+    unmount();
+    render(<FairValueBadge signal={signal} side="seller" />);
+    expect(screen.getByText("45% over model")).toHaveClass("text-success-text");
   });
 
-  it("LOW confidence mutes the band colour and shows the low-confidence tag", () => {
-    render(
-      <FairValueBadge
-        signal={makeSignal({ confidence: "LOW", divergence: divergence("WELL_ABOVE", 45.0) })}
-      />
-    );
-    expect(screen.getByText(/Low confidence/)).toBeInTheDocument();
-    const el = screen.getByText(/\+45% well above model/);
-    expect(el).toHaveClass("text-text-muted");
-    expect(el).not.toHaveClass("text-danger-text");
+  it("LOW confidence stays muted and says so", () => {
+    render(<FairValueBadge signal={makeSignal({ confidence: "LOW", divergence: divergence("WELL_ABOVE", 45) })} />);
+    expect(screen.getByText("45% over model, low confidence")).toHaveClass("text-text-muted");
   });
 
-  it("compact renders one pill with model value and divergence pct", () => {
-    render(
-      <FairValueBadge
-        signal={makeSignal({ divergence: divergence("ABOVE", 20.3) })}
-        compact
-      />
-    );
-    expect(screen.getByText(/Model £66\.5M/)).toBeInTheDocument();
-    expect(screen.getByText(/\+20%/)).toBeInTheDocument();
-    // compact pill never shows the range
-    expect(screen.queryByText(/range/)).not.toBeInTheDocument();
+  it("compact shows the model and the gap, with no breakdown", () => {
+    const { container } = render(<FairValueBadge signal={makeSignal({ divergence: divergence("ABOVE", 20.3) })} compact />);
+    expect(container.textContent).toBe("Model £66.5M · 20.3% over");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("compact without divergence shows just the model value", () => {
-    render(<FairValueBadge signal={makeSignal()} compact />);
-    expect(screen.getByText(/Model £66\.5M/)).toBeInTheDocument();
-    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+  it("compact without a price to compare shows just the model", () => {
+    const { container } = render(<FairValueBadge signal={makeSignal()} compact />);
+    expect(container.textContent).toBe("Model £66.5M");
   });
 
   it("flags stale valuations (as_of older than 60 days)", () => {

@@ -44,7 +44,7 @@ export default function SetupLine() {
           onClick={() => setOpen(true)}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-caption font-bold tabular-nums text-accent ring-2 ring-accent">
+          <span className="grid h-9 w-9 shrink-0 place-items-center bg-surface text-caption font-bold tabular-nums text-accent ring-2 ring-accent">
             {onboarding.done}/{total}
           </span>
           <span className="min-w-0 flex-1">

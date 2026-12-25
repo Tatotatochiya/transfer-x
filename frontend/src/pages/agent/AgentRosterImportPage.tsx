@@ -171,7 +171,7 @@ function ReviewStep({
                         <button
                           key={a}
                           onClick={() => onChange(i, { action: a })}
-                          className={`rounded-full px-2.5 py-0.5 text-caption font-medium ring-1 transition-all capitalize ${
+                          className={`px-2.5 py-0.5 text-caption font-medium ring-1 transition-all capitalize ${
                             state.action === a
                               ? actionBadge[a]
                               : "bg-transparent ring-input-border text-text-muted hover:text-text-secondary"
@@ -350,7 +350,7 @@ export default function AgentRosterImportPage() {
       <div className="mb-8 flex items-center gap-3">
         {STEPS.filter((s) => s !== "done").map((s, i) => (
           <div key={s} className="flex items-center gap-3">
-            <div className={`flex h-7 w-7 items-center justify-center rounded-full text-caption font-semibold ${
+            <div className={`flex h-7 w-7 items-center justify-center text-caption font-semibold ${
               i < stepIndex
                 ? "bg-success text-white"
                 : i === stepIndex
@@ -414,7 +414,7 @@ export default function AgentRosterImportPage() {
       {step === "done" && result && (
         <Card>
           <div className="text-center py-6">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-bg">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center bg-success-bg">
               <svg className="h-7 w-7 text-success-text" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
               </svg>

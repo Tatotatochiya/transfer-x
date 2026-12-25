@@ -205,8 +205,8 @@ The one panel that says what happens next, on the offer and deal pages.
 Replace the pills and the phone progress bar with one row of arrow shapes.
 
 - Each step: `clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%)`; the first step has a flat left edge. Steps overlap by 9px.
-- From 640px: 42px high, with the `STAGE_SHORT` label. Finished steps start with ✓.
-- Below 640px: 26px high, no labels inside, with "Step 3 of 6: Personal terms" above, and ", your move" after it when it is. Blue and dark grey are too close in lightness to say that alone (1.25:1). Keep "Show all stages", which still opens the full list.
+- From 768px: 42px high, with the `STAGE_SHORT` label. Finished steps start with ✓.
+- Below 768px (640px in the first draft, but six labels were cut off there): 26px high, no labels inside, with "Step 3 of 6: Personal terms" above, and ", your move" after it when it is. Blue and dark grey are too close in lightness to say that alone (1.25:1). Keep "Show all stages", which still opens the full list.
 - Current step: `step-now` when `view.tone === "you"`, otherwise `step-wait`. Pass the tone in from `DealDetailPage`.
 - Collapsed: every step is `step-next`, with "Collapsed at personal terms" above.
 - Keep it an `<ol>` with `aria-current="step"`, and keep the screen-reader text for done and now.
@@ -499,9 +499,9 @@ Also update the changelog and `SESSION_HANDOVER.md`.
 One commit per step. Each step leaves the app working and the tests passing. Pull requests: step 1 with this spec; steps 2 to 4 together; then a page, or two small ones, at a time.
 
 1. **Figures:** the two fixes at the end of 8.2, with tests. *Built 2026-12-25.*
-2. **Theme:** 2.1 to 2.3, the `rounded-full` sweep, `PAIRS`, the `round` rule.
-3. **Shared pieces:** section 3, with tests for `timeTone`, `Direction`, form bands and step states.
-4. **Shell:** section 4.
+2. **Theme:** 2.1 to 2.3, the `rounded-full` sweep, `PAIRS`, the `round` rule. *Built 2026-12-25.*
+3. **Shared pieces:** section 3, with tests for `timeTone`, `Direction`, form bands and step states. *Built 2026-12-25. "Your move" is already blue in the shared pieces; the rest of section 9 waits for step 11. Step labels start at 768px, not 640px (3.5).*
+4. **Shell:** section 4. *Built 2026-12-25. The side menu never had a Deadline day item, so there was none to keep: the page is reached from its banner. The `--dir-*` tokens went here, since nothing used them.*
 5. **Dashboard:** section 5, with `groupWaiting`.
 6. **Offer page:** section 6.
 7. **Browse players:** section 7.

@@ -15,7 +15,7 @@ import FallbackImage from "../ui/FallbackImage";
 export default function RealWorldMoveBanner({ move, isMyPlayer }: { move: RealWorldMove; isMyPlayer: boolean }) {
   const { isSuperuser: isStaff } = useAuth();
   return (
-    <div role="note" className="mb-3 flex items-start gap-3 rounded-[14px] bg-warning-bg px-4 py-3 ring-1 ring-warning-ring">
+    <div role="note" className="mb-3 flex items-start gap-3 bg-warning-bg px-4 py-3 ring-1 ring-warning-ring">
       {move.real_club_logo ? (
         <FallbackImage src={move.real_club_logo} name={move.real_club ?? "?"} kind="club" sizeClass="h-8 w-8 text-caption" colorClass="bg-surface-inset text-text-muted" className="mt-0.5" />
       ) : (

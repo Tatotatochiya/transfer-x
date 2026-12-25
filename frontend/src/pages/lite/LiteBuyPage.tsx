@@ -74,7 +74,7 @@ function PlayerRow({ p }: { p: LiteSearchResult }) {
     ? `${liteMoney(p.price)}${p.price_basis === "listed" ? "" : " (our estimate)"}`
     : p.state === "free_agent" ? "Free" : null;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] bg-surface px-5 py-4 ring-1 ring-border">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-surface px-5 py-4 ring-1 ring-border">
       <Avatar name={p.name} photo={p.photo_url} />
       <div className="min-w-0 flex-1 basis-48">
         <Link to={`/players/market/${p.player_id}`} className="block truncate text-lite-section font-extrabold text-text no-underline hover:text-accent">{p.name}</Link>
@@ -118,7 +118,7 @@ function SearchResults({ q }: { q: string }) {
   if (!data) return <div className="flex justify-center py-6"><Spinner size="lg" /></div>;
   if (data.players.length === 0) {
     return (
-      <p className="rounded-[20px] bg-surface px-6 py-5 text-lite-section text-text ring-1 ring-border">
+      <p className="bg-surface px-6 py-5 text-lite-section text-text ring-1 ring-border">
         No one called &ldquo;{data.q}&rdquo;. Check the spelling, or ask TransferEx below.
       </p>
     );
@@ -140,7 +140,7 @@ function Targets() {
       ) : isError ? (
         <p className="text-lite-section text-danger-text">We couldn&rsquo;t load your shortlist. Try again in a moment.</p>
       ) : !data || data.players.length === 0 ? (
-        <p className="rounded-[20px] bg-surface px-6 py-5 text-lite-section text-text ring-1 ring-border">
+        <p className="bg-surface px-6 py-5 text-lite-section text-text ring-1 ring-border">
           No one on it yet. Search for a player above and tap <strong>Shortlist</strong> to keep him here.
         </p>
       ) : (
@@ -181,7 +181,7 @@ export function LiteBuyPage() {
         <p className="mt-1 text-lite-section text-text-secondary">Search by name, or pick from your shortlist.</p>
       </div>
       <div className="flex flex-col gap-4">
-        <label className="flex min-h-[4.25rem] items-center gap-3 rounded-[18px] bg-surface px-5 ring-2 ring-border focus-within:ring-[3px] focus-within:ring-accent">
+        <label className="flex min-h-[4.25rem] items-center gap-3 bg-surface px-5 ring-2 ring-border focus-within:ring-[3px] focus-within:ring-accent">
           <Icon name="search" className="h-6 w-6 shrink-0 text-text-muted" />
           <span className="sr-only">Search players by name</span>
           <input

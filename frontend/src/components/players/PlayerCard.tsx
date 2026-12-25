@@ -15,7 +15,6 @@ import FallbackImage from "../ui/FallbackImage";
 interface PlayerCardProps {
   player: Player;
   formScore?: number | null;
-  formTrend?: number | null;
   fairValueSignal?: FairValueSignal | null;
 }
 
@@ -26,7 +25,7 @@ const positionBg: Record<string, string> = {
   FWD: "bg-pos-fwd-bg text-pos-fwd-text",
 };
 
-export default function PlayerCard({ player, formScore, formTrend, fairValueSignal }: PlayerCardProps) {
+export default function PlayerCard({ player, formScore, fairValueSignal }: PlayerCardProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toggle, has } = useCompare();
@@ -118,8 +117,7 @@ export default function PlayerCard({ player, formScore, formTrend, fairValueSign
 
           {/* Listed — open_to_offers now means he has an open listing. */}
           {player.open_to_offers && (
-            <span className="flex items-center gap-0.5 rounded-full bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            <span className="flex items-center gap-0.5 bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring">
               <span className="text-caption font-semibold text-success-text">Listed</span>
             </span>
           )}
@@ -127,10 +125,7 @@ export default function PlayerCard({ player, formScore, formTrend, fairValueSign
 
         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
           {formScore != null && (
-            <span className="inline-flex items-center gap-1">
-              <span className="hidden sm:inline text-caption text-text-muted">Form</span>
-              <FormBadge score={formScore} trend={formTrend} size="sm" />
-            </span>
+            <FormBadge score={formScore} />
           )}
           {/* Compare toggle */}
           <button

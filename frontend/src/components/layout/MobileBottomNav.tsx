@@ -3,71 +3,60 @@ import { NavLink } from "react-router-dom";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 
-import Icon, { type IconName } from "./Icon";
+const TABS = [
+  { to: "/dashboard", label: "Home" },
+  { to: "/board", label: "Transfers" },
+  { to: "/players/market", label: "Market" },
+  { to: "/club", label: "Club" },
+  { to: "/ask", label: "Ask" },
+];
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: IconName;
-  match?: (pathname: string) => boolean;
-  badge?: number;
-  ai?: boolean;
-}
+/** An offer, a deal and a player: one job each, with a Back link, and their own buttons at the bottom. */
+const NO_TABS = /^\/(offers\/(?!new\/?$)|deals\/|players\/market\/)[^/]+\/?$/;
+export const hasBottomTabs = (pathname: string) => !NO_TABS.test(pathname);
 
 /**
- * Fixed 5-item bottom tab bar for signed-in club members on phones (< 768px).
- * Gives thumb-friendly access to Home, Transfers, Market, Club, and Ask
- * while keeping the mobile top bar clean and uncrowded.
+ * The five tabs for signed-in club members below 1024px. AppShell leaves this
+ * out altogether where it's hidden, so that --bottom-nav-h goes too.
  */
-export default function MobileBottomNav({ yourMoveCount }: { yourMoveCount: number }) {
+export default function MobileBottomNav({ transfersWaiting }: { transfersWaiting: number }) {
   // What's pinned to the bottom of the screen sits above this bar (--bottom-nav-h).
-  const hidden = useMediaQuery("(min-width: 768px)");
+  const desktop = useMediaQuery("(min-width: 1024px)");
   useEffect(() => {
-    if (hidden) return;
+    if (desktop) return;
     const root = document.documentElement;
-    root.style.setProperty("--bottom-nav-h", "calc(51px + max(0.5rem, env(safe-area-inset-bottom)))");
+    root.style.setProperty("--bottom-nav-h", "calc(45px + env(safe-area-inset-bottom, 0px))");
     return () => { root.style.removeProperty("--bottom-nav-h"); };
-  }, [hidden]);
-
-  const items: NavItem[] = [
-    { to: "/dashboard", label: "Home", icon: "layout-dashboard" },
-    { to: "/board", label: "Transfers", icon: "arrow-right-left", badge: yourMoveCount },
-    { to: "/players/market", label: "Market", icon: "users" },
-    { to: "/club", label: "Club", icon: "shield" },
-    { to: "/ask", label: "Ask", icon: "sparkles", ai: true },
-  ];
+  }, [desktop]);
 
   return (
     <nav
       aria-label="Primary mobile navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-border bg-surface px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {items.map((item) => (
+      {TABS.map(({ to, label }) => (
         <NavLink
-          key={item.to}
-          to={item.to}
+          key={to}
+          to={to}
           className={({ isActive }) =>
-            `relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-caption font-medium no-underline transition-colors ${
+            `relative flex min-h-11 items-center justify-center text-caption no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
               isActive
-                ? item.ai
-                  ? "bg-ai-bg font-semibold text-ai-text"
-                  : "font-semibold text-accent"
-                : "text-text-muted hover:text-text"
+                ? "font-semibold text-accent before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:bg-accent"
+                : "font-medium text-text-secondary hover:text-text"
             }`
           }
         >
           <span className="relative">
-            <Icon name={item.icon} className={`h-5 w-5 ${item.ai ? "text-ai-text" : ""}`} />
-            {item.badge != null && item.badge > 0 && (
+            {label}
+            {to === "/board" && transfersWaiting > 0 && (
               <span
-                aria-label={`${item.badge} waiting on you`}
-                className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-danger-bg-badge px-1 text-caption font-bold text-danger-heading tabular-nums"
+                aria-label={`${transfersWaiting} waiting on you`}
+                className="absolute left-full -top-3 -ml-1.5 flex h-4 min-w-4 items-center justify-center bg-accent px-1 text-caption font-bold leading-none text-on-accent tabular-nums"
               >
-                {item.badge > 99 ? "99+" : item.badge}
+                {transfersWaiting > 99 ? "99+" : transfersWaiting}
               </span>
             )}
           </span>
-          <span className="leading-none">{item.label}</span>
         </NavLink>
       ))}
     </nav>

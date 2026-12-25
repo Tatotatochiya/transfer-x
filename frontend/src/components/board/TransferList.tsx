@@ -5,7 +5,7 @@ import OtherItems from "./OtherItems";
 import TransferRow from "./TransferRow";
 import type { BoardCard, Side } from "./types";
 
-const LIST = "overflow-hidden rounded-2xl bg-surface ring-1";
+const LIST = "border bg-surface";
 const ITEM = "border-t border-rule first:border-t-0";
 
 function Group({ label, hint, count, yours, children }: {
@@ -15,12 +15,11 @@ function Group({ label, hint, count, yours, children }: {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="mb-2 flex flex-wrap items-baseline gap-x-2 text-section font-bold text-text">
-        {yours && <span aria-hidden className="h-2 w-2 shrink-0 self-center rounded-full bg-danger" />}
-        <span className={yours ? "text-danger-text" : undefined}>{label}</span>
+        <span>{label}</span>
         <span className="text-caption font-semibold tabular-nums text-text-muted">{count}</span>
         {hint && <span className="text-small font-normal text-text-muted">{hint}</span>}
       </h2>
-      <ul className={`${LIST} ${yours ? "ring-danger-ring" : "ring-border"}`}>{children}</ul>
+      <ul className={`${LIST} ${yours ? "border-t-[3px] border-border border-t-accent" : "border-border"}`}>{children}</ul>
     </section>
   );
 }
@@ -67,7 +66,7 @@ export function ClosedList({ rows, side, labels, layout }: {
   rows: BoardCard[]; side: Side; labels: Record<string, string>; layout: "phone" | "tablet";
 }) {
   return (
-    <ul className={`${LIST} ring-border`}>
+    <ul className={`${LIST} border-border`}>
       {rows.map((c) => (
         <li key={`${c.key}:${c.entity_id}`} className={ITEM}>
           <TransferRow card={c} side={side} stageLabel={labels[c.column] ?? "Closed"} layout={layout} />

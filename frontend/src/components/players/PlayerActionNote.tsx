@@ -9,7 +9,7 @@ export default function PlayerActionNote({ note }: { note: PlayerSituation["note
   return (
     <p
       className={`rounded-xl px-4 py-3 text-body leading-normal ${
-        note.tone === "info" ? "bg-accent-bg text-accent-active" : "bg-surface-inset text-text-secondary"
+        note.tone === "info" ? "bg-accent-bg text-selected-text" : "bg-surface-inset text-text-secondary"
       }`}
     >
       {note.text}

@@ -28,22 +28,21 @@ function StatusBadge({ short }: { short: string; long: string | null }) {
 
   if (isLive) {
     return (
-      <span className="flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-caption font-bold text-danger-text ring-1 ring-danger-ring">
-        <span className="h-1.5 w-1.5 rounded-full bg-danger animate-pulse" />
+      <span className="flex items-center gap-1 bg-danger-bg px-2 py-0.5 text-caption font-bold text-danger-text ring-1 ring-danger-ring">
         {short}
       </span>
     );
   }
   if (isFinished) {
     return (
-      <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-muted">
+      <span className="bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-muted">
         {short}
       </span>
     );
   }
   // Not started / postponed / cancelled
   return (
-    <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-medium text-text-muted ring-1 ring-border">
+    <span className="bg-surface-inset px-2 py-0.5 text-caption font-medium text-text-muted ring-1 ring-border">
       {short === "NS" ? "—" : short}
     </span>
   );

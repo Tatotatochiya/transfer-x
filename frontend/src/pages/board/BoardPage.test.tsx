@@ -72,7 +72,7 @@ describe("BoardPage list (below 1280px)", () => {
     const headings = await screen.findAllByRole("heading", { level: 2 });
     expect(headings.map((h) => h.textContent)).toEqual([
       "Waiting on you1", "In progress2nothing for you yet", "Listed, no offers yet1", "Completed1"]);
-    expect(screen.getByText("Waiting on you").className).toContain("text-danger-text");
+    expect(screen.getByRole("region", { name: /^Waiting on you/ }).querySelector("ul")).toHaveClass("border-t-accent");
     const row = screen.getByRole("link", { name: /^G\. Słonina, Selling to Leeds/ });
     expect(row).toHaveAttribute("href", "/offers/g");
     expect(screen.getByRole("link", { name: /^T\. Talk/ })).toHaveAttribute("href", "/enquiries/t");
@@ -195,17 +195,17 @@ describe("BoardPage colours", () => {
   });
   afterEach(() => { window.matchMedia = original; });
 
-  it("your move is red, chased cards say so in red, and the other side's stalled cards are amber", async () => {
+  it("your move is blue, and chased and stalled cards say so in amber", async () => {
     const mine = { ...card("SELLING", "D. Mukasa", "talking"), whose_move: "your", detail: "Offer received · your move", chased: "ESCALATED" };
     const stalled = { ...card("BUYING", "L. Hall", "talking"), whose_move: "their", updated_at: new Date(Date.now() - 5 * 86_400_000).toISOString() };
     api.get.mockReset().mockResolvedValue({ data: { ...board, columns: [{ key: "talking", label: "Listed", cards: [mine, stalled] }] } });
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/board?side=BOTH"]}><BoardPage /></MemoryRouter></QueryClientProvider>);
 
-    expect((await screen.findByText("Offer received · your move")).className).toContain("text-danger-text");
-    expect(screen.getByLabelText("Your move").className).toContain("bg-danger");
-    expect(screen.getByText("Escalated").className).toContain("bg-danger-bg");
+    expect((await screen.findByText("Offer received · your move")).className).toContain("text-accent");
+    expect(screen.getByLabelText("Your move").className).toContain("bg-accent");
+    expect(screen.getByText("Escalated").className).toContain("bg-warning-bg");
     expect(screen.getByText("Stalled · 5 days").className).toContain("bg-warning-bg");
-    expect(document.querySelector(".text-accent.font-semibold")).toBeNull();
+    expect(document.querySelector("[class*=danger]")).toBeNull();
   });
 });
 

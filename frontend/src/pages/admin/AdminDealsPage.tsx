@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useNavigate, Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -118,7 +119,7 @@ function PipelineCard({
       <div className="flex items-center gap-2">
         <Badge variant={STATUS_VARIANT[deal.status] ?? "neutral"}>{deal.status.replace("_", " ")}</Badge>
         {isStale && (
-          <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text ring-1 ring-warning-ring">
+          <span className="bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text ring-1 ring-warning-ring">
             {ageDays}d stale
           </span>
         )}
@@ -185,7 +186,7 @@ function PipelineView({
         <div key={key} className={`rounded-xl bg-surface ring-1 ring-border overflow-hidden`}>
           <div className={`border-b ${border} px-4 py-3 flex items-center justify-between`}>
             <p className={`text-caption font-semibold ${color}`}>{label}</p>
-            <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-bold text-text">
+            <span className="bg-surface-inset px-2 py-0.5 text-caption font-bold text-text">
               {byStage[key].length}
             </span>
           </div>
@@ -308,13 +309,13 @@ export default function AdminDealsPage() {
         </div>
         <div className="flex items-center gap-3">
           {/* View toggle */}
-          <div className="flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+          <div className="flex bg-surface ring-1 ring-border">
             {(["table", "pipeline"] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
                 className={`rounded-md px-3 py-1.5 text-caption font-medium capitalize transition-colors ${
-                  view === v ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text-secondary"
+                  view === v ? SEGMENT_ON : "text-text-muted hover:text-text-secondary"
                 }`}
               >
                 {v}

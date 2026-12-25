@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { formText } from "../../lib/form";
+import { CHIP_ON, SEGMENT_ON } from "../ui/selected";
 import { Link } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { ActiveDealStub, ActiveLoanStub, FairValueSignal, Player, PlayerDetail } from "../../types/api";
@@ -100,7 +102,7 @@ function InPlayLink({ inPlay }: { inPlay: InPlay }) {
       title={inPlay.detail}
       className={`${HIT} flex min-w-0 items-center gap-1.5 font-semibold hover:underline ${inPlay.yourMove ? "text-accent" : "text-warning-text"}`}
     >
-      {inPlay.yourMove && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="Your move" />}
+      {inPlay.yourMove && <span className="h-1.5 w-1.5 shrink-0 bg-accent" aria-label="Your move" />}
       <span className="truncate">{inPlay.label}</span>
       <span aria-hidden>→</span>
     </Link>
@@ -147,7 +149,7 @@ function LoanPill({ loan }: { loan: LoanInfo }) {
   const end = new Date(loan.endDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return (
     <span
-      className="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
+      className="shrink-0 bg-warning-bg px-2 py-0.5 text-caption font-semibold text-warning-text"
       title={`Out on loan${loan.clubName ? ` at ${loan.clubName}` : ""} until ${end}.`}
     >
       Out on loan
@@ -402,11 +404,7 @@ function PlayerRow({
       {/* Form */}
       <div role="cell" className="text-right">
         {formScore != null ? (
-          <span className="font-semibold text-text">
-            {formScore.score.toFixed(0)}
-            {formScore.trend != null && formScore.trend > 0 && <span className="ml-[3px] text-success-text" aria-label="rising">▲</span>}
-            {formScore.trend != null && formScore.trend < 0 && <span className="ml-[3px] text-danger-text" aria-label="falling">▼</span>}
-          </span>
+          <span className={`font-semibold ${formText(formScore.score)}`}>{formScore.score.toFixed(0)}</span>
         ) : (
           <span className="text-text-muted">—</span>
         )}
@@ -673,8 +671,8 @@ export default function SquadTable({
               key={c.key}
               onClick={() => setChip(c.key)}
               aria-pressed={chip === c.key}
-              className={`shrink-0 whitespace-nowrap rounded-[20px] px-3 py-[5px] text-caption font-semibold transition-colors ${
-                chip === c.key ? "bg-ink text-white" : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
+              className={`shrink-0 whitespace-nowrap px-3 py-[5px] text-caption font-semibold transition-colors ${
+                chip === c.key ? CHIP_ON : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
               }`}
             >
               {c.label}
@@ -684,7 +682,7 @@ export default function SquadTable({
         <div className="flex items-center gap-3">
           <span className="whitespace-nowrap text-small text-text-muted">Sorted by contract risk</span>
           {onDensityChange && (
-            <div role="group" aria-label="Row height" className="hidden md:flex rounded-lg bg-surface-inset p-0.5">
+            <div role="group" aria-label="Row height" className="hidden md:flex bg-surface ring-1 ring-border">
               {(["compact", "comfortable"] as const).map((d) => (
                 <button
                   key={d}
@@ -692,7 +690,7 @@ export default function SquadTable({
                   aria-pressed={density === d}
                   onClick={() => onDensityChange(d)}
                   className={`rounded-md px-2 py-0.5 text-caption font-semibold capitalize transition-colors ${
-                    density === d ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                    density === d ? SEGMENT_ON : "text-text-muted hover:text-text"
                   }`}
                 >
                   {d}

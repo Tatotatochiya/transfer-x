@@ -33,6 +33,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
 - The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17 (PR #140). Migrations 0133 to 0135.
 - Read-only production check after #140 (2026-12-25): migrations at 0135, budgets match open deals, two-factor off for everyone, no deal documents to copy, wage budgets sensible. Added the Winter 2027 window (1 January to 1 February 2027, 23:00 UTC).
+- App refresh steps 2 to 4 (branch `app-refresh`): square corners and colours, the shared pieces, and the menu, top bar and tabs. No backend change.
 - The [2026-12-25 review](./reviews/2026-12-25-post-pr140-code-and-product-gaps-review.md), checked against the code and corrected, and its fixes B-01, B-02, part of B-05, S-01 and S-03. No migration.
 
 **Important decisions:**
@@ -62,7 +63,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- The [app refresh](./feature_spec/app-refresh/README.md), approved by the product owner 2026-12-25: step 1 is built. Next are steps 2 to 4 (theme, shared pieces, menu), then stop for the owner's review.
+- The [app refresh](./feature_spec/app-refresh/README.md), approved by the product owner 2026-12-25: steps 1 to 4 are built. Wait for the owner's review of steps 2 to 4, then build step 5, the Dashboard.
 - Fix R-13, R-15 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
 - From the 2026-12-25 review, decide the money rules first: who confirms a payment (B-04), whether a paid add-on moves budgets (B-03), and whether bonuses, commission and wages need approval (the rest of B-05). S-02 is a small fix, needed before two-factor is turned on.
 

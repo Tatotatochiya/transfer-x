@@ -36,7 +36,7 @@ function AlertRow({ alert }: { alert: ClientAlert }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-body font-semibold text-text">{alert.player_name ?? "Client"}</span>
-            {!alert.is_read && <span className="shrink-0 rounded-full bg-accent-bg px-1.5 text-caption font-semibold text-accent">New</span>}
+            {!alert.is_read && <span className="shrink-0 bg-accent-bg px-1.5 text-caption font-semibold text-accent">New</span>}
           </span>
           <span className="block truncate text-small text-text-muted">
             {[alert.player_position, what(alert)].filter(Boolean).join(" · ")}

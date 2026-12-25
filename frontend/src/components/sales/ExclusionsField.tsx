@@ -15,13 +15,13 @@ const INPUT_CLASS =
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-surface-inset py-1 pl-3 pr-1 text-small text-text ring-1 ring-border">
+    <span className="inline-flex items-center gap-1 bg-surface-inset py-1 pl-3 pr-1 text-small text-text ring-1 ring-border">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${label}`}
-        className="rounded-full px-1.5 text-text-muted hover:text-text"
+        className="px-1.5 text-text-muted hover:text-text"
       >
         ×
       </button>

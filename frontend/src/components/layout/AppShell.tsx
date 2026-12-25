@@ -3,11 +3,12 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useIdentity } from "../../hooks/useIdentity";
 import TransferExLogo from "../brand/TransferExLogo";
-import Sidebar, { NotificationBell } from "./Sidebar";
-import MobileBottomNav from "./MobileBottomNav";
+import Sidebar from "./Sidebar";
+import { AlertsLink, NotificationBell } from "./Alerts";
+import MobileBottomNav, { hasBottomTabs } from "./MobileBottomNav";
 import Icon from "./Icon";
 import GlobalSearch from "./GlobalSearch";
-import MarketActions from "./MarketActions";
+import SellPlayerLink from "./SellPlayerLink";
 import Avatar from "../ui/Avatar";
 import PushSoftAsk from "../notifications/PushSoftAsk";
 import ViewAsBanner from "./ViewAsBanner";
@@ -15,7 +16,7 @@ import NotPlayableBanner from "./NotPlayableBanner";
 import TwoFactorPrompt from "./TwoFactorPrompt";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import { useAuthStore } from "../../store/auth";
-import { useClubDashboard } from "../../hooks/useClubDashboard";
+import { transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
 import { markOpenedFromUrl, setAppBadge, syncSubscription } from "../../lib/push";
 
 interface AppShellProps {
@@ -51,11 +52,7 @@ export default function AppShell({ children }: AppShellProps) {
     setMobileOpen(false);
   }, [pathname]);
 
-  // What is waiting on this person (the Dashboard's "waiting on you").
-  // Zero renders no badge at all, matching the per-item nav badges.
-  const yourMoveCount = dashboard?.waiting_on_you.length ?? 0;
-
-  const showBottomNav = isAuthenticated && userType === "CLUB" && hasClub;
+  const showBottomNav = isAuthenticated && userType === "CLUB" && hasClub && hasBottomTabs(pathname);
 
   return (
     <div className="min-h-screen bg-page">
@@ -77,23 +74,11 @@ export default function AppShell({ children }: AppShellProps) {
         <span className="inline-flex shrink-0">
           <TransferExLogo size={20} />
         </span>
-        {isAuthenticated && yourMoveCount > 0 && (
-          <span
-            aria-label={`${yourMoveCount} waiting on you`}
-            title={`${yourMoveCount} waiting on you`}
-            className="hidden md:flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger-bg-badge px-1.5 text-caption font-bold text-danger-heading tabular-nums"
-          >
-            {yourMoveCount > 99 ? "99+" : yourMoveCount}
-          </span>
-        )}
         <div className="flex-1" />
-        <div className="hidden md:flex">
-          <MarketActions compact />
-        </div>
         <div className="shrink-0">
           <GlobalSearch />
         </div>
-        {isAuthenticated && <NotificationBell size="touch" />}
+        {isAuthenticated && <NotificationBell />}
         {isAuthenticated && (
           <Avatar
             name={identity.name}
@@ -112,15 +97,14 @@ export default function AppShell({ children }: AppShellProps) {
       {isAuthenticated && <PushSoftAsk />}
 
       {/* Main content */}
-      <main className={`pt-14 lg:pt-0 lg:ml-[232px] ${showBottomNav ? "pb-[calc(5rem+var(--demo-pill-h,0px))] md:pb-0" : ""}`}>
-        {/* Desktop top bar, >=1024px: Buy, Sell and search in their own
-            bar, apart from the page below (a slim row on the page's own
-            background read as part of each page's header). It sits in the
-            flow, not pinned over the page, so it never covers page headers'
-            buttons. ⌘K still opens search from anywhere. */}
+      <main className={`pt-14 lg:pt-0 lg:ml-[232px] ${showBottomNav ? "pb-[calc(5rem+var(--demo-pill-h,0px))]" : "pb-[var(--demo-pill-h,0px)]"} lg:pb-0`}>
+        {/* Top bar, >=1024px: selling, alerts and search in their own bar,
+            apart from the page below. None is a solid button: the page has
+            that. ⌘K still opens search from anywhere. */}
         <header className="sticky top-0 z-30 hidden border-b border-border bg-surface lg:block">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end gap-3 px-8">
-            <MarketActions divider />
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-end gap-6 px-8">
+            <SellPlayerLink className="py-1.5 text-body font-medium text-text-secondary no-underline hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
+            {isAuthenticated && <AlertsLink />}
             <GlobalSearch />
           </div>
         </header>
@@ -131,7 +115,7 @@ export default function AppShell({ children }: AppShellProps) {
         </div>
       </main>
 
-      {showBottomNav && <MobileBottomNav yourMoveCount={yourMoveCount} />}
+      {showBottomNav && <MobileBottomNav transfersWaiting={transfersWaiting(dashboard?.waiting_on_you)} />}
     </div>
   );
 }

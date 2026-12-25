@@ -175,7 +175,7 @@ export default function ViewSwitcher({
                 {view.is_default && <span className="shrink-0 text-warning-fill" title="Default view">★</span>}
                 <span className="truncate">{view.name}</span>
                 {isActive && isModified && (
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-fill" title="Unsaved changes" />
+                  <span className="h-1.5 w-1.5 shrink-0 bg-warning-fill" title="Unsaved changes" />
                 )}
               </button>
 
@@ -224,7 +224,7 @@ export default function ViewSwitcher({
           <button
             type="submit"
             disabled={saving || !newName.trim()}
-            className="shrink-0 rounded-md bg-accent-bg px-2 py-1 text-caption font-semibold text-accent-active hover:bg-accent-bg/70 disabled:opacity-50 transition-colors"
+            className="shrink-0 rounded-md bg-accent-bg px-2 py-1 text-caption font-semibold text-selected-text hover:bg-accent-bg/70 disabled:opacity-50 transition-colors"
           >
             Save
           </button>

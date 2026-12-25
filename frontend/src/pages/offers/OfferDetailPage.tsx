@@ -356,7 +356,7 @@ export default function OfferDetailPage() {
             <div className="flex max-h-[calc(100vh-140px)] flex-col rounded-xl bg-surface ring-1 ring-border">
               <h2 id="offer-rail-heading" className="flex items-center gap-2 px-3.5 pt-3.5 pb-2 text-section font-bold text-text">
                 Messages
-                {unread > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-caption font-bold leading-none text-on-accent tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
+                {unread > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 text-caption font-bold leading-none text-on-accent tabular-nums">{unread}<span className="sr-only"> unread</span></span>}
               </h2>
               <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5">{messages}</div>
             </div>

@@ -14,7 +14,7 @@ function AgreementChip({ label, status }: { label: string; status: string }) {
   const color =
     status === "AGREED" ? "bg-success-bg text-success-text ring-success-ring" : "bg-danger-bg text-danger-text ring-danger-ring";
   return (
-    <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-semibold ring-1 ${color}`}>
+    <span className={`flex items-center gap-1.5 px-2.5 py-1 text-caption font-semibold ring-1 ${color}`}>
       {label}: {status === "AGREED" ? "agreed" : "declined"}
     </span>
   );

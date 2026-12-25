@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Paginated, TransferActivity, TransferAnalytics } from "../../types/api";
@@ -42,14 +43,14 @@ function TabNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void 
     { id: "analytics", label: "Analytics" },
   ];
   return (
-    <div className="mb-6 flex gap-1 rounded-xl bg-surface-inset p-1 ring-1 ring-border w-fit">
+    <div className="mb-6 flex bg-surface ring-1 ring-border w-fit">
       {tabs.map((t) => (
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
           className={`rounded-lg px-5 py-2 text-body font-medium transition-colors ${
             active === t.id
-              ? "bg-surface text-text shadow-sm"
+              ? SEGMENT_ON
               : "text-text-muted hover:text-text"
           }`}
         >
@@ -306,9 +307,9 @@ function PositionBar({ position, count, total, spend }: { position: string; coun
         <span className="font-medium text-text-secondary">{position}</span>
         <span className="tabular-nums text-text-muted">{count} · {formatCompact(spend)}</span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-border">
+      <div className="h-1.5 w-full bg-border">
         <div
-          className={`h-1.5 rounded-full ${COLORS[position] ?? "bg-text-muted"} transition-all`}
+          className={`h-1.5 ${COLORS[position] ?? "bg-text-muted"} transition-all`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -415,8 +416,8 @@ function AnalyticsTab() {
                       <span className="text-text-secondary">{label}</span>
                       <span className="text-text-muted tabular-nums">{count} ({pct}%)</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-border">
-                      <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${pct}%` }} />
+                    <div className="h-1.5 w-full bg-border">
+                      <div className={`h-1.5 ${color}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );

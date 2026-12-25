@@ -28,7 +28,7 @@ function TermRow({ row, change, open, onToggle }: {
       <dd className="mt-0.5">
         <span className="text-body font-semibold text-text">{row.value}</span>
         {change && (
-          <span className="block text-caption font-semibold text-accent-active">
+          <span className="block text-caption font-semibold text-selected-text">
             {change.was === "None" ? "New" : `Changed · was ${change.was}`}
           </span>
         )}

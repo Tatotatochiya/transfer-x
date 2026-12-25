@@ -52,7 +52,6 @@ export default function BuyerOrderBook({ saleId, playerId, hideOwn = false }: Pr
         {ob.your_rank != null ? (
           ob.is_leading ? (
             <div className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
               <span className="text-body font-semibold text-success-text">You have the leading offer of {ob.active_count}</span>
             </div>
           ) : (
@@ -86,9 +85,9 @@ export default function BuyerOrderBook({ saleId, playerId, hideOwn = false }: Pr
                   </span>
                 </div>
                 {/* Bar */}
-                <div className="h-1.5 rounded-full bg-border overflow-hidden">
+                <div className="h-1.5 bg-border overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${tier.includes_yours ? "bg-success" : "bg-text-muted"}`}
+                    className={`h-full transition-all ${tier.includes_yours ? "bg-success" : "bg-text-muted"}`}
                     style={{ width: `${(tier.count / maxTierCount) * 100}%` }}
                   />
                 </div>
@@ -106,7 +105,7 @@ export default function BuyerOrderBook({ saleId, playerId, hideOwn = false }: Pr
           </p>
           <div className="rounded-lg bg-surface-inset ring-1 ring-success-ring px-3 py-2.5">
             <div className="flex items-center justify-between">
-              <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
+              <span className={`px-2 py-0.5 text-caption font-semibold ${
                 ob.your_entry.is_countered ? "bg-warning-bg text-warning-text" : "bg-surface-inset text-text-muted"
               }`}>
                 {offerStatusLabel(ob.your_entry.status as OfferStatus)}

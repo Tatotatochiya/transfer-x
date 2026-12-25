@@ -31,7 +31,7 @@ export default function TopPerformers({
             <span className="text-body font-medium text-text hover:text-accent transition-colors">
               {p.name}
             </span>
-            <FormBadge score={formScores[p.id].score} trend={formScores[p.id].trend} />
+            <FormBadge score={formScores[p.id].score} />
           </Link>
         ))}
       </div>

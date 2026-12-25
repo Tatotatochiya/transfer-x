@@ -205,7 +205,7 @@ export default function SquadCheckPage() {
                 <p className="text-small text-text-muted">The owner or sporting director confirms contracts.</p>
               )}
             </div>
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border-quiet">
+            <div className="mt-3 h-1.5 w-full overflow-hidden bg-border-quiet">
               <div className="h-full bg-success transition-all" style={{ width: `${(data.confirmed / data.total) * 100}%` }} />
             </div>
           </Card>

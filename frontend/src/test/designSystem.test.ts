@@ -5,7 +5,8 @@ import allowlist from "./design-allowlist.json";
  * Guards for the type scale and colour roles (docs/design-system/TOKENS.md).
  *
  * 1. Banned classes: raw Tailwind sizes, uppercase outside `eyebrow`, opacity
- *    tints on colour tokens, extra-bold outside Lite, white text on accent.
+ *    tints on colour tokens, extra-bold outside Lite, white text on accent,
+ *    round corners outside switches (ROUND_OK).
  * 2. A ratchet: design-allowlist.json holds each file's remaining count per
  *    rule. A count may only go down, and the list must match exactly, so a fix
  *    is recorded when it's made. Regenerate it after a sweep with
@@ -25,8 +26,19 @@ const sources = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", 
   query: "?raw", import: "default", eager: true,
 }) as Record<string, string>;
 
-type Rule = "size" | "uppercase" | "tint" | "extrabold" | "white-on-accent";
+type Rule = "size" | "uppercase" | "tint" | "extrabold" | "white-on-accent" | "round";
 type Counts = Partial<Record<Rule, number>>;
+
+// Round shapes that stay (app-refresh 2.2): the track and knob of each on/off
+// switch. Spinners are drawn as SVG, and radio inputs are the browser's own.
+const ROUND_OK: Record<string, number> = {
+  "src/components/lite/LiteLayout.tsx": 2,
+  "src/components/notifications/NotificationTypesTable.tsx": 2,
+  "src/components/players/PlayerFilters.tsx": 4,
+  "src/pages/admin/AdminUsersPage.tsx": 2,
+  "src/pages/agent/AgentClientPage.tsx": 6,
+  "src/pages/player/PlayerProfilePage.tsx": 2,
+};
 
 const LITE = /^src\/(pages|components)\/lite\//;
 
@@ -51,6 +63,7 @@ function count(path: string, src: string): Counts {
     // Both in one class string (a ternary's other branch may be bg-success text-white).
     if (/\bbg-accent(?![-/\w])[^"`\n]*\btext-white\b|\btext-white\b[^"`\n]*\bbg-accent(?![-/\w])/.test(line)) add("white-on-accent", 1);
   }
+  add("round", (code.match(/\brounded-(?:full|(?:[a-z]{1,2}-)?\[[^\]]+\])/g) ?? []).length - (ROUND_OK[path] ?? 0));
   if (!LITE.test(path)) add("extrabold", (code.match(/\bfont-(extrabold|black)\b/g) ?? []).length);
   return out;
 }
@@ -72,10 +85,10 @@ describe("design system: banned classes", () => {
     const allowed = allowlist as Record<string, Counts>;
     const problems: string[] = [];
     for (const path of new Set([...Object.keys(actual), ...Object.keys(allowed)])) {
-      for (const rule of ["size", "uppercase", "tint", "extrabold", "white-on-accent"] as Rule[]) {
+      for (const rule of ["size", "uppercase", "tint", "extrabold", "white-on-accent", "round"] as Rule[]) {
         const now = actual[path]?.[rule] ?? 0;
         const was = allowed[path]?.[rule] ?? 0;
-        if (now > was) problems.push(`${path}: ${now} ${rule} (allowed ${was}). Use the type roles and tint tokens instead.`);
+        if (now > was) problems.push(`${path}: ${now} ${rule} (allowed ${was}). Use the type roles, tint tokens and square corners instead.`);
         else if (now < was) problems.push(`${path}: ${rule} is down to ${now} (allowlist says ${was}). Lower the allowlist.`);
       }
     }
@@ -122,9 +135,11 @@ const PAIRS: [string, string][] = [
   ["success-text", "success-bg"], ["success-text", "surface"],
   ["ai-text", "ai-bg"], ["ai-text", "surface"],
   ["brand-mark", "surface"],
-  ["dir-buy-text", "dir-buy-bg"],
-  ["dir-sell-text", "dir-sell-bg"],
-  ["dir-loan-text", "dir-loan-bg"],
+  ...(["tag-urgent", "tag-soon", "tag-act", "tag-plain", "step-done", "step-now", "step-wait", "step-next"]
+    .map((t) => [`${t}-text`, `${t}-bg`]) as [string, string][]),
+  ["selected-text", "accent-bg"],
+  ["text", "row-urgent-bg"], ["text-secondary", "row-urgent-bg"], ["text-secondary", "accent-bg"],
+  ["danger-text", "row-urgent-bg"], ["accent", "row-urgent-bg"],
   ...(["gk", "def", "mid", "fwd"].map((p) => [`pos-${p}-text`, `pos-${p}-bg`]) as [string, string][]),
 ];
 

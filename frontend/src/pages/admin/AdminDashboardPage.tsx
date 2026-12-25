@@ -90,9 +90,9 @@ function PipelineBar({ byStage }: { byStage: Record<string, number> }) {
                 <span className="text-small text-text-muted">{label}</span>
                 <span className="text-section font-bold text-text">{count}</span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-border">
+              <div className="h-1.5 w-full bg-border">
                 <div
-                  className={`h-1.5 rounded-full ${color} transition-all`}
+                  className={`h-1.5 ${color} transition-all`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -228,7 +228,7 @@ function ActivityFeed() {
             const icon = EVENT_ICONS[item.event_type] ?? "·";
             const content = (
               <div className="flex items-start gap-3 px-6 py-3">
-                <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-caption font-bold text-white ${dot}`}>
+                <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-caption font-bold text-white ${dot}`}>
                   {icon}
                 </div>
                 <div className="min-w-0 flex-1">

@@ -173,7 +173,7 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
                 aria-pressed={active}
                 onClick={() => set("divisions", toggleDivision(filters.divisions, d.key))}
                 className={`rounded-lg px-2.5 font-semibold ring-1 transition-colors ${sheet ? "min-h-11 text-body" : "py-1.5 text-caption"} ${
-                  active ? "bg-accent-bg text-accent-active ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
+                  active ? "bg-accent-bg text-selected-text ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
                 }`}
               >
                 {d.label}
@@ -196,7 +196,7 @@ export default function PlayerFilters({ filters, onChange, view, onViewChange, l
                 aria-pressed={active}
                 onClick={() => set("position", active ? "" : pos)}
                 className={`flex-1 rounded-lg px-2 font-bold ring-1 transition-colors ${sheet ? "min-h-11 text-body" : "py-1.5 text-caption"} ${
-                  active ? "bg-accent-bg text-accent-active ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
+                  active ? "bg-accent-bg text-selected-text ring-accent" : "bg-surface text-text-muted ring-input-border hover:ring-accent"
                 }`}
               >
                 {pos}
@@ -322,7 +322,7 @@ export function ViewToggle({ view, onViewChange }: { view: ViewMode; onViewChang
         title="Grid view"
         aria-label="Grid view"
         aria-pressed={view === "grid"}
-        className={`px-2.5 py-1.5 transition-colors ${view === "grid" ? "bg-accent-bg text-accent-active" : "bg-surface text-text-muted hover:text-text"}`}
+        className={`px-2.5 py-1.5 transition-colors ${view === "grid" ? "bg-accent-bg text-selected-text" : "bg-surface text-text-muted hover:text-text"}`}
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 11h4v4H4zM10 11h4v4h-4zM16 11h4v4h-4zM4 17h4v4H4zM10 17h4v4h-4zM16 17h4v4h-4z" /></svg>
       </button>
@@ -332,7 +332,7 @@ export function ViewToggle({ view, onViewChange }: { view: ViewMode; onViewChang
         title="List view"
         aria-label="List view"
         aria-pressed={view === "list"}
-        className={`px-2.5 py-1.5 transition-colors ${view === "list" ? "bg-accent-bg text-accent-active" : "bg-surface text-text-muted hover:text-text"}`}
+        className={`px-2.5 py-1.5 transition-colors ${view === "list" ? "bg-accent-bg text-selected-text" : "bg-surface text-text-muted hover:text-text"}`}
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
       </button>

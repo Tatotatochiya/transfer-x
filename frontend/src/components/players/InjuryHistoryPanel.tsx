@@ -39,7 +39,7 @@ function InjuryRow({ inj }: { inj: PlayerInjury }) {
       <div className="min-w-0 space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
           {inj.injury_type && (
-            <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ring-1 ${style.cls}`}>
+            <span className={`px-2 py-0.5 text-caption font-semibold ring-1 ${style.cls}`}>
               {inj.injury_type}
             </span>
           )}

@@ -20,9 +20,8 @@ describe("TransferRow compact", () => {
     // Name and position share one line: the same parent, position after the name.
     expect(name.parentElement).toContainElement(screen.getByText("MID"));
     expect(name.nextElementSibling).toHaveTextContent("MID");
-    expect(screen.getByText("BUY")).toBeInTheDocument();
-    expect(screen.getByText(/Liverpool/)).toBeInTheDocument();
-    expect(screen.getByText("Agent commission")).toHaveClass("text-danger-text");
+    expect(screen.getByText("Buying from Liverpool")).toBeInTheDocument();
+    expect(screen.getByText("Agent commission")).toHaveClass("text-accent");
     // No due column: no "—" placeholder, and five grid columns.
     expect(container.textContent).not.toContain("—");
     expect(container.querySelector("a")?.className).toContain("grid-cols-[36px_minmax(0,1fr)_200px_80px_16px]");
@@ -34,10 +33,19 @@ describe("TransferRow compact", () => {
     renderWithProviders(
       <TransferRow card={card({ deadline: soon })} side="BOTH" stageLabel="Personal terms" layout="compact" badges={false} />,
     );
-    expect(screen.getByText("BUY")).toBeInTheDocument();
-    expect(screen.getByText(/Liverpool/)).toBeInTheDocument();
-    expect(screen.getByText(/left/)).toBeInTheDocument();
+    expect(screen.getByText("Buying from Liverpool")).toBeInTheDocument();
+    expect(screen.getByText("1 day left")).toBeInTheDocument();
     expect(screen.queryByText("Escalated")).toBeNull();
+  });
+
+  it("tags the time on your move only; someone else's is plain text", () => {
+    const at = new Date(Date.now() + 5 * 3600 * 1000 + 60_000).toISOString();
+    const { unmount } = renderWithProviders(<TransferRow card={card({ deadline: at })} side="BOTH" stageLabel="Personal terms" layout="tablet" />);
+    expect(screen.getByText("5h left")).toHaveClass("bg-tag-urgent-bg");
+    unmount();
+    renderWithProviders(<TransferRow card={card({ deadline: at, whose_move: "their" })} side="BOTH" stageLabel="Personal terms" layout="tablet" />);
+    expect(screen.getByText("5h left")).toHaveClass("text-text-muted");
+    expect(screen.getByRole("link")).toHaveAccessibleName(/Buying from Liverpool, .*5h left/);
   });
 
   it("leaves the board's layouts as they were", () => {

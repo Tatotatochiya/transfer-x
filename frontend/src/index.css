@@ -37,6 +37,12 @@
   --text-lite-title: 32px;    --text-lite-title--line-height: 40px;
   --text-lite-title-lg: 40px; --text-lite-title-lg--line-height: 48px;
   --text-lite-display: 36px;  --text-lite-display--line-height: 44px;
+
+  /* Every corner is square (app-refresh D1): this squares every rounded-sm to
+     rounded-4xl class. rounded-full stays round, for switches only. */
+  --radius: 0px;
+  --radius-xs: 0px;   --radius-sm: 0px;   --radius-md: 0px;   --radius-lg: 0px;
+  --radius-xl: 0px;   --radius-2xl: 0px;  --radius-3xl: 0px;  --radius-4xl: 0px;
 }
 
 /* Status overlines and table column headers: the only uppercase text.
@@ -47,6 +53,27 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* The logo's arrow as a shape: a time tag, and the steps of a deal
+   (app-refresh 3.1, 3.5). clip-path hides a focus ring, so never on anything
+   focusable. Forced-colours mode drops the fills, so there the shapes are
+   boxes with a border instead. */
+@utility tag-shape {
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  @media (forced-colors: active) { clip-path: none; border: 1px solid CanvasText; }
+}
+@utility step-shape {
+  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%);
+  @media (forced-colors: active) { clip-path: none; border: 1px solid CanvasText; }
+}
+@utility step-shape-first {
+  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%);
+  @media (forced-colors: active) { clip-path: none; border: 1px solid CanvasText; }
+}
+@utility step-shape-small {
+  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, 0 100%, 4px 50%);
+  @media (forced-colors: active) { clip-path: none; border: 1px solid CanvasText; }
 }
 
 /*
@@ -129,15 +156,25 @@
   --color-pos-fwd-text: var(--pos-fwd-text);
   --color-pos-fwd-bg: var(--pos-fwd-bg);
 
-  --color-dir-buy-bg: var(--dir-buy-bg);
-  --color-dir-buy-text: var(--dir-buy-text);
-  --color-dir-buy-ring: var(--dir-buy-ring);
-  --color-dir-sell-bg: var(--dir-sell-bg);
-  --color-dir-sell-text: var(--dir-sell-text);
-  --color-dir-sell-ring: var(--dir-sell-ring);
-  --color-dir-loan-bg: var(--dir-loan-bg);
-  --color-dir-loan-text: var(--dir-loan-text);
-  --color-dir-loan-ring: var(--dir-loan-ring);
+  /* Time and status tags, and the steps of a deal (app-refresh 2.3) */
+  --color-tag-urgent-bg: var(--tag-urgent-bg);
+  --color-tag-urgent-text: var(--tag-urgent-text);
+  --color-tag-soon-bg: var(--tag-soon-bg);
+  --color-tag-soon-text: var(--tag-soon-text);
+  --color-tag-act-bg: var(--tag-act-bg);
+  --color-tag-act-text: var(--tag-act-text);
+  --color-tag-plain-bg: var(--tag-plain-bg);
+  --color-tag-plain-text: var(--tag-plain-text);
+  --color-step-done-bg: var(--step-done-bg);
+  --color-step-done-text: var(--step-done-text);
+  --color-step-now-bg: var(--step-now-bg);
+  --color-step-now-text: var(--step-now-text);
+  --color-step-wait-bg: var(--step-wait-bg);
+  --color-step-wait-text: var(--step-wait-text);
+  --color-step-next-bg: var(--step-next-bg);
+  --color-step-next-text: var(--step-next-text);
+  --color-row-urgent-bg: var(--row-urgent-bg);
+  --color-selected-text: var(--selected-text);
 
   --color-ink: var(--ink);
 
@@ -235,16 +272,28 @@
   --pos-fwd-text: #344054;
   --pos-fwd-bg: #eef0f3;
 
-  /* Directional transfer badges (BUY / SELL / LOAN) */
-  --dir-buy-bg: #eff6ff;
-  --dir-buy-text: #1d4ed8;
-  --dir-buy-ring: #bfdbfe;
-  --dir-sell-bg: #fef3c7;
-  --dir-sell-text: #92400e;
-  --dir-sell-ring: #fde68a;
-  --dir-loan-bg: #f5f3ff;
-  --dir-loan-text: #6d28d9;
-  --dir-loan-ring: #ddd6fe;
+  /* Tags: how long is left. Steps: how far a deal has got. Each pair is
+     at least 6:1 in both themes. */
+  --tag-urgent-bg: #b42318;
+  --tag-urgent-text: #ffffff;
+  --tag-soon-bg: #ffd98a;
+  --tag-soon-text: #5c3200;
+  --tag-act-bg: #d9e6f8;
+  --tag-act-text: #174a95;
+  --tag-plain-bg: #e6e9ed;
+  --tag-plain-text: #344054;
+  --step-done-bg: #d3ebdc;
+  --step-done-text: #0f5a32;
+  --step-now-bg: #215fbc;
+  --step-now-text: #ffffff;
+  --step-wait-bg: #475467;
+  --step-wait-text: #ffffff;
+  --step-next-bg: #e0e4e9;
+  --step-next-text: #475467;
+  /* A row with under 24 hours left */
+  --row-urgent-bg: #fdf1f0;
+  /* Text on accent-bg: the active menu item, selected chips */
+  --selected-text: #0347a2;
 
   /* The one deliberately-inverted element (active filter chip) */
   --ink: #14171f;
@@ -329,15 +378,26 @@
   --pos-fwd-text: #cbd5e1;
   --pos-fwd-bg: #1e293b;
 
-  --dir-buy-bg: #172554;
-  --dir-buy-text: #93c5fd;
-  --dir-buy-ring: #1e3a8a;
-  --dir-sell-bg: #451a03;
-  --dir-sell-text: #fcd34d;
-  --dir-sell-ring: #78350f;
-  --dir-loan-bg: #2e1065;
-  --dir-loan-text: #c4b5fd;
-  --dir-loan-ring: #4c1d95;
+  --tag-urgent-bg: #b42318;
+  --tag-urgent-text: #ffffff;
+  --tag-soon-bg: #5a4413;
+  --tag-soon-text: #fcd34d;
+  --tag-act-bg: #172d4f;
+  --tag-act-text: #b9d4fd;
+  --tag-plain-bg: #263449;
+  --tag-plain-text: #cbd5e1;
+  --step-done-bg: #123d25;
+  --step-done-text: #86efac;
+  --step-now-bg: #5b9bf8;
+  --step-now-text: #0b1220;
+  --step-wait-bg: #cbd5e1;
+  --step-wait-text: #0b1220;
+  --step-next-bg: #1e293b;
+  --step-next-text: #cbd5e1;
+  /* A row with under 24 hours left */
+  --row-urgent-bg: #2a1215;
+  /* Text on accent-bg: the active menu item, selected chips */
+  --selected-text: #93bdfb;
 
   --ink: #f8fafc;
 }
@@ -387,52 +447,26 @@ body {
  *   npx vite build && python scripts/gen_color_mix_fallback.py
  */
 @supports not (color: color-mix(in lab, red, red)) {
-  .bg-accent\/10{background-color:rgba(33,95,188,0.1)}
-  .bg-accent\/60{background-color:rgba(33,95,188,0.6)}
-  .bg-danger\/10{background-color:rgba(197,54,55,0.1)}
   .bg-ink\/35{background-color:rgba(20,23,31,0.35)}
   .bg-ink\/40{background-color:rgba(20,23,31,0.4)}
   .bg-ink\/60{background-color:rgba(20,23,31,0.6)}
-  .bg-success\/10{background-color:rgba(0,123,42,0.1)}
   .bg-success\/20{background-color:rgba(0,123,42,0.2)}
-  .bg-success\/60{background-color:rgba(0,123,42,0.6)}
   .bg-surface-inset\/60{background-color:rgba(249,250,251,0.6)}
+  .bg-surface\/95{background-color:rgba(255,255,255,0.95)}
   .bg-text-muted\/15{background-color:rgba(102,112,133,0.15)}
-  .bg-warning-fill\/10{background-color:rgba(210,153,35,0.1)}
-  .bg-warning-fill\/15{background-color:rgba(210,153,35,0.15)}
-  .ring-accent\/20{--tw-ring-color:rgba(33,95,188,0.2)}
-  .ring-danger\/20{--tw-ring-color:rgba(197,54,55,0.2)}
-  .ring-success\/20{--tw-ring-color:rgba(0,123,42,0.2)}
-  .ring-success\/30{--tw-ring-color:rgba(0,123,42,0.3)}
-  .ring-warning-fill\/20{--tw-ring-color:rgba(210,153,35,0.2)}
-  .ring-warning-fill\/30{--tw-ring-color:rgba(210,153,35,0.3)}
-  .ring-warning-fill\/40{--tw-ring-color:rgba(210,153,35,0.4)}
   .text-accent\/70{color:rgba(33,95,188,0.7)}
   .text-on-accent\/85{color:rgba(255,255,255,0.85)}
   .text-success-text\/70{color:rgba(0,105,37,0.7)}
   .text-text-muted\/70{color:rgba(102,112,133,0.7)}
   .text-warning-text\/80{color:rgba(122,74,0,0.8)}
 
-  [data-theme="dark"] .bg-accent\/10{background-color:rgba(91,155,248,0.1)}
-  [data-theme="dark"] .bg-accent\/60{background-color:rgba(91,155,248,0.6)}
-  [data-theme="dark"] .bg-danger\/10{background-color:rgba(239,68,68,0.1)}
   [data-theme="dark"] .bg-ink\/35{background-color:rgba(248,250,252,0.35)}
   [data-theme="dark"] .bg-ink\/40{background-color:rgba(248,250,252,0.4)}
   [data-theme="dark"] .bg-ink\/60{background-color:rgba(248,250,252,0.6)}
-  [data-theme="dark"] .bg-success\/10{background-color:rgba(34,197,94,0.1)}
   [data-theme="dark"] .bg-success\/20{background-color:rgba(34,197,94,0.2)}
-  [data-theme="dark"] .bg-success\/60{background-color:rgba(34,197,94,0.6)}
   [data-theme="dark"] .bg-surface-inset\/60{background-color:rgba(30,41,59,0.6)}
+  [data-theme="dark"] .bg-surface\/95{background-color:rgba(15,23,42,0.95)}
   [data-theme="dark"] .bg-text-muted\/15{background-color:rgba(148,163,184,0.15)}
-  [data-theme="dark"] .bg-warning-fill\/10{background-color:rgba(217,119,6,0.1)}
-  [data-theme="dark"] .bg-warning-fill\/15{background-color:rgba(217,119,6,0.15)}
-  [data-theme="dark"] .ring-accent\/20{--tw-ring-color:rgba(91,155,248,0.2)}
-  [data-theme="dark"] .ring-danger\/20{--tw-ring-color:rgba(239,68,68,0.2)}
-  [data-theme="dark"] .ring-success\/20{--tw-ring-color:rgba(34,197,94,0.2)}
-  [data-theme="dark"] .ring-success\/30{--tw-ring-color:rgba(34,197,94,0.3)}
-  [data-theme="dark"] .ring-warning-fill\/20{--tw-ring-color:rgba(217,119,6,0.2)}
-  [data-theme="dark"] .ring-warning-fill\/30{--tw-ring-color:rgba(217,119,6,0.3)}
-  [data-theme="dark"] .ring-warning-fill\/40{--tw-ring-color:rgba(217,119,6,0.4)}
   [data-theme="dark"] .text-accent\/70{color:rgba(91,155,248,0.7)}
   [data-theme="dark"] .text-on-accent\/85{color:rgba(11,18,32,0.85)}
   [data-theme="dark"] .text-success-text\/70{color:rgba(74,222,128,0.7)}

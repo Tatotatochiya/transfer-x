@@ -38,7 +38,7 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
       <div className="space-y-5">
         {events.map((ev) => (
           <div key={ev.id} className="relative flex gap-3">
-            <div className={`mt-1 h-3 w-3 shrink-0 rounded-full ring-2 ring-surface ${dotClass[AUDIT_DOT[ev.action] ?? "accent"]}`} />
+            <div className={`mt-1 h-3 w-3 shrink-0 ring-2 ring-surface ${dotClass[AUDIT_DOT[ev.action] ?? "accent"]}`} />
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
                 <span className="text-body font-medium text-text">{ev.description ?? ev.action}</span>

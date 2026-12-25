@@ -77,7 +77,7 @@ export default function LiteApprovalPage() {
   const canDecide = can("APPROVE_ACTIONS");
   const left = timeLeft(a.expires_at);
   const who = a.requested_by_name ?? a.requested_by_email ?? "Someone";
-  const btn = "min-h-[3.5rem] rounded-[14px] px-6 text-lite-body font-bold";
+  const btn = "min-h-[3.5rem] px-6 text-lite-body font-bold";
   const busy = approve.isPending || decline.isPending;
   const err = approve.error ?? decline.error;
 

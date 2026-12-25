@@ -9,7 +9,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
 import type { BoardCard } from "./BoardPage";
 import PlayerLink from "../../components/ui/PlayerLink";
-import DirectionBadge from "../../components/transfer/DirectionBadge";
+import Direction from "../../components/transfer/Direction";
 
 /**
  * Transfer history (product ADR 0008): every completed transfer and
@@ -115,7 +115,7 @@ export default function BoardHistoryPage() {
                     {c.player_position && <span className="shrink-0 text-small font-normal text-text-muted">{c.player_position}</span>}
                   </span>
                   <span className="mt-1 block">
-                    <DirectionBadge direction={c.side === "BUYING" ? "BUY" : "SELL"} counterparty={c.counterparty} />
+                    <Direction side={c.side} club={c.counterparty} />
                   </span>
                 </span>
                 <span className={`text-caption font-semibold ${c.column === "done" ? "text-success-text" : "text-text-secondary"}`}>{c.detail}</span>

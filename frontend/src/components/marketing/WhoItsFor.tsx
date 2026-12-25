@@ -10,7 +10,7 @@ export default function WhoItsFor() {
     <Section id="who" band="page" kicker={WHO.kicker} title={WHO.title}>
       <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
         {WHO.cards.map((c) => (
-          <article key={c.title} className="flex flex-col rounded-[20px] bg-surface p-6 ring-1 ring-border sm:p-[30px]">
+          <article key={c.title} className="flex flex-col bg-surface p-6 ring-1 ring-border sm:p-[30px]">
             <IconTile name={c.icon} tone="inset" />
             <h3 className="mt-5 text-headline font-bold text-text">{c.title}</h3>
             <p className="mt-1.5 text-body text-text-secondary">{c.text}</p>

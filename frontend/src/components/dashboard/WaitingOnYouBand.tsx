@@ -1,6 +1,7 @@
 import Card from "../ui/Card";
 import { formatCompact } from "../../lib/utils";
-import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
+import { buttonClasses } from "../ui/Button";
+import TimeTag from "../ui/TimeTag";
 import PlayerLink from "../ui/PlayerLink";
 
 export interface WaitingItem {
@@ -13,21 +14,6 @@ export interface WaitingItem {
   deadline: string | null;
   actionLabel: string;
   onClick: () => void;
-}
-
-function DeadlineValue({ deadline }: { deadline: string | null }) {
-  const result = useDeadlineCountdown(deadline);
-  if (!deadline) {
-    // Every item in this band is already "your move" — no hard deadline is
-    // still success-coloured, per SCREENS.md, never the neutral/muted case.
-    return <span className="text-success-text">—</span>;
-  }
-  const urgent = result.state === "danger";
-  return (
-    <span className={`tabular-nums font-bold ${urgent ? "text-danger-text" : "text-text-secondary"}`}>
-      {result.state === "expired" ? "Expired" : result.label}
-    </span>
-  );
 }
 
 /**
@@ -59,16 +45,13 @@ export default function WaitingOnYouBand({
   }
 
   return (
-    <Card tier={1} noPadding className="mb-[18px]">
-      <div className="flex items-center justify-between border-b border-danger-border bg-danger-bg px-4 py-3 rounded-t-xl sm:px-5">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-danger" />
-          <span className="text-caption font-bold text-danger-heading">{heading} — {items.length}</span>
-        </div>
+    <Card noPadding className="mb-[18px] border-t-[3px] border-accent">
+      <div className="flex items-center justify-between border-b border-rule px-4 py-3 sm:px-5">
+        <span className="text-body font-bold text-text">{heading} <span className="font-normal tabular-nums text-text-muted">{items.length}</span></span>
         <span className="text-small text-text-muted">Sorted by deadline</span>
       </div>
       <div>
-        {shown.map((item) => (
+        {shown.map((item, i) => (
           <div key={item.key} className="flex flex-wrap items-center gap-4 border-b border-rule px-4 py-4 last:border-b-0 sm:px-5 sm:py-3.5">
             <div className="flex-1 basis-full sm:basis-[300px]">
               <p className="text-section font-bold text-text sm:font-semibold">
@@ -82,11 +65,11 @@ export default function WaitingOnYouBand({
             </div>
             <div className="basis-[130px] shrink">
               <p className="text-small text-text-muted">Deadline</p>
-              <DeadlineValue deadline={item.deadline} />
+              {item.deadline ? <TimeTag at={item.deadline} /> : <span className="text-text-secondary">None</span>}
             </div>
             <button
               onClick={item.onClick}
-              className="inline-flex w-full min-h-12 items-center justify-center whitespace-nowrap rounded-lg bg-accent px-4 py-2 text-body font-semibold text-on-accent hover:bg-accent-hover transition-colors sm:w-auto sm:min-h-0"
+              className={`${buttonClasses(i === 0 ? "primary" : "secondary")} w-full min-h-12 whitespace-nowrap sm:w-auto sm:min-h-0`}
             >
               {item.actionLabel}
             </button>

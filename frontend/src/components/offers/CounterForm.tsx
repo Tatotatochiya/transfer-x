@@ -288,8 +288,8 @@ export default function CounterForm({
                 aria-pressed={on}
                 onClick={() => setFee(String(a.amount))}
                 className={inline
-                  ? `h-9 rounded-full px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong font-semibold text-accent-active ring-accent" : "bg-surface text-text-secondary ring-input-border hover:ring-accent"}`
-                  : `flex min-h-11 w-full items-center justify-between rounded-lg px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong text-accent-active ring-accent" : "bg-surface text-text ring-input-border"}`}
+                  ? `h-9 px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong font-semibold text-selected-text ring-accent" : "bg-surface text-text-secondary ring-input-border hover:ring-accent"}`
+                  : `flex min-h-11 w-full items-center justify-between rounded-lg px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong text-selected-text ring-accent" : "bg-surface text-text ring-input-border"}`}
               >
                 {inline ? <><strong>{formatCurrency(a.amount)}</strong> · {a.label}</> : (
                   <><strong>{formatCurrency(a.amount)}</strong><span className="text-text-secondary">{a.label}</span></>
@@ -316,7 +316,7 @@ export default function CounterForm({
                 <span key={p.text} className="inline-flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden className="text-small text-text-muted">·</span>}
                   {p.extra ? (
-                    <span className="rounded-full bg-surface-inset px-2 py-0.5 text-small font-semibold text-text ring-1 ring-border">{p.text}</span>
+                    <span className="bg-surface-inset px-2 py-0.5 text-small font-semibold text-text ring-1 ring-border">{p.text}</span>
                   ) : (
                     <span className="text-small text-text-muted">{p.text}</span>
                   )}

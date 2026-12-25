@@ -55,7 +55,7 @@ export default function ClubBand({ club, windowLine, preview = false }: {
     >
       <div className="relative flex items-center gap-3">
         <span
-          className={`grid shrink-0 place-items-center rounded-full ${band ? "bg-white" : "bg-surface-inset"} ${
+          className={`grid shrink-0 place-items-center ${band ? "bg-white" : "bg-surface-inset"} ${
             preview ? "h-11 w-11" : "h-11 w-11 sm:h-12 sm:w-12 xl:h-[52px] xl:w-[52px]"}`}
           // The disc is always white, so its initials are always ink (the
           // --ink token turns light in dark mode).
@@ -78,7 +78,7 @@ export default function ClubBand({ club, windowLine, preview = false }: {
         </div>
         {line && (
           <span
-            className={`hidden h-[30px] shrink-0 items-center rounded-full px-3 text-small font-semibold sm:inline-flex ${band ? "" : "text-text-secondary"}`}
+            className={`hidden h-[30px] shrink-0 items-center px-3 text-small font-semibold sm:inline-flex ${band ? "" : "text-text-secondary"}`}
             style={band ? { boxShadow: `inset 0 0 0 1px ${tint(45)}` } : { boxShadow: "inset 0 0 0 1px var(--color-border)" }}>
             {line}
           </span>

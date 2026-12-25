@@ -28,3 +28,8 @@ export function countByKind(items: DashboardItem[] | undefined): Record<Dashboar
   for (const item of items ?? []) counts[item.kind] += 1;
   return counts;
 }
+
+/** Transfers waiting on this club: offers, deals and enquiries, not approvals, which aren't on the board. */
+export function transfersWaiting(items: DashboardItem[] | undefined): number {
+  return (items ?? []).filter((i) => i.kind !== "approval").length;
+}

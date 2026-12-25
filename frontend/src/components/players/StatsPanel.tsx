@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PlayerForm, PlayerStats } from "../../types/api";
 import type { PlayerPosition } from "../../types/enums";
-import FormBadge from "./FormBadge";
+import { formFill, formText, formTrendText } from "../../lib/form";
 
 const LEAGUE_NAMES: Record<string, string> = {
   "39":  "Premier League",
@@ -138,9 +138,9 @@ function CoreGrid({ s }: { s: PlayerStats }) {
             </span>
           </div>
           {starterPct != null && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div className="h-1.5 w-full overflow-hidden bg-border">
               <div
-                className="h-full rounded-full bg-success transition-all"
+                className="h-full bg-success transition-all"
                 style={{ width: `${starterPct}%` }}
               />
             </div>
@@ -233,27 +233,22 @@ function FWDStats({ s }: { s: PlayerStats }) {
 
 function FormBlock({ form }: { form: PlayerForm }) {
   const score = Number(form.form_score);
-  const trend = form.trend != null ? Number(form.trend) : null;
-  const barColour =
-    score >= 75 ? "bg-success"
-    : score >= 55 ? "bg-success-text-alt"
-    : score >= 35 ? "bg-warning-fill"
-    : "bg-danger";
+  const trend = formTrendText(form.trend);
 
   return (
     <div className="flex items-center justify-between rounded-xl bg-surface-inset px-5 py-4 ring-1 ring-border">
       <div>
         <p className="text-caption font-semibold text-text-secondary">Form score</p>
-        <p className="mt-0.5 text-small text-text-muted">Last {form.games_considered} games</p>
+        <p className="mt-0.5 text-small text-text-muted">Last {form.games_considered} games{trend && `, ${trend}`}</p>
       </div>
       <div className="flex items-center gap-3">
-        <div className="hidden sm:block w-28 overflow-hidden rounded-full bg-border h-2">
+        <div className="hidden sm:block w-28 overflow-hidden bg-border h-2">
           <div
-            className={`h-full rounded-full transition-all ${barColour}`}
+            className={`h-full transition-all ${formFill(score)}`}
             style={{ width: `${Math.min(100, score)}%` }}
           />
         </div>
-        <FormBadge score={score} trend={trend} size="md" />
+        <span className={`text-headline font-bold tabular-nums ${formText(score)}`}>{Math.round(score)}</span>
       </div>
     </div>
   );
@@ -317,7 +312,7 @@ export default function StatsPanel({ stats, form }: Props) {
               {primary.league_id ? (LEAGUE_NAMES[primary.league_id] ?? primary.team_name ?? "—") : (primary.team_name ?? "—")}
             </span>
             {primary.position_played && (
-              <span className="rounded-full bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-secondary">
+              <span className="bg-surface-inset px-2 py-0.5 text-caption font-bold text-text-secondary">
                 {primary.position_played}
               </span>
             )}

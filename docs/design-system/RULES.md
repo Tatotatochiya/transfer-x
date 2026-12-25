@@ -1,6 +1,6 @@
 ---
 title: "Design Rules"
-last_updated: 2026-11-11
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -21,8 +21,9 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
    covers it, add the token to `index.css` and say so — do not inline it.
 2. **The four-tier hierarchy** (see `README.md`) applies to every club-facing screen. Tier 1 is
    the only loud thing on a page.
-3. **Every row representing a negotiation carries a "whose move" badge.** Your move / Their move
-   / Neither. The value comes from the API, not from component logic.
+3. **Every row representing a negotiation says whose move it is**, by its place and its words: a
+   "Waiting on you" group, a "Your move" label, or a next step that starts "You:". The value comes
+   from the API, not from component logic.
 4. **`#667085` is the lightest colour any text may be.** No exceptions for captions, labels or
    timestamps.
 5. **Type comes from the seven roles, and 13px is the floor.** `text-caption` (13) … `text-display`
@@ -39,10 +40,16 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
     heading) carries the ✦ mark in the AI colour (`ai-text`); a button has `bg-ai-bg` and
     `ring-ai-ring` (or `Badge variant="ai"`). Use `components/ai/AskAboutButton` for "Ask about
     this" rather than restyling a plain button. Violet is only for the AI.
-12. **Each colour means one thing** (TOKENS.md "Colour roles"). Blue only for what you can tap,
-    red for "needs you", errors and destructive actions, green for done, amber for caution.
+12. **Each colour means one thing** (TOKENS.md "Colour roles"). Blue for what you can tap and
+    what's yours to act on, red only for under 24 hours left, errors and destructive actions, green
+    for done, amber for caution.
     Categories (positions, roles, stages, chart series) are neutral. Tints come from tokens
     (`bg-success-bg`), not opacity (`bg-success/15`), and text on accent is `text-on-accent`.
+13. **One solid button a page.** In a list of actions, only the first row's button is `primary`;
+    the rest are `secondary`. "Reject", "Decline" and "Collapse" are never solid.
+14. **Say it in words.** No arrow, dot or abbreviation stands in for a word: "Buying from Leeds",
+    "23h left", "5.7% over model", "4 lower than before". See "Shared pieces" in
+    [`SCREENS.md`](./SCREENS.md#shared-pieces).
 
 ## Before finishing a UI change
 

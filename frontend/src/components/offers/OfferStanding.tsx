@@ -1,4 +1,5 @@
 import type { FairValueSignal, Offer } from "../../types/api";
+import { modelGap } from "../../lib/modelGap";
 import type { LiteOfferCard } from "../../hooks/useLite";
 import { lastChange, offerRounds, type OfferRound } from "../../lib/offerChanges";
 import { isLoan } from "../../lib/offerTerms";
@@ -112,13 +113,13 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
       })()}
 
       {/* Base track */}
-      <div className="absolute inset-x-0 top-[50px] h-2 rounded-full bg-border-quiet" />
+      <div className="absolute inset-x-0 top-[50px] h-2 bg-border-quiet" />
 
       {/* Shaded model confidence band */}
       {modelLow != null && modelHigh != null && modelHigh > modelLow && (
         <div
           aria-hidden
-          className="absolute top-[50px] h-2 rounded-full bg-accent-bg-strong"
+          className="absolute top-[50px] h-2 bg-accent-bg-strong"
           style={{
             left: `${pos(modelLow)}%`,
             width: `${Math.max(2, pos(modelHigh) - pos(modelLow))}%`,
@@ -130,7 +131,7 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
       {first && current && first.value !== current.value && (
         <div
           aria-hidden
-          className="absolute top-[50px] h-2 rounded-full bg-accent"
+          className="absolute top-[50px] h-2 bg-accent"
           style={{
             left: `${Math.min(pos(first.value), pos(current.value))}%`,
             width: `${Math.max(2, Math.abs(pos(current.value) - pos(first.value)))}%`,
@@ -147,7 +148,7 @@ function Track({ markers, fairValue }: { markers: Marker[]; fairValue?: FairValu
         return (
           <div key={m.key} aria-hidden>
             <span
-              className={`absolute ${dotTop} z-10 -translate-x-1/2 rounded-full ${m.dot}`}
+              className={`absolute ${dotTop} z-10 -translate-x-1/2 ${m.dot}`}
               style={{ left: `${p}%` }}
             />
             <span
@@ -231,11 +232,7 @@ export default function OfferStanding({
   const spreadPct = !isLoan(offer) && feeNum != null && feeNum > 0 && fvNum != null && fvNum > 0
     ? ((feeNum - fvNum) / fvNum) * 100
     : null;
-  const spreadCls = spreadPct == null
-    ? ""
-    : side === "seller"
-      ? (spreadPct >= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct < -10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border")
-      : (spreadPct <= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct > 10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border");
+  const gap = spreadPct == null ? null : modelGap(spreadPct, side === "seller" ? "seller" : "buyer", fairValue?.confidence);
   const rangeText = fairValue?.fair_value_low != null && fairValue?.fair_value_high != null && Number(fairValue.fair_value_high) > Number(fairValue.fair_value_low)
     ? `Model range ${formatCompactCurrency(Number(fairValue.fair_value_low))}–${formatCompactCurrency(Number(fairValue.fair_value_high))}`
     : null;
@@ -259,10 +256,8 @@ export default function OfferStanding({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {spreadPct != null && (
-            <span className={`rounded-md px-2 py-0.5 text-caption font-semibold tabular-nums ${spreadCls}`}>
-              {spreadPct >= 0 ? "+" : "−"}{Math.abs(spreadPct).toFixed(1)}% vs model
-            </span>
+          {gap && (
+            <span className={`text-caption font-semibold tabular-nums ${gap.colour}`}>{gap.text}</span>
           )}
           {rangeText && <span className="text-caption text-text-muted tabular-nums">{rangeText}</span>}
         </div>

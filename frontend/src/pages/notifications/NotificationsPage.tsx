@@ -197,8 +197,8 @@ export function dayLabel(iso: string, now = new Date()): string {
   return formatDate(iso);
 }
 
-const CHIP = "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-caption font-semibold ring-1 transition-colors";
-const CHIP_ON = "bg-accent-bg text-accent-active ring-accent-ring";
+const CHIP = "inline-flex h-8 shrink-0 items-center gap-1 px-2.5 text-caption font-semibold ring-1 transition-colors";
+const CHIP_ON = "bg-accent-bg text-selected-text ring-accent";
 const CHIP_OFF = "bg-surface text-text-secondary ring-input-border hover:text-text hover:bg-surface-inset";
 
 function FilterIcon() {
@@ -286,9 +286,9 @@ function NotificationRow({ notification, onFilterPlayer, onFilterClub }: {
       {/* Unread dot */}
       <div className="mt-1.5 shrink-0">
         {!notification.is_read ? (
-          <div className="h-2 w-2 rounded-full bg-accent" aria-label="Unread" />
+          <div className="h-1.5 w-1.5 bg-accent" aria-label="Unread" />
         ) : (
-          <div className="h-2 w-2 rounded-full bg-transparent" />
+          <div className="h-1.5 w-1.5 bg-transparent" />
         )}
       </div>
 

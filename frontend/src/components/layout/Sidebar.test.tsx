@@ -57,15 +57,16 @@ describe("Sidebar", () => {
 
   it("keeps every club item and its label, and hides gated ones without the capability", () => {
     renderSidebar();
-    for (const label of ["Dashboard", "Transfers", "Browse Players", "Listings", "Shortlists",
-      "Recent Transfers", "My Club", "Finance", "Team", "Approvals"]) {
+    for (const label of ["Dashboard", "Transfers", "Ask TransferEx", "Browse players", "Shortlists", "Recent transfers", "My Club", "Finance", "Team", "Approvals"]) {
       expect(screen.getAllByRole("link", { name: new RegExp(`^${label}`) }).length).toBeGreaterThan(0);
     }
     // The Transfers board replaced the separate offer, listing, deal and enquiry lists.
-    for (const gone of ["Transfers in progress", "Enquiries", "My Offers", "Offers Received", "My Listings"]) {
+    for (const gone of ["Transfers in progress", "Enquiries", "My Offers", "Offers Received", "My Listings", "Listings"]) {
       expect(screen.queryByRole("link", { name: new RegExp(`^${gone}`) })).not.toBeInTheDocument();
     }
-    // The Notifications row became the bell; Settings and Lite moved into the account menu.
+    // Words only. The one icon left is the account button's chevron.
+    expect(document.querySelectorAll("nav svg")).toHaveLength(0);
+    // Alerts are in the top bar; Settings and Lite moved into the account menu.
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
   });
 
@@ -86,21 +87,17 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: /Approvals/ })).toContainElement(screen.getByLabelText("1 waiting on you"));
   });
 
-  describe("bell", () => {
-    it("shows the unread count, capped at 99+, and says it in its label", async () => {
-      api.get.mockResolvedValue({ data: { count: 150 } });
-      renderSidebar();
-      const bell = await screen.findByRole("link", { name: "Notifications, 150 unread" });
-      expect(bell).toHaveTextContent("99+");
-      expect(api.get).toHaveBeenCalledWith("/notifications/unread-count");
-    });
+  it("marks the active page with a tint and a bar, and counts in blue", () => {
+    dashboard.waiting = [{ kind: "offer" }];
+    renderSidebar("/board");
+    expect(screen.getByRole("link", { name: /^Transfers/ })).toHaveClass("bg-accent-bg", "text-selected-text", "before:bg-accent");
+    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveClass("bg-accent-bg");
+    expect(screen.getByLabelText("1 waiting on you")).toHaveClass("bg-accent", "text-on-accent");
+  });
 
-    it("has no badge at zero, and is active on /notifications", async () => {
-      renderSidebar("/notifications");
-      const bell = await screen.findByRole("link", { name: "Notifications" });
-      expect(bell.textContent).toBe("");
-      expect(bell).toHaveAttribute("aria-current", "page");
-    });
+  it("has Sell a player, for the drawer only, for a club that can trade", () => {
+    renderSidebar();
+    expect(screen.getByRole("link", { name: "Sell a player" })).toHaveClass("lg:hidden");
   });
 
   describe("account menu", () => {

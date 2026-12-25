@@ -10,25 +10,25 @@ import { positionVariant, playerStatusVariant, playerStatusLabel } from "../../l
 import AddToShortlistButton from "../scouting/AddToShortlistButton";
 import { useCompare } from "../../context/CompareContext";
 import { formatCompactCurrency, formatCurrency } from "../../lib/utils";
-import { BAND_COLOUR, BAND_PHRASE } from "./FairValueBadge";
+import { modelGap } from "../../lib/modelGap";
 import FallbackImage from "../ui/FallbackImage";
 import { askingPrice } from "../../lib/playerPrice";
 
 interface PlayerListRowProps {
   player: Player;
   formScore?: number | null;
-  formTrend?: number | null;
   fairValueSignal?: FairValueSignal | null;
   /** Hide the Make offer / Shortlist actions for viewers who can't act (agents, players, logged out). */
   canAct?: boolean;
 }
 
-export default function PlayerListRow({ player, formScore, formTrend, fairValueSignal, canAct = true }: PlayerListRowProps) {
+export default function PlayerListRow({ player, formScore, fairValueSignal, canAct = true }: PlayerListRowProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toggle, has } = useCompare();
   const comparing = has(player.id);
   const divergence = fairValueSignal?.divergence ?? null;
+  const gap = divergence && modelGap(divergence.pct, "buyer", fairValueSignal?.confidence);
   const asking = askingPrice(player, fairValueSignal);
   const bargain = divergence?.band === "WELL_BELOW" || divergence?.band === "BELOW";
 
@@ -48,7 +48,7 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
     <div
       onMouseEnter={prefetch}
       onClick={() => navigate(`/players/market/${player.id}`)}
-      className={`cursor-pointer rounded-[14px] bg-surface ring-1 px-5 py-4 transition-all hover:ring-accent ${
+      className={`cursor-pointer bg-surface ring-1 px-5 py-4 transition-all hover:ring-accent ${
         bargain ? "ring-success-ring" : "ring-border"
       }`}
     >
@@ -81,12 +81,8 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
             squad's "yours": you cannot set another club's price, so an empty
             row would be inert rather than an invitation.
 
-            Colour is directional here, the opposite call from the squad cell's
-            magnitude banding — this is someone else's asking price and you are
-            the buyer, so below-model is genuinely good news. That is what
-            BAND_COLOUR already encodes, shared with the grid view's badge
-            rather than re-derived (the private version this replaced also broke
-            D5's copy rule by saying "fair value" instead of "model"). */}
+            Colour is from the buyer's side: this is another club's price, so under
+            the model is good news (modelGap, shared with the card's badge). */}
         <div className="basis-[170px] shrink">
           <div className="flex items-baseline gap-x-1.5">
             <span className="w-[46px] shrink-0 text-small text-text-muted">model</span>
@@ -121,21 +117,14 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
             <div className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="w-[46px] shrink-0 text-small text-text-muted">asking</span>
               <span className="text-body font-semibold text-text tabular-nums">{formatCompactCurrency(asking)}</span>
-              {divergence && (
-                <span
-                  className={`text-caption font-semibold tabular-nums ${BAND_COLOUR[divergence.band]}`}
-                  title={`${BAND_PHRASE[divergence.band]} — the asking price is ${Math.abs(Math.round(divergence.pct))}% ${divergence.pct >= 0 ? "above" : "below"} the model`}
-                >
-                  {divergence.pct >= 0 ? "▲" : "▼"} {Math.abs(Math.round(divergence.pct))}%
-                </span>
-              )}
+              {gap && <span className={`text-caption font-semibold tabular-nums ${gap.colour}`}>{gap.text}</span>}
             </div>
           )}
         </div>
 
         {/* Form */}
         <div className="shrink-0 basis-[96px]">
-          {formScore != null ? <FormBadge score={formScore} trend={formTrend} /> : <span className="text-small text-text-muted">—</span>}
+          <FormBadge score={formScore} />
         </div>
 
         {/* Wage */}
@@ -148,8 +137,7 @@ export default function PlayerListRow({ player, formScore, formTrend, fairValueS
         <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
           <Badge variant={displayStatus.variant}>{displayStatus.label}</Badge>
           {player.open_to_offers && (
-            <span className="flex items-center gap-0.5 rounded-full bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring" title="Listed by his club">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+            <span className="flex items-center gap-0.5 bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring" title="Listed by his club">
               <span className="text-caption font-semibold text-success-text">Listed</span>
             </span>
           )}

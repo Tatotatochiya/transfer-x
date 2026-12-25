@@ -20,7 +20,7 @@ export default function FigureCard({
       <p className="mt-1.5 text-headline font-bold tabular-nums tracking-[-0.01em] text-text sm:text-title">{value}</p>
       {note && <p className="mt-[3px] text-small text-text-muted">{note}</p>}
       {bar && (
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-border-quiet">
+        <div className="mt-2.5 h-1.5 w-full overflow-hidden bg-border-quiet">
           <div className={bar.colour} style={{ width: `${bar.pct}%`, height: "100%" }} />
         </div>
       )}

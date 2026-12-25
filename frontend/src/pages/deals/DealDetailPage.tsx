@@ -26,7 +26,7 @@ import DealTermsCard from "../../components/deals/DealTermsCard";
 import DealTimeline from "../../components/deals/DealTimeline";
 import MedicalResultDialog from "../../components/deals/MedicalResultDialog";
 import TermsDiffSpine from "../../components/deals/TermsDiffSpine";
-import { getDealStatus } from "../../components/deals/dealStatus";
+import { getDealStatus, progressSummary } from "../../components/deals/dealStatus";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
@@ -210,7 +210,13 @@ export default function DealDetailPage() {
     />
   );
   const documents = <DealDocuments {...roomProps} />;
-  const history = deal.offer_id && isParty ? <AgreedOfferHistory offerId={deal.offer_id} myClubId={myClub?.id} /> : null;
+  const summary = progressSummary(deal, negotiation);
+  const history = deal.offer_id && isParty ? (
+    <>
+      {summary && <p className="mb-2 text-body text-text">{summary}</p>}
+      <AgreedOfferHistory offerId={deal.offer_id} myClubId={myClub?.id} />
+    </>
+  ) : null;
   const notes = <DealNotes deal={deal} canAdd={isParty && !!isActive && canDealWrite} />;
 
   const overview = (
@@ -290,7 +296,7 @@ export default function DealDetailPage() {
         <DemoDealControls dealId={deal.id} waiting={view.tone === "wait" && isParty} waitingOn={view.overline} />
       </div>
       <div className="mt-3">
-        <DealProgress deal={deal} negotiation={negotiation} />
+        <DealProgress deal={deal} negotiation={negotiation} yourMove={view.tone === "you"} />
       </div>
 
       {isDesktop ? (

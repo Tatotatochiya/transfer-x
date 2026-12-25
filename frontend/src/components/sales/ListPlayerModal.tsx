@@ -214,7 +214,7 @@ export function ListPlayerForm({ player, defaultPlayerId, onDone, onCancel }: Li
               onClick={() => setAvailability(a.value)}
               className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-body leading-tight transition-colors lg:min-h-0 ${
                 availability === a.value
-                  ? "bg-accent-bg text-accent-active ring-1 ring-accent"
+                  ? "bg-accent-bg text-selected-text ring-1 ring-accent"
                   : "bg-surface-inset text-text-muted hover:text-text ring-1 ring-input-border"
               }`}
             >

@@ -95,7 +95,7 @@ const PlayerRow = forwardRef<HTMLAnchorElement, { row: PlayerRowData }>(function
           <span className="flex min-w-0 items-center gap-1.5 text-small text-text-muted">
             <span className="truncate">{meta}</span>
             {row.listed && (
-              <span className="shrink-0 rounded-full bg-success-bg px-1.5 text-caption font-semibold text-success-text">Listed</span>
+              <span className="shrink-0 bg-success-bg px-1.5 text-caption font-semibold text-success-text">Listed</span>
             )}
           </span>
           {row.why && row.why.length > 0 && (

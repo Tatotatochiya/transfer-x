@@ -23,8 +23,8 @@ export default function Timeline({ events }: TimelineProps) {
             <span className="absolute left-[9px] top-5 h-full w-px bg-border" />
           )}
           {/* Dot */}
-          <span className="mt-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-surface-inset ring-1 ring-border">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+          <span className="mt-1 flex h-[18px] w-[18px] shrink-0 items-center justify-center bg-surface-inset ring-1 ring-border">
+            <span className="h-1.5 w-1.5 bg-success" />
           </span>
           <div className="min-w-0 flex-1 pb-1">
             <p className="text-body font-semibold text-text">{event.label}</p>

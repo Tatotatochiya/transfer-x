@@ -200,7 +200,7 @@ export default function ConversationPanel({
               } text-text`}
             >
               <p className="whitespace-pre-wrap">{m.body}</p>
-              <p className="mt-1 text-small text-text-muted">
+              <p className={`mt-1 text-small ${m.mine ? "text-text-secondary" : "text-text-muted"}`}>
                 {m.author} · {formatDateTime(m.created_at)} · {m.context}
                 {m.audience !== "both_clubs" && <> · <span className="font-semibold">{m.audience_label}</span></>}
               </p>
@@ -231,7 +231,7 @@ export default function ConversationPanel({
                 return (
                   <button key={p.user_id} type="button" aria-pressed={on}
                     onClick={() => setMentions((ms) => (on ? ms.filter((x) => x !== p.user_id) : [...ms, p.user_id]))}
-                    className={`inline-flex min-h-11 lg:min-h-0 items-center rounded-full px-2.5 py-0.5 text-caption ring-1 ${on ? "bg-accent-bg text-accent ring-accent-ring" : "text-text-secondary ring-border"}`}>
+                    className={`inline-flex min-h-11 lg:min-h-0 items-center px-2.5 py-0.5 text-caption ring-1 ${on ? "bg-accent-bg text-accent ring-accent-ring" : "text-text-secondary ring-border"}`}>
                     @{p.label}
                   </button>
                 );

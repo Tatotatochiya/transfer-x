@@ -1,6 +1,6 @@
 ---
 title: "Design Tokens"
-last_updated: 2026-12-12
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -26,9 +26,9 @@ pipeline stages, chart series) are always neutral; their label carries the meani
 | Role | Tokens | Use for | Never for |
 |---|---|---|---|
 | **Ink** | `text`, `text-secondary`, `text-muted` | All reading text. `text-muted` is the lightest text allowed | Text lighter than muted |
-| **Interactive** | `accent`, `accent-hover`, `accent-active`, `accent-bg`, `accent-bg-strong`, `accent-ring`, `on-accent` | Buttons, links, selected tabs, chips and segments, switches that are on, focus | Statuses, positions, chart series, "your side" of a comparison |
-| **Needs you** | `danger-*` | Your move, overdue, errors, destructive confirms | Positions, the other club's figures |
-| **Caution** | `warning-*` | Deadlines close, on hold, budget nearly used, low form | Goalkeepers |
+| **Interactive** | `accent`, `accent-hover`, `accent-active`, `accent-bg`, `accent-bg-strong`, `accent-ring`, `on-accent` | Buttons, links, selected tabs, chips and segments, switches that are on, focus, what's waiting on you | Other statuses, positions, chart series, "your side" of a comparison |
+| **Urgent** | `danger-*`, `tag-urgent-*` | Under 24 hours left, overdue, errors, destructive confirms | Your move on its own, low form, a price against the model, positions |
+| **Caution** | `warning-*` | Deadlines close, on hold, budget nearly used, low form, a price against you, reminders | Goalkeepers |
 | **Done** | `success`, `success-text`, `success-dot`, `success-bg`, `success-ring` | Completed, passed, signed, good form | Midfielders, switches being on |
 | **AI** | `ai-text`, `ai-bg`, `ai-ring` | Everything TransferX's AI writes or suggests (✦ buttons, advice, fit scores, AI search) | The Agent account badge |
 | **Neutral** | `surface-inset`, `text-secondary`, `border` | Categories and plain facts | — |
@@ -94,18 +94,18 @@ acceptable for non-text elements only (an inactive dot, a disabled progress trac
 | `--color-accent-bg-strong` | `#dbecff` | `94% 0.04 259` | Current stage pill |
 | `--color-accent-avatar` | `#dce9fd` | `93% 0.03 259` | Avatar background |
 
-### Semantic — red (urgent, your move, negative)
+### Semantic — red (urgent, errors, destructive)
 
 | Token | Hex | oklch | Used for |
 |---|---|---|---|
 | `--color-danger` | `#c53637` | `55% 0.18 25` | Status dot, bar fill |
-| `--color-danger-text` | `#ac1922` | `48% 0.18 25` | "Your move", deadline under 24h |
+| `--color-danger-text` | `#ac1922` | `48% 0.18 25` | Deadline under 24h, errors |
 | `--color-danger-text-alt` | `#9b1e22` | `45% 0.16 25` | Destructive button label, negative money |
-| `--color-danger-heading` | `#970818` | `43% 0.17 25` | Tier-1 band heading |
-| `--color-danger-bg` | `#ffeeeb` | `97% 0.03 25` | Tier-1 band background |
-| `--color-danger-bg-badge` | `#ffdcd7` | `94% 0.06 25` | Sidebar alert count badge |
-| `--color-danger-border` | `#fedbd7` | `92% 0.04 25` | Tier-1 band bottom rule |
-| `--color-danger-ring` | `#f7ccc7` | `88% 0.05 25` | Tier-1 card ring |
+| `--color-danger-heading` | `#970818` | `43% 0.17 25` | Error heading |
+| `--color-danger-bg` | `#ffeeeb` | `97% 0.03 25` | Error background |
+| `--color-danger-bg-badge` | `#ffdcd7` | `94% 0.06 25` | Error badge |
+| `--color-danger-border` | `#fedbd7` | `92% 0.04 25` | Error border |
+| `--color-danger-ring` | `#f7ccc7` | `88% 0.05 25` | Error ring |
 
 ### Semantic — green (agreed, completed, headroom)
 
@@ -123,6 +123,25 @@ acceptable for non-text elements only (an inactive dot, a disabled progress trac
 | `--color-warning-text` | `#7a4a00` | `45% 0.13 80` |
 | `--color-warning-text-alt` | `#865100` | `48% 0.14 80` |
 | `--color-warning-fill` | `#d29923` | `72% 0.14 80` |
+
+### Tags and steps
+
+Pairs of background and text, each at least 6:1 in both themes. Values are light / dark.
+
+| Token | Background | Text | Used for |
+|---|---|---|---|
+| `--tag-urgent-*` | `#b42318` / `#b42318` | `#ffffff` / `#ffffff` | Under 24 hours left |
+| `--tag-soon-*` | `#ffd98a` / `#5a4413` | `#5c3200` / `#fcd34d` | 1 or 2 days left |
+| `--tag-act-*` | `#d9e6f8` / `#172d4f` | `#174a95` / `#b9d4fd` | For sale |
+| `--tag-plain-*` | `#e6e9ed` / `#263449` | `#344054` / `#cbd5e1` | 3 days or more left |
+| `--step-done-*` | `#d3ebdc` / `#123d25` | `#0f5a32` / `#86efac` | A finished step |
+| `--step-now-*` | `#215fbc` / `#5b9bf8` | `#ffffff` / `#0b1220` | The current step, your move |
+| `--step-wait-*` | `#475467` / `#cbd5e1` | `#ffffff` / `#0b1220` | The current step, someone else's move |
+| `--step-next-*` | `#e0e4e9` / `#1e293b` | `#475467` / `#cbd5e1` | A step to come |
+
+- `--row-urgent-bg` (`#fdf1f0` / `#2a1215`) is the background of a row with under 24 hours left.
+- `--selected-text` (`#0347a2` / `#93bdfb`) is the text on `accent-bg`: the active menu item and selected chips. `accent-active` there is only 4.38:1 in dark.
+- On `accent-bg` and `row-urgent-bg`, small text is `text-secondary`, never `text-muted`.
 
 ### Position colours (squad and player rows)
 
@@ -151,8 +170,8 @@ A club's own colours (`brand_primary`, `brand_secondary`, set by a club admin in
 
 ## Neutral dark
 
-`#14171f` doubles as the ink colour and as the fill for the one dark element that survives — the
-active filter chip. There is **no dark sidebar and no black header band** in Board v2.
+`#14171f` is the ink colour. A selected filter chip is `accent-bg` with an `accent` ring and
+`selected-text`, not solid ink. There is **no dark sidebar and no black header band** in Board v2.
 
 ## Typography
 
@@ -218,19 +237,13 @@ Standing conventions:
 
 Always lay out sibling groups with flex/grid + `gap`. No margin-based spacing between siblings.
 
-## Radii
+## Corners
 
-| Value | Used for |
-|---|---|
-| 6px | Progress bar segments, small swatches |
-| 7px | Logo tile |
-| 8px | Buttons, inputs, nav items, badges |
-| 9px | Count badges (pill) |
-| 10px | Stat tiles, message bubbles |
-| 12px | Cards, panels |
-| 14px | Large feature cards (bid ladder, decision cards) |
-| 20px | Filter chips, stage pills |
-| 50% | Avatars, status dots |
+Every corner is square ([app refresh](../feature_spec/app-refresh/README.md#2-theme-frontendsrcindexcss) D1). `--radius` and `--radius-xs` … `--radius-4xl` are `0px` in `index.css`, so the `rounded-sm` … `rounded-4xl` classes already in the code draw square corners. Don't add new ones.
+
+**Round shapes that stay:** spinners, radio inputs, and on/off switches (track and knob). Only switches use `rounded-full`. The design-system test's `round` rule fails on `rounded-full` or `rounded-[Npx]` anywhere else; its `ROUND_OK` list names the switches.
+
+Avatars, player photos, badges, counts, chips, progress bars and step markers are all square. A dot that is the only sign of something (unread messages) is a 6px square with a label. No dot goes beside words that already say the same thing.
 
 ## Shadows
 
@@ -239,7 +252,8 @@ Always lay out sibling groups with flex/grid + `gap`. No margin-based spacing be
 | Card ring | `0 0 0 1px #e4e7ec` | Every tier-3 card |
 | Quiet ring | `0 0 0 1px #eaecf0` | Every tier-4 card |
 | Raised | `0 1px 2px rgba(16,24,40,0.06), 0 0 0 1px #e4e7ec` | Tier-1 cards, cards with actions |
-| Danger raised | `0 1px 2px rgba(16,24,40,0.06), 0 0 0 1px #f7ccc7` | The tier-1 "Waiting on you" card |
+
+The "Waiting on you" group and the status card have no shadow. A 3px `accent` bar along the top marks them.
 
 No blurs above 2px anywhere. No coloured glows.
 
@@ -252,15 +266,17 @@ No blurs above 2px anywhere. No coloured glows.
 | Destructive | `#ffffff` | `#9b1e22` | `1px solid #f0d3d3` |
 | Ghost | transparent | `#667085` | none |
 
-Padding `10px 18px`, radius 8px, Body (15px)/600 label (`sm`: Small), `white-space: nowrap`.
+Padding `10px 18px`, square corners, Body (15px)/600 label (`sm`: Small), `white-space: nowrap`.
 Hover: primary → `#1050ac`; secondary → background `#f9fafb`.
 Focus: `outline: 2px solid #215fbc; outline-offset: 2px`. Never remove the focus ring.
+
+The primary button has no shadow. One a page (`RULES.md` 13).
 
 **Minimum touch target is 44×44px on touch devices** — see `RESPONSIVE.md`.
 
 ## Progress and comparison bars
 
-Track `#eaecf0`, height 6px (inline) or 10px (finance), radius half the height.
+Track `#eaecf0`, height 6px (inline) or 10px (finance), square ends.
 Segments sit in a flex row and are painted in order, no gaps between them.
 Finance bars are ink: spent `text`, committed `text-secondary`, reserved `text-muted`, free = the track. Never accent.
 

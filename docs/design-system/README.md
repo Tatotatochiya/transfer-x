@@ -36,7 +36,7 @@ Every club-facing screen uses the same four tiers, top to bottom (`components/ui
 
 | Tier | What goes in it | Treatment |
 |---|---|---|
-| 1 — Waiting on you | Items that can't progress without this user | Full-width card, red hairline ring and tinted header, a primary button on every row |
+| 1 — Waiting on you | Items that can't progress without this user | Full-width card, 3px blue bar along the top, a button on every row, only the first solid |
 | 2 — Standing figures | Budget, wage room, window clock, squad size | White cards, 28px bold value, optional progress bar |
 | 3 — Working panels | Listings, offers, deals in motion | White cards; every row carries a "whose move" label |
 | 4 — Reference | Squad gaps, shortlist hits, expiring contracts, history | Off-white cards, grey headers, deliberately quiet |
@@ -45,7 +45,7 @@ When tier 1 is empty it's a single line, "Nothing is waiting on you", with no il
 
 ## "Whose move"
 
-Every row that represents a live negotiation shows **Your move**, **Their move** or **Neither**. A colour is never the only signal: each state has a text label. **Your move** is red (needs you), **Their move** grey, turning amber "Stalled" after 3 days; never blue, which is only for what you can tap.
+Every row that represents a live negotiation shows **Your move**, **Their move** or **Neither**. A colour is never the only signal: each state has a text label. **Your move** is blue (yours to act on), **Their move** grey, turning amber "Stalled" after 3 days. Red is only for under 24 hours left.
 
 The value is a `whose_move` field computed on the server, so the dashboard, the board, the lists, the sidebar counts and the daily digest all agree. The frontend reads it; it doesn't work it out again (except for offers listed without it, `lib/whoseMove.ts`):
 - `compute_offer_whose_move` (offers);

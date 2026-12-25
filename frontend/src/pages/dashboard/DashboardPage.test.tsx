@@ -131,8 +131,7 @@ describe("DashboardPage", () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName("Open: M. Caicedo, Agent commission to answer");
     expect(links[0]).toHaveAttribute("href", "/deals/M. Caicedo");
-    expect(within(row).getByText("BUY")).toBeInTheDocument();
-    expect(within(row).getByText(/Chelsea/)).toBeInTheDocument();
+    expect(within(row).getByText("Buying from Chelsea")).toBeInTheDocument();
     // Caicedo isn't repeated under In progress; completed deals don't show.
     const progress = (await within(card).findByRole("heading", { name: /In progress/ })).closest("section")!;
     expect(within(progress).queryByText("M. Caicedo")).toBeNull();

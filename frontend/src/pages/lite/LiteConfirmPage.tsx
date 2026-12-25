@@ -74,12 +74,12 @@ export default function LiteConfirmPage() {
         {isLoading ? (
           <div className="flex justify-center py-16"><Spinner size="lg" /></div>
         ) : error || !view ? (
-          <div className="rounded-[20px] bg-surface p-6 ring-1 ring-border">
+          <div className="bg-surface p-6 ring-1 ring-border">
             <p className="text-lite-section text-text">{getApiError(error, "This link isn't valid.")}</p>
             <Link to="/login" className="mt-4 inline-block text-lite-body font-bold text-accent">Open TransferEx →</Link>
           </div>
         ) : (
-          <div className="rounded-[20px] bg-surface p-6 ring-1 ring-border">
+          <div className="bg-surface p-6 ring-1 ring-border">
             <p className="text-lite-caption font-semibold text-text-muted">
               {view.card.other_club ?? "A club"} · {view.card.deal_type === "LOAN" ? "loan" : "transfer"} offer
             </p>
@@ -100,7 +100,7 @@ export default function LiteConfirmPage() {
               <div className="mt-6">
                 <p className="text-lite-body text-text">{STATE_TEXT[view.state]}</p>
                 <Link to={signedIn ? `/lite/offers/${view.card.offer_id}` : `/login?next=${encodeURIComponent(`/lite/offers/${view.card.offer_id}`)}`}
-                  className="mt-4 inline-flex min-h-[3.25rem] items-center rounded-[13px] bg-accent px-5 text-lite-body font-bold text-on-accent no-underline">
+                  className="mt-4 inline-flex min-h-[3.25rem] items-center bg-accent px-5 text-lite-body font-bold text-on-accent no-underline">
                   See it in TransferEx
                 </Link>
               </div>
@@ -111,14 +111,14 @@ export default function LiteConfirmPage() {
                     ? "This link was sent to a different account. Sign in with the account this email was sent to."
                     : "To answer, sign in with the account this email was sent to."}
                 </p>
-                <Link to={signIn} className="mt-3 inline-flex min-h-[3.5rem] w-full items-center justify-center rounded-[14px] bg-accent text-lite-body font-bold text-on-accent no-underline">
+                <Link to={signIn} className="mt-3 inline-flex min-h-[3.5rem] w-full items-center justify-center bg-accent text-lite-body font-bold text-on-accent no-underline">
                   Sign in to {view.label.toLowerCase()}
                 </Link>
               </div>
             ) : (
               <div className="mt-6">
                 <button type="button" onClick={() => confirm.mutate()} disabled={confirm.isPending}
-                  className="min-h-[3.5rem] w-full rounded-[14px] bg-accent text-lite-body font-bold text-on-accent disabled:opacity-60">
+                  className="min-h-[3.5rem] w-full bg-accent text-lite-body font-bold text-on-accent disabled:opacity-60">
                   {confirm.isPending ? "Sending…" : `Confirm: ${view.label}`}
                 </button>
                 <p className="mt-2 text-lite-caption text-text-muted">You can undo for 10 seconds after confirming.</p>

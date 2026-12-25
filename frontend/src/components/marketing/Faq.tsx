@@ -12,9 +12,9 @@ export default function Faq() {
             <details key={item.q} open={i === 0} className="group border-b border-border">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-5 text-section font-semibold text-text sm:text-headline [&::-webkit-details-marker]:hidden">
                 {item.q}
-                <span aria-hidden="true" className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-inset">
-                  <span className="absolute h-0.5 w-3 rounded-full bg-text" />
-                  <span className="absolute h-3 w-0.5 rounded-full bg-text group-open:hidden" />
+                <span aria-hidden="true" className="relative grid h-7 w-7 shrink-0 place-items-center bg-surface-inset">
+                  <span className="absolute h-0.5 w-3 bg-text" />
+                  <span className="absolute h-3 w-0.5 bg-text group-open:hidden" />
                 </span>
               </summary>
               <p className="pb-5 pr-11 text-body text-text-secondary">{item.a}</p>

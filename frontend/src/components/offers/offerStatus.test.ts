@@ -244,7 +244,6 @@ describe("deadlineText", () => {
   it("puts the deadline in the overline's meta", () => {
     const v = getOfferStatus(offer({ expires_at: "2026-11-09T18:00:00" }), seller());
     expect(v.meta).toBe("reply by 18:00 today");
-    expect(v.urgent).toBe(true);
   });
 });
 

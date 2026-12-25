@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SEGMENT_ON } from "../ui/selected";
 import type { ClubFinance } from "../../types/api";
 import { formatCompactCurrency, formatWage } from "../../lib/utils";
 
@@ -93,15 +94,15 @@ export default function BudgetImpactCard({
       </p>
 
       {hasCounter && (
-        <div role="tablist" aria-label="Budget scenario" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-surface-inset p-1 ring-1 ring-border">
+        <div role="tablist" aria-label="Budget scenario" className="mt-3 grid grid-cols-2 bg-surface ring-1 ring-border">
           <button
             type="button"
             role="tab"
             aria-selected={mode === "accept"}
             onClick={() => setMode("accept")}
-            className={`rounded-md px-2 py-1 text-caption font-semibold transition-colors ${
+            className={`px-2 py-1.5 text-caption font-semibold transition-colors ${
               mode === "accept"
-                ? "bg-surface text-text ring-1 ring-border shadow-xs"
+                ? SEGMENT_ON
                 : "text-text-muted hover:text-text"
             }`}
           >
@@ -112,9 +113,9 @@ export default function BudgetImpactCard({
             role="tab"
             aria-selected={mode === "counter"}
             onClick={() => setMode("counter")}
-            className={`rounded-md px-2 py-1 text-caption font-semibold transition-colors ${
+            className={`px-2 py-1.5 text-caption font-semibold transition-colors ${
               mode === "counter"
-                ? "bg-surface text-text ring-1 ring-border shadow-xs"
+                ? SEGMENT_ON
                 : "text-text-muted hover:text-text"
             }`}
           >

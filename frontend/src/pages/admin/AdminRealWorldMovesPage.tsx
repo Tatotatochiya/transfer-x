@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -269,7 +270,7 @@ export default function AdminRealWorldMovesPage() {
           </p>
 
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1" role="group" aria-label="Move direction">
+            <div className="flex w-fit max-w-full overflow-x-auto bg-surface ring-1 ring-border" role="group" aria-label="Move direction">
               {(["ALL", "DEPARTURES", "ARRIVALS"] as DirectionFilter[]).map((d) => (
                 <button
                   key={d}
@@ -277,7 +278,7 @@ export default function AdminRealWorldMovesPage() {
                   aria-pressed={direction === d}
                   onClick={() => setDirection(d)}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-body font-medium transition-colors ${
-                    direction === d ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                    direction === d ? SEGMENT_ON : "text-text-muted hover:text-text"
                   }`}
                 >
                   {d === "ALL"
@@ -288,14 +289,14 @@ export default function AdminRealWorldMovesPage() {
                 </button>
               ))}
             </div>
-            <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1">
+            <div className="flex w-fit max-w-full overflow-x-auto bg-surface ring-1 ring-border">
               {KINDS.map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => setKind(k)}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-body font-medium transition-colors ${
-                    kind === k ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                    kind === k ? SEGMENT_ON : "text-text-muted hover:text-text"
                   }`}
                 >
                   {k === "ALL" ? `All (${data.mismatches.length})` : `${MOVE_KIND_LABEL[k]} (${data.counts[k] ?? 0})`}

@@ -16,7 +16,7 @@ export default function VisionSection() {
           {VISION.pillars.map((p) => (
             <li
               key={p.title}
-              className="flex flex-col rounded-[20px] bg-page p-5 ring-1 ring-border"
+              className="flex flex-col bg-page p-5 ring-1 ring-border"
             >
               <IconTile name={p.icon} tone="white" />
               <h3 className="mt-4 text-section font-bold text-text">{p.title}</h3>
@@ -25,7 +25,7 @@ export default function VisionSection() {
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-col gap-4 rounded-[20px] bg-accent-bg px-6 py-5 ring-1 ring-accent-ring sm:flex-row sm:items-center sm:gap-6 sm:px-8 sm:py-6">
+        <div className="mt-6 flex flex-col gap-4 bg-accent-bg px-6 py-5 ring-1 ring-accent-ring sm:flex-row sm:items-center sm:gap-6 sm:px-8 sm:py-6">
           <div className="flex items-center gap-3.5 sm:shrink-0">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-accent ring-1 ring-accent-ring">
               <Icon name="globe" size={22} />

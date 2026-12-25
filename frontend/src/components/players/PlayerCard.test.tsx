@@ -100,8 +100,8 @@ describe("PlayerCard", () => {
   });
 
   it("renders form badge when formScore provided", () => {
-    renderWithProviders(<PlayerCard player={BASE_PLAYER} formScore={72} formTrend={3} />);
-    expect(screen.getByText(/72/)).toBeInTheDocument();
+    renderWithProviders(<PlayerCard player={BASE_PLAYER} formScore={72} />);
+    expect(screen.getByText("Form 72")).toBeInTheDocument();
   });
 
   it("does not render form badge when formScore is null", () => {

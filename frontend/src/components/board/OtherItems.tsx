@@ -24,7 +24,7 @@ export default function OtherItems({ card, className = "" }: { card: BoardCard; 
               Also <span className="font-semibold text-text">{o.counterparty ?? "another club"}</span>
               {o.amount != null && <> · {formatCompactCurrency(Number(o.amount))}</>}
               {" · "}
-              <span className={o.whose_move === "your" ? "font-semibold text-danger-text" : undefined}>{o.detail}</span>
+              <span className={o.whose_move === "your" ? "font-semibold text-accent" : undefined}>{o.detail}</span>
             </span>
             <span aria-hidden className="shrink-0 text-text-muted">›</span>
           </Link>

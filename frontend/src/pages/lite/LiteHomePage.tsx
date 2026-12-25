@@ -58,7 +58,7 @@ function Tile({ tile }: { tile: LiteTile }) {
           <Icon name={TILE_ICON[tile.key] ?? "bolt"} className={`h-10 w-10 ${tile.style === "accent" ? "text-on-accent" : quiet ? "text-text-muted" : "text-accent"}`} />
         )}
         {tile.badge && (
-          <span className="rounded-full bg-danger px-3 py-1 text-lite-body font-extrabold text-white">{tile.badge}</span>
+          <span className="bg-danger px-3 py-1 text-lite-body font-extrabold text-white">{tile.badge}</span>
         )}
       </span>
       <span className="mt-4 block">
@@ -107,7 +107,7 @@ export default function LiteHomePage() {
       <DeadlineBanner lite />
 
       {home.resume && (
-        <div className="flex flex-wrap items-center gap-4 rounded-[18px] bg-surface px-5 py-4 ring-2 ring-accent-ring">
+        <div className="flex flex-wrap items-center gap-4 bg-surface px-5 py-4 ring-2 ring-accent-ring">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-bg text-accent">
             <Icon name="chevrons-right" className="h-6 w-6" />
           </span>

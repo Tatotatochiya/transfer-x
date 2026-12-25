@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { CHIP_ON, SEGMENT_ON } from "../../components/ui/selected";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { Link, useNavigate } from "react-router-dom";
@@ -91,11 +92,11 @@ function DealCard({ item, stageKey }: { item: PipelineDealItem; stageKey: StageK
           <p className="flex items-center gap-1.5 text-body font-semibold text-text truncate">
             <PlayerLink id={item.player_id} name={item.player_name} className="truncate" />
             {item.has_unread_messages && (
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="New messages" />
+              <span className="h-1.5 w-1.5 shrink-0 bg-accent" title="New messages" />
             )}
           </p>
           {item.action_required && (
-            <span className="shrink-0 rounded-full bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
+            <span className="shrink-0 bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
               Action needed
             </span>
           )}
@@ -177,7 +178,7 @@ function CommissionRow({
         {commission.window_label ?? "—"}
       </td>
       <td className="px-4 py-3">
-        <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${COMMISSION_STATUS_COLORS[commission.status]}`}>
+        <span className={`px-2 py-0.5 text-caption font-semibold ${COMMISSION_STATUS_COLORS[commission.status]}`}>
           {COMMISSION_STATUS_LABEL[commission.status]}
         </span>
       </td>
@@ -338,11 +339,11 @@ export default function AgentPipelinePage() {
           subtitle="All active and recent deals across your client roster"
         />
         {tab === "pipeline" && (
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-surface-inset p-1 ring-1 ring-border">
+          <div className="flex shrink-0 items-center bg-surface ring-1 ring-border">
             <button
               onClick={() => setView("kanban")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
-                view === "kanban" ? "bg-surface text-text" : "text-text-muted hover:text-text"
+                view === "kanban" ? SEGMENT_ON : "text-text-muted hover:text-text"
               }`}
             >
               Kanban
@@ -350,7 +351,7 @@ export default function AgentPipelinePage() {
             <button
               onClick={() => setView("list")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
-                view === "list" ? "bg-surface text-text" : "text-text-muted hover:text-text"
+                view === "list" ? SEGMENT_ON : "text-text-muted hover:text-text"
               }`}
             >
               List
@@ -427,7 +428,7 @@ export default function AgentPipelinePage() {
                       {label}
                     </p>
                     {colItems.length > 0 && (
-                      <span className="rounded-full bg-surface-inset px-1.5 py-0.5 text-caption font-bold tabular-nums text-text-muted">
+                      <span className="bg-surface-inset px-1.5 py-0.5 text-caption font-bold tabular-nums text-text-muted">
                         {colItems.length}
                       </span>
                     )}
@@ -455,9 +456,9 @@ export default function AgentPipelinePage() {
             <button
               type="button"
               onClick={() => setStageFilter("all")}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                 stageFilter === "all"
-                  ? "bg-ink text-white"
+                  ? CHIP_ON
                   : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
               }`}
             >
@@ -468,9 +469,9 @@ export default function AgentPipelinePage() {
                 key={s.key}
                 type="button"
                 onClick={() => setStageFilter(s.key)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-caption font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                   stageFilter === s.key
-                    ? "bg-ink text-white"
+                    ? CHIP_ON
                     : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
                 }`}
               >
@@ -495,10 +496,10 @@ export default function AgentPipelinePage() {
                         <PlayerLink id={item.player_id} name={item.player_name} />
                       </p>
                       {item.has_unread_messages && (
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" title="New messages" />
+                        <span className="h-1.5 w-1.5 shrink-0 bg-accent" title="New messages" />
                       )}
                       {item.action_required && (
-                        <span className="shrink-0 rounded-full bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
+                        <span className="shrink-0 bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
                           Action needed
                         </span>
                       )}

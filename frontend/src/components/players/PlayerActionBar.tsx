@@ -8,7 +8,7 @@ export const ACTION_BAR_HEIGHT = 74;
 
 /**
  * Below 1024px the player page's actions are pinned to the bottom of the
- * screen, above the phone tabs and the iOS home indicator (player-actions D6): the secondary
+ * screen, where the tabs would be, above the iOS home indicator (player-actions D6): the secondary
  * on the left, the primary on the right and wider. Nothing without actions.
  */
 export default function PlayerActionBar({ name, primary, secondary, handlers }: {

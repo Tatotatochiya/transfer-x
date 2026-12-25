@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { VerificationRequest, VerificationStatus } from "../../types/api";
@@ -123,13 +124,13 @@ export default function AdminVerificationPage() {
     <div>
       <PageHeader title="Verification Requests" subtitle="Review and action verification requests from clubs, agents, and players" />
 
-      <div className="mb-4 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1">
+      <div className="mb-4 flex w-fit max-w-full overflow-x-auto bg-surface ring-1 ring-border">
         {STATUS_TABS.map((t) => (
           <button
             key={t.value}
             onClick={() => setTab(t.value)}
             className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
-              tab === t.value ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+              tab === t.value ? SEGMENT_ON : "text-text-muted hover:text-text"
             }`}
           >
             {t.label}
