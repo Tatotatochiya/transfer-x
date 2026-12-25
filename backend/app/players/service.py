@@ -12,6 +12,7 @@ from app.players.models import (
     PlayerStatus,
     PlayerVisibility,
 )
+from app.sales.models import ListingAvailability
 
 
 # ── Status normalization ──────────────────────────────────────────────────────
@@ -501,6 +502,22 @@ def _with_price(q):
         else_=func.coalesce(open_sale.c.s_asking, _latest_valuation_expr()),
     )
     return q, price
+
+
+async def open_listing_terms(db: AsyncSession, players: list[Player]) -> dict[uuid.UUID, tuple[float | None, ListingAvailability]]:
+    """(asking price or None, sale/loan/either) for each player with an open
+    listing, in one query. Old auctions are left out, as in `_with_price`."""
+    from app.sales.models import Sale, SaleStatus, SaleType
+
+    ids = [uuid.UUID(str(p.id)) for p in players if p.open_to_offers]
+    if not ids:
+        return {}
+    rows = await db.execute(
+        select(Sale.player_id, Sale.asking_price, Sale.availability)
+        .where(Sale.player_id.in_(ids), Sale.status == SaleStatus.OPEN, Sale.sale_type != SaleType.AUCTION)
+        .order_by(Sale.created_at)
+    )
+    return {r.player_id: (float(r.asking_price) if r.asking_price is not None else None, r.availability) for r in rows}
 
 
 async def list_market_players(

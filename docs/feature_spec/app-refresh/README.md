@@ -518,7 +518,14 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *Order below 1024px is as before: budget, then the Terms and Messages tabs. Terms, Offer history and the AI's advice, which the pictures leave out, stay.*
    - *A seller waiting on their own counter reads "If they accept".*
    - *Sending a message is an outlined button here and on the deal page, so the status card has the only solid one.*
-7. **Browse players:** section 7.
+7. **Browse players:** section 7. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *A loan-only listing is tagged "For loan", not "For sale".*
+   - *"Make an offer" is for a club that could make one. The player's own club, agents and player accounts read "Open to offers". Under it is the model's value, or "No model value".*
+   - *Signed out, a listed player has his tag but no price: listings need a login. `GET /players/market` sends `asking_price` and `listed_for` to signed-in viewers, so "no price set" and "price not shown" can be told apart.*
+   - *At 1024px there's room for two cards across, not three, beside the menu and the filters.*
+   - *A phone no longer has the grid switch, since it has one layout. From 640px the switch stays, and the list view adds nationality, last fee and wage.*
+   - *The result count, wage budget, filter chips and saved views, which the pictures leave out, stay.*
+   - *On a touch screen of 1024px or more there's no hover, so Compare and Shortlist always show.*
 8. **Player page:** 8.1.
 9. **Deal page:** 8.2.
 10. **My Club:** 8.3.

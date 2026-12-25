@@ -50,14 +50,16 @@ export function SortMenu({ filters, onSort, className = "" }: {
  * Filters (n) · Sort · view, pinned under the top bar while the results
  * scroll (browse-players-focus §5.5). Below 1024px only: from 1024px the
  * rail has the filters and the view switch, and Sort sits by the search box.
- * From 640px the search box joins the bar.
+ * From 640px the search box and the view switch join the bar: a phone has
+ * one layout, the ruled list.
  */
 export default function MarketToolbar({ filters, onSort, activeCount, view, onViewChange, onOpenFilters, search }: {
   filters: PlayerFilterState;
   onSort: (sort_by: SortBy, sort_dir: SortDir) => void;
   activeCount: number;
   view: ViewMode;
-  onViewChange: (v: ViewMode) => void;
+  /** Without it there's no view switch. */
+  onViewChange?: (v: ViewMode) => void;
   onOpenFilters: () => void;
   /** The search box, shown in the bar from 640px. */
   search?: ReactNode;
@@ -73,14 +75,14 @@ export default function MarketToolbar({ filters, onSort, activeCount, view, onVi
           </svg>
           Filters
           {activeCount > 0 && (
-            <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 text-caption font-bold text-on-accent">
+            <span className="tabular-nums text-text-muted">
               {activeCount}
               <span className="sr-only"> active</span>
             </span>
           )}
         </button>
         <SortMenu filters={filters} onSort={onSort} className="min-w-0 flex-1 sm:flex-none" />
-        <button
+        {onViewChange && <button
           type="button"
           aria-label={`Switch to ${next} view`}
           onClick={() => onViewChange(next)}
@@ -91,7 +93,7 @@ export default function MarketToolbar({ filters, onSort, activeCount, view, onVi
           ) : (
             <svg aria-hidden className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           )}
-        </button>
+        </button>}
       </div>
     </div>
   );

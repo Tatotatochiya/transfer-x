@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { CHIP_ON } from "../ui/selected";
 import Spinner from "../ui/Spinner";
 
 /**
  * Browse Players' one search box (browse-players-focus §5.7). By name, the
- * default, it sets the name filter 300ms after typing stops. "✦ Describe"
+ * default, it sets the name filter 300ms after typing stops. "Describe"
  * switches it to the AI player search, which runs on submit.
  */
 export default function MarketSearch({
@@ -83,7 +84,7 @@ export default function MarketSearch({
           <button
             type="submit"
             disabled={!query.trim() || describePending}
-            className="min-h-9 shrink-0 rounded-lg bg-ai-bg px-3 text-body font-semibold text-ai-text disabled:opacity-40"
+            className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-body font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
           >
             Search
           </button>
@@ -94,10 +95,10 @@ export default function MarketSearch({
             aria-pressed={describe}
             onClick={toggle}
             className={`min-h-9 shrink-0 rounded-lg px-2.5 text-body font-semibold transition-colors ${
-              describe ? "bg-ai-bg text-ai-text ring-1 ring-ai-ring" : "text-ai-text hover:brightness-95"
+              describe ? CHIP_ON : "text-accent hover:text-accent-hover"
             }`}
           >
-            ✦ Describe
+            Describe
           </button>
         )}
       </div>

@@ -1,169 +1,79 @@
-import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import api from "../../lib/api";
-import type { FairValueSignal, Player, PlayerDetail } from "../../types/api";
-import Badge from "../ui/Badge";
+import { Link } from "react-router-dom";
+import type { FairValueSignal } from "../../types/api";
+import type { PlayerRowData } from "../../lib/playerRow";
+import { formatCompact, formatCompactCurrency } from "../../lib/utils";
+import { useCompare } from "../../context/CompareContext";
+import AddToShortlistButton from "../scouting/AddToShortlistButton";
+import { buttonClasses } from "../ui/Button";
 import ClubLink from "../ui/ClubLink";
 import PlayerLink from "../ui/PlayerLink";
+import { Tag } from "../ui/TimeTag";
+import CompareButton from "./CompareButton";
 import FormBadge from "./FormBadge";
-import { positionVariant, playerStatusVariant, playerStatusLabel } from "../../lib/badges";
-import AddToShortlistButton from "../scouting/AddToShortlistButton";
-import { useCompare } from "../../context/CompareContext";
-import { formatCompactCurrency, formatCurrency } from "../../lib/utils";
-import { modelGap } from "../../lib/modelGap";
-import FallbackImage from "../ui/FallbackImage";
-import { askingPrice } from "../../lib/playerPrice";
+import { PlayerPhoto, PriceLines, usePrefetchPlayer } from "./PlayerCard";
 
-interface PlayerListRowProps {
-  player: Player;
-  formScore?: number | null;
-  fairValueSignal?: FairValueSignal | null;
-  /** Hide the Make offer / Shortlist actions for viewers who can't act (agents, players, logged out). */
+/**
+ * A row of the list view where there's room for columns: the card's content,
+ * plus his nationality, last fee and wage. Opens the player like the card.
+ */
+export default function PlayerListRow({ row, wage, lastTransfer, canAct = true }: {
+  row: PlayerRowData;
+  wage?: number | null;
+  lastTransfer?: FairValueSignal["last_transfer"];
+  /** Hides Make offer from viewers who can't make one (agents, players, signed out). */
   canAct?: boolean;
-}
-
-export default function PlayerListRow({ player, formScore, fairValueSignal, canAct = true }: PlayerListRowProps) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { toggle, has } = useCompare();
-  const comparing = has(player.id);
-  const divergence = fairValueSignal?.divergence ?? null;
-  const gap = divergence && modelGap(divergence.pct, "buyer", fairValueSignal?.confidence);
-  const asking = askingPrice(player, fairValueSignal);
-  const bargain = divergence?.band === "WELL_BELOW" || divergence?.band === "BELOW";
-
-  function prefetch() {
-    queryClient.prefetchQuery({
-      queryKey: ["players", "market", player.id],
-      queryFn: () => api.get<PlayerDetail>(`/players/market/${player.id}`).then((r) => r.data),
-      staleTime: 60_000,
-    });
-  }
-
-  const displayStatus = (player.current_club || player.world_team || player.team_name)
-    ? { variant: "neutral" as const, label: "Contracted" }
-    : { variant: playerStatusVariant(player.status), label: playerStatusLabel(player.status) };
+}) {
+  const { has } = useCompare();
+  const prefetch = usePrefetchPlayer(row.id);
 
   return (
     <div
       onMouseEnter={prefetch}
-      onClick={() => navigate(`/players/market/${player.id}`)}
-      className={`cursor-pointer bg-surface ring-1 px-5 py-4 transition-all hover:ring-accent ${
-        bargain ? "ring-success-ring" : "ring-border"
-      }`}
+      className={`relative flex items-center gap-4 px-3.5 py-3 hover:bg-surface-inset ${has(row.id) ? "bg-accent-bg" : ""}`}
     >
-      <div className="flex flex-wrap items-center gap-5">
-        {/* Avatar + identity */}
-        <div className="flex flex-1 basis-[200px] items-center gap-3 min-w-0">
-          <FallbackImage src={player.photo_url} name={player.name} sizeClass="h-11 w-11 text-small" colorClass="bg-surface-inset text-text-muted" className="ring-1 ring-border" />
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 truncate text-body font-semibold text-text">
-              <PlayerLink id={player.id} name={player.name} className="truncate" />
-              {player.position && <Badge variant={positionVariant(player.position)} className="!text-caption">{player.position}</Badge>}
-            </p>
-            <p className="truncate text-small text-text-muted">
-              <ClubLink id={player.current_club?.id} worldTeamId={player.world_team?.id} name={player.current_club?.name ?? player.world_team?.name ?? player.team_name} fallback="Free Agent" />
-              {(player.age || player.nationality) && ` · ${[player.age ? `${player.age}y` : null, player.nationality].filter(Boolean).join(" · ")}`}
-            </p>
-          </div>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <PlayerPhoto row={row} />
+        <div className="min-w-0 flex-1">
+          <p className="flex min-w-0 items-baseline gap-1.5">
+            <PlayerLink
+              id={row.id}
+              name={row.name}
+              title={row.name}
+              className="truncate text-body font-semibold text-text after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-accent"
+            />
+            {row.position && <span className="shrink-0 text-small text-text-muted">{row.position}</span>}
+          </p>
+          <p className="truncate text-small text-text-secondary">
+            {row.club ? <ClubLink id={row.clubId} worldTeamId={row.worldTeamId} name={row.club} className="relative" /> : "Free agent"}
+            {[row.age, row.nationality].filter((x) => x != null).map((x) => `, ${x}`).join("")}
+          </p>
         </div>
+      </div>
 
-        {/* Value — the model leads, because it is the figure a row actually has:
-            ~30% of players carry a model valuation and 0% carry the legacy
-            `market_value` this cell used to label "asking", so "Asking vs fair
-            value" compared a number that usually exists against one that never
-            does, and bailed entirely when the second was missing. Same two
-            aligned rows as the squad table, and the 14px/600 weight goes to
-            whichever figure answers "what would he cost" — the asking price
-            where there is one, the model otherwise.
+      <div className="w-[156px] shrink-0">
+        <PriceLines price={row.price} />
+        {lastTransfer && (
+          <p className="truncate text-small text-text-muted" title={`${lastTransfer.from ?? "?"} to ${lastTransfer.to ?? "?"}`}>
+            Last fee {formatCompactCurrency(lastTransfer.fee_gbp)}, {new Date(lastTransfer.date).getFullYear()}
+          </p>
+        )}
+        {wage != null && <p className="text-small tabular-nums text-text-muted">{formatCompact(wage)} a week</p>}
+      </div>
 
-            The asking row is simply absent when there is none, unlike the
-            squad's "yours": you cannot set another club's price, so an empty
-            row would be inert rather than an invitation.
+      <div className="flex w-[88px] shrink-0 flex-col items-start gap-1">
+        {row.tag && <Tag tone="act">{row.tag}</Tag>}
+        {row.form != null && <FormBadge score={row.form} />}
+      </div>
 
-            Colour is from the buyer's side: this is another club's price, so under
-            the model is good news (modelGap, shared with the card's badge). */}
-        <div className="basis-[170px] shrink">
-          <div className="flex items-baseline gap-x-1.5">
-            <span className="w-[46px] shrink-0 text-small text-text-muted">model</span>
-            {fairValueSignal ? (
-              <span
-                className={`tabular-nums ${asking == null ? "text-body font-semibold text-text" : "text-caption text-text-secondary"}`}
-                title={`${formatCurrency(fairValueSignal.fair_value)} · ${fairValueSignal.confidence.toLowerCase()} confidence · range ${formatCompactCurrency(fairValueSignal.fair_value_low)}–${formatCompactCurrency(fairValueSignal.fair_value_high)}`}
-              >
-                {formatCompactCurrency(fairValueSignal.fair_value)}
-              </span>
-            ) : (
-              <span
-                className="text-small text-text-muted"
-                title="No model valuation. The model needs a position, vendor stats and 450+ minutes played, and never estimates without them."
-              >
-                —
-              </span>
-            )}
-          </div>
-
-          {fairValueSignal?.last_transfer && (
-            <div className="flex items-baseline gap-x-1.5" title={`Last transfer: ${fairValueSignal.last_transfer.from ?? "?"} → ${fairValueSignal.last_transfer.to ?? "?"}${fairValueSignal.last_transfer.fee_display ? ` (${fairValueSignal.last_transfer.fee_display})` : ""}`}>
-              <span className="w-[46px] shrink-0 text-small text-text-muted">last fee</span>
-              <span className="text-caption tabular-nums text-text-secondary">
-                {formatCompactCurrency(fairValueSignal.last_transfer.fee_gbp)}
-                <span className="ml-1 text-text-muted">{new Date(fairValueSignal.last_transfer.date).getFullYear()}</span>
-              </span>
-            </div>
-          )}
-
-          {asking != null && (
-            <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="w-[46px] shrink-0 text-small text-text-muted">asking</span>
-              <span className="text-body font-semibold text-text tabular-nums">{formatCompactCurrency(asking)}</span>
-              {gap && <span className={`text-caption font-semibold tabular-nums ${gap.colour}`}>{gap.text}</span>}
-            </div>
-          )}
-        </div>
-
-        {/* Form */}
-        <div className="shrink-0 basis-[96px]">
-          <FormBadge score={formScore} />
-        </div>
-
-        {/* Wage */}
-        <div className="shrink-0 basis-[110px]">
-          <p className="text-small text-text-muted">Wage / wk</p>
-          <p className="text-body font-semibold text-text">{player.wage_weekly != null ? formatCurrency(player.wage_weekly) : "—"}</p>
-        </div>
-
-        {/* Status */}
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-          <Badge variant={displayStatus.variant}>{displayStatus.label}</Badge>
-          {player.open_to_offers && (
-            <span className="flex items-center gap-0.5 bg-success-bg px-1.5 py-0.5 ring-1 ring-success-ring" title="Listed by his club">
-              <span className="text-caption font-semibold text-success-text">Listed</span>
-            </span>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          {canAct && (
-            <button
-              onClick={() => navigate(`/players/market/${player.id}`)}
-              className="rounded-lg bg-accent px-3.5 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors"
-            >
-              Make offer
-            </button>
-          )}
-          <AddToShortlistButton playerId={player.id} size="compact" />
-          <button
-            onClick={() => toggle(player.id)}
-            title={comparing ? "Remove from comparison" : "Compare"}
-            className={`rounded p-1 transition-colors ${comparing ? "text-accent" : "text-text-muted hover:text-text-secondary"}`}
-          >
-            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-          </button>
-        </div>
+      <div className="relative -mr-2 flex shrink-0 items-center">
+        {/* In a narrow list the button gives way: it only opens his page, as the row does. */}
+        {canAct && (
+          <Link to={`/players/market/${row.id}`} className={`${buttonClasses("secondary", "sm")} mr-1 hidden whitespace-nowrap @2xl:inline-flex`}>
+            Make offer
+          </Link>
+        )}
+        <CompareButton playerId={row.id} name={row.name} />
+        <AddToShortlistButton playerId={row.id} size="plain" label={`Shortlist ${row.name}`} />
       </div>
     </div>
   );

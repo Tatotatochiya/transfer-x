@@ -36,6 +36,11 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **Clearer Browse players (app refresh step 7):** each card shows the player, club and age, what he'd cost with the gap to the model, and his form. Listed players are tagged "For sale", or "For loan" when that's all the listing offers. Compare and Shortlist appear on hover on a laptop and always show on a phone or tablet.
+- A listed player with no asking price reads "Make an offer" to a club that could make one. Before, he showed only the model's value.
+- "Listed only" is now "For sale", beside "On TransferEx" in the filters. Phones have one layout, a list, so the grid switch is gone there.
+- Fixed: after a reload, Browse players sometimes opened on every division instead of the club's own.
+- `GET /players/market` sends signed-in viewers `asking_price` and `listed_for` for each listed player.
 - **A clearer offer page (app refresh step 6):** a selling club sees every offer for the player in one table: club, amount, against the model and time left. When another club has bid more, Counter is the main button instead of Accept.
 - The budget card says "If you accept" or "If you pay this": budget now, budget after, and whether approval is needed.
 - An offer's deadline shows once, with its exact time.

@@ -34,7 +34,6 @@ type Counts = Partial<Record<Rule, number>>;
 const ROUND_OK: Record<string, number> = {
   "src/components/lite/LiteLayout.tsx": 2,
   "src/components/notifications/NotificationTypesTable.tsx": 2,
-  "src/components/players/PlayerFilters.tsx": 4,
   "src/pages/admin/AdminUsersPage.tsx": 2,
   "src/pages/agent/AgentClientPage.tsx": 6,
   "src/pages/player/PlayerProfilePage.tsx": 2,

@@ -485,6 +485,9 @@ export interface Player {
   wage_currency?: string | null;
   wage_source?: WageSource | null;
   wage_verified?: boolean;
+  // GET /players/market only, for a signed-in viewer: what his open listing says.
+  asking_price?: number | null;
+  listed_for?: "TRANSFER" | "LOAN" | "EITHER" | null;
 }
 
 export interface ActiveDealStub {

@@ -224,16 +224,25 @@ Mobile: keep avatar, identity, contract and wage. Drop the value bar and flag in
 
 Route: `/players/market`. Spec: [`browse-players-focus`](../feature_spec/browse-players-focus/README.md). Players come first: four short rows above the results on every size.
 
-1. **Title and count:** "Browse players" (22px, 24px from 1024px) and "{n} players" 14px muted. For a club, the budget line on the right from 640px: "£232.5M to spend · £49.9M a week in wages".
-2. **One search box** (`MarketSearch`, `role="search"`): by name, debounced 300ms; "✦ Describe" switches it to the AI search, whose results ("Interpreted as", rows with why each matched, "Back to all players") replace the list.
-3. **Toolbar** below 1024px, sticky under the top bar: Filters (n) · Sort: {label} · grid/list. From 640px the search box joins it. From 1024px only Sort, beside the search box.
-4. **Active filters as chips** ("Remove filter …" buttons, then "Clear"): one sideways-scrolling row below 1024px, wrapping above. Below 640px the club's budget line sits under them.
+1. **Title and budget:** "Browse players" (22px, 24px from 1024px), "{n} players" in muted text, and a club's budget on the right: "£232.5M to spend · £49.9M a week in wages". A phone keeps only "to spend" on this line; the count and the wages go under the chips.
+2. **One search box** (`MarketSearch`, `role="search"`): by name, debounced 300ms. "Describe", a text button inside it, switches to the AI search, whose results ("How the AI read it", why each matched, "Back to all players") replace the list.
+3. **Toolbar** below 1024px, sticky under the top bar: Filters n · Sort: {label}. From 640px the search box and the grid/list switch join it. From 1024px only Sort, beside the search box.
+4. **Active filters as chips** ("Remove filter …" buttons, then "Clear"): one sideways-scrolling row below 1024px, wrapping above.
 
 **Sort** is one menu, all on the server: Name (A–Z) · Best value · Form · Cheapest · Youngest.
 
-**Filters:** below 1024px a `Sheet` (full height on phones, 560px dialog on tablets) holding saved views, the filters and "Club…". It edits a draft with a live "Show {n} players" count; closing with changes asks first. From 1024px a 250px sticky rail: saved views, filters, Club, the view switch.
+**Filters:** Division, Position, then Availability ("On TransferEx" and "For sale" chips), then the rest. Below 1024px a `Sheet` (full height on phones, 560px dialog on tablets) holding saved views, the filters and "Club…". It edits a draft with a live "Show {n} players" count; closing with changes asks first. From 1024px a 230px sticky rail: saved views, filters, Club, the view switch.
 
-**Results:** cards in `auto-fill, minmax(220px, 1fr)` columns. Below 640px the list view is the default and each player is a 72px `PlayerRow` link (photo, name and position, "club · age · nationality", price and form, Shortlist). From 640px list view is `PlayerListRow`. "✦ Picks for your squad gaps" (clubs only) is a row after the 5th player or the first card row, opening the recommendations in a sheet; from 1024px it is a link at the end of the chip row that expands them in place. Below 1024px "Show {n} more" and "Showing {n} of {total}"; from 1024px pagination.
+**A player** (`PlayerCard`, one component for the card and the ruled row; `lib/playerRow.ts` and `listPrice` decide what it says):
+
+- Top: 36px photo, name on one line (its title has the whole name), position in muted text, then "Chelsea, 21". "Free agent" stands in for the club.
+- Bottom left, 17px semibold: "£31M asking", "£44M model", "Make an offer" when he's listed without a price ("Open to offers" to anyone who can't make one), or "Free". Under it, muted unless it's a gap: "161% over model" (`modelGap`, the buyer's side), "No model value", "Low confidence".
+- Bottom right: "Form 83", under a `For sale` or `For loan` tag when he's listed.
+- The whole card opens him, through his name's link stretched over it. Compare and Shortlist sit above that link in the top right corner: on hover and keyboard focus with a mouse from 1024px, always shown otherwise, 44px below 1024px.
+
+**Layouts:** cards by width, two across on a tablet and at 1024px, three from 1280px. A phone has one ruled list of the same content and no view switch. From 640px the list view is `PlayerListRow`: the same, in columns, plus nationality, last fee, wage and an outlined "Make offer". Between 1024 and 1179px it uses the ruled row, since the rail leaves too little width.
+
+"Picks for your squad gaps" (clubs only) is a plain link: a row after the 5th player or the first card row, opening the recommendations in a sheet; from 1024px it ends the chip row and expands them in place, marked "Written by AI". Below 1024px "Show {n} more" and "Showing {n} of {total}"; from 1024px pagination.
 
 **Compare tray**: fixed to the bottom, unchanged; the page leaves room for it.
 
