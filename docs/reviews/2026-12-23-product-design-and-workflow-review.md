@@ -220,7 +220,9 @@ FIFA's agent fee cap needs a decision too. In July 2026 the EU's top court [supp
 | R-12 | fixed 2026-12-25: photo, asking price, model value, last fee and contract end on the offer form |
 | R-13 | ☐ |
 | R-14 | fixed 2026-12-25: the player page shows the TransferEx move, without its fee, and the older fee as "Last fee on record" |
-| R-15 to R-17 | ☐ (R-15: the offer and commission forms' labels were tied to their fields with R-10) |
+| R-15 | ☐ (the offer and commission forms' labels were tied to their fields with R-10) |
+| R-16 | fixed 2026-12-25: clients to act on, once each, by contract end and value; the commission panel says whose move it is |
+| R-17 | fixed 2026-12-25: wage budgets typed as a year, shown both ways, and questioned when far from the club's wages. Budgets already wrong still need correcting by staff |
 | R-18 | fixed 2026-12-25 |
 | R-19 | ☐ |
 

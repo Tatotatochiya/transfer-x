@@ -9,7 +9,8 @@ import DateRangeFilter, { EMPTY_DATE_RANGE, type DateRange } from "../../compone
 import Pagination from "../../components/ui/Pagination";
 import Spinner from "../../components/ui/Spinner";
 import { formatDate, getApiError } from "../../lib/utils";
-import { weeklyWageWarning } from "../../lib/budgetSanity";
+import WageBudgetField from "../../components/admin/WageBudgetField";
+import { weeklyFromYearly } from "../../lib/budgetSanity";
 import FallbackImage from "../../components/ui/FallbackImage";
 
 const ROLE_VARIANT: Record<string, "success" | "info" | "warning" | "neutral"> = {
@@ -95,7 +96,7 @@ function CreateClubPanel({ onCreated }: { onCreated: (club: AdminClubDetail) => 
   const [league,    setLeague]    = useState("");
   const [crestUrl,  setCrestUrl]  = useState("");
   const [transfer,  setTransfer]  = useState("0");
-  const [wage,      setWage]      = useState("0");
+  const [wage,      setWage]      = useState(""); // a year
   const [prefilled, setPrefilled] = useState<WorldTeam | null>(null);
 
   function handleWorldTeamSelect(team: WorldTeam) {
@@ -121,12 +122,12 @@ function CreateClubPanel({ onCreated }: { onCreated: (club: AdminClubDetail) => 
         league_name:     league     || undefined,
         crest_url:       crestUrl   || undefined,
         transfer_budget: parseFloat(transfer) || 0,
-        wage_budget:     parseFloat(wage)     || 0,
+        wage_budget:     weeklyFromYearly(wage),
       }).then((r) => r.data),
     onSuccess: (data) => {
       setUserId(""); setName(""); setRole("BOTH");
       setCountry(""); setLeague(""); setCrestUrl("");
-      setTransfer("0"); setWage("0"); setPrefilled(null);
+      setTransfer("0"); setWage(""); setPrefilled(null);
       onCreated(data);
     },
   });
@@ -234,21 +235,7 @@ function CreateClubPanel({ onCreated }: { onCreated: (club: AdminClubDetail) => 
           />
         </div>
 
-        {/* Wage budget */}
-        <div>
-          <label className="mb-1 block text-caption text-text-muted">Weekly wage budget (£)</label>
-          <input
-            type="number"
-            value={wage}
-            onChange={(e) => setWage(e.target.value)}
-            className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
-          />
-          {weeklyWageWarning(wage) && (
-            <p role="status" className="mt-1.5 rounded-md bg-warning-bg px-2.5 py-1.5 text-caption text-warning-text ring-1 ring-warning-ring">
-              {weeklyWageWarning(wage)}
-            </p>
-          )}
-        </div>
+        <WageBudgetField id="new-club-wages" yearly={wage} onChange={setWage} />
       </div>
 
       <div className="flex items-center gap-3">

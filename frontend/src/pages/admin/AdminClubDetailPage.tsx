@@ -10,7 +10,8 @@ import Metric from "../../components/ui/Metric";
 import Spinner from "../../components/ui/Spinner";
 import { formatCurrency, formatDate, getApiError } from "../../lib/utils";
 import { useAskReason, useConfirm } from "../../context/ConfirmContext";
-import { weeklyWageWarning } from "../../lib/budgetSanity";
+import WageBudgetField from "../../components/admin/WageBudgetField";
+import { wageBudgetWarning, weeklyFromYearly, yearlyFromWeekly } from "../../lib/budgetSanity";
 import FallbackImage from "../../components/ui/FallbackImage";
 
 const ROLES = ["BUYER", "SELLER", "BOTH", "ADMIN"];
@@ -53,12 +54,14 @@ export default function AdminClubDetailPage() {
   // Finance edit state
   const [editFinance, setEditFinance] = useState(false);
   const [fTransfer, setFTransfer] = useState("");
-  const [fWage,     setFWage]     = useState("");
+  const [fWage,     setFWage]     = useState(""); // a year
+
+  const wagesHeld = Number(club?.finance?.wage_reserved_weekly ?? 0) + Number(club?.finance?.wage_committed_weekly ?? 0);
 
   function openFinanceEdit() {
     if (!club?.finance) return;
     setFTransfer(String(club.finance.transfer_budget_total));
-    setFWage(String(club.finance.wage_budget_total_weekly));
+    setFWage(String(yearlyFromWeekly(Number(club.finance.wage_budget_total_weekly))));
     setEditFinance(true);
   }
 
@@ -263,6 +266,12 @@ export default function AdminClubDetailPage() {
               <Metric label="Transfer remaining" value={<span className="text-success-text">{formatCurrency(club.finance.transfer_remaining)}</span>} />
               <div className="border-t border-rule pt-2">
                 <Metric label="Wage budget / wk"   value={formatCurrency(club.finance.wage_budget_total_weekly)} />
+                <Metric label="Wage budget / year" value={formatCurrency(yearlyFromWeekly(Number(club.finance.wage_budget_total_weekly)))} />
+                {wageBudgetWarning(Number(club.finance.wage_budget_total_weekly), wagesHeld) && (
+                  <p className="my-1.5 rounded-md bg-warning-bg px-2.5 py-1.5 text-caption text-warning-text ring-1 ring-warning-ring">
+                    {wageBudgetWarning(Number(club.finance.wage_budget_total_weekly), wagesHeld)} Check the budget.
+                  </p>
+                )}
                 <Metric label="Wage reserved / wk" value={formatCurrency(club.finance.wage_reserved_weekly)} />
                 <Metric label="Wage remaining / wk" value={<span className="text-success-text">{formatCurrency(club.finance.wage_remaining_weekly)}</span>} />
               </div>
@@ -271,10 +280,14 @@ export default function AdminClubDetailPage() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                // Left alone, the wage budget isn't sent, so rounding a year to weeks never changes it.
+                const wageChanged = Number(fWage) !== yearlyFromWeekly(Number(club.finance!.wage_budget_total_weekly));
+                const weekly = weeklyFromYearly(fWage);
+                const question = wageChanged ? wageBudgetWarning(weekly, wagesHeld) : null;
                 // Budgets change what a club can bid; the reason goes in the audit log.
                 const reason = await askReason({
                   title: `Change ${club?.name ?? "the club"}'s budgets`,
-                  message: "A budget can't go below what is already held, committed or spent against it.",
+                  message: question ? `${question} Save it anyway?` : "A budget can't go below what is already held, committed or spent against it.",
                   reasonLabel: "Why are the budgets changing?",
                   placeholder: "e.g. Owner approved the January budget",
                   confirmLabel: "Save budgets",
@@ -282,7 +295,7 @@ export default function AdminClubDetailPage() {
                 if (!reason) return;
                 financeMutation.mutate({
                   transfer_budget_total: parseFloat(fTransfer),
-                  wage_budget_total_weekly: parseFloat(fWage),
+                  ...(wageChanged && { wage_budget_total_weekly: weekly }),
                   reason,
                 });
               }}
@@ -297,20 +310,7 @@ export default function AdminClubDetailPage() {
                   className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-caption text-text-muted">Weekly wage budget total (£)</label>
-                <input
-                  type="number"
-                  value={fWage}
-                  onChange={(e) => setFWage(e.target.value)}
-                  className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
-                />
-                {weeklyWageWarning(fWage) && (
-                  <p role="status" className="mt-1.5 rounded-md bg-warning-bg px-2.5 py-1.5 text-caption text-warning-text ring-1 ring-warning-ring">
-                    {weeklyWageWarning(fWage)}
-                  </p>
-                )}
-              </div>
+              <WageBudgetField id="club-wages" yearly={fWage} onChange={setFWage} held={wagesHeld} required />
               {financeMutation.isError && (
                 <p className="text-small text-danger-text">{getApiError(financeMutation.error, "Save failed.")}</p>
               )}

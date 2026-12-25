@@ -201,6 +201,11 @@ export interface ClientAlert {
   is_read: boolean;
   created_at: string;
   player_name: string | null;
+  /** The agent's home only. Money as strings. */
+  player_position?: string | null;
+  player_photo_url?: string | null;
+  contract_expiry?: string | null;
+  value?: string | null;
 }
 
 // ── Roster import ─────────────────────────────────────────────────────────────

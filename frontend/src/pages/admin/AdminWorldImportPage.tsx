@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { AdminClubDetail, Paginated, WorldTeam } from "../../types/api";
+import WageBudgetField from "../../components/admin/WageBudgetField";
+import { weeklyFromYearly } from "../../lib/budgetSanity";
 import Button from "../../components/ui/Button";
 import Pagination from "../../components/ui/Pagination";
 import Spinner from "../../components/ui/Spinner";
@@ -23,7 +25,7 @@ function ImportPanel({
   const [userId,   setUserId]   = useState("");
   const [role,     setRole]     = useState("BOTH");
   const [transfer, setTransfer] = useState("0");
-  const [wage,     setWage]     = useState("0");
+  const [wage,     setWage]     = useState(""); // a year
 
   const importClub = useMutation({
     mutationFn: () =>
@@ -32,11 +34,11 @@ function ImportPanel({
           user_id:         userId,
           role,
           transfer_budget: parseFloat(transfer) || 0,
-          wage_budget:     parseFloat(wage)     || 0,
+          wage_budget:     weeklyFromYearly(wage),
         })
         .then((r) => r.data),
     onSuccess: (data) => {
-      setUserId(""); setTransfer("0"); setWage("0");
+      setUserId(""); setTransfer("0"); setWage("");
       onImported(data);
     },
   });
@@ -76,15 +78,7 @@ function ImportPanel({
             className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-caption text-text-muted">Weekly wage budget (£)</label>
-          <input
-            type="number"
-            value={wage}
-            onChange={(e) => setWage(e.target.value)}
-            className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
-          />
-        </div>
+        <WageBudgetField id={`import-wages-${team.id}`} yearly={wage} onChange={setWage} />
       </div>
       <div className="flex items-center gap-3 pt-1">
         <Button type="submit" variant="primary" size="sm" loading={importClub.isPending}>

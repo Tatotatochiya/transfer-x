@@ -31,7 +31,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 3 (PR #128): user-visible fixes TX-08, 10, 11, 16, 25, 38.
 - Stage 4 (PR #129): sign-in throttle and two-factor sign-in (TX-05), documents in Postgres (TX-06), one deal per player past personal terms (TX-13), mutual cancellation (TX-17), job locks and entrypoint (TX-24). Migration 0130.
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
-- The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18. Migrations 0133 to 0135.
+- The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17. Migrations 0133 to 0135.
 
 **Important decisions:**
 - "Last transfer" on a player's page follows a completed TransferEx transfer, without its fee when that fee is undisclosed or not counted. `transferx_deal_fees_enabled` keeps test deals out of real fee data (2026-12-25).
@@ -56,8 +56,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- Fix R-13, R-15, R-16, R-17 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
-- Run the read-only production check (migrations 0130 to 0135, two-factor off, documents copied into Postgres).
+- Fix R-13, R-15 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
+- Run the read-only production check (migrations 0130 to 0135, two-factor off, documents copied into Postgres), and look for wage budgets that are really yearly figures: locally Arsenal, Liverpool and Chelsea hold £100M to £230M a week. Staff can correct them on Admin → Clubs.
 
 ## Related documents
 

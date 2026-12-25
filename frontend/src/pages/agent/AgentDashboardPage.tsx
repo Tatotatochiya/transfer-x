@@ -57,7 +57,7 @@ function ClientCard({ client }: { client: RepresentedPlayerItem }) {
   return (
     <Link to={`/agent/clients/${client.mandate_id}`} className="block">
       <Card hover>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-body font-semibold text-text">{client.player_name}</p>
             <div className="mt-0.5 flex items-center gap-2 text-caption">
