@@ -131,7 +131,7 @@ export default function OfferTermsCard({ offer, heading }: { offer: Offer; headi
 }
 
 /**
- * "✦ Advice on this offer" (D8): the offer advisor and where the negotiation
+ * "Advice on this offer" (D8): the offer advisor and where the negotiation
  * stands, unchanged inside, behind one disclosure.
  */
 export function OfferAdvice({ offer, canCounter, onUseTerms }: {
@@ -149,11 +149,11 @@ export function OfferAdvice({ offer, canCounter, onUseTerms }: {
         aria-expanded={open}
         aria-controls="offer-advice"
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-16 w-full items-center justify-between gap-3 px-4 text-left"
+        className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left"
       >
         <span>
-          <span className="block text-body font-semibold text-text"><span className="text-ai-text" aria-hidden>✦</span> Advice on this offer</span>
-          <span className="block text-small text-text-muted">A suggested next move, and where the negotiation stands</span>
+          <span className="block text-body font-semibold text-text">Advice on this offer</span>
+          <span className="block text-small text-text-muted">Written by AI: a next move, and where the negotiation stands</span>
         </span>
         <span aria-hidden className={`text-text-muted transition-transform ${open ? "rotate-90" : ""}`}>›</span>
       </button>

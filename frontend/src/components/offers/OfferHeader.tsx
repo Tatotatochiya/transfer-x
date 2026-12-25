@@ -6,12 +6,13 @@ import Direction from "../transfer/Direction";
 import { buyerLabel, isBuyerMasked } from "../../lib/buyerIdentity";
 import { offerStatusLabel } from "../../lib/badges";
 import { isLoan, loanPeriod, offerHeadline } from "../../lib/offerTerms";
-import { formatCompact, formatDate } from "../../lib/utils";
+import { formatCompact } from "../../lib/utils";
 
 /**
- * Who the offer is for (offer-room-focus §5.11): the player, which way he goes,
- * seller → buyer, and the amount. A masked buyer is plain
- * text with the "Anonymous" badge, never a link.
+ * Who the offer is for (offer-room-focus §5.11): the player, which way he goes
+ * and the other club ("Selling to Newcastle"), and the amount. Someone at
+ * neither club sees seller → buyer. A masked buyer is plain text with the
+ * "Anonymous" badge, never a link.
  */
 export default function OfferHeader({
   offer,
@@ -28,6 +29,10 @@ export default function OfferHeader({
   const payment = isLoan(offer) ? loanPeriod(offer)
     : (offer.instalments ?? []).length > 0 ? `${offer.instalments.length} instalments` : "On completion";
 
+  const masked = isBuyerMasked(offer);
+  const seller = <ClubLink id={offer.to_club?.id} name={offer.to_club?.name} />;
+  const buyer = masked ? buyerLabel(offer) : <ClubLink id={offer.from_club?.id} name={offer.from_club?.name} />;
+
   return (
     <TransferHeader
       player={{
@@ -39,22 +44,12 @@ export default function OfferHeader({
       sub={
         <div className="mt-1 flex flex-wrap items-center gap-2 text-small text-text-secondary">
           {offer.player?.position && <span className="font-semibold text-text-muted">{offer.player.position}</span>}
-          {side && <Direction side={side === "buyer" ? "BUYING" : "SELLING"} loan={isLoan(offer)} />}
-          <span>
-            <ClubLink id={offer.to_club?.id} name={offer.to_club?.name} crestUrl={offer.to_club?.crest_url ?? null} />
-            {" → "}
-            {isBuyerMasked(offer) ? (
-              <>
-                {buyerLabel(offer)}
-                <span className="ml-1.5 bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-muted ring-1 ring-border">
-                  Anonymous
-                </span>
-              </>
-            ) : (
-              <ClubLink id={offer.from_club?.id} name={offer.from_club?.name} crestUrl={offer.from_club?.crest_url ?? null} />
-            )}
-          </span>
-          <span className="hidden lg:inline text-text-muted">· offer made {formatDate(offer.created_at)}</span>
+          {side === "buyer" ? <Direction side="BUYING" loan={isLoan(offer)} club={offer.to_club?.name} clubNode={seller} />
+            : side === "seller" ? <Direction side="SELLING" loan={isLoan(offer)} club={buyerLabel(offer)} clubNode={buyer} />
+            : <span>{seller}{" → "}{buyer}</span>}
+          {masked && (
+            <span className="bg-surface-inset px-2 py-0.5 text-caption font-semibold text-text-muted ring-1 ring-border">Anonymous</span>
+          )}
         </div>
       }
       amount={offerHeadline(offer, formatCompact)}

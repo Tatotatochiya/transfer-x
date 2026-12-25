@@ -67,7 +67,7 @@ export default function StatusCardShell({
         </div>
         {children}
         {actions && (
-          <div className="flex flex-col gap-2 sm:flex-[0_0_220px] lg:w-[200px] lg:flex-none">
+          <div className="flex flex-col gap-2 sm:mt-1 sm:flex-[0_0_220px] lg:w-[200px] lg:flex-none">
             {actions}
           </div>
         )}

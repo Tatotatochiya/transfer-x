@@ -626,7 +626,6 @@ export default function CreateOfferPage() {
             feeAmount={dealType === "LOAN" ? (parseFloat(loanFee) || 0) : (parsedFeeValue ?? 0)}
             addOns={dealType === "LOAN" ? 0 : addOnsTotal({ clauses: structureBody(structure).clauses as OfferTerms["clauses"] })}
             role={role}
-            clubName={myClub.name}
           />
         </aside>
       )}

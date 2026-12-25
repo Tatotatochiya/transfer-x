@@ -146,7 +146,7 @@ describe("getOfferStatus: waiting", () => {
     expect(v.overline).toBe("Waiting on Ashfield United");
     expect(v.meta).toBe("since 08:30");
     expect(v.headline).toBe("Ashfield United are considering your £4.2M offer");
-    expect(v.body).toBe("It expires 18:00 today. You can raise it now or wait for their answer.");
+    expect(v.body).toBe("You can raise it now or wait for their answer.");
     expect(v.secondary).toEqual({ kind: "raise", label: "Raise your offer" });
   });
 
@@ -236,8 +236,8 @@ describe("deadlineText", () => {
     expect(deadlineText("2026-11-09T18:00:00", NOW)).toEqual({ text: "18:00 today", urgent: true });
     expect(deadlineText("2026-11-10T09:00:00", NOW)).toEqual({ text: "09:00 tomorrow", urgent: true });
     expect(deadlineText("2026-11-10T12:00:00", NOW)?.urgent).toBe(false);
-    expect(deadlineText("2026-11-13T12:00:00", NOW)?.text).toBe("Fri 13 Nov");
-    expect(deadlineText("2026-11-30T12:00:00", NOW)?.text).toBe("30 Nov 2026");
+    expect(deadlineText("2026-11-13T12:00:00", NOW)?.text).toBe("Fri 13 Nov, 12:00");
+    expect(deadlineText("2026-11-30T12:00:00", NOW)?.text).toBe("30 Nov 2026, 12:00");
     expect(deadlineText(null, NOW)).toBeNull();
   });
 
@@ -280,21 +280,48 @@ describe("buyerRanking", () => {
 
 
 describe("sellerRanking", () => {
-  const entry = (id: string, rank: number, fee: number, name: string) =>
-    ({ id, rank, fee_amount: fee, club: { id: name, name, crest_url: null }, kind: "offer", wage_weekly: null,
-      status: "SENT", is_countered: false, is_active: true, last_action_at: "2026-11-14T10:00:00Z" });
-  const book = (entries: ReturnType<typeof entry>[]): OrderBook =>
+  const entry = (id: string, fee: number | null, name: string, over = {}) =>
+    ({ id, rank: 1, fee_amount: fee, club: { id: name, name, crest_url: null }, kind: "offer", wage_weekly: null,
+      status: "SENT", is_countered: false, is_active: true, last_action_at: "2026-11-14T10:00:00Z", ...over });
+  const book = (...entries: ReturnType<typeof entry>[]): OrderBook =>
     ({ role: "seller", active_count: entries.length, entries, summary: "", tiers: [], your_rank: null, is_leading: false, your_entry: null } as unknown as OrderBook);
-  const two = book([entry("leeds", 1, 19_000_000, "Leeds"), entry("bou", 2, 16_500_000, "Bournemouth")]);
+  const leeds = entry("leeds", 19_000_000, "Leeds");
+  const bou = entry("bou", 16_500_000, "Bournemouth");
+  const loan = entry("loan", null, "Fulham", { deal_type: "LOAN", loan_fee: 30_000_000 });
+  const two = book(leeds, bou);
 
   it("says whether this offer is the best, and by how much the best beats it", () => {
-    expect(sellerRanking(two, "leeds")).toEqual({ short: "Best of 2", sentence: "It's the best of 2 offers." });
-    expect(sellerRanking(two, "bou")).toEqual({ short: "2nd of 2", sentence: "Leeds have offered £2.5M more (£19M)." });
-    expect(sellerRanking(book([entry("only", 1, 5_000_000, "Leeds")]), "only")?.short).toBe("Only offer");
+    expect(sellerRanking(two, "leeds")).toEqual({ sentence: "It's the best of 2 offers.", outbid: false });
+    expect(sellerRanking(two, "bou")).toEqual({ sentence: "Leeds have offered £2.5M more (£19M).", outbid: true });
+    expect(sellerRanking(book(leeds), "leeds")).toEqual({ sentence: "It's the only offer for him.", outbid: false });
   });
 
-  it("puts the sentence in the seller's your-move card", () => {
-    const v = getOfferStatus(offer(), { ...seller(), standing: sellerRanking(two, "bou") });
-    expect(v.body).toContain("Leeds have offered £2.5M more (£19M).");
+  it("two level bids are joint best, and neither is outbid", () => {
+    const level = book(leeds, entry("ful", 19_000_000, "Fulham"), bou);
+    expect(sellerRanking(level, "leeds")).toEqual({ sentence: "It's the joint best of 3 offers.", outbid: false });
+    expect(sellerRanking(level, "ful")?.outbid).toBe(false);
+  });
+
+  it("never ranks a loan, or an offer that has closed", () => {
+    expect(sellerRanking(book(leeds, loan), "loan")).toBeNull();
+    expect(sellerRanking(book(leeds, loan), "leeds")).toEqual({ sentence: "It's the only transfer fee offered for him.", outbid: false });
+    const gone = entry("gone", 25_000_000, "Everton", { is_active: false, rank: 0 });
+    expect(sellerRanking(book(leeds, gone), "gone")).toBeNull();
+    expect(sellerRanking(book(leeds, gone), "leeds")?.outbid).toBe(false);
+  });
+
+  it("puts Counter first when there's a better bid, and Accept first otherwise", () => {
+    const kinds = (o: Parameters<typeof offer>[0], viewer: OfferViewer) => {
+      const v = getOfferStatus(offer(o), viewer);
+      return [v.primary?.kind, v.secondary?.kind, v.tertiary?.kind];
+    };
+    const outbid = sellerRanking(two, "bou");
+    expect(getOfferStatus(offer(), { ...seller(), standing: outbid }).body).toContain("Leeds have offered £2.5M more (£19M).");
+    expect(kinds({}, { ...seller(), standing: outbid })).toEqual(["counter", "accept", "reject"]);
+    expect(kinds({}, { ...seller(), standing: sellerRanking(two, "leeds") })).toEqual(["accept", "counter", "reject"]);
+    expect(kinds({}, seller())).toEqual(["accept", "counter", "reject"]);
+    // They pressed Accept on the notification, or it's a loan.
+    expect(kinds({}, { ...seller(), standing: outbid, pushAction: "accept" })[0]).toBe("accept");
+    expect(kinds({ deal_type: "LOAN" }, { ...seller(), standing: outbid })[0]).toBe("accept");
   });
 });

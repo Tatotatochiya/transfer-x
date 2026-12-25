@@ -217,8 +217,9 @@ Paragraphs over one line get `text-wrap: pretty`; wide reading paragraphs `max-w
 **Money.** One compact format (`formatCompact`): "£52M", "£21.5M", "£450K", "£2.6B" in headers,
 status cards, tiles, list rows, the board, notifications and Lite. Full figures
 (`formatCurrency`, "£21,500,000") only where terms are agreed: terms cards, the counter, raise and
-new-offer forms, accept confirmations, order books (bids sit close together), the Finance
-breakdown and ledger, exports.
+new-offer forms, accept confirmations, the Finance
+breakdown and ledger, exports. The seller's table of offers is compact unless that would hide a
+difference between two bids; then all its amounts are full.
 
 ## Spacing
 

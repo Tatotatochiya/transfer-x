@@ -72,7 +72,7 @@ interface Props {
   counter: OfferActions["counter"];
   /** Sent, or closed without sending. */
   onDone: (sent: boolean) => void;
-  /** "✦ Suggest a counter"; omitted when the AI is unavailable. */
+  /** "Suggest a counter"; omitted when the AI is unavailable. */
   suggest?: SuggestState;
   /** Optional callback to keep BudgetImpactCard synced live while typing a counter fee. */
   onDraftFeeChange?: (draft: { fee: number; addOns: number } | null) => void;
@@ -385,14 +385,9 @@ export default function CounterForm({
 
   const suggestButton = suggest && (
     <div>
-      <button
-        type="button"
-        onClick={suggest.onClick}
-        disabled={suggest.loading}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-body font-semibold text-ai-text ring-1 ring-border hover:bg-surface-inset disabled:opacity-60 lg:min-h-9"
-      >
-        <span aria-hidden>✦</span> {suggest.loading ? "Thinking…" : "Suggest a counter"}
-      </button>
+      <Button type="button" variant="secondary" onClick={suggest.onClick} disabled={suggest.loading}>
+        {suggest.loading ? "Thinking…" : "Suggest a counter"}
+      </Button>
       {suggest.summary && <p className="mt-1.5 text-small text-text-muted">{suggest.summary}</p>}
     </div>
   );
@@ -402,7 +397,7 @@ export default function CounterForm({
       <TermsWarnings warnings={check?.warnings} />
       {prefill && (
         <p className="text-small text-text-muted">
-          <span className="text-ai-text">✦</span> Pre-filled from the advisor's suggestion — review before you send.
+          Suggested by TransferEx. Check the terms before you send them.
         </p>
       )}
       {error && <p role="alert" className="text-body text-danger-text">{error}</p>}

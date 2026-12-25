@@ -1617,6 +1617,7 @@ def order_book_entries(
     for offer in sorted(offers, key=_key):
         is_active = offer.status in _ACTIVE_OFFER_STATUSES
         is_loan = offer.deal_type == DealType.LOAN
+        to_answer = is_active and my_club_id is not None and offer.to_club_id == my_club_id
         bid = bids[offer.id]
         on_the_table = offer.loan_fee if is_loan else offer.fee_amount
         entries.append(OrderBookEntry(
@@ -1635,6 +1636,8 @@ def order_book_entries(
             is_countered=offer.status == OfferStatus.COUNTERED,
             is_active=is_active,
             last_action_at=offer.last_action_at,
+            expires_at=offer.expires_at if to_answer else None,
+            your_move=to_answer and offer.last_actor_club_id != my_club_id,
         ))
         if is_active:
             rank += 1

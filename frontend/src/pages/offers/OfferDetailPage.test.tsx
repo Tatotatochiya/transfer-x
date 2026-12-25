@@ -314,12 +314,38 @@ describe("OfferDetailPage, answer first", () => {
     expect(within(rail).queryByText(/Ranking/)).toBeNull();
   });
 
-  it("the seller sees the other bids counted above the terms", async () => {
+  it("with a better bid elsewhere, Counter is the one solid button, and it's there from the start", async () => {
     desktop(true);
-    book = { role: "seller", active_count: 3, entries: [], summary: "" };
+    const entry = (id: string, fee: number, name: string) => ({ id, rank: 1, kind: "offer", status: "SENT", is_active: true, is_countered: false,
+      fee_amount: fee, club: { id: name, name, crest_url: null }, wage_weekly: null, last_action_at: "2026-11-09T08:30:00Z" });
+    let bids!: (v: unknown) => void;
+    api.get.mockImplementation((url: string) => url === "/offers/competition/p" ? new Promise((r) => { bids = r; }) : serve(url));
     renderPage();
-    expect(await screen.findByRole("heading", { name: "Other bids · 3" })).toBeInTheDocument();
-    expect(screen.queryByText(/of \d offers/)).toBeNull();
+    await waitFor(() => expect(bids).toBeDefined());
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/lite/offers/o1"));
+    expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull(); // not Accept first, then swapped
+    bids({ data: { role: "seller", active_count: 2, entries: [entry("o2", 5_000_000, "Tottenham"), entry("o1", 4_200_000, "Meridian FC")], summary: "" } });
+    expect(await screen.findByRole("button", { name: "Counter" })).toHaveClass("bg-accent");
+    expect(screen.getByRole("button", { name: "Accept £4,200,000" })).not.toHaveClass("bg-accent");
+    expect(screen.getByText(/Tottenham have offered £800K more/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "All offers for him" })).toBeInTheDocument();
+  });
+
+  it("still opens when the bids can't be loaded", async () => {
+    api.get.mockImplementation((url: string) => url === "/offers/competition/p" ? Promise.reject(new Error("500")) : serve(url));
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Accept £4,200,000" })).toBeInTheDocument();
+  });
+
+  it("says the deadline once: in the card on your move, on its own line otherwise", async () => {
+    current = offer({ expires_at: "2099-11-03T09:00:00Z" });
+    const { unmount } = renderPage();
+    expect(await screen.findByText(/reply by/)).toBeInTheDocument();
+    expect(screen.queryByText("Offer expires")).toBeNull();
+    unmount();
+    me = BUYER;
+    renderPage();
+    expect(await screen.findByText("Offer expires")).toBeInTheDocument();
+    expect(screen.queryByText(/It expires|reply by/)).toBeNull();
   });
 });
-
