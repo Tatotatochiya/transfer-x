@@ -16,7 +16,7 @@ import { formatCurrency, formatDate } from "../../lib/utils";
 import { positionVariant } from "../../lib/badges";
 import type { PlayerPosition } from "../../types/enums";
 import IntelligenceFeed from "../../components/agent/IntelligenceFeed";
-import WaitingOnYouBand, { type WaitingItem } from "../../components/dashboard/WaitingOnYouBand";
+import WaitingCard, { type WaitingRow } from "../../components/dashboard/WaitingCard";
 import FigureCard from "../../components/dashboard/FigureCard";
 import ReferencePanel from "../../components/dashboard/ReferencePanel";
 
@@ -136,26 +136,28 @@ export default function AgentDashboardPage() {
   const pendingInvitations = invitations.filter((inv) => inv.status === "PENDING");
 
   // ── Tier 1 ──
-  const waitingItems: WaitingItem[] = [
-    ...pendingInvitations.map((inv): WaitingItem => ({
+  const waitingRows: WaitingRow[] = [
+    ...pendingInvitations.map((inv): WaitingRow => ({
       key: `invitation-${inv.id}`,
-      title: inv.deal?.player_name ?? "Deal invitation",
-      description: `${inv.deal?.seller_club_name ?? "?"} → ${inv.deal?.buyer_club_name ?? "?"}`,
+      name: inv.deal?.player_name ?? "Deal invitation",
+      reason: "Invited to the deal room",
+      party: `${inv.deal?.seller_club_name ?? "A club"} to ${inv.deal?.buyer_club_name ?? "another club"}`,
       amount: inv.deal?.agreed_fee ?? null,
       deadline: null,
-      actionLabel: "Enter deal room",
-      onClick: () => navigate(`/deals/${inv.deal_id}`),
+      action: "Enter deal room",
+      to: `/deals/${inv.deal_id}`,
     })),
     ...pipelineItems
       .filter((item) => item.action_required)
-      .map((item): WaitingItem => ({
+      .map((item): WaitingRow => ({
         key: `pipeline-${item.deal_id}`,
-        title: item.player_name,
-        description: `${item.seller_club_name ?? "?"} → ${item.buyer_club_name ?? "?"} · ${STAGE_LABEL[item.stage] ?? item.stage}`,
+        name: item.player_name,
+        reason: STAGE_LABEL[item.stage] ?? item.stage,
+        party: `${item.seller_club_name ?? "A club"} to ${item.buyer_club_name ?? "another club"}`,
         amount: item.agreed_fee,
         deadline: null,
-        actionLabel: "Open",
-        onClick: () => navigate(`/deals/${item.deal_id}`),
+        action: "Open",
+        to: `/deals/${item.deal_id}`,
       })),
   ];
 
@@ -186,7 +188,7 @@ export default function AgentDashboardPage() {
         subtitle={profile ? `${profile.agency_name} · ${profile.country}` : ""}
       />
 
-      <WaitingOnYouBand items={waitingItems} />
+      <div className="mb-[18px]"><WaitingCard rows={waitingRows} /></div>
 
       <div className="mb-[18px] grid grid-cols-2 gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
         <FigureCard label="Active deals" value={String(pipeline?.deals_in_progress ?? 0)} />

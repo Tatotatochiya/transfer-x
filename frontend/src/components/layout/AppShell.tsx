@@ -16,7 +16,7 @@ import NotPlayableBanner from "./NotPlayableBanner";
 import TwoFactorPrompt from "./TwoFactorPrompt";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import { useAuthStore } from "../../store/auth";
-import { transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
+import { everythingWaiting, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
 import { markOpenedFromUrl, setAppBadge, syncSubscription } from "../../lib/push";
 
 interface AppShellProps {
@@ -44,7 +44,7 @@ export default function AppShell({ children }: AppShellProps) {
   // as the sidebar, so no extra request; it refetches when the app regains focus.
   const { data: dashboard } = useClubDashboard(isAuthenticated && userType === "CLUB" && hasClub);
   useEffect(() => {
-    if (dashboard) setAppBadge(dashboard.waiting_on_you.length);
+    if (dashboard) setAppBadge(everythingWaiting(dashboard.waiting_on_you));
   }, [dashboard]);
 
   // Close mobile menu on route change

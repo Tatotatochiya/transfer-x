@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import api from "../../lib/api";
 import type {
-  Club, ExpiringContractItem, Paginated, PendingApproval, Player, ShortlistHit, TransferWindowStatus,
+  Club, ExpiringContractItem, Paginated, PendingApproval, PlayerDetail, ShortlistHit, TransferWindowStatus,
 } from "../../types/api";
 import type { Board } from "../../components/board/types";
 import Card from "../../components/ui/Card";
@@ -11,7 +11,7 @@ import TransferWindowBanner from "../../components/transfers/TransferWindowBanne
 import DeadlineBanner from "../../components/deadline/DeadlineBanner";
 import SetupLine from "../../components/dashboard/SetupLine";
 import ClubBand from "../../components/dashboard/ClubBand";
-import YourTransfersCard from "../../components/dashboard/YourTransfersCard";
+import ClubTransfers from "../../components/dashboard/ClubTransfers";
 import AtAGlance from "../../components/dashboard/AtAGlance";
 import { glanceFigures } from "../../components/dashboard/glance";
 import ForYouCard from "../../components/dashboard/ForYouCard";
@@ -24,12 +24,12 @@ import { windowLine } from "../../components/dashboard/windowLine";
 
 /**
  * The club's front door, answering three questions in order
- * (feature_spec/club-dashboard/simplified.md): what needs me, where do my
- * transfers stand (Your transfers), how is the club (At a glance), and one
+ * (feature_spec/app-refresh section 5): what needs me (Waiting on you), where
+ * do my transfers stand (In progress), how is the club (At a glance), and one
  * optional extra (For you); then setup while it's unfinished. Queries and
  * layout only; each block is its own component.
  *
- * One column below 1280px; from 1280px Your transfers on the left, At a
+ * One column below 1280px; from 1280px the transfers on the left, At a
  * glance and For you stacked on the right. Source order is visual order.
  */
 export default function DashboardPage() {
@@ -52,9 +52,9 @@ export default function DashboardPage() {
     queryFn: () => api.get<Board>("/board", { params: { side: "BOTH" } }).then((r) => r.data),
     enabled: !!myClub,
   });
-  const { data: squadData } = useQuery<Paginated<Player>>({
+  const { data: squadData } = useQuery<Paginated<PlayerDetail>>({
     queryKey: ["clubs", myClub?.id, "squad"],
-    queryFn: () => api.get<Paginated<Player>>(`/clubs/${myClub!.id}/players`, { params: { page_size: 100 } }).then((r) => r.data),
+    queryFn: () => api.get<Paginated<PlayerDetail>>(`/clubs/${myClub!.id}/players`, { params: { page_size: 100 } }).then((r) => r.data),
     enabled: !!myClub,
   });
   const { data: shortlistHits } = useQuery<ShortlistHit[]>({
@@ -89,11 +89,11 @@ export default function DashboardPage() {
     );
   }
 
-  const waiting = dashboard?.waiting_on_you ?? [];
   const myPending = isApprover ? 0 : (pendingApprovals ?? []).filter((a) => a.requested_by_user_id === user?.id).length;
 
   const figures = glanceFigures(myClub.finance, squadSummary(squadData?.items ?? [], expiringContracts ?? []),
-    expiringContracts ?? [], listedIds, can("CLUB_ADMIN"));
+    expiringContracts ?? [], listedIds, can("CLUB_ADMIN"),
+    (squadData?.items ?? []).filter((p) => !p.active_contract?.end_date && !p.contract_expiry).length);
 
   return (
     <div className="space-y-4 xl:space-y-5">
@@ -104,8 +104,8 @@ export default function DashboardPage() {
         <TransferWindowBanner />
         <DeadlineBanner />
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:items-start xl:gap-5">
-        <YourTransfersCard waiting={waiting} board={board} myPendingApprovals={myPending} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:items-start xl:gap-5">
+        <ClubTransfers waiting={dashboard?.waiting_on_you} board={board} myPendingApprovals={myPending} />
         <div className="flex flex-col gap-4 xl:gap-5">
           <AtAGlance figures={figures} />
           <ForYouCard hits={shortlistHits ?? []} />

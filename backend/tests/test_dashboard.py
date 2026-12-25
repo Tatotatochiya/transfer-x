@@ -159,3 +159,75 @@ async def test_dashboard_items_carry_their_deadline(client: AsyncClient, buyer: 
     assert offer_item["deadline"] is not None
     # and it must be the offer's own expiry, not an arbitrary timestamp
     assert offer_item["deadline"][:10] == created.json()["expires_at"][:10]
+
+
+# ── One row per player (app refresh 5.1) ──────────────────────────────────────
+
+
+def test_rows_waiting_counts_offers_for_one_of_our_players_once():
+    from app.dashboard.service import rows_waiting
+
+    rice, saka = uuid.uuid4(), uuid.uuid4()
+    assert rows_waiting([]) == 0
+    assert rows_waiting([("offer", "SELLING", rice)] * 3 + [("offer", "SELLING", saka)]) == 2
+    # Our own bids, enquiries, deals and approvals are one each, whoever they're for.
+    assert rows_waiting([("offer", "BUYING", rice), ("offer", "BUYING", rice), ("enquiry", "SELLING", rice),
+                         ("deal", "SELLING", rice), ("offer", "SELLING", rice), ("approval", None, None)]) == 6
+    # Without a player there's nothing to group by.
+    assert rows_waiting([("offer", "SELLING", None)] * 2) == 2
+
+
+@pytest.mark.asyncio
+async def test_every_count_agrees_and_offers_say_loan_and_hidden(client: AsyncClient, buyer: dict, seller: dict, db):
+    from sqlalchemy import select
+
+    from app.auth.models import User
+    from app.notifications import push
+    from app.offers.models import Offer
+
+    other = await _register(client, "dash_other@test.com", club_name="Dash Other")
+    await _give_budget(db)
+    sel = _auth_headers(seller)
+    player = await _create_player_for_seller(client, sel)
+    body = {"player_id": player["id"], "to_club_id": await _get_club_id(client, sel), "fee_amount": 5_000_000}
+    ids = []
+    for who in (buyer, other):
+        r = await client.post("/offers", json=body, headers=_auth_headers(who))
+        assert r.status_code == 201, r.text
+        ids.append(uuid.UUID(r.json()["id"]))
+    from app.deals.models import DealType
+
+    first = await db.get(Offer, ids[0])
+    first.is_anonymous, first.deal_type = True, DealType.LOAN
+    await db.commit()
+
+    items = {i["id"]: i for i in (await client.get("/clubs/me/dashboard", headers=sel)).json()["waiting_on_you"]}
+    assert (items[str(ids[0])]["is_loan"], items[str(ids[0])]["club_hidden"]) == (True, True)
+    assert (items[str(ids[1])]["is_loan"], items[str(ids[1])]["club_hidden"]) == (False, False)
+    # The server's list stays whole (Lite and the emails use it); the counts are of rows.
+    assert len(items) == 2
+    assert (await client.get("/board", headers=sel)).json()["counts"]["your_move_items"] == 1
+    user_id = (await db.execute(select(User.id).where(User.email == "dash_seller@test.com"))).scalar_one()
+    push._badge_cache.clear()
+    assert await push._badge_count(db, user_id) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_deal_carries_the_day_it_collapses(client: AsyncClient, buyer: dict, seller: dict, db):
+    from datetime import datetime, timedelta, timezone
+
+    from app.deals.models import DealStage
+
+    await _give_budget(db)
+    sel = _auth_headers(seller)
+    player = await _create_player_for_seller(client, sel)
+    offer = await client.post("/offers", json={"player_id": player["id"], "to_club_id": await _get_club_id(client, sel),
+                                               "fee_amount": 5_000_000}, headers=_auth_headers(buyer))
+    deal_id = (await client.post(f"/offers/{offer.json()['id']}/accept", headers=sel)).json()["id"]
+    due = datetime.now(timezone.utc) + timedelta(hours=9)
+    await _set_deal(db, deal_id, stage=DealStage.CONFIRMED, expires_at=due)
+    item, = (await client.get("/clubs/me/dashboard", headers=sel)).json()["waiting_on_you"]
+    assert item["kind"] == "deal" and item["deadline"].startswith(due.strftime("%Y-%m-%dT%H:%M"))
+    await _set_deal(db, deal_id, expires_at=None)
+    item, = (await client.get("/clubs/me/dashboard", headers=sel)).json()["waiting_on_you"]
+    assert item["deadline"] is None

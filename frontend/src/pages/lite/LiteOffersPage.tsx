@@ -11,12 +11,12 @@ const KIND_WORD: Record<DashboardItem["kind"], string> = {
   offer: "Offer", approval: "Your approval", deal: "Transfer", enquiry: "Enquiry",
 };
 
-function deadlineText(iso: string | null): string | null {
+function deadlineText({ deadline: iso, kind }: DashboardItem): string | null {
   if (!iso) return null;
   const ms = new Date(iso).getTime() - Date.now();
   if (ms <= 0) return "Due now";
   const days = Math.floor(ms / 86_400_000);
-  return days >= 1 ? `${days} day${days === 1 ? "" : "s"} left to answer` : "Less than a day left";
+  return days >= 1 ? `${days} day${days === 1 ? "" : "s"} left${kind === "deal" ? "" : " to answer"}` : "Less than a day left";
 }
 
 /**
@@ -48,7 +48,7 @@ export default function LiteOffersPage() {
       ) : (
         <ul className="flex flex-col gap-4">
           {items.map((item) => {
-            const due = deadlineText(item.deadline);
+            const due = deadlineText(item);
             return (
               <li key={`${item.kind}-${item.id}`}>
                 <Link

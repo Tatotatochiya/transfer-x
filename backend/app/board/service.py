@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.board.schemas import BoardCard, BoardColumn, BoardOther, BoardResponse
 from app.common.masking import buyer_name
 from app.common.schemas import WhoseMove
+from app.dashboard.service import rows_waiting
 from app.deals import service as deals_service
 from app.deals.models import DealStage, DealStatus
 from app.offers import service as offers_service
@@ -282,11 +283,6 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
         for k, label in COLUMNS
     ]
     drawer.sort(key=lambda c: _aware(c.updated_at) or now, reverse=True)
-    def _waiting_item_count(c: BoardCard) -> int:
-        return (1 if c.whose_move == WhoseMove.YOUR else 0) + sum(
-            1 for o in c.other_items if o.whose_move == WhoseMove.YOUR
-        )
-
     return BoardResponse(
         columns=columns,
         closed=drawer,
@@ -294,7 +290,11 @@ async def get_board(db: AsyncSession, club_id: uuid.UUID, side: str = "BOTH") ->
             "buying": sum(c.side == "BUYING" for c in shown),
             "selling": sum(c.side == "SELLING" for c in shown),
             "your_move": sum(_waiting_on_you(c) for c in shown),
-            "your_move_items": sum(_waiting_item_count(c) for c in shown),
+            # Counted as the Dashboard and the menu count it, from every card:
+            # `shown` leaves out a player's less advanced ones.
+            "your_move_items": rows_waiting(
+                (c.kind, c.side, c.player_id) for c in all_cards if c.whose_move == WhoseMove.YOUR
+            ),
         },
     )
 

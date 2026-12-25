@@ -6,6 +6,7 @@ cross-module needs go through the service layer, not model internals.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 
 from fastapi import HTTPException
@@ -19,7 +20,7 @@ from app.clubs.models import Club
 from app.common.schemas import WhoseMove
 from app.dashboard.schemas import DashboardItem, DashboardResponse
 from app.deals import service as deals_service
-from app.deals.models import Deal, DealStage
+from app.deals.models import Deal, DealStage, DealType
 from app.offers import service as offers_service
 from app.offers.models import Offer, OfferStatus
 
@@ -73,7 +74,8 @@ async def _offer_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[datet
         counterparty = o.to_club if o.from_club_id == club_id else o.from_club
         # An anonymous buyer stays hidden from the seller until acceptance —
         # here too: this list also feeds the digest email and the AI briefing.
-        if o.is_anonymous and o.from_club_id != club_id and o.status != OfferStatus.ACCEPTED:
+        hidden = o.is_anonymous and o.from_club_id != club_id and o.status != OfferStatus.ACCEPTED
+        if hidden:
             league = o.from_club.masking_league if o.from_club else None
             counterparty_name = f"A {league} club" if league else "An undisclosed club"
         else:
@@ -90,6 +92,8 @@ async def _offer_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[datet
                 reason=_offer_reason(o),
                 link=f"/offers/{o.id}",
                 side="BUYING" if o.from_club_id == club_id else "SELLING",
+                is_loan=o.deal_type == DealType.LOAN,
+                club_hidden=hidden,
                 deadline=o.expires_at,
             ),
         ))
@@ -150,6 +154,8 @@ async def _deal_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dateti
                 reason=_deal_reason(d, club_id),
                 link=f"/deals/{d.id}",
                 side="BUYING" if d.buyer_club_id == club_id else "SELLING",
+                is_loan=d.deal_type == DealType.LOAN,
+                deadline=d.expires_at,
             ),
         ))
     return out
@@ -180,6 +186,21 @@ async def _enquiry_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dat
             ),
         ))
     return out
+
+
+def rows_waiting(items: Iterable[tuple[str, str | None, uuid.UUID | None]]) -> int:
+    """How many things there are to do, from each item's (kind, side, player):
+    several offers for one of the club's own players are one decision. The
+    same rule as the Dashboard's rows (`groupWaiting` in the frontend); the
+    app icon and the Transfers page count with it, so all of them agree."""
+    grouped = set()
+    count = 0
+    for kind, side, player_id in items:
+        if kind == "offer" and side == "SELLING" and player_id is not None:
+            grouped.add(player_id)
+        else:
+            count += 1
+    return count + len(grouped)
 
 
 async def get_dashboard(db: AsyncSession, *, club: Club, current_user: User) -> DashboardResponse:

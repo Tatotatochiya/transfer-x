@@ -69,7 +69,7 @@ Route: `/board` ([product ADR 0008](../product/decisions/0008-transfers-board-on
 
 ## Dashboard
 
-Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to answer three questions: what needs me, where do my transfers stand, how is the club ([spec](../feature_spec/club-dashboard/simplified.md)). In order on every device:
+Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to answer three questions: what needs me, where do my transfers stand, how is the club ([spec](../feature_spec/club-dashboard/simplified.md)) and restyled on 25 December ([app refresh, section 5](../feature_spec/app-refresh/README.md#5-dashboard-pagesdashboard-componentsdashboard)). In order on every device:
 
 1. **Header** (`ClubBand`):
    - the crest, and the club's name as the page `h1`;
@@ -78,17 +78,17 @@ Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to ans
 
    In the club's colours it's the band (see [TOKENS.md, Club colours](./TOKENS.md#club-colours)). With none set, there's no box: the crest and text sit on the page. There's no greeting, no waiting pill and no "Add club colours" (that's a setup step).
 2. **Banners:** the transfer window and deadline-day banners, when they show.
-3. **Your transfers** (`YourTransfersCard`), with "All transfers →":
-   - **Waiting on you:** exactly the server's `waiting_on_you`, the list the sidebar badge counts. Each row has one action button (Review, Respond, Open or Reply); only the first is solid. Five show, then "Show all".
-   - **A member's own requests** waiting on an approver: a muted line, not counted.
-   - **In progress:** the board's other open transfers, furthest stage first, in compact rows. Four show (three on a phone), then "+N more on Transfers →". A transfer under Waiting on you isn't repeated.
-4. **At a glance** (`AtAGlance`): four figures, each a link: transfer budget free, wage room a week, squad, contracts ending. A problem shows inside its figure (under 10% left, a position short, an unlisted contract within 60 days).
-5. **For you** (`ForYouCard`), with "Shortlists →":
-   - shortlisted players now listed;
-   - "✦ Ask TransferX", opening today's briefing or the scout report in a sheet.
-
-   Hidden with no hits and no AI.
-6. **Setup line** (`SetupLine`), while setup is unfinished. It opens the checklist in a sheet.
+3. **Waiting on you** (`WaitingCard`, also on the agent's dashboard): its own white card with a 3px blue bar along the top and "5 to do" beside the title.
+   - One row per player: several offers for one of the club's own players become "3 offers to compare, best from Tottenham", with the highest amount, "First ends in 1 day" and a Compare button (`groupWaiting`). No best is named, and no amount shown, when one is a loan; no best is named when the top bidder is hidden or level with another.
+   - Earliest deadline first, whatever its kind; then the server's order. Under 24 hours, the row is tinted (`row-urgent-bg`).
+   - Each row has one button (Review, Respond, Compare, Open or Reply); only the first is solid. Five show, then "Show all 8".
+   - Nothing waiting: "Nothing needs you right now.", with no blue bar.
+   - **The counts agree:** the menu, the bottom tabs and the Transfers page count these rows without approvals; this card and the app icon count them with approvals. The server's rule is `rows_waiting` (`app/dashboard/service.py`).
+   - **A member's own requests** waiting on an approver: a muted line below, not counted.
+4. **In progress, nothing for you to do** (`ClubTransfers`): no card, ruled rows on the page background in secondary text. The board's other open transfers, furthest stage first, with what each waits for. Four show (three on a phone), then "All transfers (2 more in progress)".
+5. **At a glance** (`AtAGlance`): four plain figures, each a link: transfer budget free, wage room a week, squad, contracts ending. A problem is the line under its label, in amber (under 10% left, a position short, an unlisted contract within 60 days). With no end date for most of the squad, contracts say "Not known" and "24 contracts missing", never "None".
+6. **For you** (`ForYouCard`), with "Shortlists": shortlisted players now listed; and, marked "Written by AI", today's briefing and the scout report, each in a sheet. Hidden with no hits and no AI.
+7. **Setup line** (`SetupLine`), above the transfers while setup is unfinished. It opens the checklist in a sheet.
 
 Layout by width is in [RESPONSIVE.md](./RESPONSIVE.md#club-dashboard).
 

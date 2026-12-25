@@ -65,7 +65,7 @@ const board = {
 };
 const waiting = [
   { kind: "deal", id: "d1", player_name: "M. Caicedo", club_name: "Chelsea", amount: 13_200_000,
-    reason: "Agent commission to answer", link: "/deals/M. Caicedo", deadline: null },
+    reason: "Agent commission to answer", link: "/deals/M. Caicedo", side: "BUYING", deadline: null },
 ];
 
 function serve(clubData = club()) {
@@ -84,6 +84,12 @@ function serve(clubData = club()) {
     };
     return Promise.resolve({ data: data[url] ?? null });
   });
+}
+
+/** The usual club, with this waiting on it. */
+function serveWaiting(items: object[]) {
+  api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: items }
+    : url === "/clubs/me" ? club() : url === "/board" ? board : null }));
 }
 
 beforeEach(() => {
@@ -119,53 +125,72 @@ describe("DashboardPage", () => {
     expect(within(band).queryByText("Add club colours")).toBeNull();
   });
 
-  it("Your transfers: waiting on you is the server's list, one button each, and each transfer once", async () => {
+  it("Waiting on you comes first, one button each, and each transfer shows once", async () => {
     renderWithProviders(<DashboardPage />);
-    const card = (await screen.findByRole("heading", { name: "Your transfers" })).closest("section")!;
-    expect(within(card).getByRole("link", { name: "All transfers →" })).toHaveAttribute("href", "/board");
-    const waitingGroup = (await within(card).findByRole("heading", { name: /Waiting on you/ })).closest("section")!;
-    expect(waitingGroup).toHaveTextContent(`Waiting on you ${waiting.length}`);
-    const [row] = within(waitingGroup).getAllByRole("listitem");
-    // One target, the button, with today's verb for a deal.
+    const group = (await screen.findByRole("heading", { name: "Waiting on you 1 to do" })).closest("section")!;
+    expect(group).toHaveClass("border-t-accent");
+    const [row] = within(group).getAllByRole("listitem");
     const links = within(row).getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName("Open: M. Caicedo, Agent commission to answer");
     expect(links[0]).toHaveAttribute("href", "/deals/M. Caicedo");
     expect(within(row).getByText("Buying from Chelsea")).toBeInTheDocument();
+    expect(await within(row).findByText("MID")).toBeInTheDocument();
+    expect(within(row).queryByText(/cash (in|out)/)).toBeNull();
     // Caicedo isn't repeated under In progress; completed deals don't show.
-    const progress = (await within(card).findByRole("heading", { name: /In progress/ })).closest("section")!;
+    const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
+    expect(group.compareDocumentPosition(progress)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(within(progress).queryByText("M. Caicedo")).toBeNull();
     expect(within(progress).queryByText("B. Saka")).toBeNull();
-    expect(within(progress).queryByText(/nothing for you yet/)).toBeNull();
+    expect(within(progress).getByRole("link", { name: "All transfers" })).toHaveAttribute("href", "/board");
   });
 
-  it("In progress: furthest stage first, at most three on a phone", async () => {
+  it("offers for one player are one row, urgent rows are tinted, and only the first button is solid", async () => {
+    const at = (h: number) => new Date(Date.now() + h * 3_600_000 + 60_000).toISOString();
+    const offer = (id: string, club: string, amount: number, h: number) => ({ kind: "offer", id, player_id: "rice", player_name: "D. Rice",
+      club_name: club, amount, reason: "New offer to answer", link: `/offers/${id}`, side: "SELLING", deadline: at(h) });
+    serveWaiting([offer("o1", "Tottenham", 33_500_000, 90), offer("o2", "Leeds", 20_000_000, 47),
+      { ...waiting[0], reason: "Complete the transfer", side: "BUYING", deadline: at(9) }]);
     renderWithProviders(<DashboardPage />);
-    const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
+    const group = (await screen.findByRole("heading", { name: "Waiting on you 2 to do" })).closest("section")!;
+    const [deal, rice] = within(group).getAllByRole("listitem");
+    expect(within(deal).getByText("9h left")).toBeInTheDocument();
+    expect(deal).toHaveClass("bg-row-urgent-bg");
+    expect(rice).not.toHaveClass("bg-row-urgent-bg");
+    expect(rice).toHaveTextContent("2 offers to compare, best from Tottenham");
+    expect(rice).toHaveTextContent("Selling to 2 clubs");
+    expect(within(rice).getByText("First ends in 1 day")).toBeInTheDocument();
+    expect(within(rice).getByRole("link")).toHaveAttribute("href", "/offers/o1");
+    expect(within(rice).getByRole("link")).toHaveTextContent("Compare");
+    expect(within(deal).getByRole("link")).toHaveClass("bg-accent");
+    expect(within(rice).getByRole("link")).not.toHaveClass("bg-accent");
+  });
+
+  it("In progress: furthest stage first, at most three on a phone, saying what each waits for", async () => {
+    renderWithProviders(<DashboardPage />);
+    const progress = (await screen.findByRole("heading", { name: "In progress nothing for you to do" })).closest("section")!;
     const rows = within(progress).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     ["R. Gravenberch", "A. Offer", "R. Calafiori"].forEach((name, i) => expect(within(rows[i]).getByText(name)).toBeInTheDocument());
-    expect(within(progress).queryByRole("link", { name: /more on Transfers/ })).toBeNull();
+    expect(within(rows[0]).getByRole("link")).toHaveAccessibleName(/^R\. Gravenberch, Buying from Chelsea, .*£13\.2M/);
   });
 
-  it("collapses more than five waiting rows behind Show all", async () => {
-    const many = Array.from({ length: 7 }, (_, i) => ({ ...waiting[0], id: `d${i}`, link: `/deals/x${i}` }));
-    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: many }
-      : url === "/clubs/me" ? club() : url === "/board" ? board : null }));
+  it("shows five waiting rows, then all", async () => {
+    serveWaiting(Array.from({ length: 7 }, (_, i) => ({ ...waiting[0], id: `d${i}`, link: `/deals/x${i}` })));
     renderWithProviders(<DashboardPage />);
-    const group = (await screen.findByRole("heading", { name: /Waiting on you/ })).closest("section")!;
+    const group = (await screen.findByRole("heading", { name: "Waiting on you 7 to do" })).closest("section")!;
     expect(within(group).getAllByRole("listitem")).toHaveLength(5);
     await userEvent.setup().click(within(group).getByRole("button", { name: "Show all 7" }));
     expect(within(group).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(group).queryByRole("button")).toBeNull();
   });
 
-  it("says nothing needs you, with the hint on In progress, when nothing waits", async () => {
-    api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: [] }
-      : url === "/clubs/me" ? club() : url === "/board" ? board : null }));
+  it("says nothing needs you, in the same place, when nothing waits", async () => {
+    serveWaiting([]);
     renderWithProviders(<DashboardPage />);
-    expect(await screen.findByText("Nothing needs you right now.")).toBeInTheDocument();
-    expect(screen.getByText(/nothing for you yet/)).toBeInTheDocument();
+    expect(await screen.findByText("Nothing needs you right now.")).not.toHaveClass("border-t-accent");
     expect(screen.queryByRole("heading", { name: /Waiting on you/ })).toBeNull();
+    expect(await screen.findByRole("heading", { name: /In progress/ })).toBeInTheDocument();
   });
 
   it("At a glance: four figures, each a link, with problems inside them", async () => {
@@ -175,12 +200,13 @@ describe("DashboardPage", () => {
     await within(glance).findByText("J. Jorginho in 45 days");
     const links = within(glance).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/club/finance", "/club/finance", "/club", "/club"]);
-    expect(links[0]).toHaveTextContent("Budget free£232.5Mof £260M"); // phone: the short label
+    expect(links[0]).toHaveTextContent("Transfer budget freeof £260M£232.5M");
     // Two forwards against a minimum of three.
-    expect(within(links[2]).getByText("Need 1 FWD")).toHaveClass("text-danger-text");
+    expect(within(links[2]).getByText("Need 1 FWD")).toHaveClass("text-warning-text");
     // Jorginho's contract ends in 45 days and he isn't listed.
     expect(within(links[3]).getByText("J. Jorginho in 45 days")).toBeInTheDocument();
-    expect(within(links[3]).getByText("1")).toHaveClass("text-warning-text");
+    // The problem is in the words; the figure stays plain.
+    expect(within(links[3]).getByText("1")).toHaveClass("text-text");
   });
 
   it("warns on a nearly spent budget inside its figure", async () => {
@@ -188,11 +214,11 @@ describe("DashboardPage", () => {
     renderWithProviders(<DashboardPage />);
     const glance = (await screen.findByRole("heading", { name: "At a glance" })).closest("section")!;
     const budget = within(glance).getAllByRole("link")[0];
-    expect(within(budget).getByText("Only 8% left")).toBeInTheDocument();
-    expect(within(budget).getByText("£20M")).toHaveClass("text-warning-text");
+    expect(within(budget).getByText("Only 8% left")).toHaveClass("text-warning-text");
+    expect(within(budget).getByText("£20M")).toHaveClass("text-text");
   });
 
-  it("In progress shows +N more on Transfers past its limit", async () => {
+  it("In progress says how many more there are", async () => {
     const more = { ...board, columns: board.columns.map((c) => c.key === "offers"
       ? { ...c, cards: ["B", "C", "D"].map((n) => card(`${n}. Extra`, "offers")) } : c) };
     api.get.mockImplementation((url: string) => Promise.resolve({ data: url === "/clubs/me/dashboard" ? { waiting_on_you: waiting }
@@ -200,7 +226,7 @@ describe("DashboardPage", () => {
     renderWithProviders(<DashboardPage />);
     const progress = (await screen.findByRole("heading", { name: /In progress/ })).closest("section")!;
     expect(within(progress).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(progress).getByRole("link", { name: "+2 more on Transfers →" })).toHaveAttribute("href", "/board");
+    expect(within(progress).getByRole("link", { name: "All transfers (2 more in progress)" })).toHaveAttribute("href", "/board");
   });
 
   it("hides For you with no shortlist hits and no AI", async () => {
@@ -221,7 +247,7 @@ describe("DashboardPage", () => {
   it("has only the three blocks: none of the old cards", async () => {
     renderWithProviders(<DashboardPage />);
     await screen.findByRole("heading", { name: "At a glance" });
-    for (const gone of ["Recently completed", "Money", "Your squad", "Needs you", "Transfers in progress", "For you in the market"]) {
+    for (const gone of ["Recently completed", "Money", "Your squad", "Needs you", "Transfers in progress", "For you in the market", "Your transfers"]) {
       expect(screen.queryByRole("heading", { name: gone })).toBeNull();
     }
     expect(screen.queryByText("Also")).toBeNull();

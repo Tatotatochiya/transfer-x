@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "../lib/api";
+import { groupWaiting } from "../components/dashboard/transfers";
 import type { DashboardItem, DashboardResponse } from "../types/api";
 
 /**
@@ -29,7 +30,13 @@ export function countByKind(items: DashboardItem[] | undefined): Record<Dashboar
   return counts;
 }
 
-/** Transfers waiting on this club: offers, deals and enquiries, not approvals, which aren't on the board. */
+/** Transfers waiting on this club: offers, deals and enquiries, not approvals, which
+ *  aren't on the board. Counted in rows: several offers for one player are one. */
 export function transfersWaiting(items: DashboardItem[] | undefined): number {
-  return (items ?? []).filter((i) => i.kind !== "approval").length;
+  return groupWaiting((items ?? []).filter((i) => i.kind !== "approval")).length;
+}
+
+/** Everything waiting on this person, approvals too: the Dashboard and the app icon. */
+export function everythingWaiting(items: DashboardItem[] | undefined): number {
+  return groupWaiting(items ?? []).length;
 }

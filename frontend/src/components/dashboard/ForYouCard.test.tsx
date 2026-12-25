@@ -24,11 +24,11 @@ describe("ForYouCard", () => {
 
   it("lists a shortlisted player now listed, one on a phone, then +N more", () => {
     renderWithProviders(<ForYouCard hits={[hit("A. Garnacho"), hit("B. Other", null)]} />);
-    expect(screen.getByRole("link", { name: /A\. Garnacho.*On your Wingers shortlist · now listed.*£31M/ }))
+    expect(screen.getByRole("link", { name: /A\. Garnacho.*On your Wingers shortlist, now listed.*£31M.*For sale/ }))
       .toHaveAttribute("href", "/sales/s-A. Garnacho");
     expect(screen.queryByText("B. Other")).toBeNull();
-    expect(screen.getByRole("link", { name: "+1 more →" })).toHaveAttribute("href", "/scouting/shortlists");
-    expect(screen.queryByText("✦ Ask TransferEx")).toBeNull();
+    expect(screen.getByRole("link", { name: "Shortlists (1 more)" })).toHaveAttribute("href", "/scouting/shortlists");
+    expect(screen.queryByText("Written by AI")).toBeNull();
   });
 
   it("with AI and no hits: says so, and the two AI buttons open their sheets", async () => {
