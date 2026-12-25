@@ -45,7 +45,14 @@ export interface DealStatusView {
   strips: StatusStrip[];
 }
 
-export interface RealWorld { hold: string | null; window: string | null; note?: string | null }
+export interface RealWorld {
+  hold: string | null;
+  window: string | null;
+  note?: string | null;
+  /** When the buying club's window opens, and whose it is, for Key dates. */
+  window_opens_at?: string | null;
+  window_country?: string | null;
+}
 
 export interface StatusViewer {
   side: "buyer" | "seller" | null;
@@ -93,20 +100,14 @@ function termsSentence(t: Pick<PersonalTerms, "wage_weekly" | "length_years" | "
   return [w, contractSpan(t.contract_end_date, t.length_years)].filter(Boolean).join(" ");
 }
 
-/** The real-world and window notices, as strips (rule R-e). */
+/** Why completion waits on TransferEx staff, as a strip (rule R-e). A closed
+ *  window is in Key dates, and a loan elsewhere is a line under the terms. */
 export function realWorldStrips(rw: RealWorld | undefined): StatusStrip[] {
-  if (!rw) return [];
-  const out: StatusStrip[] = [];
-  if (rw.hold) out.push({
+  if (!rw?.hold) return [];
+  return [{
     title: "Completion on hold: moved in real life",
     body: `${rw.hold} Talks and paperwork carry on as normal. Only completing the transfer waits.`,
-  });
-  if (rw.window) out.push({
-    title: "Completes when the transfer window opens",
-    body: `${rw.window} Talks and paperwork carry on as normal. Both clubs are told when it opens.`,
-  });
-  if (!rw.hold && rw.note) out.push({ title: "Moved in real life", body: rw.note });
-  return out;
+  }];
 }
 
 /** The consent-pending body, as the personal-terms banner put it. */
@@ -161,7 +162,7 @@ function row(deal: Deal, v: StatusViewer): Row {
       const next = [...deal.instalments].filter((i) => !i.paid).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
       body = next ? `Next instalment: ${formatCompact(Number(next.amount))} due ${formatDate(next.due_date)}.` : "All instalments are paid.";
     } else if (hasFee(deal)) {
-      body = "Paid on completion.";
+      body = `The ${formatCompact(Number(deal.agreed_fee))}${isLoan(deal) ? " loan" : ""} fee was paid on completion.`;
     }
     return {
       tone: "done", overline: "Completed", meta: deal.completed_at ? formatDate(deal.completed_at) : undefined, headline, body,
@@ -171,14 +172,13 @@ function row(deal: Deal, v: StatusViewer): Row {
 
   // 3–5: confirmed, only completion left.
   if (deal.stage === "CONFIRMED") {
-    const strips = realWorldStrips(rw);
-    const held = rw?.hold ? strips[0] : rw?.window ? strips.find((s) => s.title.startsWith("Completes")) : undefined;
-    if (held) {
-      return {
-        tone: "hold", overline: "Completion on hold",
-        headline: rw?.hold ? `Completion waits: ${P} has moved in real life` : "Completes when the transfer window opens",
-        body: held.body, strips: strips.filter((s) => s !== held),
-      };
+    if (rw?.hold) {
+      return { tone: "hold", overline: "Completion on hold", headline: `Completion waits: ${P} has moved in real life`,
+        body: realWorldStrips(rw)[0].body };
+    }
+    if (rw?.window) {
+      return { tone: "hold", overline: "Completion on hold", headline: "Completes when the transfer window opens",
+        body: "The paperwork is done. Both clubs are told when the window opens." };
     }
     if (party) {
       return {
@@ -236,6 +236,8 @@ function row(deal: Deal, v: StatusViewer): Row {
       return {
         tone: "wait", overline: viaAgent ? "Waiting on the agent" : `Waiting on ${B}`,
         headline: `${viaAgent ? A : B} is preparing ${P}'s personal terms`,
+        // Only the buying club is notified when an agent proposes them.
+        body: party && v.side === "buyer" && viaAgent ? "Nothing for you to do. You'll get an alert when they're ready." : undefined,
         secondary: party ? { kind: "open-messages", label: "Open messages" } : undefined,
       };
     }
@@ -322,7 +324,7 @@ function row(deal: Deal, v: StatusViewer): Row {
       }
     }
     if (party) {
-      if (!proposed) return { tone: "wait", overline: "Waiting on the agent", headline: `${A} hasn't proposed his commission yet`,
+      if (!proposed) return { tone: "wait", overline: "Waiting on the agent", headline: `${A} hasn't proposed their commission yet`,
         body: `Personal terms start once ${B} agrees the commission.`, secondary: { kind: "open-messages", label: "Open messages" } };
       if (countered) {
         return { tone: "wait", overline: "Waiting on the agent",
@@ -377,6 +379,7 @@ export function getDealStatus(deal: Deal, viewer: StatusViewer): DealStatusView 
   }
   // R-b: idle.
   if (view.tone === "wait") {
+    view.body ??= "Nothing for you to do.";
     const idle = Math.floor((now.getTime() - new Date(deal.updated_at).getTime()) / DAY);
     if (idle >= 3) view.meta = `${idle} days without movement`;
   }
@@ -386,7 +389,7 @@ export function getDealStatus(deal: Deal, viewer: StatusViewer): DealStatusView 
   if (party && view.tone === "you" && !view.secondary) {
     view.secondary = { kind: "open-messages", label: other ? `Message ${other}` : "Open messages" };
   }
-  // R-e: real-world and window notices on open deals before Confirmed.
+  // R-e: a real-world hold on open deals before Confirmed.
   if (isOpen(deal) && deal.stage !== "CONFIRMED") view.strips = realWorldStrips(viewer.realWorld);
   return view;
 }

@@ -420,7 +420,7 @@ Order: header, steps, status panel and key dates, tabs, content.
 
    The offer page doesn't compare loans with the model, so it didn't need this.
 
-2. **Loan start dates in the past.** When a loan hasn't completed and `loan_start` is before today, show "This date has passed" in `warning-text` under the start date. Display only. Until the restyle gives the start date its own row, it reads "The start date has passed" under the loan period.
+2. **Loan start dates in the past.** When a loan hasn't completed and `loan_start` is before today, show "This date has passed" in `warning-text` under the start date. Display only. Until the restyle gives the start date its own row, it reads "The start date has passed" under the loan period. *The row arrived in step 9.*
 
 ### 8.3 My Club (`pages/club/MyClubPage.tsx`, `SquadTable`)
 
@@ -539,7 +539,18 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *The mark for your bid on the value range is gone: the offer page makes that comparison.*
    - *A game he wasn't rated in shows a dash, not 0.0.*
    - *"Who might want him" keeps its ✦ and purple until step 11.*
-9. **Deal page:** 8.2.
+9. **Deal page:** 8.2. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *The status panel and Key dates sit side by side from 1280px and stack below it.*
+   - *"← Back" stays. Everyone but the selling club also sees who he's leaving: "Loan to Fulham from Chelsea". The buying club reads "then you must buy".*
+   - *Only the buying club is told "You'll get an alert when they're ready", because only it gets one.*
+   - *The gap to the model keeps one decimal: "Total is 48.8% under". A low-confidence model says so there.*
+   - *Wage and contract, signing bonus, player consent, commission and medical are in a third card, "Player and agent", shown once there's something in it. They aren't under "Deal terms" because that card says its terms are fixed, and a proposed wage isn't.*
+   - *An agreed amount is written in full when the short form would round it: £20,250,000, not £20.3M. The header stays short.*
+   - *Buttons keep their labels ("Mark the agreement signed"). While a form is open in the panel, its button is the solid one.*
+   - *From 768px "Step 3 of 6" isn't repeated above the labelled steps.*
+   - *The country's name is left out when the window isn't one country's.*
+   - *The loan-elsewhere sentence changed on the server, so its notification reads the same.*
+   - *"Draft with AI" keeps its ✦ and purple until step 11.*
 10. **My Club:** 8.3.
 11. **Everything else:** section 9, then remove the tokens in 2.4.
 12. **Docs:** section 11, and captures.

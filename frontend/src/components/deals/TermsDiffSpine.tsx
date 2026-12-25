@@ -70,7 +70,7 @@ export default function TermsDiffSpine({ dealId, isBuyer }: { dealId: string; is
     const magnitude = formatCurrency(Math.abs(delta));
     return {
       text: `${worseForMe ? "−" : "+"}${magnitude}`,
-      className: worseForMe ? "text-danger-text" : "text-success-text",
+      className: worseForMe ? "text-warning-text" : "text-success-text",
     };
   }
 
@@ -133,7 +133,7 @@ export default function TermsDiffSpine({ dealId, isBuyer }: { dealId: string; is
         <div className="border-t border-rule px-5 py-3">
           <p className="text-small text-text-muted">
             Net change against version {latest.version_number - 1}:{" "}
-            <span className={netDelta < 0 ? "text-danger-text font-semibold" : "text-success-text font-semibold"}>
+            <span className={netDelta < 0 ? "text-warning-text font-semibold" : "text-success-text font-semibold"}>
               {netDelta < 0 ? "−" : "+"}{formatCurrency(Math.abs(netDelta))}
             </span>{" "}
             to you over the life of the deal.

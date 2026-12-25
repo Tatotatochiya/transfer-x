@@ -10,6 +10,7 @@ interface TabsProps {
   active: string;
   onChange: (key: string) => void;
   className?: string;
+  ariaLabel?: string;
 }
 
 /**
@@ -17,9 +18,9 @@ interface TabsProps {
  * across MyClubPage and others.
  * Controlled: the caller owns the active key.
  */
-export default function Tabs({ tabs, active, onChange, className = "" }: TabsProps) {
+export default function Tabs({ tabs, active, onChange, className = "", ariaLabel }: TabsProps) {
   return (
-    <div className={`flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`} role="tablist">
+    <div className={`flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`} role="tablist" aria-label={ariaLabel}>
       {tabs.map((tab) => {
         const isActive = tab.key === active;
         return (
@@ -28,7 +29,7 @@ export default function Tabs({ tabs, active, onChange, className = "" }: TabsPro
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`min-h-11 focus-visible:outline-offset-[-2px] lg:min-h-0 shrink-0 whitespace-nowrap border-b-[3px] px-4 py-2.5 text-body transition-colors ${
+            className={`min-h-11 focus-visible:outline-offset-[-2px] lg:min-h-0 shrink-0 whitespace-nowrap border-b-[3px] px-2.5 py-2.5 sm:px-4 text-body transition-colors ${
               isActive
                 ? "border-accent font-semibold text-selected-text"
                 : "border-transparent font-medium text-text-secondary hover:text-text"

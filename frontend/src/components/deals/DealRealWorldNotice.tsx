@@ -10,6 +10,8 @@ export interface DealRealWorld {
   /** The buying club's transfer window is closed: it completes once it opens. */
   window: string | null;
   window_opens_at: string | null;
+  /** Whose window that is; null when it isn't one country's. */
+  window_country: string | null;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface DealRealWorld {
  * (players/real_world.deal_notice), or the buying club's transfer window is
  * closed (transfer_window/service.completion_hold). Completion is refused
  * while either holds; talks and paperwork carry on. The deal room's status
- * card says so (deal-room-focus §5.2, row 3 and R-e).
+ * card and Key dates say so (deal-room-focus §5.2, app-refresh 8.2).
  */
 export function useDealRealWorld(dealId: string | undefined, open: boolean) {
   return useQuery<DealRealWorld>({

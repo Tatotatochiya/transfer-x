@@ -136,15 +136,21 @@ async def completion_hold(db: AsyncSession, deal) -> str | None:
             f"the {nxt.name} window opens on {_day(nxt.opens_at)}.")
 
 
-async def hold_until(db: AsyncSession, deal) -> datetime | None:
-    """When a held deal can complete: the next window's opening, if set."""
+async def next_opening(db: AsyncSession, deal) -> TransferWindow | None:
+    """The window a held deal waits for, if one is set. Its `country` is None
+    when the buying club's country has no windows of its own."""
     if not waits_for_window(deal):
         return None
     windows = await windows_for(db, await club_country(db, deal.buyer_club_id))
     now = _now()
     if not windows or _current(windows, now) is not None:
         return None
-    nxt = _next(windows, now)
+    return _next(windows, now)
+
+
+async def hold_until(db: AsyncSession, deal) -> datetime | None:
+    """When a held deal can complete: the next window's opening, if set."""
+    nxt = await next_opening(db, deal)
     return _utc(nxt.opens_at) if nxt else None
 
 

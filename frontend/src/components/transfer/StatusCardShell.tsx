@@ -13,11 +13,13 @@ const TONE: Record<StatusCardTone, { bar: string; overline: string }> = {
 };
 
 /** The card's box alone: for a status card whose content is replaced (the offer page's inline counter). */
-export function StatusCardFrame({ labelledBy, tone, children }: { labelledBy: string; tone: StatusCardTone; children: ReactNode }) {
+export function StatusCardFrame({ labelledBy, tone, className = "", children }: {
+  labelledBy: string; tone: StatusCardTone; className?: string; children: ReactNode;
+}) {
   return (
     <section
       aria-labelledby={labelledBy}
-      className={`border border-t-[3px] border-border bg-surface p-4 sm:px-5 sm:py-[18px] ${TONE[tone].bar}`}
+      className={`border border-t-[3px] border-border bg-surface p-4 sm:px-5 sm:py-[18px] ${TONE[tone].bar} ${className}`}
     >
       {children}
     </section>
@@ -35,7 +37,7 @@ export function StatusCardFrame({ labelledBy, tone, children }: { labelledBy: st
  * so it has tabIndex -1 and the id `headlineId`.
  */
 export default function StatusCardShell({
-  tone, overline, meta, tag, headline, headlineId, body, children, actions, footer,
+  tone, overline, meta, tag, headline, headlineId, body, children, actions, footer, stacked = false, className,
 }: {
   tone: StatusCardTone;
   overline: string;
@@ -48,9 +50,12 @@ export default function StatusCardShell({
   children?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  /** The buttons in a row under the text, for a card that shares its row (the deal page). */
+  stacked?: boolean;
+  className?: string;
 }) {
   return (
-    <StatusCardFrame labelledBy={headlineId} tone={tone}>
+    <StatusCardFrame labelledBy={headlineId} tone={tone} className={className}>
       <div className="flex min-h-[22px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="text-small text-text-secondary">
           <span className={`font-semibold ${TONE[tone].overline}`}>{overline}</span>
@@ -58,8 +63,8 @@ export default function StatusCardShell({
         </p>
         {tag}
       </div>
-      <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-start lg:gap-7">
-        <div className="min-w-0 sm:flex-[1_1_360px] lg:flex-1">
+      <div className={`mt-1 flex flex-col gap-4 ${stacked ? "" : "sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-start lg:gap-7"}`}>
+        <div className={`min-w-0 ${stacked ? "" : "sm:flex-[1_1_360px] lg:flex-1"}`}>
           <h2 id={headlineId} tabIndex={-1} className="text-headline font-bold text-text focus:outline-none">
             {headline}
           </h2>
@@ -67,7 +72,9 @@ export default function StatusCardShell({
         </div>
         {children}
         {actions && (
-          <div className="flex flex-col gap-2 sm:mt-1 sm:flex-[0_0_220px] lg:w-[200px] lg:flex-none">
+          <div className={`flex flex-col gap-2 ${stacked
+            ? "sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 sm:[&_a]:w-auto sm:[&_button]:w-auto"
+            : "sm:mt-1 sm:flex-[0_0_220px] lg:w-[200px] lg:flex-none"}`}>
             {actions}
           </div>
         )}

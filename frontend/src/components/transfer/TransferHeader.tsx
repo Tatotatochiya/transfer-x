@@ -11,21 +11,15 @@ const POS_CLASS: Record<string, string> = {
 };
 
 /**
- * Who a transfer is for, shared by the deal room and the offer page
- * (deal-room-focus §5.1, offer-room-focus §5.1): the player as the page's
- * only h1, the route between the clubs, and the amount. No status: the
- * status card says it. `routeFrom` / `routeTo` are nodes so a masked buyer
- * can be plain text; the offer page passes `sub` in place of the route.
+ * Who an offer is for (offer-room-focus §5.1): the player as the page's only
+ * h1, a line on which way he goes (`sub`), and the amount. No status: the
+ * status card says it. The deal page has its own (DealHeader).
  */
-export default function TransferHeader({ player, routeFrom, routeTo, sub, amount, facts, lgSubExtra, moreMenu }: {
+export default function TransferHeader({ player, sub, amount, facts, moreMenu }: {
   player: { id: string; name: string | null; position: string | null; photoUrl: string | null };
-  routeFrom?: ReactNode;
-  routeTo?: ReactNode;
-  /** Used instead of the route line when given. */
-  sub?: ReactNode;
+  sub: ReactNode;
   amount?: ReactNode;
   facts?: ReactNode;
-  lgSubExtra?: ReactNode;
   moreMenu: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -55,15 +49,7 @@ export default function TransferHeader({ player, routeFrom, routeTo, sub, amount
           <h1 className="text-title-sm font-bold tracking-[-0.01em] text-text sm:text-title">
             <PlayerLink id={player.id} name={name} fallback="Unknown player" />
           </h1>
-          {sub ?? (
-            <p className="mt-0.5 text-small text-text-secondary">
-              {pos && <>{pos} · </>}
-              {routeFrom}
-              {" → "}
-              {routeTo}
-              {lgSubExtra && <span className="hidden lg:inline"> · {lgSubExtra}</span>}
-            </p>
-          )}
+          {sub}
         </div>
         {amount != null && (
           <div className="hidden shrink-0 text-right sm:block">

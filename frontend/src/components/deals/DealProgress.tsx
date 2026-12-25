@@ -21,11 +21,13 @@ function shape(i: number): string {
  * the row without its labels, "Step 3 of 6: Personal terms" above it, and the
  * stages in full one tap away.
  */
-export default function DealProgress({ deal, negotiation, yourMove }: {
+export default function DealProgress({ deal, negotiation, yourMove, lineOnly = false }: {
   deal: Deal;
   negotiation: AgentNegotiation | null | undefined;
   /** The status card's tone is "you". */
   yourMove: boolean;
+  /** Just "Step 3 of 6: Personal terms": a phone's Messages tab. */
+  lineOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const stages = dealStages(deal, negotiation);
@@ -43,15 +45,20 @@ export default function DealProgress({ deal, negotiation, yourMove }: {
   });
   const name = STAGE_LONG[stages[step - 1] ?? deal.stage];
 
+  const line = (
+    <p className="text-body text-text-secondary">
+      {collapsed ? `Collapsed at ${STAGE_LONG[deal.stage].toLowerCase()}` : completed ? "Done" : (
+        <>Step {step} of {stages.length}: <strong className="font-semibold text-text">{name}</strong>{yourMove && ", your move"}</>
+      )}
+    </p>
+  );
+  if (lineOnly) return line;
+
   return (
     <section aria-label="Progress">
       {/* Under 768px, where six labels would be cut off */}
       <div className="md:hidden">
-        <p className="text-body text-text-secondary">
-          {collapsed ? `Collapsed at ${STAGE_LONG[deal.stage].toLowerCase()}` : (
-            <>Step {step} of {stages.length}: <strong className="font-semibold text-text">{name}</strong>{yourMove && ", your move"}</>
-          )}
-        </p>
+        {line}
         <div aria-hidden className="mt-1.5 flex">
           {steps.map((s, i) => (
             <span key={s.key} className={`flex h-[26px] flex-1 items-center justify-center text-caption font-bold ${shape(i)} ${s.colour}`}>

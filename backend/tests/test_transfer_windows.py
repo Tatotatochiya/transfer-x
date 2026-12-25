@@ -90,6 +90,9 @@ async def test_a_closed_window_holds_completion_until_it_opens(client: AsyncClie
     assert notice["window"].startswith("The transfer window in England is closed.")
     assert "the January 2027 window opens on" in notice["window"]
     assert notice["window_opens_at"][:10] == w.opens_at.date().isoformat()
+    assert notice["window_country"] == "England"
+    # The selling club is told the buying club's window, not its own.
+    assert (await client.get(f"/deals/{deal_id}/real-world", headers=_auth_headers(market["seller"]))).json() == notice
 
     held = await client.post(f"/deals/{deal_id}/advance", headers=_auth_headers(market["buyer"]))
     assert held.status_code in (400, 409) and "transfer window in England is closed" in held.text

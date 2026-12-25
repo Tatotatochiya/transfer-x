@@ -192,7 +192,7 @@ function CommentThread({
               onDraft={setBody}
               onDrafted={draftTracking.drafted}
             />
-            <Button type="submit" variant="primary" size="sm" className="min-h-11 lg:min-h-0" loading={mutation.isPending} disabled={!body.trim()}>
+            <Button type="submit" variant="secondary" size="sm" className="min-h-11 lg:min-h-0" loading={mutation.isPending} disabled={!body.trim()}>
               Post
             </Button>
           </div>
