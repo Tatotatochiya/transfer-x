@@ -11,13 +11,12 @@ from typing import AsyncGenerator
 import litellm
 from sqlalchemy import nullslast, select
 
-from app.ai.client import _detect_provider, _resolve_api_key, chat
-from app.ai.context import build_market_context, build_player_context, build_shortlist_context, build_squad_context
+from app.ai.client import _detect_provider, _resolve_api_key, chat, model_options
+from app.ai.context import build_market_context, build_shortlist_context, build_squad_context
 from app.ai.prompts import (
     get_prompt,
     MARKET_RECOMMENDATIONS_USER,
     NL_SEARCH_PARSE,
-    PLAYER_FIT_USER,
     SHORTLIST_REVIEW_USER,
     SQUAD_ANALYSIS_USER,
 )
@@ -26,7 +25,6 @@ from app.ai.schemas import (
     NLPlayerSearchResult,
     NLSearchResponse,
     ParsedFilters,
-    PlayerFitResponse,
     PlayerRecommendation,
     RecommendedProfile,
     ShortlistPlayerAssessment,
@@ -130,6 +128,7 @@ async def stream_squad_analysis(
             messages=messages,
             api_key=_resolve_api_key(),
             stream=True,
+            **model_options(settings.llm_model),
         )
 
         async for chunk in response:
@@ -153,6 +152,7 @@ async def stream_squad_analysis(
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 provider=_detect_provider(),
+                model=settings.llm_model,
             )
 
         yield f"data: {json.dumps({'type': 'done', 'result': result.model_dump()})}\n\n"
@@ -161,61 +161,6 @@ async def stream_squad_analysis(
     except Exception as exc:
         logger.exception("Error in stream_squad_analysis")
         yield f"data: {json.dumps({'type': 'error', 'detail': str(exc)})}\n\n"
-
-
-# ── Player Fit ─────────────────────────────────────────────────────────────────
-
-_FIT_CACHE_TTL = 3600
-_fit_cache: dict[str, tuple[float, PlayerFitResponse]] = {}
-
-
-async def assess_player_fit(
-    db: AsyncSession,
-    player_id: uuid.UUID,
-    club_id: uuid.UUID,
-    user_id: uuid.UUID | None = None,
-    force_refresh: bool = False,
-) -> PlayerFitResponse:
-    cache_key = f"{player_id}:{club_id}"
-    if not force_refresh:
-        cached = _fit_cache.get(cache_key)
-        if cached and time.monotonic() - cached[0] < _FIT_CACHE_TTL:
-            result = cached[1].model_copy()
-            result.cached = True
-            return result
-
-    player_data, squad_data = await asyncio.gather(
-        build_player_context(db, player_id, viewer_club_id=club_id),
-        build_squad_context(db, club_id),
-    )
-    if not player_data:
-        raise ValueError(f"Player {player_id} not found")
-    if not squad_data:
-        raise ValueError(f"Club {club_id} not found")
-
-    messages = [
-        {"role": "system", "content": get_prompt("SYSTEM_SCOUT")},
-        {
-            "role": "user",
-            "content": get_prompt("PLAYER_FIT_USER").format(
-                player_json=json.dumps(player_data, indent=2),
-                squad_json=json.dumps(squad_data, indent=2),
-            ),
-        },
-    ]
-
-    raw = await chat(messages, user_id=user_id, endpoint="player-fit")
-    data = json.loads(_strip_fences(raw))
-
-    result = PlayerFitResponse(
-        fit_score=int(data.get("fit_score", 0)),
-        summary=data.get("summary", ""),
-        strengths=data.get("strengths", []),
-        concerns=data.get("concerns", []),
-        cached=False,
-    )
-    _fit_cache[cache_key] = (time.monotonic(), result)
-    return result
 
 
 # ── Market Recommendations ─────────────────────────────────────────────────────

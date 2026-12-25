@@ -1697,11 +1697,14 @@ export interface SquadAnalysisResponse {
   cached: boolean;
 }
 
+export type FitVerdict = "FILLS_A_GAP" | "UPGRADE" | "COVER" | "NOT_NEEDED";
+
 export interface PlayerFitResponse {
-  fit_score: number;
-  summary: string;
-  strengths: string[];
-  concerns: string[];
+  verdict: FitVerdict;
+  reason: string;
+  /** At most two of each. */
+  points_for: string[];
+  points_against: string[];
   cached: boolean;
 }
 

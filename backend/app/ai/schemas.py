@@ -1,3 +1,4 @@
+from enum import Enum
 from typing import Any, Literal
 import uuid
 
@@ -28,11 +29,19 @@ class SquadAnalysisResponse(BaseModel):
     cached: bool = False
 
 
+class FitVerdict(str, Enum):
+    FILLS_A_GAP = "FILLS_A_GAP"
+    UPGRADE = "UPGRADE"
+    COVER = "COVER"
+    NOT_NEEDED = "NOT_NEEDED"
+
+
 class PlayerFitResponse(BaseModel):
-    fit_score: int
-    summary: str
-    strengths: list[str]
-    concerns: list[str]
+    """At most two points each way (app/ai/fit.py)."""
+    verdict: FitVerdict
+    reason: str
+    points_for: list[str]
+    points_against: list[str]
     cached: bool = False
 
 

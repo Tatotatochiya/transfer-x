@@ -1,142 +1,76 @@
 import { useState } from "react";
 
 import { usePlayerFit } from "../../hooks/useAI";
+import { getApiError } from "../../lib/utils";
+import type { FitVerdict } from "../../types/api";
+import Button from "../ui/Button";
 import Spinner from "../ui/Spinner";
 
-const SCORE_RING_R = 28;
-const SCORE_RING_CIRC = 2 * Math.PI * SCORE_RING_R;
+const VERDICT: Record<FitVerdict, string> = {
+  FILLS_A_GAP: "Fills a gap",
+  UPGRADE: "An upgrade, not a need",
+  COVER: "Cover",
+  NOT_NEEDED: "Not needed",
+};
 
-function ScoreRing({ score }: { score: number }) {
-  const filled = (score / 100) * SCORE_RING_CIRC;
-  const colour =
-    score >= 70 ? "var(--color-success)" : score >= 45 ? "var(--color-warning-fill)" : "var(--color-danger)";
-  const label =
-    score >= 70 ? "Good fit" : score >= 45 ? "Possible fit" : "Poor fit";
-  const labelColour =
-    score >= 70 ? "text-success-text" : score >= 45 ? "text-warning-text" : "text-danger-text";
-
-  return (
-    <div className="flex items-center gap-4">
-      <div className="relative shrink-0">
-        <svg width="72" height="72" className="-rotate-90">
-          <circle cx="36" cy="36" r={SCORE_RING_R} fill="none" stroke="var(--color-border)" strokeWidth="6" />
-          <circle
-            cx="36" cy="36" r={SCORE_RING_R}
-            fill="none"
-            stroke={colour}
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeDasharray={`${filled} ${SCORE_RING_CIRC}`}
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-headline font-bold text-text leading-none">{score}</span>
-          <span className="text-small text-text-muted leading-none mt-0.5">/ 100</span>
-        </div>
-      </div>
-      <div>
-        <p className={`text-body font-bold ${labelColour}`}>{label}</p>
-        <p className="text-small text-text-muted mt-0.5">Squad fit score</p>
-      </div>
-    </div>
-  );
-}
-
-interface PlayerFitCardProps {
-  playerId: string;
-}
-
-export function PlayerFitCard({ playerId }: PlayerFitCardProps) {
-  const [enabled, setEnabled] = useState(false);
-  const { data, isFetching, error } = usePlayerFit(playerId, enabled);
-
-  if (!enabled) {
-    return (
-      <div className="flex h-full flex-col justify-between rounded-xl bg-ai-bg p-4 ring-1 ring-ai-ring shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-        <div>
-          <span className="text-caption font-bold text-ai-text">✦ AI Squad Fit</span>
-          <p className="mt-1.5 text-small text-text-secondary">
-            Check how well this player profiles against your squad depth and age curve.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setEnabled(true)}
-          className="mt-3 w-full rounded-lg bg-accent px-3 py-2 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors"
-        >
-          ✦ Analyse squad fit
-        </button>
-      </div>
-    );
-  }
+/**
+ * Would this player help your club? A verdict in words, the one fact behind
+ * it, and at most two points each way. The server holds it to that length.
+ */
+export function PlayerFitCard({ playerId }: { playerId: string }) {
+  const [asked, setAsked] = useState(false);
+  const { data, isFetching, error, refetch } = usePlayerFit(playerId, asked);
+  const points = data ? [
+    ...data.points_for.map((text) => ({ side: "For", text })),
+    ...data.points_against.map((text) => ({ side: "Against", text })),
+  ] : [];
 
   return (
-    <div className="rounded-xl bg-surface ring-1 ring-ai-ring overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-      <div className="border-b border-rule bg-ai-bg px-4 py-3">
-        <span className="text-body font-semibold text-ai-text">✦ AI Squad Fit</span>
-      </div>
+    <section aria-labelledby="squad-fit" className="flex h-full flex-col bg-surface p-4 ring-1 ring-border">
+      <h2 id="squad-fit" className="text-caption font-semibold text-text-secondary">
+        Squad fit{data && !isFetching && <span className="font-normal text-text-muted"> · written by AI</span>}
+      </h2>
 
-      {isFetching && (
-        <div className="flex items-center gap-2 px-4 py-4 text-small text-text-muted">
-          <Spinner size="sm" />
-          Analysing fit…
-        </div>
+      {!asked && (
+        <>
+          <p className="mb-3 mt-1.5 text-small text-text-secondary">Would this player help your squad?</p>
+          <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => setAsked(true)}>
+            Check squad fit
+          </Button>
+        </>
       )}
 
-      {error && !isFetching && (
-        <p className="px-4 py-3 text-small text-danger-text">
-          {(error as { response?: { data?: { detail?: string } } }).response?.data?.detail ??
-            "Analysis failed."}
+      {isFetching && (
+        <p role="status" className="mt-2 flex items-center gap-2 text-small text-text-muted">
+          <Spinner size="sm" /> Checking against your squad…
         </p>
       )}
 
-      {data && !isFetching && (
-        <div className="divide-y divide-rule-faint">
-          {/* Score + verdict */}
-          <div className="px-4 py-4">
-            <ScoreRing score={data.fit_score} />
-          </div>
-
-          {/* Summary */}
-          <div className="px-4 py-3">
-            <p className="text-small leading-relaxed text-text-muted">{data.summary}</p>
-          </div>
-
-          {/* Strengths */}
-          {data.strengths.length > 0 && (
-            <div className="px-4 py-3">
-              <p className="mb-2 text-caption font-semibold text-success-text">
-                Strengths
-              </p>
-              <ul className="space-y-1.5">
-                {data.strengths.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="mt-0.5 shrink-0 text-success-text">✓</span>
-                    <span className="text-small text-text-secondary leading-snug">{s}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Concerns */}
-          {data.concerns.length > 0 && (
-            <div className="px-4 py-3">
-              <p className="mb-2 text-caption font-semibold text-warning-text">
-                Concerns
-              </p>
-              <ul className="space-y-1.5">
-                {data.concerns.map((c, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="mt-0.5 shrink-0 text-warning-text">⚠</span>
-                    <span className="text-small text-text-secondary leading-snug">{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+      {asked && error && !isFetching && (
+        <>
+          <p className="mb-3 mt-1.5 text-small text-danger-text">{getApiError(error, "We couldn't check the fit just now.")}</p>
+          <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => refetch()}>Try again</Button>
+        </>
       )}
-    </div>
+
+      {data && !isFetching && !error && (
+        <>
+          <p className={`mt-1 text-headline font-bold ${data.verdict === "FILLS_A_GAP" ? "text-success-text" : "text-text"}`}>
+            {VERDICT[data.verdict]}
+          </p>
+          <p className="mt-0.5 text-body text-text-secondary">{data.reason}</p>
+          {points.length > 0 && (
+            <ul className="mt-2.5 space-y-1 border-t border-rule pt-2.5">
+              {points.map((p) => (
+                <li key={p.text} className="flex gap-2 text-small text-text-secondary">
+                  <span className="w-14 shrink-0 font-semibold text-text">{p.side}</span>
+                  <span>{p.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   );
 }
