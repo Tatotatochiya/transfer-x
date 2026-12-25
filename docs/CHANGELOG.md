@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-22
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -25,6 +25,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **What a player is worth, on the offer form (review R-12):** his photo, age and club, with the asking price, model value and range, last fee and contract end above the fee field, on desktop and phone.
+- **Choose players to compare (review R-18):** `/compare` with nobody chosen now has a search for each player. It used to be a line of text.
 - **A browser test and a lint in CI (review R-10):** every pull request now takes a transfer from listing to completion in a real browser, on desktop and phone, Lite included, and checks the React hooks rules. See [testing strategy](./engineering/testing-strategy.md#browser-test).
 - **Sellers choose what bidders see (review R-05, [ADR 0016](./product/decisions/0016-the-seller-chooses-what-bidders-see.md)):** nothing (the default), that there is other interest, or where their offer ranks. It's set when listing and can be changed on the listing (`PUT /sales/{id}/bidder-visibility`). Notifications follow it. Migration 0135 sets listings already open to "Nothing".
 - **Staff can reset someone's two-factor:** "Reset two-factor" on Admin → Users, for anyone who lost their phone and recovery codes. It asks how staff checked it's them (audited), signs them out everywhere, emails them, and restarts their 14 days. Staff can't reset their own.
@@ -34,6 +36,9 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **A counter is never called an offer (review R-11):** on the buyer's offer page the selling club's figure reads "They ask", "Their ask" and "Their counter", and the buyer's own bid reads "Your offer". The header says whose figure it shows, and the rival-offers card no longer repeats the buyer's offer.
+- **"Last transfer" follows a completed TransferEx transfer (review R-14):** the player page shows the date and clubs, for signed-in members, and keeps the older fee as "Last fee on record". The ledger returns it as `last_move`, without a fee. Loans and test deals don't count, and valuations are unchanged.
+- **Small wording and display faults (review R-18):** "joined Arsenal" rather than "is a Arsenal player"; the player's full name in the deal's steps; Lite greets a person by first name, or no name at all; one set of colours for form scores; listing cards say "Open to offers" once, and "No guide price" when there isn't one; offer statuses in plain words in the order books; no empty strip under "Your move".
 - **Product rules D1 to D5 confirmed (ADR 0015):** members-only market with undisclosed fees, personal terms between buyer and player (no wage on offers), confirmed deals cancelled only together, deals starting at personal terms, and the Finance role, all as built.
 - **Rival bid levels need half the asking price (TX-34):** a buyer sees where their bid stands only if it's at least half the asking price or reference value (was a quarter).
 - **Real-world loans (TX-23):** staff can enter the weekly wage a TransferEx club pays a player on loan from an outside club, held against its wage budget until the loan ends; recording several loans now shows each player and his terms to check first.

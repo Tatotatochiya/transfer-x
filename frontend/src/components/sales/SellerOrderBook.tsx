@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import type { OrderBook, OrderBookEntry } from "../../types/api";
 import Spinner from "../ui/Spinner";
+import type { OfferStatus } from "../../types/enums";
+import { offerStatusLabel } from "../../lib/badges";
 import { formatCurrency } from "../../lib/utils";
 import { isLoan, offerHeadline } from "../../lib/offerTerms";
 import FallbackImage from "../ui/FallbackImage";
@@ -145,7 +147,7 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
             {/* Status + accept button row */}
             <div className="relative mt-1.5 flex items-center justify-between pl-9">
               <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
-                {entry.status}
+                {offerStatusLabel(entry.status as OfferStatus)}
               </span>
               {isOpen && (
                 isCurrent ? (
@@ -188,7 +190,7 @@ export default function SellerOrderBook({ saleId, playerId, isOpen, selectedId }
                     </p>
                   </div>
                   <span className={`rounded-full px-2 py-0.5 text-caption font-semibold ${STATUS_VARIANT[entry.status] ?? "bg-surface-inset text-text-muted"}`}>
-                    {entry.status}
+                    {offerStatusLabel(entry.status as OfferStatus)}
                   </span>
                 </div>
               </div>

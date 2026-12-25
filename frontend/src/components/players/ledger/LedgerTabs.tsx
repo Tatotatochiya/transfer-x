@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import { formText } from "../../../lib/form";
 import type { LedgerInjury, LedgerSeason, LedgerStats, PlayerLedger } from "../../../types/api";
 import { ClubCell, MUTED, SeasonLedger, type LedgerRowSpec } from "./SeasonLedger";
 
@@ -131,7 +132,7 @@ export function FormStrip({ form }: { form: PlayerLedger["form"] }) {
       </div>
       {form.score != null && (
         <p className="tabular-nums">
-          <span className="text-headline font-bold text-success-text">{Math.round(form.score)}</span>
+          <span className={`text-headline font-bold ${formText(form.score)}`}>{Math.round(form.score)}</span>
           {trend != null && trend !== 0 && (
             <span className={`ml-1.5 text-caption font-semibold ${trend > 0 ? "text-success-text" : "text-danger-text"}`}>
               {trend > 0 ? "▲" : "▼"} {Math.abs(Math.round(trend))}

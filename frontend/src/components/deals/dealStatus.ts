@@ -155,7 +155,7 @@ function row(deal: Deal, v: StatusViewer): Row {
       ? v.side === "buyer"
         ? `${P} is on loan at ${B}${deal.loan_end ? ` until ${formatDate(deal.loan_end)}` : ""}`
         : `${P} joined ${B} on loan`
-      : v.side === "buyer" ? `${P} is a ${B} player` : `${P} joined ${B}`;
+      : `${P} joined ${B}`;
     let body: string | undefined;
     if (deal.instalments.length > 0) {
       const next = [...deal.instalments].filter((i) => !i.paid).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
@@ -421,7 +421,6 @@ export function stageState(deal: Deal, stages: DealStage[], stage: DealStage): S
 /** One short line per stage, for the phone list and the summary sentence. */
 export function stageNote(deal: Deal, negotiation: AgentNegotiation | null | undefined, stage: DealStage, state: StageState): string | null {
   const P = deal.player?.name ?? "the player";
-  const first = deal.player?.name?.split(" ")[0] ?? "The player";
   const B = deal.buyer_club?.name ?? "the buying club";
   const A = deal.agent?.display_name ?? "The agent";
   const terms = deal.personal_terms;
@@ -438,7 +437,7 @@ export function stageNote(deal: Deal, negotiation: AgentNegotiation | null | und
       if (state === "next") return "Not started";
       if (state === "done") {
         const wage = deal.agreed_wage_weekly ?? terms?.wage_weekly;
-        return wage != null ? `${first} agreed ${formatWage(Number(wage))}` : `${first} agreed his terms`;
+        return wage != null ? `${P} agreed ${formatWage(Number(wage))}` : `${P} agreed his terms`;
       }
       if (!terms) return "Terms not proposed yet";
       if (terms.player_consent === "AGREED") return "Terms agreed";

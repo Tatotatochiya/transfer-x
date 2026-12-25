@@ -54,8 +54,8 @@ export function saleTypeVariant(t: SaleType): BadgeVariant {
 export function saleTypeLabel(t: SaleType): string {
   const map: Record<SaleType, string> = {
     AUCTION:        "Auction",
-    OPEN_TO_OFFERS: "Open to Offers",
-    FIXED_PRICE:    "Fixed Price",
+    OPEN_TO_OFFERS: "Open to offers",
+    FIXED_PRICE:    "Fixed price",
   };
   return map[t];
 }

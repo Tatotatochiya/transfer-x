@@ -55,7 +55,8 @@ export default function SaleCard({ sale }: SaleCardProps) {
           {availabilityLabel(sale.availability) && (
             <Badge variant="neutral">{availabilityLabel(sale.availability)}</Badge>
           )}
-          <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
+          {/* An open listing is what the type badge already says. */}
+          {sale.status !== "OPEN" && <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>}
         </div>
       </div>
 
@@ -66,7 +67,7 @@ export default function SaleCard({ sale }: SaleCardProps) {
             ? formatCompact(sale.asking_price)
             : sale.availability === "LOAN"
             ? "Loan terms open"
-            : "Open to offers"}
+            : "No guide price"}
         </span>
         {deadline && (
           <span className={`text-caption font-medium ${deadlineColour}`}>

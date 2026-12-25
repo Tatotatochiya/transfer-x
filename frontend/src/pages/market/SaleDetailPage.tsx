@@ -155,9 +155,9 @@ export default function SaleDetailPage() {
             {sale.player?.position && (
               <Badge variant={positionVariant(sale.player.position as PlayerPosition)}>{sale.player.position}</Badge>
             )}
-            <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>
+            {!isOpen && <Badge variant={saleStatusVariant(sale.status)}>{saleStatusLabel(sale.status)}</Badge>}
             {/* The type badge names the listing format, which reads as a live
-                invitation ("Open to Offers") once the listing is resolved. Keep
+                invitation ("Open to offers") once the listing is resolved. Keep
                 the information, drop the colour that implies it's still live. */}
             <Badge variant={isOpen ? saleTypeVariant(sale.sale_type) : "neutral"}>
               {saleTypeLabel(sale.sale_type)}

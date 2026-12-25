@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Club, Offer, PlayerDetail, Sale } from "../../types/api";
 import BudgetImpactCard from "../../components/offers/BudgetImpactCard";
+import PricingContext from "../../components/offers/PricingContext";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import CurrencyInput from "../../components/ui/CurrencyInput";
 import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
 import { useConfirm } from "../../context/ConfirmContext";
+import { useOpenListings } from "../../hooks/useListing";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { addOnsTotal, needsApprover, offerConfirmDetails, type OfferTerms } from "../../lib/offerConfirm";
 import { getApiError } from "../../lib/utils";
@@ -67,11 +69,16 @@ export default function CreateOfferPage() {
 
   // Made from a listing: the listing says what its club will consider, and an
   // offer it does not invite is refused by the server — so only offer those.
-  const { data: sale } = useQuery<Sale>({
+  const { data: sale, isLoading: saleLoading } = useQuery<Sale>({
     queryKey: ["sales", saleId],
     queryFn: () => api.get<Sale>(`/sales/${saleId}`).then((r) => r.data),
     enabled: !!saleId,
   });
+  // Opened from his player page there's no listing in the address, so look for
+  // one: his club's asking price matters either way.
+  const { data: listings, isLoading: listingsLoading } = useOpenListings(
+    player?.active_loan?.parent_club?.id ?? player?.current_club?.id, !saleId);
+  const listing = saleId ? sale ?? null : listings?.items.find((s) => s.player_id === playerId) ?? null;
   const blockedType = (t: "PERMANENT" | "LOAN"): string | null => {
     if (!sale) return null;
     if (t === "LOAN" && sale.availability === "TRANSFER") return "Listed for a transfer only";
@@ -329,23 +336,7 @@ export default function CreateOfferPage() {
         </p>
       )}
 
-      {/* Player info */}
-      {player && (
-        <div className="mb-6 rounded-xl bg-surface px-4 py-3 ring-1 ring-border">
-          <p className="text-body font-semibold text-text">{player.name}</p>
-          <p className="text-small text-text-muted mt-0.5">
-            {player.position ?? "No position"} ·{" "}
-            {/* Fall through the real-world club signals before concluding "free
-                agent" — a vendor-imported player has no TransferEx club but is
-                under contract elsewhere (ADR 0003). Same chain PlayerCard,
-                PlayerListRow and GlobalSearch already use. */}
-            {player.current_club?.name ??
-              player.world_team?.name ??
-              player.team_name ??
-              "Free agent"}
-          </p>
-        </div>
-      )}
+      {player && <PricingContext player={player} sale={listing} listingLoading={saleId ? saleLoading : listingsLoading} />}
 
       <Card>
         <form onSubmit={handleSubmit} className="space-y-5">

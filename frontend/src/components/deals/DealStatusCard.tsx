@@ -420,7 +420,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
               <p>{s.body}</p>
             </div>
           ))}
-          {reminder && <div className="mt-4 border-t border-rule pt-3">{reminder}</div>}
+          {reminder && <div className="mt-4 border-t border-rule pt-3 empty:hidden">{reminder}</div>}
         </>
       }
     >

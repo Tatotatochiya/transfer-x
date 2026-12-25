@@ -2105,6 +2105,8 @@ export interface PlayerLedger {
   real_world?: RealWorldMove | null;
   /** What a club last paid for him (backend players/last_fee.py). */
   last_transfer?: LastTransfer | null;
+  /** A TransferEx move newer than `last_transfer`, whose fee isn't shown. Members only. */
+  last_move?: { date: string; from: string | null; to: string | null } | null;
 }
 
 /** The viewer's club asked TransferEx to bring his outside club in (backend world/bring_in.py). */

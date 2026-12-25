@@ -17,6 +17,18 @@ describe("FactsStrip last transfer", () => {
     expect(cell).toHaveTextContent("API-Football");
   });
 
+  it("shows a newer TransferEx move, and keeps the older fee as the last on record (review R-14)", () => {
+    renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
+      valuationPending={false} onSaveValuation={vi.fn()}
+      lastMove={{ date: "2026-12-23", from: "Chelsea", to: "Arsenal" }}
+      lastTransfer={{ fee_gbp: 70_500_000, fee_display: "€ 80.4M", date: "2022-08-31", from: "Leicester", to: "Chelsea", source: "API-Football" }} />);
+    const move = screen.getByText("Last transfer").parentElement!;
+    expect(move).toHaveTextContent("Dec 2026");
+    expect(move).toHaveTextContent("Chelsea → Arsenal");
+    expect(move).not.toHaveTextContent("£");
+    expect(screen.getByText("Last fee on record").parentElement!).toHaveTextContent("£70.5M");
+  });
+
   it("names a staff-entered source, without its note", () => {
     renderWithProviders(<FactsStrip player={player} fairValue={null} form={{ score: null, trend: null }} isMyPlayer={false}
       valuationPending={false} onSaveValuation={vi.fn()}

@@ -121,7 +121,7 @@ test("a transfer goes from listing to completion", async ({ browser, problems },
   await test.step("The buyer completes the transfer", async () => {
     await buyer.open(deal);
     await pressAndConfirm(buyer.page, "Complete transfer", "Complete transfer");
-    await expect(headline(buyer.page)).toHaveText(`${P} is a ${B} player`);
+    await expect(headline(buyer.page)).toHaveText(`${P} joined ${B}`);
   });
 
   await test.step("Everyone sees where he plays now", async () => {

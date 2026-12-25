@@ -753,6 +753,7 @@ export default function PlayerMarketDetailPage() {
         valuationPending={valuationMutation.isPending}
         onSaveValuation={(v) => valuationMutation.mutate(v)}
         lastTransfer={ledger?.last_transfer ?? null}
+        lastMove={ledger?.last_move ?? null}
         myOffer={myOffer && (myOffer.status === "SENT" || myOffer.status === "COUNTERED") ? {
           id: myOffer.id,
           feeAmount: myOffer.fee_amount != null ? Number(myOffer.fee_amount) : null,
