@@ -28,6 +28,7 @@ This was confirmed with the user (not assumed) with the coverage gap stated expl
 
 - `value_at_risk` is not a single-source number — a squad with mixed coverage sums two different valuation methodologies together. This is a known, accepted approximation, not a modeling flaw to fix later without cause.
 - `frontend/src/components/clubs/SquadRail.tsx` still computes its own version client-side, `market_value`-only, independent of this endpoint — B6 was scoped as a new backend endpoint alongside the existing client behavior, not a frontend migration (see `IMPLEMENTATION_STATUS.md`'s backend-track row). Migrating `SquadRail.tsx` onto `GET /clubs/me/contract-cliff` is a natural follow-up and should carry this same fair-value-with-fallback rule, not silently revert to `market_value`-only.
+  *Update 2026-12-25: `SquadRail.tsx` is now `SquadCharts.tsx`, on My Club's Stats tab. It still sums on the client, with this decision's rule: the model's value, else `market_value`.*
 - Any future feature that needs a single "what is this player worth" number should default to this same precedence (fair-value model, fall back to legacy `market_value`) rather than re-deciding per call site.
 
 ## Related documents

@@ -59,6 +59,7 @@ Written against `main` at `6e6162f` (25 Dec 2026), then checked against the code
    | `DashboardItem.deadline` on deals, from `Deal.expires_at` | A deal on its last day sorting first | 5.1 |
    | `OrderBookEntry.expires_at`, on the selling club's entries only | "Time left" in the offers table, and the bids panel | 6, 8.1 |
    | `window_country` on `GET /deals/{id}/real-world` | "England's window opens" | 8.2 |
+   | `is_loan` on the Transfers board's cards and their other items, and `deadline` on the other items | "3 bids, best £33.5M", "First ends in 1 day" | 8.3 |
 5. Keep every capability check, query key, mutation, confirmation and websocket behaviour. If a step seems to need one changed, stop and say so.
 6. Already fixed on `main`, so don't redo them: the phone action bar sitting under the tab bar, and the two form-score scales.
 
@@ -551,7 +552,18 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *The country's name is left out when the window isn't one country's.*
    - *The loan-elsewhere sentence changed on the server, so its notification reads the same.*
    - *"Draft with AI" keeps its ✦ and purple until step 11.*
-10. **My Club:** 8.3.
+10. **My Club:** 8.3. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *When every player has a contract but some lack an end date or a wage, the panel reads "Finish 8 contracts".*
+   - *Only an owner, Sporting Director or Finance can add contracts. Everyone else sees who can, with an outlined "See who", and "Not known" instead of "Add".*
+   - *The figures read "8 not known" from the squad check, so an end date reported elsewhere but not in the club's contract counts as not known, and its row says "Add".*
+   - *"In play" also covers enquiries, deals under way, offers the other club is deciding on, and listings, which keep "Unlist". Two or more bids name no best one when any is a loan.*
+   - *A loan is written under the player's name. A player out on loan shows his own contract end; one borrowed shows when he goes back.*
+   - *Wages show when the list is at least 896px wide, so a 1024px screen has the tablet's columns.*
+   - *On phones the contract end joins the second line when it's within a year. "Sell", "Set your value" and "Add contract" are in "More".*
+   - *The gap between your value and the model is in the value's tooltip. The density switch and the "Top form" card are gone.*
+   - *"Contracts ending" and "Wages a week" on the Stats tab chart what's known once at least half the squad has it, and say how many don't.*
+   - *"Edit profile" also holds "Member since" and the verification request.*
+   - *Other clubs' and world teams' squads use the same list, without "In play", actions, wages or the club's own values. "Top form" stays there.*
 11. **Everything else:** section 9, then remove the tokens in 2.4.
 12. **Docs:** section 11, and captures.
 

@@ -10,18 +10,17 @@ import EmptyState from "../../components/ui/EmptyState";
 import Spinner from "../../components/ui/Spinner";
 import SaleCard from "../../components/sales/SaleCard";
 import ListPlayerModal from "../../components/sales/ListPlayerModal";
-import SquadTable, { SquadTableSkeleton, type InPlay, type SquadDensity } from "../../components/players/SquadTable";
-import type { BoardCard } from "../board/BoardPage";
+import SquadTable, { SquadTableSkeleton } from "../../components/players/SquadTable";
+import { inPlayFromBoard } from "../../components/players/inPlay";
+import type { Board } from "../../components/board/types";
 import LoansPanel from "../../components/players/LoansPanel";
-import SquadRail from "../../components/clubs/SquadRail";
-import ClubInfoPanel from "../../components/clubs/ClubInfoPanel";
-import FinanceSummaryPanel from "../../components/clubs/FinanceSummaryPanel";
-import TopPerformers from "../../components/clubs/TopPerformers";
+import SquadCharts from "../../components/clubs/SquadCharts";
+import { MissingContractsPanel, SquadFigures, type SquadCheckSummary } from "../../components/clubs/SquadOverview";
 import SquadStatsPanel from "../../components/clubs/SquadStatsPanel";
 import FixturesPanel from "../../components/fixtures/FixturesPanel";
 import VerifiedBadge from "../../components/verification/VerifiedBadge";
 import RequestVerificationPanel from "../../components/verification/RequestVerificationPanel";
-import { formatCompact, formatCompactCurrency, getApiError } from "../../lib/utils";
+import { getApiError } from "../../lib/utils";
 import { useToast } from "../../context/ToastContext";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
@@ -31,54 +30,12 @@ import ClubColoursField, { colourError } from "../../components/clubs/ClubColour
 
 type Tab = "squad" | "stats" | "listings" | "fixtures";
 
-// ── Tier-2 squad figures ──────────────────────────────────────────────────────
-
-type Figure = { label: string; value: string; unit?: string; warn?: boolean };
-
-/** The squad's four headline figures as one thin strip: four cells in one
- *  card, two by two below `sm`. */
-function FigureStrip({ figures }: { figures: Figure[] }) {
-  return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-xl bg-surface ring-1 ring-border sm:grid-cols-4">
-      {figures.map((f, i) => (
-        <div
-          key={f.label}
-          className={`flex flex-col gap-0.5 px-4 py-3 ${[
-            // Two columns: a left rule on the right-hand cells, a top rule on
-            // the second row. Four columns: a left rule after the first.
-            i % 2 === 1 ? "shadow-[inset_1px_0_0_var(--color-rule)]" : "",
-            i === 2 ? "shadow-[inset_0_1px_0_var(--color-rule)] sm:shadow-[inset_1px_0_0_var(--color-rule)]" : "",
-            i === 3 ? "shadow-[inset_1px_0_0_var(--color-rule),inset_0_1px_0_var(--color-rule)] sm:shadow-[inset_1px_0_0_var(--color-rule)]" : "",
-          ].join(" ")}`}
-        >
-          <p className="whitespace-nowrap text-caption font-semibold text-text-secondary">{f.label}</p>
-          <p className={`whitespace-nowrap text-headline font-bold tabular-nums ${f.warn ? "text-warning-text" : "text-text"}`}>
-            {f.value}
-            {f.unit && <span className="text-small font-normal text-text-muted"> {f.unit}</span>}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** The squad table's row height, remembered per browser. */
-function readDensity(): SquadDensity {
-  try { return localStorage.getItem("squad.density") === "comfortable" ? "comfortable" : "compact"; }
-  catch { return "compact"; }
-}
-
 export default function MyClubPage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const queryClient = useQueryClient();
-  const { can } = useClubCapabilities();
+  const { can, isLoading: roleLoading } = useClubCapabilities();
   const [tab, setTab] = useState<Tab>("squad");
-  const [density, setDensity] = useState<SquadDensity>(readDensity);
-  const changeDensity = (d: SquadDensity) => {
-    setDensity(d);
-    try { localStorage.setItem("squad.density", d); } catch { /* private window: per-visit only */ }
-  };
   const [editing, setEditing] = useState(false);
 
   // ── Club data ─────────────────────────────────────────────────────────────
@@ -92,7 +49,7 @@ export default function MyClubPage() {
   // ── Squad ─────────────────────────────────────────────────────────────────
 
   // Check your squad (Phase 1): players without a contract, end date or wage.
-  const { data: squadCheck } = useQuery<{ needs_attention: number; without_contract: number }>({
+  const { data: squadCheck } = useQuery<SquadCheckSummary>({
     queryKey: ["clubs", "me", "squad-check"],
     queryFn: () => api.get("/clubs/me/squad-check").then((r) => r.data),
     staleTime: 60_000,
@@ -141,31 +98,15 @@ export default function MyClubPage() {
   });
 
   // ── In play ───────────────────────────────────────────────────────────────
-  // The board's selling side, one card per player at its furthest point: each
-  // squad row says how far his sale has got. Same query as the board page, so
-  // the two share a cache.
+  // The board's selling side: each squad row says how far his sale has got.
+  // Same query as the board page, so the two share a cache.
 
-  const { data: selling } = useQuery<{ columns: { key: string; label: string; cards: BoardCard[] }[] }>({
+  const { data: selling } = useQuery<Board>({
     queryKey: ["board", "SELLING"],
     queryFn: () => api.get("/board", { params: { side: "SELLING" } }).then((r) => r.data),
     enabled: !!club,
   });
-  const inPlay = useMemo(() => {
-    const map = new Map<string, InPlay>();
-    for (const col of selling?.columns ?? []) {
-      for (const c of col.cards) {
-        const amount = c.amount != null ? ` ${formatCompactCurrency(Number(c.amount))}` : "";
-        const label = c.kind === "deal" ? `Deal: ${col.label}`
-          : c.kind === "offer" ? `Offer${amount}`
-          : c.kind === "enquiry" ? "Enquiry"
-          : "Listed";
-        map.set(c.player_id, {
-          label, detail: c.detail, link: c.link, yourMove: c.whose_move === "your", listingOnly: c.kind === "listing",
-        });
-      }
-    }
-    return map;
-  }, [selling]);
+  const inPlay = useMemo(() => inPlayFromBoard(selling?.columns ?? []), [selling]);
 
   // ── Listings ──────────────────────────────────────────────────────────────
   // Fetched unconditionally (not gated to the listings tab) — the squad tab's
@@ -308,6 +249,10 @@ export default function MyClubPage() {
 
   const canClubAdmin   = can("CLUB_ADMIN");
   const canMarketWrite = can("MARKET_WRITE");
+  // Contract dates and wages are the club's books (squad-check's own rule).
+  const addContractTo  = canClubAdmin ? "/club/squad-check" : undefined;
+  // Not until the role is known: what the panel says depends on it.
+  const contractsNeeded = !editing && !roleLoading && (squadCheck?.needs_attention ?? 0) > 0;
   const isStaff        = !!club.my_role && club.my_role !== "OWNER";
   const players        = squadData?.items ?? [];
 
@@ -328,24 +273,14 @@ export default function MyClubPage() {
     { id: "fixtures", label: "Fixtures" },
   ];
 
-  const contractsUnder12mo = players.filter((p) => {
-    const end = p.active_contract?.end_date;
-    if (!end) return false;
-    return (new Date(end).getTime() - Date.now()) / (30 * 86_400_000) < 12;
-  }).length;
-  const agesKnown = players.filter((p) => p.age != null);
-  const averageAge = agesKnown.length > 0 ? agesKnown.reduce((s, p) => s + (p.age ?? 0), 0) / agesKnown.length : null;
-
   return (
     <div>
       {/* ── Header ── */}
-      {/* Wraps on a phone, so the buttons drop below the name instead of
-          squeezing it behind them. */}
-      <div className="mb-6 flex flex-wrap items-start gap-5">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-surface-inset overflow-hidden ring-1 ring-border">
-          <FallbackImage src={club.crest_url} name={club.name} kind="club" sizeClass="h-full w-full text-display-sm sm:text-display" colorClass="text-text-muted" loading="eager" />
+      <div className="mb-5 flex items-center gap-4">
+        <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center overflow-hidden bg-surface-inset">
+          <FallbackImage src={club.crest_url} name={club.name} kind="club" sizeClass="h-full w-full text-headline" colorClass="text-text-secondary" loading="eager" />
         </div>
-        <div className="min-w-0 flex-[1_1_200px]">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-title-sm sm:text-title font-bold leading-[1.35] text-text">{club.name}</h1>
             {club.verified && <VerifiedBadge />}
@@ -361,33 +296,22 @@ export default function MyClubPage() {
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-small text-text-muted">
-            {[club.league_name, club.city, club.country].filter(Boolean).join(" · ") || "—"}
+          <p className="text-body text-text-secondary">
+            {/* A club's country can be "World", which isn't one. */}
+            {[club.league_name, club.country === "World" ? null : club.country].filter(Boolean).join(", ")}
           </p>
-          {squadData && (
-            <p className="mt-1 text-small text-text-muted">
-              {squadData.total} player{squadData.total !== 1 ? "s" : ""} in squad
-            </p>
-          )}
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2 whitespace-nowrap sm:shrink-0">
-          {can("TEAM_MANAGE") && (
-            <Button variant="secondary" size="sm" onClick={() => navigate("/club/team")}>
-              Team
-            </Button>
-          )}
-          {canClubAdmin && !editing && (
-            <Button variant="secondary" size="sm" onClick={openEdit}>
-              Edit profile
-            </Button>
-          )}
-        </div>
+        {canClubAdmin && !editing && (
+          <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={openEdit}>
+            Edit profile
+          </Button>
+        )}
       </div>
 
       {/* ── Inline edit form ── */}
       {editing && (
-        <div className="mb-6 rounded-xl bg-surface-inset ring-1 ring-border px-6 py-5">
-          <p className="mb-4 text-body font-semibold text-text">Edit Club Profile</p>
+        <div className="mb-6 bg-surface ring-1 ring-border px-4 py-5 sm:px-6">
+          <p className="mb-4 text-section font-semibold text-text">Edit profile</p>
           <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: "Club name",  value: name,     set: setName,     placeholder: "e.g. Arsenal FC" },
@@ -424,167 +348,133 @@ export default function MyClubPage() {
               </div>
             </div>
           </form>
+          <p className="mt-5 border-t border-rule pt-4 text-small text-text-muted">
+            Member since {new Date(club.created_at).getFullYear()}
+          </p>
+          <RequestVerificationPanel verified={club.verified} />
         </div>
       )}
 
-      {/* ── Two-column layout ── */}
-      {/* Wrapping flex: compact 680px min width lets SquadTable + right rail
-          sit side-by-side cleanly on a standard 1280px laptop. */}
-      <div className="flex flex-wrap items-start gap-6">
-        {/* Main content */}
-        <div className="min-w-0 flex-[999_1_680px]">
-          {/* Tabs */}
-          <Tabs
-            className="mb-6"
-            active={tab}
-            onChange={(k) => setTab(k as typeof tab)}
-            tabs={tabs.map((t) => ({
-              key: t.id, label: t.label,
-              count: t.id === "squad" ? squadData?.total : t.id === "listings" ? salesData?.total : undefined,
-            }))}
-          />
+      {contractsNeeded && <MissingContractsPanel check={squadCheck!} canAdd={canClubAdmin} />}
 
-          {/* Squad tab */}
-          {tab === "squad" && (
+      {squadData && players.length > 0 && (
+        <SquadFigures players={players} total={squadData.total} loanedIn={loanedIn} check={squadCheck} finance={club.finance} />
+      )}
+
+      {/* Tabs */}
+      <Tabs
+        className="mb-4"
+        ariaLabel="My Club"
+        active={tab}
+        onChange={(k) => setTab(k as typeof tab)}
+        tabs={tabs.map((t) => ({
+          key: t.id, label: t.label,
+          count: t.id === "listings" ? salesData?.total : undefined,
+        }))}
+      />
+
+      {/* Squad tab */}
+      {tab === "squad" && (
+        <>
+          {squadLoading ? (
+            <SquadTableSkeleton />
+          ) : players.length === 0 ? (
+            <EmptyState
+              title="No players in squad"
+              body="Add players to your squad to see them here."
+              action={{ label: "Browse players", to: "/players/market" }}
+            />
+          ) : (
+            <SquadTable
+              players={players}
+              showContractDetails
+              formScores={formScores}
+              fairValues={fairValues}
+              onUnlist={canMarketWrite ? unlist : undefined}
+              unlistingIds={unlistingIds}
+              onSetValuation={canMarketWrite ? setValuation : undefined}
+              openListings={openListings}
+              loanedIn={loanedIn}
+              inPlay={inPlay}
+              // Not until we know who is listed: the squad lands first,
+              // and a listed player's row would offer List meanwhile.
+              onList={canMarketWrite && salesData ? (player) => setListing({ player }) : undefined}
+              addContractTo={addContractTo}
+            />
+          )}
+          {/* Outside the empty-squad branch on purpose: a club can have
+              every player out on loan and an otherwise empty squad, and
+              that is exactly when it most needs to see them. */}
+          {!squadLoading && <LoansPanel canAct={canMarketWrite} />}
+        </>
+      )}
+
+      {/* Stats tab */}
+      {tab === "stats" && (
+        <>
+          {squadLoading ? (
+            <div className="flex justify-center py-12"><Spinner size="lg" /></div>
+          ) : players.length === 0 ? (
+            <EmptyState title="No squad data" body="Add players to your squad to see statistics." />
+          ) : (
             <>
-              {(squadCheck?.needs_attention ?? 0) > 0 && (
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-warning-bg px-4 py-3 text-small text-warning-text ring-1 ring-warning-ring">
-                  <p className="flex-1">
-                    {squadCheck!.without_contract > 0
-                      ? `${squadCheck!.without_contract} player${squadCheck!.without_contract === 1 ? " has" : "s have"} no contract on TransferEx.`
-                      : `${squadCheck!.needs_attention} player${squadCheck!.needs_attention === 1 ? " is" : "s are"} missing a contract date or wage.`}
-                  </p>
-                  <button type="button" onClick={() => navigate("/club/squad-check")} className="font-semibold hover:underline">
-                    Check your squad
-                  </button>
-                </div>
-              )}
-              {squadLoading ? (
-                <SquadTableSkeleton />
-              ) : players.length === 0 ? (
-                <EmptyState
-                  title="No players in squad"
-                  body="Add players to your squad to see them here."
-                  action={{ label: "Browse players", to: "/players/market" }}
-                />
-              ) : (
-                <>
-                  <div className="mb-3.5">
-                    <FigureStrip
-                      figures={[
-                        { label: "Contracts < 12mo", value: String(contractsUnder12mo), warn: contractsUnder12mo > 0 },
-                        { label: "Listed", value: String(openListings.size) },
-                        { label: "Average age", value: averageAge != null ? averageAge.toFixed(1) : "—" },
-                        { label: "Wage room", value: club.finance ? formatCompact(Number(club.finance.wage_remaining_weekly)) : "—", unit: club.finance ? "/wk" : undefined },
-                      ]}
-                    />
-                  </div>
+              <SquadCharts players={players} fairValues={fairValues} addContractTo={addContractTo} />
+              <SquadStatsPanel players={players} />
+            </>
+          )}
+        </>
+      )}
 
-                  {Object.keys(formScores).length > 0 && (
-                    <TopPerformers players={players} formScores={formScores} />
+      {/* Fixtures tab */}
+      {tab === "fixtures" && (
+        vendorTeamId ? (
+          <FixturesPanel vendorTeamId={vendorTeamId} />
+        ) : (
+          <EmptyState
+            title="No fixture data"
+            body="Squad must be loaded and linked to a world team before fixtures can be shown."
+          />
+        )
+      )}
+
+      {/* Listings tab */}
+      {tab === "listings" && (
+        <>
+          {salesLoading ? (
+            <div className="flex justify-center py-12"><Spinner size="lg" /></div>
+          ) : !salesData || salesData.items.length === 0 ? (
+            <EmptyState
+              title="No active listings"
+              body="You have no players currently listed."
+              action={canMarketWrite ? { label: "Create listing", onClick: () => setListing({}) } : undefined}
+              outlined={contractsNeeded || editing}
+            />
+          ) : (
+            <>
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-small text-text-muted">
+                  {salesData.total} active listing{salesData.total !== 1 ? "s" : ""}
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => navigate("/board?side=SELLING")}>
+                    View all
+                  </Button>
+                  {canMarketWrite && (
+                    <Button variant={contractsNeeded || editing ? "secondary" : "primary"} size="sm" onClick={() => setListing({})}>
+                      + New listing
+                    </Button>
                   )}
-                  <SquadTable
-                    players={players}
-                    showContractDetails
-                    formScores={formScores}
-                    fairValues={fairValues}
-                    onUnlist={canMarketWrite ? unlist : undefined}
-                    unlistingIds={unlistingIds}
-                    onSetValuation={canMarketWrite ? setValuation : undefined}
-                    openListings={openListings}
-                    loanedIn={loanedIn}
-                    inPlay={inPlay}
-                    // Not until we know who is listed: the squad lands first,
-                    // and a listed player's row would offer List meanwhile.
-                    onList={canMarketWrite && salesData ? (player) => setListing({ player }) : undefined}
-                    density={density}
-                    onDensityChange={changeDensity}
-                  />
-                </>
-              )}
-              {/* Outside the empty-squad branch on purpose: a club can have
-                  every player out on loan and an otherwise empty squad, and
-                  that is exactly when it most needs to see them. */}
-              {!squadLoading && <LoansPanel canAct={canMarketWrite} />}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {salesData.items.map((sale) => (
+                  <SaleCard key={sale.id} sale={sale} />
+                ))}
+              </div>
             </>
           )}
-
-          {/* Stats tab */}
-          {tab === "stats" && (
-            <>
-              {squadLoading ? (
-                <div className="flex justify-center py-12"><Spinner size="lg" /></div>
-              ) : players.length === 0 ? (
-                <EmptyState title="No squad data" body="Add players to your squad to see statistics." />
-              ) : (
-                <SquadStatsPanel players={players} />
-              )}
-            </>
-          )}
-
-          {/* Fixtures tab */}
-          {tab === "fixtures" && (
-            vendorTeamId ? (
-              <FixturesPanel vendorTeamId={vendorTeamId} />
-            ) : (
-              <EmptyState
-                title="No fixture data"
-                body="Squad must be loaded and linked to a world team before fixtures can be shown."
-              />
-            )
-          )}
-
-          {/* Listings tab */}
-          {tab === "listings" && (
-            <>
-              {salesLoading ? (
-                <div className="flex justify-center py-12"><Spinner size="lg" /></div>
-              ) : !salesData || salesData.items.length === 0 ? (
-                <EmptyState
-                  title="No active listings"
-                  body="You have no players currently listed."
-                  action={canMarketWrite ? { label: "Create listing", onClick: () => setListing({}) } : undefined}
-                />
-              ) : (
-                <>
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-small text-text-muted">
-                      {salesData.total} active listing{salesData.total !== 1 ? "s" : ""}
-                    </p>
-                    <div className="flex gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => navigate("/board?side=SELLING")}>
-                        View all
-                      </Button>
-                      {canMarketWrite && (
-                        <Button variant="primary" size="sm" onClick={() => setListing({})}>
-                          + New listing
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {salesData.items.map((sale) => (
-                      <SaleCard key={sale.id} sale={sale} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Sidebar */}
-        <aside className="h-fit max-w-full flex-[1_1_260px] space-y-3 lg:sticky lg:top-6">
-          {tab === "squad" && players.length > 0 && <SquadRail players={players} fairValues={fairValues} />}
-          <ClubInfoPanel
-            club={club}
-            squadSize={squadData?.total ?? null}
-            openListings={null}
-          />
-          {club.finance && <FinanceSummaryPanel finance={club.finance} />}
-          {canClubAdmin && <RequestVerificationPanel verified={club.verified} />}
-        </aside>
-      </div>
+        </>
+      )}
 
       <ListPlayerModal open={listing !== null} onClose={closeListing} player={listing?.player} />
     </div>

@@ -17,8 +17,10 @@ class BoardOther(BaseModel):
     entity_id: uuid.UUID
     counterparty: str | None = None  # masked as on its own card
     amount: Decimal | None = None
+    is_loan: bool = False
     detail: str
     whose_move: WhoseMove = WhoseMove.NEITHER
+    deadline: datetime | None = None
     link: str
 
 
@@ -36,6 +38,8 @@ class BoardCard(BaseModel):
     player_photo_url: str | None = None
     counterparty: str | None = None  # masked while an anonymous buyer is hidden
     amount: Decimal | None = None
+    # Its amount is a loan fee, which can't be ranked against a transfer fee.
+    is_loan: bool = False
     detail: str
     whose_move: WhoseMove = WhoseMove.NEITHER
     deadline: datetime | None = None

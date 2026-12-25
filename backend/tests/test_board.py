@@ -134,3 +134,5 @@ async def test_a_second_offer_for_the_same_player_is_listed_on_his_card(client: 
     assert other["link"] == f"/offers/{other['entity_id']}"
     assert other["counterparty"] in ("Two Leeds", "Two Bournemouth") and other["counterparty"] != card["counterparty"]
     assert float(other["amount"]) in (19_000_000, 16_500_000) and other["detail"]
+    # My Club ranks them and says whose time runs out first.
+    assert other["deadline"] and card["deadline"] and not other["is_loan"] and not card["is_loan"]
