@@ -362,7 +362,7 @@ def topic_for(group_key: str | None) -> str | None:
 
 
 # The app badge counts what is waiting on the person (the Dashboard's
-# "waiting on you"), recomputed per push but at most once a minute each.
+# "waiting on you" rows), recomputed per push but at most once a minute each.
 _badge_cache: dict[uuid.UUID, tuple[float, int | None]] = {}
 
 
@@ -379,7 +379,8 @@ async def _badge_count(db: AsyncSession, user_id: uuid.UUID) -> int | None:
         user = await db.get(User, user_id)
         club, _role = await get_club_and_role_for_user(db, user_id)
         if user is not None and club is not None:
-            count = len((await dashboard_service.get_dashboard(db, club=club, current_user=user)).waiting_on_you)
+            items = (await dashboard_service.get_dashboard(db, club=club, current_user=user)).waiting_on_you
+            count = dashboard_service.rows_waiting((i.kind, i.side, i.player_id) for i in items)
     except Exception:
         logger.exception("Badge count for %s failed", user_id)
     _badge_cache[user_id] = (_time.monotonic() + 60, count)
@@ -574,7 +575,8 @@ async def send_morning_summaries(db: AsyncSession, now: datetime) -> int:
         payload = {"web_push": 8030, "notification": {
             "title": title, "body": body,
             "navigate": f"{settings.frontend_base_url.rstrip('/')}{home}?from=push",
-            "tag": "digest", "silent": True, "lang": "en-GB", "app_badge": str(len(items)),
+            "tag": "digest", "silent": True, "lang": "en-GB",
+            "app_badge": str(dashboard_service.rows_waiting((i.kind, i.side, i.player_id) for i in items)),
             "data": {"tier": "SUMMARY"},
         }}
         delivery = PushDelivery(user_id=user_id, type=NotificationType.DAILY_DIGEST, group_key="digest",

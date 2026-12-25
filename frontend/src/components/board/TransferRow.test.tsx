@@ -11,33 +11,7 @@ const card = (over: Partial<BoardCard> = {}): BoardCard => ({
   updated_at: "2026-11-30T10:00:00Z", chased: "ESCALATED", others: 0, ...over,
 });
 
-describe("TransferRow compact", () => {
-  it("puts the name and position on one line, the party under, and no due column", () => {
-    const { container } = renderWithProviders(
-      <TransferRow card={card()} side="BOTH" stageLabel="Personal terms" layout="compact" />,
-    );
-    const name = screen.getByText("R. Gravenberch");
-    // Name and position share one line: the same parent, position after the name.
-    expect(name.parentElement).toContainElement(screen.getByText("MID"));
-    expect(name.nextElementSibling).toHaveTextContent("MID");
-    expect(screen.getByText("Buying from Liverpool")).toBeInTheDocument();
-    expect(screen.getByText("Agent commission")).toHaveClass("text-accent");
-    // No due column: no "—" placeholder, and five grid columns.
-    expect(container.textContent).not.toContain("—");
-    expect(container.querySelector("a")?.className).toContain("grid-cols-[36px_minmax(0,1fr)_200px_80px_16px]");
-    expect(screen.getByText("Escalated")).toBeInTheDocument();
-  });
-
-  it("shows the time left after the party, and hides badges when asked", () => {
-    const soon = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString();
-    renderWithProviders(
-      <TransferRow card={card({ deadline: soon })} side="BOTH" stageLabel="Personal terms" layout="compact" badges={false} />,
-    );
-    expect(screen.getByText("Buying from Liverpool")).toBeInTheDocument();
-    expect(screen.getByText("1 day left")).toBeInTheDocument();
-    expect(screen.queryByText("Escalated")).toBeNull();
-  });
-
+describe("TransferRow", () => {
   it("tags the time on your move only; someone else's is plain text", () => {
     const at = new Date(Date.now() + 5 * 3600 * 1000 + 60_000).toISOString();
     const { unmount } = renderWithProviders(<TransferRow card={card({ deadline: at })} side="BOTH" stageLabel="Personal terms" layout="tablet" />);
@@ -48,9 +22,9 @@ describe("TransferRow compact", () => {
     expect(screen.getByRole("link")).toHaveAccessibleName(/Buying from Liverpool, .*5h left/);
   });
 
-  it("leaves the board's layouts as they were", () => {
+  it("keeps a due column and the badges on tablets", () => {
     renderWithProviders(<TransferRow card={card()} side="BOTH" stageLabel="Personal terms" layout="tablet" />);
-    expect(screen.getByText("—")).toBeInTheDocument(); // tablet keeps its due column
+    expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("Escalated")).toBeInTheDocument();
   });
 });

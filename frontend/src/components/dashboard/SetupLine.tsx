@@ -51,7 +51,7 @@ export default function SetupLine() {
             <span className="block text-body font-semibold text-text">Finish setting up your club</span>
             <span className="block truncate text-small text-text-secondary">{remainingLine(onboarding.steps)}</span>
           </span>
-          <span className="hidden sm:inline shrink-0 rounded-lg bg-accent px-3 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors">
+          <span className="hidden shrink-0 bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border sm:inline">
             Continue →
           </span>
         </button>

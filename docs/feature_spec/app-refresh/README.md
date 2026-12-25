@@ -505,7 +505,12 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
 2. **Theme:** 2.1 to 2.3, the `rounded-full` sweep, `PAIRS`, the `round` rule. *Built 2026-12-25.*
 3. **Shared pieces:** section 3, with tests for `timeTone`, `Direction`, form bands and step states. *Built 2026-12-25. "Your move" is already blue in the shared pieces; the rest of section 9 waits for step 11. Step labels start at 768px, not 640px (3.5).*
 4. **Shell:** section 4. *Built 2026-12-25. The side menu never had a Deadline day item, so there was none to keep: the page is reached from its banner. The `--dir-*` tokens went here, since nothing used them.*
-5. **Dashboard:** section 5, with `groupWaiting`.
+5. **Dashboard:** section 5, with `groupWaiting`. *Built 2026-12-25. What differs from the pictures or the text above:*
+   - *Phones show what each transfer in progress is waiting for, on a third line; the picture leaves it out.*
+   - *Two level top bids name no best, as well as a hidden or unknown one (`club_hidden`, new on the item).*
+   - *Today's briefing and the scout report stay in For you, marked "Written by AI": they open from nowhere else.*
+   - *"Need 1 FWD" and "Only 8% left" are amber, since red is kept for deadlines, errors and destructive actions.*
+   - *The Transfers page counts the same rows as the menu. Its strip and cards still show one of the offers' own deadlines, until step 11.*
 6. **Offer page:** section 6.
 7. **Browse players:** section 7.
 8. **Player page:** 8.1.

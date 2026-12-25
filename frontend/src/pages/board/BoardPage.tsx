@@ -119,14 +119,10 @@ export default function BoardPage() {
 
   const counts = data && (() => {
     const items = data.counts.your_move_items ?? data.counts.your_move;
-    const cards = data.counts.your_move;
-    const label = items !== cards
-      ? `${items} actions across ${cards} player${cards === 1 ? "" : "s"} waiting on you`
-      : `${cards} waiting on you`;
     return (
       <p className="mt-[3px] text-small text-text-secondary">
-        <span className={cards > 0 ? "font-semibold text-accent tabular-nums" : "tabular-nums"}>
-          {label}
+        <span className={items > 0 ? "font-semibold text-accent tabular-nums" : "tabular-nums"}>
+          {items} waiting on you
         </span>
         {` · ${data.counts.buying} buying · ${data.counts.selling} selling`}
       </p>

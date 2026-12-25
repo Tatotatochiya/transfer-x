@@ -1536,7 +1536,11 @@ export interface DashboardItem {
   reason: string;
   link: string;
   side?: "BUYING" | "SELLING" | null;
-  /** Null for deals, which have no per-stage deadline. */
+  /** A loan's fee can't be ranked against a transfer fee. */
+  is_loan?: boolean;
+  /** An anonymous buyer: `club_name` is its league, not its name. */
+  club_hidden?: boolean;
+  /** An offer's or approval's expiry, or the day a deal collapses (often null). */
   deadline: string | null;
 }
 

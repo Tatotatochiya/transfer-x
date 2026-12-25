@@ -69,19 +69,15 @@ nav fits a 13-inch laptop (about 790px of page) without scrolling:
 
 ## Club Dashboard
 
-Three blocks, each rendered once ([simplified spec §3](../feature_spec/club-dashboard/simplified.md#3-page-layout)). Source order is the visual order.
+Each block is rendered once ([simplified spec §3](../feature_spec/club-dashboard/simplified.md#3-page-layout)). Source order is the visual order.
 
 | Width | Layout |
 |---|---|
-| **≥ 1280** | Header, banners. Two columns, `minmax(0,1.7fr) minmax(0,1fr)`, aligned to the top: Your transfers on the left; At a glance (rows) and For you stacked on the right. Then the setup line, full width |
-| **640–1279** | One column: header, banners, Your transfers (compact rows, 4 in progress), At a glance (four tiles in a row from 768px, two by two at 640–767), For you, setup line |
-| **< 640** | One column: header, banners, Your transfers (stacked waiting rows with a full-width button, 3 in progress), At a glance two by two with short labels, For you (1 hit), setup line |
+| **≥ 1280** | Header, setup line, banners. Two columns, `minmax(0,1.75fr) minmax(0,1fr)`, aligned to the top: Waiting on you and In progress on the left; At a glance (rows) and For you stacked on the right |
+| **640–1279** | One column: header, setup line, banners, Waiting on you, In progress (4), At a glance (one row of four), For you |
+| **< 640** | One column, the same order: waiting rows have no photo and a full-width 44px button; 3 in progress; At a glance is rows; For you shows 1 hit |
 
 - 1024–1279 uses the one-column layout, because the sidebar leaves about 728px.
-- **Targets with the demo data:**
-  - On a 390 × 844 phone, the first "Waiting on you" row starts within 260px of the top, and the page is at most 1,450px long.
-  - At 1280 × 800, Your transfers and At a glance are fully visible without scrolling.
-
 ## Grids, tier by tier
 
 The agent dashboard keeps the four tiers.

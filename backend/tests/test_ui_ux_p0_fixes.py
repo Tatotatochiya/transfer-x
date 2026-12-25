@@ -28,7 +28,7 @@ def test_lite_names_reconciles_items_and_clubs():
     )
 
 
-async def test_board_counts_your_move_items_for_multi_offer_player(client: AsyncClient, db):
+async def test_board_counts_several_offers_for_one_player_once(client: AsyncClient, db):
     seller = _auth_headers(await _register(client, "p0_cnt_s@test.com", club_name="P0 Count Sellers"))
     b1 = _auth_headers(await _register(client, "p0_cnt_b1@test.com", club_name="P0 Count B1"))
     b2 = _auth_headers(await _register(client, "p0_cnt_b2@test.com", club_name="P0 Count B2"))
@@ -40,5 +40,6 @@ async def test_board_counts_your_move_items_for_multi_offer_player(client: Async
     assert (await client.post("/offers", json={"player_id": player["id"], "to_club_id": seller_club, "fee_amount": 6_000_000}, headers=b2)).status_code == 201
 
     board = (await client.get("/board", headers=seller)).json()
+    # Two offers for one player are one decision, as on the Dashboard.
     assert board["counts"]["your_move"] == 1
-    assert board["counts"]["your_move_items"] == 2
+    assert board["counts"]["your_move_items"] == 1
