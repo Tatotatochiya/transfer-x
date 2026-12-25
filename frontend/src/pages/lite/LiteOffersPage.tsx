@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import Spinner from "../../components/ui/Spinner";
-import DirectionBadge from "../../components/transfer/DirectionBadge";
+import Direction from "../../components/transfer/Direction";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
 import { liteMoney } from "../../lib/liteMoney";
 import type { DashboardItem } from "../../types/api";
@@ -65,13 +65,10 @@ export default function LiteOffersPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.side && (
-                        <DirectionBadge
-                          direction={item.side === "BUYING" ? "BUY" : "SELL"}
-                          detail={KIND_WORD[item.kind]}
-                        />
+                        <Direction side={item.side} detail={KIND_WORD[item.kind].toLowerCase()} className="text-lite-caption font-semibold" />
                       )}
                       {!item.side && (
-                        <span className="bg-danger-bg px-3 py-0.5 text-lite-caption font-semibold text-danger-text">
+                        <span className="bg-surface-inset px-3 py-0.5 text-lite-caption font-semibold text-text-secondary">
                           {KIND_WORD[item.kind]}
                         </span>
                       )}

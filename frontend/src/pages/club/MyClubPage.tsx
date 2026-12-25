@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Tabs from "../../components/ui/Tabs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -433,29 +434,15 @@ export default function MyClubPage() {
         {/* Main content */}
         <div className="min-w-0 flex-[999_1_680px]">
           {/* Tabs */}
-          <div className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-surface-inset p-1">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
-                  tab === t.id ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
-                }`}
-              >
-                {t.label}
-                {t.id === "squad" && squadData && (
-                  <span className="ml-1.5 bg-surface-inset px-1.5 py-0.5 text-caption text-text-secondary">
-                    {squadData.total}
-                  </span>
-                )}
-                {t.id === "listings" && salesData && salesData.total > 0 && (
-                  <span className="ml-1.5 bg-accent-bg px-1.5 py-0.5 text-caption text-accent-active">
-                    {salesData.total}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className="mb-6"
+            active={tab}
+            onChange={(k) => setTab(k as typeof tab)}
+            tabs={tabs.map((t) => ({
+              key: t.id, label: t.label,
+              count: t.id === "squad" ? squadData?.total : t.id === "listings" ? salesData?.total : undefined,
+            }))}
+          />
 
           {/* Squad tab */}
           {tab === "squad" && (

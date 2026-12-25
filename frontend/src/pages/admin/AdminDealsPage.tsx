@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useNavigate, Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -308,13 +309,13 @@ export default function AdminDealsPage() {
         </div>
         <div className="flex items-center gap-3">
           {/* View toggle */}
-          <div className="flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+          <div className="flex bg-surface ring-1 ring-border">
             {(["table", "pipeline"] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
                 className={`rounded-md px-3 py-1.5 text-caption font-medium capitalize transition-colors ${
-                  view === v ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text-secondary"
+                  view === v ? SEGMENT_ON : "text-text-muted hover:text-text-secondary"
                 }`}
               >
                 {v}

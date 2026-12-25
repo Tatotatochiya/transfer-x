@@ -200,7 +200,7 @@ export default function ConversationPanel({
               } text-text`}
             >
               <p className="whitespace-pre-wrap">{m.body}</p>
-              <p className="mt-1 text-small text-text-muted">
+              <p className={`mt-1 text-small ${m.mine ? "text-text-secondary" : "text-text-muted"}`}>
                 {m.author} · {formatDateTime(m.created_at)} · {m.context}
                 {m.audience !== "both_clubs" && <> · <span className="font-semibold">{m.audience_label}</span></>}
               </p>

@@ -45,10 +45,25 @@ sits right, baseline-aligned.
 
 ---
 
+## Shared pieces
+
+From the [app refresh](../feature_spec/app-refresh/README.md#3-shared-pieces). Use these rather than drawing your own.
+
+| Piece | Where | What it shows |
+|---|---|---|
+| Time left | `components/ui/TimeTag` | "23h left" in the logo's pointed tag: red under 24 hours, amber for 1 or 2 days, grey from 3. Only on what's waiting on this viewer (`yours`); otherwise the same words in muted text. `Tag` is the same shape with fixed text |
+| Which way | `components/transfer/Direction` | "Buying from Leeds", "Selling to Brentford", "Loan to Fulham", after an arrow |
+| What happens next | `components/transfer/StatusCardShell` | The offer and deal pages' one panel, with a 3px bar along the top in its tone |
+| Deal steps | `components/deals/DealProgress` | A row of arrows: green with ✓ for done, blue for your move now, dark grey for someone else's, light grey to come. Labels from 768px; below that, "Step 3 of 6: Personal terms, your move" above the row |
+| Form | `components/players/FormBadge`, `lib/form` | "Form 83": green from 65, plain from 40, amber under it, "None yet" with no score. Never red |
+| Against the model | `components/players/FairValueBadge`, `lib/modelGap` | "5.7% over model": green or amber from 2%, from the viewer's side. Range, confidence and date are in the breakdown |
+| Selected chip or segment | `components/ui/selected` | `accent-bg`, an `accent` ring, `selected-text` |
+| Tabs | `components/ui/Tabs` | Text with a 3px line under the active one; counts are plain text |
+
 ## Transfers board
 
 Route: `/board` ([product ADR 0008](../product/decisions/0008-transfers-board-one-way-to-buy-lite-decides.md), [spec](../feature_spec/transfers-board-mobile/README.md)).
-- **Below 1280px, a list grouped by whose move it is:** "Waiting on you" (red dot and heading, soonest deadline first), "In progress · nothing for you yet" (furthest stage first), "Listed, no offers yet", "Completed". Each row links to the transfer's page and shows the player, "Buying from / Selling to {club}", the fee, the time left, five neutral stage bars with the stage name and what's happening, and the chased / stalled badges. Stage chips ("All N", then each stage in use) filter it, kept in `?stage=`. Phones: title with search and ⋯ (New listing, History) icons, the counts, a full-width Both / Buying / Selling switch. Tablets lay each row in columns under a Player · Stage · Fee · Due header.
+- **Below 1280px, a list grouped by whose move it is:** "Waiting on you" (a blue bar along the top, soonest deadline first), "In progress · nothing for you yet" (furthest stage first), "Listed, no offers yet", "Completed". Each row links to the transfer's page and shows the player, "Buying from / Selling to {club}", the fee, the time left, five small arrow steps with the stage name and what's happening, and the chased / stalled badges. Stage chips ("All N", then each stage in use) filter it, kept in `?stage=`. Phones: title with search and ⋯ (New listing, History) icons, the counts, a full-width Both / Buying / Selling switch. Tablets lay each row in columns under a Player · Stage · Fee · Due header.
 - **From 1280px, the board:** a lane per side with the stage columns; a column empty in every lane shown collapses to a 52px strip; a "Waiting on you" strip above the lanes opens each card's pop-up; the search box sits on the title line.
 
 ## Dashboard
@@ -63,7 +78,7 @@ Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to ans
    In the club's colours it's the band (see [TOKENS.md, Club colours](./TOKENS.md#club-colours)). With none set, there's no box: the crest and text sit on the page. There's no greeting, no waiting pill and no "Add club colours" (that's a setup step).
 2. **Banners:** the transfer window and deadline-day banners, when they show.
 3. **Your transfers** (`YourTransfersCard`), with "All transfers →":
-   - **Waiting on you:** exactly the server's `waiting_on_you`, the list the sidebar badge counts. Each row has one action button (Review, Respond, Open or Reply). Five show, then "Show all".
+   - **Waiting on you:** exactly the server's `waiting_on_you`, the list the sidebar badge counts. Each row has one action button (Review, Respond, Open or Reply); only the first is solid. Five show, then "Show all".
    - **A member's own requests** waiting on an approver: a muted line, not counted.
    - **In progress:** the board's other open transfers, furthest stage first, in compact rows. Four show (three on a phone), then "+N more on Transfers →". A transfer under Waiting on you isn't repeated.
 4. **At a glance** (`AtAGlance`): four figures, each a link: transfer budget free, wage room a week, squad, contracts ending. A problem shows inside its figure (under 10% left, a position short, an unlisted contract within 60 days).
@@ -123,12 +138,7 @@ Agreed fee `flex: 0 1 120px` (11px label, 17px/700) · Whose move `flex: 0 1 150
 `"Whose move"`, 14px/700 coloured, with the reason — `"You — signature"`, `"Agent — 4 days
 idle"`) · action button (primary when yours, secondary otherwise).
 
-Stage tracker below, 14px down: six pills — Agreement, Agent negotiation, Personal terms,
-Paperwork, Confirmed, Completed. Pill `5px 11px`, radius 20, 12px/600, with a 6px dot.
-Past `#475467` text, dot `#008a39`. Current `#dbecff` background, `#0347a2` text, dot `#215fbc`.
-Future `#98a2b3` text, dot `#d0d5dd`. 12px 1px `#e4e7ec` connector between pills.
-
-On mobile the tracker collapses to `"Step 5 of 6 · Confirmed"` with a 6px progress bar.
+Stage tracker below, 14px down: `DealProgress` ([shared pieces](#shared-pieces)).
 
 Below: "Closed this window" table, `#fbfbfc`. Columns: Player · Route · Fee (right) · Outcome ·
 Date (right).
@@ -285,7 +295,7 @@ with an "Anonymous" badge) and, at `lg`, the date the offer was made; the amount
 "{Permanent | Loan} · {payment}" on the right. More menu: View the listing, Ask TransferX,
 Withdraw offer… (buyer).
 
-**Status card** — "Your move · reply by 18:00 today" (red under 24 hours), the latest move as the
+**Status card** — "Your move · reply by 18:00 today", with the time left as a tag at the top right, the latest move as the
 headline ("Meridian FC countered at £4,200,000"), the gap to the seller's own valuation (seller
 only), and up to four changed terms as `was → now` rows (the middle column from 1024px). Buttons:
 Accept {fee} and Counter side by side on phones, a column from `sm`; "Reject this offer" is a text
@@ -324,7 +334,8 @@ badge.
 **Status card** — the one place that says what happens next: an overline ("Your move", "Waiting
 on {club}", "Completed"…) with a due date or idle days, a 19–20px/700 headline, one or two plain
 sentences, and the primary and secondary buttons (full width on phones, a 200–220px column from
-`sm`). The ring is red for your move, amber on hold, green when done. At Paperwork the checklist
+`sm`). A 3px bar along the top is
+blue for your move, dark grey when waiting, amber on hold, green when done, red when collapsed. At Paperwork the checklist
 sits inside it (behind "Show the 4 paperwork steps" on phones). Real-world and window notices are
 amber strips at its foot. Worked out by `components/deals/dealStatus.ts`.
 

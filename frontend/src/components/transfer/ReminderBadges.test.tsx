@@ -28,8 +28,8 @@ describe("reminder colours", () => {
     expect(screen.getByText("Escalated").className).not.toContain("danger");
   });
 
-  it("the side being chased: red", () => {
+  it("the side being chased: amber, since red is only for time running out", () => {
     render(<ChasedBadge escalated />);
-    expect(screen.getByText("Escalated").className).toContain("bg-danger-bg");
+    expect(screen.getByText("Escalated").className).toContain("bg-warning-bg");
   });
 });

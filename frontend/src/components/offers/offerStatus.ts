@@ -28,8 +28,6 @@ export interface OfferStatusView {
   tone: OfferTone;
   overline: string;
   meta?: string;
-  /** Under 24 hours to answer: the overline turns red. */
-  urgent?: boolean;
   headline: string;
   body?: string;
   changes: TermChange[];
@@ -290,7 +288,6 @@ export function getOfferStatus(offer: Offer, viewer: OfferViewer): OfferStatusVi
     return {
       tone: "you", overline: "Your move",
       meta: deadline ? (deadline.text === "deadline passed" ? deadline.text : `reply by ${deadline.text}`) : undefined,
-      urgent: deadline?.urgent,
       headline, body: body.join(" ") || undefined, changes,
       primary: {
         kind: "accept",

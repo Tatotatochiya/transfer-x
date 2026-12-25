@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -137,14 +138,14 @@ export default function AdminErrorsPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Status" className="flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+        <div role="tablist" aria-label="Status" className="flex bg-surface ring-1 ring-border">
           {STATUSES.map((s) => (
             <button
               key={s}
               role="tab"
               aria-selected={status === s}
               onClick={() => setStatus(s)}
-              className={`rounded-md px-3 py-1 text-body font-medium capitalize ${status === s ? "bg-surface text-text shadow-sm" : "text-text-secondary"}`}
+              className={`rounded-md px-3 py-1 text-body font-medium capitalize ${status === s ? SEGMENT_ON : "text-text-secondary"}`}
             >
               {s}{s !== "all" && data?.counts[s] ? ` ${data.counts[s]}` : ""}
             </button>

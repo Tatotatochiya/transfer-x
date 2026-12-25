@@ -288,8 +288,8 @@ export default function CounterForm({
                 aria-pressed={on}
                 onClick={() => setFee(String(a.amount))}
                 className={inline
-                  ? `h-9 px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong font-semibold text-accent-active ring-accent" : "bg-surface text-text-secondary ring-input-border hover:ring-accent"}`
-                  : `flex min-h-11 w-full items-center justify-between rounded-lg px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong text-accent-active ring-accent" : "bg-surface text-text ring-input-border"}`}
+                  ? `h-9 px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong font-semibold text-selected-text ring-accent" : "bg-surface text-text-secondary ring-input-border hover:ring-accent"}`
+                  : `flex min-h-11 w-full items-center justify-between rounded-lg px-3.5 text-body ring-1 ${on ? "bg-accent-bg-strong text-selected-text ring-accent" : "bg-surface text-text ring-input-border"}`}
               >
                 {inline ? <><strong>{formatCurrency(a.amount)}</strong> · {a.label}</> : (
                   <><strong>{formatCurrency(a.amount)}</strong><span className="text-text-secondary">{a.label}</span></>

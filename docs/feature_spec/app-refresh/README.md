@@ -205,8 +205,8 @@ The one panel that says what happens next, on the offer and deal pages.
 Replace the pills and the phone progress bar with one row of arrow shapes.
 
 - Each step: `clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%)`; the first step has a flat left edge. Steps overlap by 9px.
-- From 640px: 42px high, with the `STAGE_SHORT` label. Finished steps start with ✓.
-- Below 640px: 26px high, no labels inside, with "Step 3 of 6: Personal terms" above, and ", your move" after it when it is. Blue and dark grey are too close in lightness to say that alone (1.25:1). Keep "Show all stages", which still opens the full list.
+- From 768px: 42px high, with the `STAGE_SHORT` label. Finished steps start with ✓.
+- Below 768px (640px in the first draft, but six labels were cut off there): 26px high, no labels inside, with "Step 3 of 6: Personal terms" above, and ", your move" after it when it is. Blue and dark grey are too close in lightness to say that alone (1.25:1). Keep "Show all stages", which still opens the full list.
 - Current step: `step-now` when `view.tone === "you"`, otherwise `step-wait`. Pass the tone in from `DealDetailPage`.
 - Collapsed: every step is `step-next`, with "Collapsed at personal terms" above.
 - Keep it an `<ol>` with `aria-current="step"`, and keep the screen-reader text for done and now.

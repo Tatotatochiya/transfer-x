@@ -2,22 +2,22 @@ import type { ReactNode } from "react";
 
 export type StatusCardTone = "you" | "wait" | "info" | "hold" | "done" | "collapsed" | "closed";
 
-const TONE: Record<StatusCardTone, { ring: string; overline: string }> = {
-  you: { ring: "ring-2 ring-accent-ring", overline: "text-accent" },
-  wait: { ring: "ring-border", overline: "text-text-secondary" },
-  info: { ring: "ring-border", overline: "text-text-muted" },
-  hold: { ring: "ring-warning-ring", overline: "text-warning-text" },
-  done: { ring: "ring-success-ring", overline: "text-success-text" },
-  collapsed: { ring: "ring-danger-border", overline: "text-danger-text-alt" },
-  closed: { ring: "ring-border", overline: "text-text-muted" },
+const TONE: Record<StatusCardTone, { bar: string; overline: string }> = {
+  you: { bar: "border-t-accent", overline: "text-accent" },
+  wait: { bar: "border-t-text-secondary", overline: "text-text-secondary" },
+  info: { bar: "border-t-text-secondary", overline: "text-text-secondary" },
+  closed: { bar: "border-t-text-secondary", overline: "text-text-secondary" },
+  hold: { bar: "border-t-warning-fill", overline: "text-warning-text" },
+  done: { bar: "border-t-success", overline: "text-success-text" },
+  collapsed: { bar: "border-t-danger", overline: "text-danger-text" },
 };
 
 /** The card's box alone: for a status card whose content is replaced (the offer page's inline counter). */
-export function StatusCardFrame({ labelledBy, ring, children }: { labelledBy: string; ring: string; children: ReactNode }) {
+export function StatusCardFrame({ labelledBy, tone, children }: { labelledBy: string; tone: StatusCardTone; children: ReactNode }) {
   return (
     <section
       aria-labelledby={labelledBy}
-      className={`rounded-xl bg-surface p-4 shadow-[0_2px_6px_rgba(16,24,40,0.06)] ring-1 sm:px-5 sm:py-[18px] ${ring}`}
+      className={`border border-t-[3px] border-border bg-surface p-4 sm:px-5 sm:py-[18px] ${TONE[tone].bar}`}
     >
       {children}
     </section>
@@ -27,19 +27,21 @@ export function StatusCardFrame({ labelledBy, ring, children }: { labelledBy: st
 /**
  * The one place a transfer page says what happens next and who does it,
  * shared by the deal room and the offer page (deal-room-focus §5.3,
- * offer-room-focus §5.1). Text on the left, an optional middle column
- * (`children`), the buttons on the right (`actions`), and anything that
- * spans the card underneath (`footer`). The headline takes focus after an
- * action succeeds, so it has tabIndex -1 and the id `headlineId`.
+ * offer-room-focus §5.1, app-refresh 3.4). The bar along the top is the
+ * tone's colour; "your move" is blue however short the time is, which is the
+ * tag's job to say. Text on the left, an optional middle column (`children`),
+ * the buttons on the right (`actions`), and anything that spans the card
+ * underneath (`footer`). The headline takes focus after an action succeeds,
+ * so it has tabIndex -1 and the id `headlineId`.
  */
 export default function StatusCardShell({
-  tone, overline, overlineClassName, meta, headline, headlineId, body, children, actions, footer,
+  tone, overline, meta, tag, headline, headlineId, body, children, actions, footer,
 }: {
   tone: StatusCardTone;
   overline: string;
-  /** Overrides the tone's overline colour (an offer due within a day turns red). */
-  overlineClassName?: string;
   meta?: string;
+  /** Top right: how long the viewer has left (a TimeTag). */
+  tag?: ReactNode;
   headline: string;
   headlineId: string;
   body?: ReactNode;
@@ -47,24 +49,18 @@ export default function StatusCardShell({
   actions?: ReactNode;
   footer?: ReactNode;
 }) {
-  const t = TONE[tone];
-  const isUrgent = !!overlineClassName?.includes("danger");
-  const ring = tone === "you" && isUrgent ? "ring-2 ring-danger-ring" : t.ring;
   return (
-    <StatusCardFrame labelledBy={headlineId} ring={ring}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-center lg:gap-7">
+    <StatusCardFrame labelledBy={headlineId} tone={tone}>
+      <div className="flex min-h-[22px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-small text-text-secondary">
+          <span className={`font-semibold ${TONE[tone].overline}`}>{overline}</span>
+          {meta && <>{" · "}{meta}</>}
+        </p>
+        {tag}
+      </div>
+      <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-5 lg:flex-nowrap lg:items-start lg:gap-7">
         <div className="min-w-0 sm:flex-[1_1_360px] lg:flex-1">
-          <p className={`eyebrow flex items-center gap-2 ${overlineClassName ?? t.overline}`}>
-            <span>
-              {overline}
-              {meta && (
-                <span className={`text-caption font-semibold normal-case tracking-normal ${overlineClassName ?? "text-text-secondary"}`}>
-                  {" · "}{meta}
-                </span>
-              )}
-            </span>
-          </p>
-          <h2 id={headlineId} tabIndex={-1} className="mt-1.5 text-headline font-bold text-text focus:outline-none">
+          <h2 id={headlineId} tabIndex={-1} className="text-headline font-bold text-text focus:outline-none">
             {headline}
           </h2>
           {body}

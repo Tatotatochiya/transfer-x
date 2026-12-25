@@ -224,7 +224,7 @@ export default function ViewSwitcher({
           <button
             type="submit"
             disabled={saving || !newName.trim()}
-            className="shrink-0 rounded-md bg-accent-bg px-2 py-1 text-caption font-semibold text-accent-active hover:bg-accent-bg/70 disabled:opacity-50 transition-colors"
+            className="shrink-0 rounded-md bg-accent-bg px-2 py-1 text-caption font-semibold text-selected-text hover:bg-accent-bg/70 disabled:opacity-50 transition-colors"
           >
             Save
           </button>

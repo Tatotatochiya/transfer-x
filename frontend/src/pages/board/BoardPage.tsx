@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
@@ -40,7 +41,7 @@ function readSide(): Side {
 
 function SideSwitch({ side, onChange, full }: { side: Side; onChange: (s: Side) => void; full?: boolean }) {
   return (
-    <div role="radiogroup" aria-label="Show" className={`flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border ${full ? "w-full" : ""}`}>
+    <div role="radiogroup" aria-label="Show" className={`flex bg-surface ring-1 ring-border ${full ? "w-full" : ""}`}>
       {(["BOTH", "BUYING", "SELLING"] as Side[]).map((s) => (
         <button
           key={s}
@@ -48,7 +49,7 @@ function SideSwitch({ side, onChange, full }: { side: Side; onChange: (s: Side) 
           aria-checked={side === s}
           onClick={() => onChange(s)}
           className={`rounded-md px-3 text-body font-medium ${full ? "min-h-11 flex-1" : "py-1.5"} ${
-            side === s ? "bg-surface text-text shadow-sm" : "text-text-secondary"}`}
+            side === s ? SEGMENT_ON : "text-text-secondary"}`}
         >
           {s === "BOTH" ? "Both" : s === "BUYING" ? "Buying" : "Selling"}
         </button>
@@ -124,7 +125,7 @@ export default function BoardPage() {
       : `${cards} waiting on you`;
     return (
       <p className="mt-[3px] text-small text-text-secondary">
-        <span className={cards > 0 ? "font-semibold text-danger-text tabular-nums" : "tabular-nums"}>
+        <span className={cards > 0 ? "font-semibold text-accent tabular-nums" : "tabular-nums"}>
           {label}
         </span>
         {` · ${data.counts.buying} buying · ${data.counts.selling} selling`}

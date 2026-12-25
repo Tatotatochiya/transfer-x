@@ -2,15 +2,14 @@ import AskAboutButton from "../ai/AskAboutButton";
 import { useNavigate } from "react-router-dom";
 
 import { formatCompactCurrency } from "../../lib/utils";
-import { countdownLeft } from "../../lib/timeLeft";
-import { useNow } from "../../hooks/useNow";
 import { Estimate } from "../ui/Money";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import ConversationPanel, { type ConversationContext } from "../conversation/ConversationPanel";
 import PlayerLink from "../ui/PlayerLink";
 import { ChasedBadge, StalledBadge, stalledDays } from "../transfer/ReminderBadges";
-import DirectionBadge from "../transfer/DirectionBadge";
+import TimeTag from "../ui/TimeTag";
+import Direction from "../transfer/Direction";
 import OtherItems from "./OtherItems";
 import type { Board, BoardCard } from "./types";
 
@@ -19,27 +18,15 @@ import type { Board, BoardCard } from "./types";
  * columns of cards, a card opening its summary and conversation.
  */
 
-export const SIDE_STYLE: Record<BoardCard["side"], { label: string; tag: string; bar: string }> = {
+export const SIDE_STYLE: Record<BoardCard["side"], { label: string; bar: string }> = {
   // Categories, so neutral: the label says which (TOKENS.md colour roles).
-  BUYING: { label: "Buying", tag: "bg-surface-inset text-text-secondary", bar: "bg-text-secondary" },
-  SELLING: { label: "Selling", tag: "bg-surface-inset text-text-secondary", bar: "bg-text-secondary" },
+  BUYING: { label: "Buying", bar: "bg-text-secondary" },
+  SELLING: { label: "Selling", bar: "bg-text-secondary" },
 };
 
-function SideTag({ side }: { side: BoardCard["side"] }) {
-  return (
-    <DirectionBadge
-      direction={side === "BUYING" ? "BUY" : "SELL"}
-      className="mr-1"
-    />
-  );
-}
-
-// "Your move" is red (needs you), never blue: blue is only for what you can
-// tap (TOKENS.md colour roles). Hover and focus stay accent.
+// Your move is blue: the edge, the dot and the words.
 export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: boolean; onOpen: (c: BoardCard) => void }) {
-  const now = useNow();
   const yours = card.whose_move === "your";
-  const left = countdownLeft(card.deadline, now);
   return (
     // A clickable card rather than a <button>: the player's name inside is
     // a link to his profile, and a link can't sit inside a button.
@@ -50,7 +37,7 @@ export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: bo
       onClick={() => onOpen(card)}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(card); } }}
       className={`w-full cursor-pointer rounded-xl bg-surface p-3 text-left ring-1 transition-colors hover:ring-accent-ring focus-visible:outline-2 focus-visible:outline-accent ${
-        yours ? "ring-danger-ring" : "ring-border"
+        yours ? "ring-accent" : "ring-border"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -58,13 +45,11 @@ export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: bo
           <PlayerLink id={card.player_id} name={card.player_name} photoUrl={card.player_photo_url ?? null} size="md" />
           {card.player_position && <span className="shrink-0 text-small font-normal text-text-muted">{card.player_position}</span>}
         </p>
-        {yours && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-danger" aria-label="Your move" />}
+        {yours && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-accent" aria-label="Your move" />}
       </div>
-      {(card.counterparty || showSide) && (
+      {showSide ? <p className="mt-0.5 flex"><Direction side={card.side} club={card.counterparty} /></p> : card.counterparty && (
         <p className="mt-0.5 truncate text-small text-text-muted">
-          {showSide && <SideTag side={card.side} />}
-          {showSide && card.counterparty && " "}
-          {card.counterparty && (card.side === "BUYING" ? `from ${card.counterparty}` : `to ${card.counterparty}`)}
+          {card.side === "BUYING" ? `from ${card.counterparty}` : `to ${card.counterparty}`}
         </p>
       )}
       {card.amount != null && (
@@ -73,10 +58,10 @@ export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: bo
           <Estimate value={card.amount} />
         </p>
       )}
-      <p className={`mt-1 text-caption ${yours ? "font-semibold text-danger-text" : "text-text-secondary"}`}>{card.detail}</p>
-      {(left || (card.others > 0 && !card.other_items?.length)) && (
-        <p className="mt-1 flex flex-wrap gap-x-2 text-small text-text-muted">
-          {left && <span className={left.urgent ? "font-semibold text-danger-text" : ""}>{left.text}</span>}
+      <p className={`mt-1 text-caption ${yours ? "font-semibold text-accent" : "text-text-secondary"}`}>{card.detail}</p>
+      {(card.deadline || (card.others > 0 && !card.other_items?.length)) && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-small text-text-muted">
+          {card.deadline && <TimeTag at={card.deadline} yours={yours} />}
           {card.others > 0 && !card.other_items?.length && <span>+{card.others} more</span>}
         </p>
       )}
@@ -116,7 +101,7 @@ export function CardDetail({ card, onClose }: { card: BoardCard; onClose: () => 
               {card.counterparty && (card.side === "BUYING" ? ` from ${card.counterparty}` : ` to ${card.counterparty}`)}
               {card.amount != null && <> · <span className="font-semibold text-text">{formatCompactCurrency(Number(card.amount))}</span></>}
             </p>
-            <p className={card.whose_move === "your" ? "font-semibold text-danger-text" : "text-text-muted"}>{card.detail}</p>
+            <p className={card.whose_move === "your" ? "font-semibold text-accent" : "text-text-muted"}>{card.detail}</p>
             <OtherItems card={card} className="mt-2" />
           </div>
           <div className="flex gap-2">

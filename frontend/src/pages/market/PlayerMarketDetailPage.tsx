@@ -122,7 +122,7 @@ function TabBar({
     >
       {/* sliding underline */}
       <span
-        className="absolute bottom-0 h-0.5 bg-accent transition-all duration-200"
+        className="absolute bottom-0 h-[3px] bg-accent transition-all duration-200"
         style={inkStyle}
       />
       {tabs.map((t) => (
@@ -132,7 +132,7 @@ function TabBar({
           onClick={() => onChange(t.id)}
           className={`px-3 py-2 text-body transition-colors ${
             t.id === active
-              ? "font-semibold text-text"
+              ? "font-semibold text-selected-text"
               : "font-medium text-text-secondary hover:text-text"
           }`}
         >

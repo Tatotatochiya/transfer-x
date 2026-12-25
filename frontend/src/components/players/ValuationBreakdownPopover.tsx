@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FairValueSignal, ValuationDriver } from "../../types/api";
-import { formatCurrency, formatDate } from "../../lib/utils";
+import { formatCompact, formatCurrency, formatDate } from "../../lib/utils";
 
 /** market-v3 value build-up: each factor and where it takes the number.
  *  Neutral steps (×1.00) are hidden to keep the popover short. */
@@ -113,6 +113,7 @@ export default function ValuationBreakdownPopover({ signal }: { signal: FairValu
           <div className="mt-3 space-y-1 border-t border-rule pt-2.5 text-small text-text-muted">
             <p>{ageLine(signal)}</p>
             <p>League tier {signal.league_tier}</p>
+            <p>Range {formatCompact(Number(signal.fair_value_low))}–{formatCompact(Number(signal.fair_value_high))}</p>
             <p>{confidenceLine(signal)}</p>
           </div>
 

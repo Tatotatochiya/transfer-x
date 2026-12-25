@@ -4,13 +4,13 @@ import { Link } from "react-router-dom";
 import FallbackImage from "../ui/FallbackImage";
 import Badge from "../ui/Badge";
 import { buttonClasses } from "../ui/Button";
-import DirectionBadge from "../transfer/DirectionBadge";
+import TimeTag from "../ui/TimeTag";
+import Direction from "../transfer/Direction";
 import TransferRow from "../board/TransferRow";
 import { stageLabels } from "../board/boardList";
 import type { Board, BoardCard } from "../board/types";
 import { positionVariant } from "../../lib/badges";
 import { formatCompactCurrency } from "../../lib/utils";
-import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import type { DashboardItem } from "../../types/api";
 import type { PlayerPosition } from "../../types/enums";
@@ -32,24 +32,15 @@ const FALLBACK_TITLE: Record<DashboardItem["kind"], string> = {
 
 const WAITING_CAP = 5;
 
-function Deadline({ deadline }: { deadline: string | null }) {
-  const result = useDeadlineCountdown(deadline);
-  if (!deadline) return null;
-  return (
-    <span className={`text-small tabular-nums ${result.state === "danger" || result.state === "expired" ? "font-semibold text-danger-text" : "text-text-secondary"}`}>
-      {result.state === "expired" ? "Expired" : result.label}
-    </span>
-  );
-}
-
 /** "buying from Chelsea", from the board card behind it; else the club's name. */
 function partyLine(item: DashboardItem, card: BoardCard | undefined): string | null {
   if (card?.counterparty) return card.side === "BUYING" ? `buying from ${card.counterparty}` : `selling to ${card.counterparty}`;
   return item.club_name;
 }
 
-/** One thing waiting on you. Its one target is the button; the row isn't a second link. */
-function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: BoardCard; stage: string | null; wide: boolean }) {
+/** One thing waiting on you. Its one target is the button; the row isn't a second link.
+ *  Only the first row's button is solid (`main`): one per page. */
+function WaitingRow({ item, card, stage, wide, main }: { item: DashboardItem; card?: BoardCard; stage: string | null; wide: boolean; main: boolean }) {
   const name = item.player_name ?? FALLBACK_TITLE[item.kind];
   const side = card?.side ?? item.side ?? null;
   const counterparty = card?.counterparty ?? item.club_name ?? null;
@@ -58,16 +49,14 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
   const verb = ACTION[item.kind];
   const button = (
     <Link to={item.link} aria-label={`${verb}: ${name}, ${item.reason}`}
-      className={`${buttonClasses("primary", "sm")} ${wide ? "shrink-0" : "mt-2 w-full justify-center"}`}>
+      className={`${buttonClasses(main ? "primary" : "secondary", "sm")} ${wide ? "shrink-0" : "mt-2 w-full justify-center"}`}>
       {verb}
     </Link>
   );
   const position = card?.player_position && (
     <Badge variant={positionVariant(card.player_position as PlayerPosition)}>{card.player_position}</Badge>
   );
-  const dirBadge = side && (
-    <DirectionBadge direction={side === "BUYING" ? "BUY" : "SELL"} counterparty={counterparty} />
-  );
+  const direction = side && <Direction side={side} club={counterparty} />;
   const cashHint = amount && side && !item.deadline ? (
     <span className={`block text-caption tabular-nums ${side === "SELLING" ? "font-medium text-success-text" : "text-text-muted"}`}>
       {side === "SELLING" ? `+${amount} cash in` : `−${amount} cash out`}
@@ -83,17 +72,17 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="truncate text-body font-semibold text-text">{name}</span>
             {position}
-            {dirBadge}
+            {direction}
           </span>
           <span className="mt-0.5 block truncate text-small">
-            <span className="font-semibold text-danger-text">{item.reason}</span>
+            <span className="font-semibold text-text">{item.reason}</span>
             {party && <span className="text-text-secondary"> · {party}</span>}
           </span>
         </span>
         {(amount || item.deadline) && (
           <span className="shrink-0 text-right">
             {amount && <span className="block text-body font-bold tabular-nums text-text">{amount}</span>}
-            {item.deadline ? <Deadline deadline={item.deadline} /> : cashHint}
+            {item.deadline ? <span className="mt-1 block"><TimeTag at={item.deadline} /></span> : cashHint}
           </span>
         )}
         {button}
@@ -113,12 +102,12 @@ function WaitingRow({ item, card, stage, wide }: { item: DashboardItem; card?: B
             </span>
             {amount && <span className="shrink-0 text-body font-bold tabular-nums text-text">{amount}</span>}
           </span>
-          {dirBadge && <span className="mt-1 block">{dirBadge}</span>}
-          <span className="mt-0.5 block text-small font-semibold text-danger-text">{item.reason}</span>
+          {direction && <span className="mt-1 block">{direction}</span>}
+          <span className="mt-0.5 block text-small font-semibold text-text">{item.reason}</span>
           {(party || stage || item.deadline) && (
             <span className="flex items-baseline justify-between gap-2 text-small text-text-secondary">
               <span className="min-w-0 truncate">{[party && party[0].toUpperCase() + party.slice(1), stage].filter(Boolean).join(" · ")}</span>
-              <Deadline deadline={item.deadline} />
+              {item.deadline && <TimeTag at={item.deadline} />}
             </span>
           )}
         </span>
@@ -171,10 +160,10 @@ export default function YourTransfersCard({ waiting, board, myPendingApprovals =
           <h3 id="waiting-heading" className="flex items-center gap-1.5 px-4 pb-1.5 text-caption font-bold text-text-secondary sm:px-5">
             Waiting on you <span className="tabular-nums">{waiting.length}</span>
           </h3>
-          <ul className="mx-2.5 divide-y divide-rule-faint rounded-xl ring-1 ring-danger-ring">
-            {shownWaiting.map((item) => {
+          <ul className="mx-2.5 divide-y divide-rule-faint border border-t-[3px] border-border border-t-accent">
+            {shownWaiting.map((item, i) => {
               const card = cardFor(item);
-              return <WaitingRow key={`${item.kind}-${item.id}`} item={item} card={card} wide={wide}
+              return <WaitingRow key={`${item.kind}-${item.id}`} item={item} card={card} wide={wide} main={i === 0}
                 stage={card ? labels[card.column] ?? null : null} />;
             })}
           </ul>

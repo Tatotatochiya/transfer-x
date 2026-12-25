@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { formatDateTime } from "../../lib/utils";
@@ -67,11 +68,11 @@ export default function AdminContactRequestsPage() {
         </p>
       </div>
 
-      <div role="tablist" aria-label="Show" className="mb-3 inline-flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+      <div role="tablist" aria-label="Show" className="mb-3 inline-flex bg-surface ring-1 ring-border">
         {FILTERS.map((f) => (
           <button key={f.key} role="tab" aria-selected={filter === f.key}
             onClick={() => { setFilter(f.key); setPage(1); }}
-            className={`rounded-md px-3 py-1 text-body font-medium ${filter === f.key ? "bg-surface text-text shadow-sm" : "text-text-secondary"}`}>
+            className={`rounded-md px-3 py-1 text-body font-medium ${filter === f.key ? SEGMENT_ON : "text-text-secondary"}`}>
             {f.label}
           </button>
         ))}

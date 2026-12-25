@@ -1,4 +1,5 @@
 import type { FairValueSignal, Offer } from "../../types/api";
+import { modelGap } from "../../lib/modelGap";
 import type { LiteOfferCard } from "../../hooks/useLite";
 import { lastChange, offerRounds, type OfferRound } from "../../lib/offerChanges";
 import { isLoan } from "../../lib/offerTerms";
@@ -231,11 +232,7 @@ export default function OfferStanding({
   const spreadPct = !isLoan(offer) && feeNum != null && feeNum > 0 && fvNum != null && fvNum > 0
     ? ((feeNum - fvNum) / fvNum) * 100
     : null;
-  const spreadCls = spreadPct == null
-    ? ""
-    : side === "seller"
-      ? (spreadPct >= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct < -10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border")
-      : (spreadPct <= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct > 10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border");
+  const gap = spreadPct == null ? null : modelGap(spreadPct, side === "seller" ? "seller" : "buyer", fairValue?.confidence);
   const rangeText = fairValue?.fair_value_low != null && fairValue?.fair_value_high != null && Number(fairValue.fair_value_high) > Number(fairValue.fair_value_low)
     ? `Model range ${formatCompactCurrency(Number(fairValue.fair_value_low))}–${formatCompactCurrency(Number(fairValue.fair_value_high))}`
     : null;
@@ -259,10 +256,8 @@ export default function OfferStanding({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {spreadPct != null && (
-            <span className={`rounded-md px-2 py-0.5 text-caption font-semibold tabular-nums ${spreadCls}`}>
-              {spreadPct >= 0 ? "+" : "−"}{Math.abs(spreadPct).toFixed(1)}% vs model
-            </span>
+          {gap && (
+            <span className={`text-caption font-semibold tabular-nums ${gap.colour}`}>{gap.text}</span>
           )}
           {rangeText && <span className="text-caption text-text-muted tabular-nums">{rangeText}</span>}
         </div>

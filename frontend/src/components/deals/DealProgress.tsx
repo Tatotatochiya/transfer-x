@@ -2,33 +2,62 @@ import { useState } from "react";
 import type { AgentNegotiation, Deal } from "../../types/api";
 import { STAGE_LONG, STAGE_SHORT, dealStages, stageNote, stageState } from "./dealStatus";
 
+const STEP = {
+  done: "bg-step-done-bg text-step-done-text",
+  now: "bg-step-now-bg text-step-now-text",
+  wait: "bg-step-wait-bg text-step-wait-text",
+  next: "bg-step-next-bg text-step-next-text",
+} as const;
+
+/** The logo's arrow, one per step; the first has a flat left edge. */
+function shape(i: number): string {
+  return i === 0 ? "step-shape-first" : "step-shape -ml-[9px]";
+}
+
 /**
- * How far along the deal is (deal-room-focus §5.4): every stage, always
- * including personal terms (D7). Phones get "Step n of N" and a bar, with the
- * stages one tap away; wider screens the pill row and a summary sentence.
+ * How far along the deal is (deal-room-focus §5.4, app-refresh 3.5): every
+ * stage, always including personal terms (D7), as a row of arrows. The current
+ * one is blue when it's the viewer's move and dark grey otherwise. Under 768px
+ * the row without its labels, "Step 3 of 6: Personal terms" above it, and the
+ * stages in full one tap away.
  */
-export default function DealProgress({ deal, negotiation }: { deal: Deal; negotiation: AgentNegotiation | null | undefined }) {
+export default function DealProgress({ deal, negotiation, yourMove }: {
+  deal: Deal;
+  negotiation: AgentNegotiation | null | undefined;
+  /** The status card's tone is "you". */
+  yourMove: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const stages = dealStages(deal, negotiation);
   const collapsed = deal.status === "COLLAPSED";
   const completed = deal.status === "COMPLETED";
-  const current = Math.max(0, stages.indexOf(deal.stage));
-  const step = completed ? stages.length : current + 1;
-  const states = stages.map((s) => (collapsed ? "next" : stageState(deal, stages, s)));
-  const notes = stages.map((s, i) => stageNote(deal, negotiation, s, states[i]));
-  const summary = stages
-    .map((_, i) => (states[i] === "done" || states[i] === "now" ? notes[i] : null))
-    .filter(Boolean)
-    .join(" · ");
-  const label = collapsed ? `Collapsed at ${STAGE_LONG[deal.stage].toLowerCase()}` : `Step ${step} of ${stages.length} · ${STAGE_LONG[stages[step - 1] ?? deal.stage]}`;
+  const step = completed ? stages.length : Math.max(0, stages.indexOf(deal.stage)) + 1;
+  const steps = stages.map((key) => {
+    const state = collapsed ? "next" : stageState(deal, stages, key);
+    return {
+      key, state,
+      colour: STEP[state === "now" && !yourMove ? "wait" : state],
+      note: stageNote(deal, negotiation, key, state),
+      spoken: state === "done" ? ", done" : state === "now" ? (yourMove ? ", now, your move" : ", now") : "",
+    };
+  });
+  const name = STAGE_LONG[stages[step - 1] ?? deal.stage];
 
   return (
-    <section aria-label="Progress" className="rounded-xl bg-surface px-4 py-3.5 ring-1 ring-border">
-      {/* Phone */}
-      <div className="sm:hidden">
-        <p className="text-body font-semibold text-text">{label}</p>
-        <div className="mt-2 h-1.5 w-full overflow-hidden bg-border-quiet">
-          <div className={`h-full ${collapsed ? "bg-text-muted" : "bg-success-dot"}`} style={{ width: `${(step / stages.length) * 100}%` }} />
+    <section aria-label="Progress">
+      {/* Under 768px, where six labels would be cut off */}
+      <div className="md:hidden">
+        <p className="text-body text-text-secondary">
+          {collapsed ? `Collapsed at ${STAGE_LONG[deal.stage].toLowerCase()}` : (
+            <>Step {step} of {stages.length}: <strong className="font-semibold text-text">{name}</strong>{yourMove && ", your move"}</>
+          )}
+        </p>
+        <div aria-hidden className="mt-1.5 flex">
+          {steps.map((s, i) => (
+            <span key={s.key} className={`flex h-[26px] flex-1 items-center justify-center text-caption font-bold ${shape(i)} ${s.colour}`}>
+              {s.state === "done" && "✓"}
+            </span>
+          ))}
         </div>
         <button
           type="button"
@@ -41,22 +70,17 @@ export default function DealProgress({ deal, negotiation }: { deal: Deal; negoti
         </button>
         {open && (
           <ol id="deal-progress-stages" className="mt-1 space-y-3">
-            {stages.map((s, i) => (
-              <li key={s} className="flex items-start gap-3">
-                <span
-                  aria-hidden
-                  className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center text-caption font-bold ${
-                    states[i] === "done" ? "bg-success text-white" : states[i] === "now" ? "bg-accent text-on-accent" : "bg-surface ring-2 ring-input-border"
-                  }`}
-                >
-                  {states[i] === "done" ? "✓" : ""}
+            {steps.map((s) => (
+              <li key={s.key} className="flex items-start gap-3" aria-current={s.state === "now" ? "step" : undefined}>
+                <span aria-hidden className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center text-caption font-bold ${s.colour}`}>
+                  {s.state === "done" ? "✓" : ""}
                 </span>
                 <div className="min-w-0">
-                  <p className={`text-body ${states[i] === "now" ? "font-bold text-text" : "font-medium text-text-secondary"}`}>
-                    {STAGE_LONG[s]}
-                    <span className="sr-only">{states[i] === "done" ? ", done" : states[i] === "now" ? ", now" : ""}</span>
+                  <p className={`text-body ${s.state === "now" ? "font-bold text-text" : "font-medium text-text-secondary"}`}>
+                    {STAGE_LONG[s.key]}
+                    <span className="sr-only">{s.spoken}</span>
                   </p>
-                  {notes[i] && <p className="text-small text-text-muted">{notes[i]}</p>}
+                  {s.note && <p className="text-small text-text-muted">{s.note}</p>}
                 </div>
               </li>
             ))}
@@ -64,30 +88,23 @@ export default function DealProgress({ deal, negotiation }: { deal: Deal; negoti
         )}
       </div>
 
-      {/* Tablet and desktop */}
-      <div className="hidden sm:block">
-        <ol className="flex flex-wrap items-center gap-y-1">
-          {stages.map((s, i) => {
-            const st = states[i];
-            const pill = collapsed ? "text-text-muted"
-              : st === "done" ? "text-text-secondary"
-              : st === "now" ? "bg-accent-bg-strong text-accent-active font-semibold"
-              : "text-text-muted";
-            return (
-              <li key={s} className="flex flex-auto items-center last:flex-none" aria-current={st === "now" ? "step" : undefined}>
-                <span className={`inline-flex shrink-0 items-center gap-1.5 px-[11px] py-[5px] text-caption ${pill}`}>
-                  {STAGE_SHORT[s]}
-                </span>
-                {i < stages.length - 1 && <span aria-hidden className="mx-1 h-px min-w-[6px] flex-1 bg-border lg:mx-2" />}
-              </li>
-            );
-          })}
+      {/* From 768px */}
+      <div className="hidden md:block">
+        {collapsed && <p className="mb-1.5 text-body text-text-secondary">Collapsed at {STAGE_LONG[deal.stage].toLowerCase()}</p>}
+        <ol className="flex">
+          {steps.map((s, i) => (
+            <li
+              key={s.key}
+              aria-current={s.state === "now" ? "step" : undefined}
+              title={s.note ?? undefined}
+              className={`flex h-[42px] min-w-0 flex-auto items-center justify-center gap-1.5 text-caption font-semibold lg:text-small ${i === 0 ? "pl-2 pr-[18px]" : "px-[18px]"} ${shape(i)} ${s.colour}`}
+            >
+              {s.state === "done" && <span aria-hidden>✓</span>}
+              <span className="truncate">{STAGE_SHORT[s.key]}</span>
+              <span className="sr-only">{s.spoken}</span>
+            </li>
+          ))}
         </ol>
-        {(summary || collapsed) && (
-          <p className="mt-2.5 text-body text-text-secondary lg:truncate" title={collapsed ? label : summary}>
-            {collapsed ? label : summary}
-          </p>
-        )}
       </div>
     </section>
   );

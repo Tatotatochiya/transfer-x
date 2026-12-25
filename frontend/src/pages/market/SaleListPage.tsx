@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CHIP_ON, SEGMENT_ON } from "../../components/ui/selected";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Paginated, Sale } from "../../types/api";
@@ -58,7 +59,7 @@ export default function SaleListPage() {
       {/* Filters */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 overflow-x-auto rounded-lg bg-surface-inset p-1">
+          <div className="flex items-center overflow-x-auto bg-surface ring-1 ring-border">
             {POSITIONS.map((pos) => (
               <button
                 key={pos}
@@ -67,7 +68,7 @@ export default function SaleListPage() {
                 onClick={() => setPosition(pos)}
                 className={`rounded-md px-2.5 py-1 text-caption font-semibold whitespace-nowrap transition-colors ${
                   position === pos
-                    ? "bg-surface text-text ring-1 ring-border"
+                    ? SEGMENT_ON
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -81,8 +82,8 @@ export default function SaleListPage() {
             onClick={() => { setForLoan((v) => !v); setPage(1); }}
             className={`rounded-lg px-3 py-1.5 text-body whitespace-nowrap transition-colors ${
               forLoan
-                ? "bg-accent-bg text-accent-active ring-1 ring-accent-ring"
-                : "bg-surface-inset text-text-muted hover:text-text"
+                ? CHIP_ON
+                : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:text-text"
             }`}
           >
             Available for loan

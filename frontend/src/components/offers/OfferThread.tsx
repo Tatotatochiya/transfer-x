@@ -89,7 +89,7 @@ function MessageBubble({
           </p>
         )}
         <p>{msg.body}</p>
-        <p className={`mt-1 text-right text-small ${"text-text-muted"}`}>
+        <p className={`mt-1 text-right text-small ${isMine ? "text-text-secondary" : "text-text-muted"}`}>
           {formatDateTime(msg.created_at)}
         </p>
       </div>

@@ -198,7 +198,7 @@ export function dayLabel(iso: string, now = new Date()): string {
 }
 
 const CHIP = "inline-flex h-8 shrink-0 items-center gap-1 px-2.5 text-caption font-semibold ring-1 transition-colors";
-const CHIP_ON = "bg-accent-bg text-accent-active ring-accent-ring";
+const CHIP_ON = "bg-accent-bg text-selected-text ring-accent";
 const CHIP_OFF = "bg-surface text-text-secondary ring-input-border hover:text-text hover:bg-surface-inset";
 
 function FilterIcon() {

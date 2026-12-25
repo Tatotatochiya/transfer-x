@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useLocation } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -34,14 +35,14 @@ function SegmentedControl<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+    <div className="inline-flex bg-surface ring-1 ring-border">
       {options.map((opt) => (
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
           className={`rounded-md px-3 py-1.5 text-caption font-medium transition-colors ${
             value === opt.value
-              ? "bg-surface text-text shadow-sm"
+              ? SEGMENT_ON
               : "text-text-muted hover:text-text-secondary"
           }`}
         >

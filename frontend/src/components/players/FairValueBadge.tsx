@@ -1,5 +1,5 @@
 import type { FairValueSignal } from "../../types/api";
-import type { ValuationBand } from "../../types/enums";
+import { modelGap } from "../../lib/modelGap";
 import { formatCompact, formatDate } from "../../lib/utils";
 import ValuationBreakdownPopover from "./ValuationBreakdownPopover";
 
@@ -7,115 +7,57 @@ interface Props {
   signal: FairValueSignal | null | undefined;
   /** Label for the reference price in the full strip (e.g. "Agreed fee"). */
   referenceLabel?: string;
-  /** Card form: a single pill instead of the full strip. */
+  /** Card form: the model and the gap only, with no breakdown. */
   compact?: boolean;
-  /** Perspective for colour coding: below model is green for a buyer, above model is green for a seller. */
+  /** Whose side the gap's colour is from: under the model is good for a buyer, over it for a seller. */
   side?: "buyer" | "seller";
 }
 
-// D5 copy rules: only these phrases, always "model" — never a verdict.
-export const BAND_PHRASE: Record<ValuationBand, string> = {
-  WELL_BELOW: "Well below model",
-  BELOW: "Below model",
-  IN_LINE: "In line with model",
-  ABOVE: "Above model",
-  WELL_ABOVE: "Well above model",
-};
-
-export const BAND_COLOUR: Record<ValuationBand, string> = {
-  WELL_BELOW: "text-success-text",
-  BELOW: "text-success-text-alt",
-  IN_LINE: "text-text-muted",
-  ABOVE: "text-warning-text",
-  WELL_ABOVE: "text-danger-text",
-};
-
-export const SELLER_BAND_COLOUR: Record<ValuationBand, string> = {
-  WELL_BELOW: "text-danger-text",
-  BELOW: "text-warning-text",
-  IN_LINE: "text-text-muted",
-  ABOVE: "text-success-text-alt",
-  WELL_ABOVE: "text-success-text",
-};
-
-function compactMoney(value: number): string {
-  return formatCompact(Number(value));
-}
-
-function signedPct(pct: number): string {
-  const rounded = Math.round(Number(pct));
-  return `${rounded >= 0 ? "+" : "−"}${Math.abs(rounded)}%`;
-}
+const money = (value: number) => formatCompact(Number(value));
 
 function isStale(asOf: string): boolean {
   return Date.now() - new Date(asOf).getTime() > 60 * 86_400_000;
 }
 
-/** The fair-value signal (TRA-92). Renders nothing when `signal` is absent —
- *  never a placeholder value. */
+/** A price against the model's value (TRA-92, app-refresh 3.7): plain words,
+ *  always "model", never a verdict. The range, the confidence and the date are
+ *  in the breakdown. Renders nothing without a signal. */
 export default function FairValueBadge({ signal, referenceLabel, compact = false, side = "buyer" }: Props) {
   if (!signal) return null;
 
   const low = signal.confidence === "LOW";
   const divergence = signal.divergence;
-  const palette = side === "seller" ? SELLER_BAND_COLOUR : BAND_COLOUR;
-  const bandColour = divergence ? palette[divergence.band] : "text-text-muted";
+  const gap = divergence ? modelGap(divergence.pct, side, signal.confidence) : null;
+  const model = `Model ${money(signal.fair_value)}`;
 
   if (compact) {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-caption font-semibold tabular-nums ring-1 ${
-          low
-            ? "bg-surface-inset text-text-muted ring-border"
-            : "bg-surface-inset text-text-secondary ring-input-border"
-        }`}
-        title={`Model fair value ${compactMoney(signal.fair_value)} (${signal.confidence} confidence)`}
+        className={`text-caption font-semibold tabular-nums ${low ? "text-text-muted" : "text-text-secondary"}`}
+        title={`Range ${money(signal.fair_value_low)}–${money(signal.fair_value_high)}, ${signal.confidence.toLowerCase()} confidence`}
       >
-        Model {compactMoney(signal.fair_value)}
-        {divergence && (
-          <span className={low ? "text-text-muted" : bandColour}>
-            · {signedPct(divergence.pct)}
-          </span>
-        )}
+        {model}
+        {gap ? <> · <span className={gap.colour}>{gap.short}</span></> : low ? ", low confidence" : null}
       </span>
     );
   }
 
   return (
-    <div
-      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-caption tabular-nums ${
-        low ? "opacity-70" : ""
-      }`}
-    >
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption tabular-nums">
       {divergence && (
         <>
-          <span className="text-text-secondary">
-            {referenceLabel ?? "Asking"} {compactMoney(divergence.reference_price)}
-          </span>
-          <span className="text-text-muted">·</span>
+          <span className="text-text-secondary">{referenceLabel ?? "Asking"} {money(divergence.reference_price)}</span>
+          <span aria-hidden className="text-text-muted">·</span>
         </>
       )}
-      <span className="font-semibold text-text-secondary">Model {compactMoney(signal.fair_value)}</span>
-      <span className="text-text-muted">
-        (range {compactMoney(signal.fair_value_low)}–{compactMoney(signal.fair_value_high)})
-      </span>
-      {divergence && (
+      <span className={`font-semibold ${low ? "text-text-muted" : "text-text-secondary"}`}>{model}</span>
+      {gap && (
         <>
-          <span className="text-text-muted">·</span>
-          <span className={`font-semibold ${low ? "text-text-muted" : bandColour}`}>
-            {signedPct(divergence.pct)} {BAND_PHRASE[divergence.band].toLowerCase()}
-          </span>
+          <span aria-hidden className="text-text-muted">·</span>
+          <span className={`font-semibold ${gap.colour}`}>{gap.text}</span>
         </>
       )}
-      <span
-        className={`px-1.5 py-0.5 text-caption font-semibold ring-1 ${
-          low
-            ? "bg-surface-inset text-text-muted ring-border"
-            : "bg-surface-inset text-text-muted ring-input-border"
-        }`}
-      >
-        {low ? "Low confidence" : `${signal.confidence} confidence`}
-      </span>
+      {!gap && low && <span className="text-text-muted">low confidence</span>}
       {isStale(signal.as_of) && (
         <span className="text-warning-text-alt">as of {formatDate(signal.as_of)}</span>
       )}

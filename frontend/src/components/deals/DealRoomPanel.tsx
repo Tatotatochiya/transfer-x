@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../ui/selected";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { CommentAudience, DealAttachment, DealComment, DealParticipant } from "../../types/api";
@@ -46,13 +47,13 @@ function CommentRow({
       <div className={`px-3 py-2 text-small ${isMine ? "bg-accent-bg" : "bg-page"}`}>
         <div className="mb-0.5 flex items-center justify-between gap-2">
           <span className="text-caption font-bold text-text-secondary">{comment.author_label ?? "Unknown"}</span>
-          <span className="text-small text-text-muted">{formatDateTime(comment.created_at)}</span>
+          <span className={`text-small ${isMine ? "text-text-secondary" : "text-text-muted"}`}>{formatDateTime(comment.created_at)}</span>
         </div>
         <p className="whitespace-pre-wrap break-words text-body text-text">{comment.body}</p>
         <button
           type="button"
           onClick={() => onReply(comment)}
-          className="-ml-1 mt-1 inline-flex min-h-11 lg:min-h-0 items-center px-1 text-small text-text-muted transition-colors hover:text-text-secondary"
+          className="-ml-1 mt-1 inline-flex min-h-11 lg:min-h-0 items-center px-1 text-small text-text-secondary transition-colors hover:text-text"
         >
           Reply
         </button>
@@ -173,7 +174,7 @@ function CommentThread({
                   onClick={() => toggleMention(p)}
                   className={`inline-flex min-h-11 lg:min-h-0 items-center px-2.5 py-0.5 text-caption font-medium ring-1 transition-colors ${
                     mentions.some((m) => m.user_id === p.user_id)
-                      ? "bg-accent-bg text-accent-active ring-accent"
+                      ? "bg-accent-bg text-selected-text ring-accent"
                       : "bg-surface-inset text-text-muted ring-input-border hover:text-text"
                   }`}
                 >
@@ -288,13 +289,13 @@ function DocumentsTab({
           {privateAudience && (
             <div role="group" aria-label="Who can see it" className="mb-2 flex flex-wrap items-center gap-2 text-caption text-text-secondary">
               Who can see it
-              <div className="flex w-fit gap-1 rounded-lg bg-surface-inset p-0.5">
+              <div className="flex w-fit bg-surface ring-1 ring-border">
               <button
                 type="button"
                 aria-pressed={audience === "SHARED"}
                 onClick={() => setAudience("SHARED")}
                 className={`min-h-11 lg:min-h-0 rounded-md px-3 py-1 font-medium transition-colors ${
-                  audience === "SHARED" ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                  audience === "SHARED" ? SEGMENT_ON : "text-text-muted hover:text-text"
                 }`}
               >
                 Everyone in the deal

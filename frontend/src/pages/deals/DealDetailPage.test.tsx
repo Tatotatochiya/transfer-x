@@ -185,8 +185,8 @@ describe("DealDetailPage, answer first", () => {
       withModel();
       renderPage();
       expect(await screen.findByText("Total with purchase £10.5M")).toBeInTheDocument();
-      expect(screen.getByText(/−49%/)).toBeInTheDocument();
-      expect(screen.queryByText(/−93%/)).not.toBeInTheDocument();
+      expect(screen.getByText("48.8% under model")).toBeInTheDocument();
+      expect(screen.queryByText(/9\d(\.\d)?% under/)).not.toBeInTheDocument();
     });
 
     it("shows the model alone for a loan with only an option", async () => {
@@ -194,7 +194,7 @@ describe("DealDetailPage, answer first", () => {
       withModel();
       renderPage();
       expect(await screen.findByText("Model £20.5M")).toBeInTheDocument();
-      expect(screen.queryByText(/below model/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/under model/)).not.toBeInTheDocument();
     });
 
     it("says when a loan's start date has passed, until it completes", async () => {

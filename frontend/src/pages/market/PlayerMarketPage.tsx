@@ -388,7 +388,6 @@ export default function PlayerMarketPage() {
                   <PlayerCard
                     player={player}
                     formScore={formScores[player.id]?.score}
-                    formTrend={formScores[player.id]?.trend}
                     fairValueSignal={fairValues[player.id]}
                   />
                 </GridItem>
@@ -416,7 +415,6 @@ export default function PlayerMarketPage() {
                   <PlayerListRow
                     player={player}
                     formScore={formScores[player.id]?.score}
-                    formTrend={formScores[player.id]?.trend}
                     fairValueSignal={fairValues[player.id]}
                     canAct={isClub}
                   />

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { CHIP_ON, SEGMENT_ON } from "../../components/ui/selected";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import OnboardingChecklist from "../../components/OnboardingChecklist";
 import { Link, useNavigate } from "react-router-dom";
@@ -338,11 +339,11 @@ export default function AgentPipelinePage() {
           subtitle="All active and recent deals across your client roster"
         />
         {tab === "pipeline" && (
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-surface-inset p-1 ring-1 ring-border">
+          <div className="flex shrink-0 items-center bg-surface ring-1 ring-border">
             <button
               onClick={() => setView("kanban")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
-                view === "kanban" ? "bg-surface text-text" : "text-text-muted hover:text-text"
+                view === "kanban" ? SEGMENT_ON : "text-text-muted hover:text-text"
               }`}
             >
               Kanban
@@ -350,7 +351,7 @@ export default function AgentPipelinePage() {
             <button
               onClick={() => setView("list")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
-                view === "list" ? "bg-surface text-text" : "text-text-muted hover:text-text"
+                view === "list" ? SEGMENT_ON : "text-text-muted hover:text-text"
               }`}
             >
               List
@@ -457,7 +458,7 @@ export default function AgentPipelinePage() {
               onClick={() => setStageFilter("all")}
               className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                 stageFilter === "all"
-                  ? "bg-ink text-white"
+                  ? CHIP_ON
                   : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
               }`}
             >
@@ -470,7 +471,7 @@ export default function AgentPipelinePage() {
                 onClick={() => setStageFilter(s.key)}
                 className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                   stageFilter === s.key
-                    ? "bg-ink text-white"
+                    ? CHIP_ON
                     : "bg-surface text-text-secondary ring-1 ring-inset ring-input-border hover:ring-accent"
                 }`}
               >

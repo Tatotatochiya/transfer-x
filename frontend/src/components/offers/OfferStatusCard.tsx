@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import type { ClubFinance, FairValueSignal, Offer } from "../../types/api";
 import type { OfferActions } from "../../hooks/useOfferActions";
 import Button from "../ui/Button";
+import TimeTag from "../ui/TimeTag";
+import { modelGap } from "../../lib/modelGap";
 import StatusCardShell, { StatusCardFrame } from "../transfer/StatusCardShell";
 import { useConfirm } from "../../context/ConfirmContext";
 import { needsApprover, offerConfirmDetails } from "../../lib/offerConfirm";
@@ -50,7 +52,7 @@ export default function OfferStatusCard({
   const navigate = useNavigate();
 
   if (editing) {
-    return <StatusCardFrame labelledBy={OFFER_HEADLINE_ID} ring="ring-2 ring-accent">{editing}</StatusCardFrame>;
+    return <StatusCardFrame labelledBy={OFFER_HEADLINE_ID} tone="you">{editing}</StatusCardFrame>;
   }
 
   async function run(a: OfferAction) {
@@ -109,11 +111,7 @@ export default function OfferStatusCard({
   const spreadPct = !isLoan(offer) && feeNum != null && feeNum > 0 && fvNum != null && fvNum > 0
     ? ((feeNum - fvNum) / fvNum) * 100
     : null;
-  const spreadBadgeCls = spreadPct == null
-    ? ""
-    : side === "seller"
-      ? (spreadPct >= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct < -10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border")
-      : (spreadPct <= 0 ? "bg-success-bg text-success-text ring-1 ring-success-ring" : spreadPct > 10 ? "bg-warning-bg text-warning-text ring-1 ring-warning-ring" : "bg-surface-inset text-text-secondary ring-1 ring-border");
+  const gap = spreadPct == null ? null : modelGap(spreadPct, side === "seller" ? "seller" : "buyer", fairValue?.confidence);
 
   const mutError = actions.accept.isError ? getApiError(actions.accept.error, "Failed.")
     : actions.reject.isError ? getApiError(actions.reject.error, "Failed.")
@@ -137,7 +135,7 @@ export default function OfferStatusCard({
   const actionsNode = hasActions && (
     <>
       {highlight && <p className="text-body font-semibold text-accent">From your notification: accept this offer?</p>}
-      <div className={`grid gap-2 ${view.primary && view.secondary ? "grid-cols-2 sm:grid-cols-1" : "grid-cols-1"}`}>
+      <div className="grid gap-2">
         {view.primary && button(view.primary, "primary")}
         {view.secondary && button(view.secondary, "secondary")}
       </div>
@@ -159,18 +157,14 @@ export default function OfferStatusCard({
     <StatusCardShell
       tone={view.tone}
       overline={view.overline}
-      overlineClassName={view.urgent ? "text-danger-text" : undefined}
       meta={view.meta}
+      tag={view.tone === "you" && offer.expires_at ? <TimeTag at={offer.expires_at} /> : undefined}
       headline={view.headline}
       headlineId={OFFER_HEADLINE_ID}
       body={
         <>
           {view.body && <p className="mt-1.5 text-body leading-normal text-text-secondary">{view.body}</p>}
-          {spreadPct != null && (
-            <span className={`mt-2 inline-flex items-center rounded-md px-2 py-0.5 text-caption font-semibold tabular-nums ${spreadBadgeCls}`}>
-              {spreadPct >= 0 ? "+" : "−"}{Math.abs(spreadPct).toFixed(1)}% vs model
-            </span>
-          )}
+          {gap && <p className={`mt-1.5 text-small font-semibold tabular-nums ${gap.colour}`}>{gap.text}</p>}
           {changes && !desktop && <div className="mt-3">{changes}</div>}
         </>
       }

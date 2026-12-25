@@ -67,7 +67,7 @@ function PlayerHeader({ player, form }: { player: PlayerDetail; form: PlayerForm
         {player.position && <Badge variant={positionVariant(player.position)}>{player.position}</Badge>}
         {player.age && <span className="text-small text-text-muted">{player.age}y</span>}
         {player.nationality && <span className="text-small text-text-muted">{player.nationality}</span>}
-        {form && <FormBadge score={Number(form.form_score)} trend={form.trend != null ? Number(form.trend) : null} />}
+        {form && <FormBadge score={form.form_score} games={form.games_considered} />}
       </div>
     </div>
   );

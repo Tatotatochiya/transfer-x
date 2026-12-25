@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { SEGMENT_ON } from "./selected";
 
 export interface SegmentItem {
   key: string;
@@ -36,7 +37,7 @@ export default function SegmentedControl({ items, active, onChange, size = "md",
 
   const sizing = size === "sm" ? "min-h-9 text-small" : "min-h-12 text-body";
   return (
-    <div role="tablist" aria-label={ariaLabel} className="grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-border-quiet p-1">
+    <div role="tablist" aria-label={ariaLabel} className="grid grid-flow-col auto-cols-fr bg-surface ring-1 ring-border">
       {items.map((item, i) => {
         const selected = item.key === active;
         return (
@@ -54,13 +55,13 @@ export default function SegmentedControl({ items, active, onChange, size = "md",
             aria-label={item.badge ? `${item.label}, ${item.badge} ${item.badgeLabel ?? "new"}` : undefined}
             className={`${sizing} px-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               selected
-                ? "bg-surface font-semibold text-text shadow-[0_1px_2px_rgba(16,24,40,0.1)]"
+                ? SEGMENT_ON
                 : "font-medium text-text-secondary hover:text-text"
             }`}
           >
             {item.label}
             {!!item.badge && item.badge > 0 && (
-              <span aria-hidden className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 align-[1px] text-caption font-bold leading-none text-on-accent">
+              <span aria-hidden className="ml-1.5 tabular-nums">
                 {item.badge > 99 ? "99+" : item.badge}
               </span>
             )}

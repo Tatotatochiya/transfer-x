@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 import Spinner from "../../components/ui/Spinner";
-import DirectionBadge from "../../components/transfer/DirectionBadge";
+import Direction from "../../components/transfer/Direction";
 import { useDeadline, type DeadlineItem } from "../../hooks/useDeadline";
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
 import { formatCompactCurrency, formatDateTime } from "../../lib/utils";
@@ -43,7 +43,7 @@ function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
           <p className={`font-bold text-text ${lite ? "text-headline" : "text-body"}`}>
             {item.player_name}
           </p>
-          <DirectionBadge direction={item.side === "BUYING" ? "BUY" : "SELL"} counterparty={item.counterparty} />
+          <Direction side={item.side} club={item.counterparty} className={lite ? "text-body" : "text-small"} />
           {item.amount != null && (
             <span className={`font-semibold tabular-nums text-text-secondary ${lite ? "text-body" : "text-caption"}`}>
               {formatCompactCurrency(item.amount)}

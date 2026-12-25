@@ -1,11 +1,5 @@
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
-
-/** "Mon 1 Sep 2026, 23:00", in the viewer's own time. */
-export function expiryWhen(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-  });
-}
+import { expiryWhen } from "../../lib/timeLeft";
 
 /**
  * When an offer or deal runs out, and a live countdown to it (product ADR

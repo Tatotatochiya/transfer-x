@@ -7,6 +7,7 @@ import { useConfirm } from "../../context/ConfirmContext";
 import type { DealActions } from "../../hooks/useDealActions";
 import { formatCurrency, getApiError } from "../../lib/utils";
 import StatusCardShell from "../transfer/StatusCardShell";
+import TimeTag from "../ui/TimeTag";
 import type { DealStatusView, StatusAction } from "./dealStatus";
 import ContractEndField, { useContractEndDates } from "./ContractEndField";
 import EndTransferDialog from "./EndTransferDialog";
@@ -331,7 +332,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
             <span
               aria-hidden
               className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center text-caption font-bold ${
-                s.done ? "bg-success text-white" : isNext ? "ring-2 ring-accent" : "ring-1 ring-input-border"
+                s.done ? "bg-step-done-bg text-step-done-text" : isNext ? "ring-2 ring-accent" : "ring-1 ring-input-border"
               }`}
             >
               {s.done ? "✓" : ""}
@@ -350,6 +351,7 @@ export default function DealStatusCard({ view, deal, viewerSide, actions, onOpen
       tone={view.tone}
       overline={view.overline}
       meta={view.meta}
+      tag={view.tone === "you" && deal.expires_at ? <TimeTag at={deal.expires_at} /> : undefined}
       headline={view.headline}
       headlineId="deal-status-headline"
       body={view.body && <p className="mt-1.5 text-body leading-normal text-text-secondary">{view.body}</p>}

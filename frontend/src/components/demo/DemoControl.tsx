@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SEGMENT_ON } from "../ui/selected";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -154,7 +155,7 @@ function DemoPill() {
             {run.changes} change{run.changes === 1 ? "" : "s"} so far. Resets by itself on {run.resets_on ? formatDate(run.resets_on) : "—"}.
           </p>
           <p className="mt-3 text-caption font-semibold text-text-secondary">House clubs answer</p>
-          <div role="radiogroup" aria-label="How fast house clubs answer" className="mt-1 flex gap-1 rounded-lg bg-surface-inset p-1">
+          <div role="radiogroup" aria-label="How fast house clubs answer" className="mt-1 flex bg-surface ring-1 ring-border">
             {(["instant", "realistic", "manual"] as const).map((v) => (
               <button
                 key={v}
@@ -164,7 +165,7 @@ function DemoPill() {
                 disabled={speed.isPending}
                 onClick={() => speed.mutate({ speed: v })}
                 className={`flex-1 rounded-md px-2 py-1 text-caption font-semibold ${
-                  (run.speed ?? "instant") === v ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                  (run.speed ?? "instant") === v ? SEGMENT_ON : "text-text-muted hover:text-text"
                 }`}
               >
                 {SPEED_LABEL[v]}
@@ -172,7 +173,7 @@ function DemoPill() {
             ))}
           </div>
           <p className="mt-3 text-caption font-semibold text-text-secondary">Rival bidders</p>
-          <div role="radiogroup" aria-label="Rival bidders" className="mt-1 flex gap-1 rounded-lg bg-surface-inset p-1">
+          <div role="radiogroup" aria-label="Rival bidders" className="mt-1 flex bg-surface ring-1 ring-border">
             {(["never", "sometimes", "always"] as const).map((v) => (
               <button
                 key={v}
@@ -182,7 +183,7 @@ function DemoPill() {
                 disabled={speed.isPending}
                 onClick={() => speed.mutate({ rivals: v })}
                 className={`flex-1 rounded-md px-2 py-1 text-caption font-semibold capitalize ${
-                  (run.rivals ?? "sometimes") === v ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+                  (run.rivals ?? "sometimes") === v ? SEGMENT_ON : "text-text-muted hover:text-text"
                 }`}
               >
                 {v}

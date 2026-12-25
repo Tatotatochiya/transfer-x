@@ -418,6 +418,18 @@ export function stageState(deal: Deal, stages: DealStage[], stage: DealStage): S
   return i < cur ? "done" : i === cur ? "now" : "next";
 }
 
+/** "Clubs agreed £1.5M · Commission agreed": what the finished stages settled and
+ *  where the current one is. Null once a deal has collapsed. */
+export function progressSummary(deal: Deal, negotiation: AgentNegotiation | null | undefined): string | null {
+  if (deal.status === "COLLAPSED") return null;
+  const stages = dealStages(deal, negotiation);
+  const notes = stages.map((s) => {
+    const state = stageState(deal, stages, s);
+    return state === "next" ? null : stageNote(deal, negotiation, s, state);
+  });
+  return notes.filter(Boolean).join(" · ") || null;
+}
+
 /** One short line per stage, for the phone list and the summary sentence. */
 export function stageNote(deal: Deal, negotiation: AgentNegotiation | null | undefined, stage: DealStage, state: StageState): string | null {
   const P = deal.player?.name ?? "the player";

@@ -67,12 +67,12 @@ describe("MoveReminder", () => {
     expect(screen.getByText("They'll get, by notification and push")).toBeInTheDocument();
   });
 
-  it("the side being chased sees who reminded them, in red, and no button", async () => {
+  it("the side being chased sees who reminded them, in amber, and no button", async () => {
     api.get.mockResolvedValue({ data: { ...base, holder: null, can_send: false, reason: "It's your move.",
       to_you: { at: new Date().toISOString(), by: "An undisclosed club", escalated: true, note: "Please answer" } } });
     renderWithProviders(<MoveReminder subjectType="offer" subjectId="o1" />);
     expect(await screen.findByText("An undisclosed club escalated this to you today.", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText("Escalated").className).toContain("bg-danger-bg");
+    expect(screen.getByText("Escalated").className).toContain("bg-warning-bg");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

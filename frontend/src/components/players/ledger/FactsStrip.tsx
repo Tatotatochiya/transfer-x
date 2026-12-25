@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import { formText } from "../../../lib/form";
+import { formFill, formText, formTrendText } from "../../../lib/form";
 import { parseValuation } from "../../../lib/money";
 import { formatCompactIn, formatCurrency } from "../../../lib/utils";
 import type { FairValueSignal, LastTransfer, PlayerDetail, PlayerLedger } from "../../../types/api";
@@ -55,13 +55,7 @@ function FormBars({ score }: { score: number | null }) {
     <div className="mt-2 flex h-6 items-end gap-1.5" aria-hidden="true">
       {heights.map((h, i) => {
         const active = i < filledCount;
-        const color = !active
-          ? "bg-border-quiet"
-          : i === 4 && score >= 65
-          ? "bg-success"
-          : i >= 2
-          ? "bg-accent"
-          : "bg-accent-soft";
+        const color = active ? formFill(score) : "bg-border-quiet";
         return <span key={i} className={`w-2.5 rounded-sm ${h} ${color}`} />;
       })}
     </div>
@@ -304,18 +298,11 @@ export default function FactsStrip({
             <span className="text-caption font-semibold text-text-secondary">Form (last 5)</span>
             <div className="mt-2">
               <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className={`text-title font-bold ${form.score == null ? "text-text" : formText(form.score)}`}>
-                  {form.score == null ? "—" : Math.round(form.score)}
+                <span className={`text-title font-bold ${form.score == null ? "text-text-muted" : formText(form.score)}`}>
+                  {form.score == null ? "None yet" : Math.round(form.score)}
                 </span>
-                {form.trend != null && form.trend !== 0 && (
-                  <span
-                    aria-label={form.trend > 0 ? "rising" : "falling"}
-                    className={`text-caption font-bold ${form.trend > 0 ? "text-success-text" : "text-danger-text"}`}
-                  >
-                    {form.trend > 0 ? `▲ +${Math.round(form.trend)}` : `▼ ${Math.round(form.trend)}`}
-                  </span>
-                )}
               </div>
+              {formTrendText(form.trend) && <p className="text-small text-text-muted">{formTrendText(form.trend)}</p>}
               <FormBars score={form.score} />
             </div>
           </div>

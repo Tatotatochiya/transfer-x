@@ -45,7 +45,7 @@ export default function FallbackImage({
   name,
   kind = "player",
   sizeClass,
-  colorClass = "bg-accent-avatar text-accent-active",
+  colorClass = "bg-accent-avatar text-selected-text",
   fit = kind === "club" ? "contain" : "cover",
   className = "",
   alt = "",

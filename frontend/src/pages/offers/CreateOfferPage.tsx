@@ -364,7 +364,7 @@ export default function CreateOfferPage() {
                     onClick={() => { setDealType(value); setError(null); }}
                     className={`rounded-lg px-3.5 py-2.5 text-left ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                       dealType === value
-                        ? "bg-accent-bg text-accent-active ring-accent-ring"
+                        ? "bg-accent-bg text-selected-text ring-accent-ring"
                         : "bg-surface-inset text-text-secondary ring-border hover:ring-input-border"
                     }`}
                   >

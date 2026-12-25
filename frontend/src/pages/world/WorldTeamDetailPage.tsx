@@ -38,7 +38,7 @@ function TopPerformers({
           <Link key={p.id} to={`/players/market/${p.id}`} className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-inset transition-colors group">
             <FallbackImage src={p.photo_url} name={p.name} sizeClass="h-7 w-7 text-caption" colorClass="bg-surface-inset text-text-muted" className={p.photo_url ? "ring-1 ring-border" : ""} />
             <span className="text-body font-medium text-text group-hover:text-accent transition-colors">{p.name}</span>
-            <FormBadge score={formScores[p.id].score} trend={formScores[p.id].trend} />
+            <FormBadge score={formScores[p.id].score} />
           </Link>
         ))}
       </div>

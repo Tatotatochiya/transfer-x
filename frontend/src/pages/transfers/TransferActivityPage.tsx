@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Paginated, TransferActivity, TransferAnalytics } from "../../types/api";
@@ -42,14 +43,14 @@ function TabNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void 
     { id: "analytics", label: "Analytics" },
   ];
   return (
-    <div className="mb-6 flex gap-1 rounded-xl bg-surface-inset p-1 ring-1 ring-border w-fit">
+    <div className="mb-6 flex bg-surface ring-1 ring-border w-fit">
       {tabs.map((t) => (
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
           className={`rounded-lg px-5 py-2 text-body font-medium transition-colors ${
             active === t.id
-              ? "bg-surface text-text shadow-sm"
+              ? SEGMENT_ON
               : "text-text-muted hover:text-text"
           }`}
         >

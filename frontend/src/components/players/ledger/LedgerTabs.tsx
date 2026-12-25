@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
-import { formText } from "../../../lib/form";
+import { SEGMENT_ON } from "../../ui/selected";
+import { formText, formTrendText } from "../../../lib/form";
 import type { LedgerInjury, LedgerSeason, LedgerStats, PlayerLedger } from "../../../types/api";
 import { ClubCell, MUTED, SeasonLedger, type LedgerRowSpec } from "./SeasonLedger";
 
@@ -73,15 +74,15 @@ export function OverviewLedger({ ledger, statSet, onStatSet }: {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-0.5 rounded-lg bg-surface-inset p-[3px]" role="tablist" aria-label="Statistics">
+        <div className="flex bg-surface ring-1 ring-border" role="tablist" aria-label="Statistics">
           {(Object.keys(SETS) as StatSet[]).map((k) => (
             <button
               key={k}
               role="tab"
               aria-selected={statSet === k}
               onClick={() => onStatSet(k)}
-              className={`rounded-md px-2.5 py-1 text-caption font-semibold transition-colors ${
-                statSet === k ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-text-muted hover:text-text"
+              className={`px-2.5 py-1.5 text-caption font-semibold transition-colors ${
+                statSet === k ? SEGMENT_ON : "text-text-muted hover:text-text"
               }`}
             >
               {SETS[k].label}
@@ -123,7 +124,7 @@ function Internationals({ seasons, set }: { seasons: LedgerSeason[]; set: (typeo
 
 export function FormStrip({ form }: { form: PlayerLedger["form"] }) {
   if (form.score == null && form.recent.length === 0) return null;
-  const trend = form.trend;
+  const trend = formTrendText(form.trend);
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-lg bg-surface-inset px-3 py-2.5 ring-1 ring-border">
       <div>
@@ -133,11 +134,7 @@ export function FormStrip({ form }: { form: PlayerLedger["form"] }) {
       {form.score != null && (
         <p className="tabular-nums">
           <span className={`text-headline font-bold ${formText(form.score)}`}>{Math.round(form.score)}</span>
-          {trend != null && trend !== 0 && (
-            <span className={`ml-1.5 text-caption font-semibold ${trend > 0 ? "text-success-text" : "text-danger-text"}`}>
-              {trend > 0 ? "▲" : "▼"} {Math.abs(Math.round(trend))}
-            </span>
-          )}
+          {trend && <span className="ml-1.5 text-small text-text-muted">{trend}</span>}
         </p>
       )}
       {form.recent.length > 0 && (

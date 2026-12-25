@@ -4,13 +4,13 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary:         "bg-accent hover:bg-accent-hover text-on-accent font-semibold shadow-sm",
+  primary:         "bg-accent hover:bg-accent-hover text-on-accent font-semibold",
   secondary:       "bg-surface hover:bg-surface-inset text-text-secondary font-semibold ring-1 ring-input-border",
   danger:          "bg-surface hover:bg-danger-bg text-danger-text-alt font-semibold ring-1 ring-danger-border",
   ghost:           "text-text-muted hover:text-text hover:bg-surface-inset font-semibold",
 };
 
-// Base sizing matches TOKENS.md (radius 8px, 15px/600 label, 10px/18px
+// Base sizing matches TOKENS.md (15px/600 label, 10px/18px
 // padding for the standard size). Below 1024px every size gets a min-height
 // floor per RESPONSIVE.md's 44px touch-target rule (48px for `lg`, used for
 // full-width/tier-1 actions) — shed at the lg: breakpoint back to the desktop

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SEGMENT_ON } from "../../components/ui/selected";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
@@ -218,13 +219,13 @@ export default function ApprovalsPage() {
         </p>
       )}
 
-      <div className="mb-5 flex w-fit gap-1 rounded-xl bg-surface-inset p-1">
+      <div className="mb-5 flex w-fit bg-surface ring-1 ring-border">
         {(["PENDING", "ALL"] as Filter[]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
-              filter === f ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
+              filter === f ? SEGMENT_ON : "text-text-muted hover:text-text"
             }`}
           >
             {f === "PENDING" ? "Pending" : "All"}

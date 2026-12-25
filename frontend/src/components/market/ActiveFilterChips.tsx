@@ -98,7 +98,7 @@ export default function ActiveFilterChips({ filters, onChange, trailing }: {
           type="button"
           aria-label={`Remove filter ${c.label}`}
           onClick={() => onChange(c.remove(filters))}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap bg-accent-bg pl-3 pr-2.5 text-body font-semibold text-accent-active hover:ring-1 hover:ring-accent"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap bg-accent-bg pl-3 pr-2.5 text-body font-semibold text-selected-text hover:ring-1 hover:ring-accent"
         >
           {c.label}
           <span aria-hidden className="text-body leading-none">×</span>

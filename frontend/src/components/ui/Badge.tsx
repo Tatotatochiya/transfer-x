@@ -14,7 +14,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   ai:      "bg-ai-bg text-ai-text ring-ai-ring",
   // "Whose move" states (docs/design-system/README.md) — plain
   // coloured text, no pill background/ring, per SCREENS.md's row treatment.
-  "move-your":     "text-danger-text font-semibold",
+  "move-your":     "text-accent font-semibold",
   "move-their":    "text-text-secondary font-semibold",
   "move-neither":  "text-text-muted font-semibold",
 };

@@ -57,7 +57,7 @@ export default function TransferHeader({ player, routeFrom, routeTo, sub, amount
           src={player.photoUrl}
           name={name ?? "?"}
           sizeClass="h-[52px] w-[52px] text-section"
-          colorClass={(pos && POS_CLASS[pos]) || "bg-accent-avatar text-accent-active"}
+          colorClass={(pos && POS_CLASS[pos]) || "bg-accent-avatar text-selected-text"}
         />
         <div className="min-w-0 flex-1">
           <h1 className={`text-title-sm font-bold tracking-[-0.01em] text-text sm:text-title ${actions ? "lg:truncate" : ""}`}>

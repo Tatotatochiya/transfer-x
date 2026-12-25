@@ -13,8 +13,8 @@ export function stalledDays(iso: string | null | undefined, now = new Date()): n
 
 /**
  * Colour for chasing (docs/feature_spec/move-reminders §4): amber on the side
- * that's waiting (caution: it's slowing down, not their fault), red on the side
- * being chased (it's their move). The words say which step it is.
+ * that's waiting (caution: it's slowing down, not their fault), and on the side
+ * being chased. Red is only for time running out. The words say which step it is.
  */
 export function StalledBadge({ since, now }: { since: string | null | undefined; now?: Date }) {
   const days = stalledDays(since, now);
@@ -27,7 +27,7 @@ export function SentBadge({ escalated, stalled }: { escalated: boolean; stalled:
   return <Badge variant={escalated || stalled ? "warning" : "neutral"}>{escalated ? "Escalated" : "Reminded"}</Badge>;
 }
 
-/** On the side being chased: red, it's their move. */
+/** On the side being chased. */
 export function ChasedBadge({ escalated }: { escalated: boolean }) {
-  return <Badge variant="danger">{escalated ? "Escalated" : "Reminded"}</Badge>;
+  return <Badge variant="warning">{escalated ? "Escalated" : "Reminded"}</Badge>;
 }

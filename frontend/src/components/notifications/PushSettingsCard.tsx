@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SEGMENT_ON } from "../ui/selected";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { getApiError } from "../../lib/utils";
@@ -33,7 +34,7 @@ const MODES: { value: PushMode; label: string }[] = [
 
 function ModeControl({ value, onChange, label }: { value: PushMode; onChange: (m: PushMode) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-lg bg-surface-inset p-0.5 ring-1 ring-border">
+    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 bg-surface ring-1 ring-border">
       {MODES.map((m) => (
         <button
           key={m.value}
@@ -42,7 +43,7 @@ function ModeControl({ value, onChange, label }: { value: PushMode; onChange: (m
           aria-checked={value === m.value}
           onClick={() => onChange(m.value)}
           className={`rounded-md px-2.5 py-1 text-caption font-medium transition-colors ${
-            value === m.value ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text-secondary"
+            value === m.value ? SEGMENT_ON : "text-text-muted hover:text-text-secondary"
           }`}
         >
           {m.label}
