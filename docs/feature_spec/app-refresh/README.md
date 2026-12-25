@@ -564,6 +564,7 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *"Contracts ending" and "Wages a week" on the Stats tab chart what's known once at least half the squad has it, and say how many don't.*
    - *"Edit profile" also holds "Member since" and the verification request.*
    - *Other clubs' and world teams' squads use the same list, without "In play", actions, wages or the club's own values. "Top form" stays there.*
+   - *On another club's page the info card sits below the list until 1280px, so names fit.*
 11. **Everything else:** section 9, then remove the tokens in 2.4.
 12. **Docs:** section 11, and captures.
 
