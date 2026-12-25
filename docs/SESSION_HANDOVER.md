@@ -62,6 +62,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
+- The [app refresh](./feature_spec/app-refresh/README.md), approved by the product owner 2026-12-25: step 1 is built. Next are steps 2 to 4 (theme, shared pieces, menu), then stop for the owner's review.
 - Fix R-13, R-15 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
 - From the 2026-12-25 review, decide the money rules first: who confirms a payment (B-04), whether a paid add-on moves budgets (B-03), and whether bonuses, commission and wages need approval (the rest of B-05). S-02 is a small fix, needed before two-factor is turned on.
 

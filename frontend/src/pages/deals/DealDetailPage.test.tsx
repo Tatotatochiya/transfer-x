@@ -5,6 +5,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { renderWithProviders } from "../../test/utils";
 import { useAuthStore } from "../../store/auth";
 import DealDetailPage from "./DealDetailPage";
+import type { FairValueSignal } from "../../types/api";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), defaults: { baseURL: "" } }));
 vi.mock("../../lib/api", () => ({ default: api }));
@@ -160,6 +161,52 @@ describe("DealDetailPage, answer first", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/valuation/"))).toBe(false);
+  });
+
+  describe("against the fee model", () => {
+    const loan = {
+      deal_type: "LOAN", agreed_fee: 1_500_000, loan_fee: 1_500_000, option_to_buy: 9_000_000,
+      obligation_to_buy: true, obligation_conditions: null, loan_start: "2026-10-05", loan_end: "2027-10-06",
+    };
+    /** The server's own sum, so the page is tested on what it asks for. */
+    const withModel = () => api.get.mockImplementation(async (url: string, config?: { params?: { reference_price?: number } }) => {
+      if (!url.startsWith("/valuation/")) return serve(url);
+      const reference = config?.params?.reference_price;
+      return { data: {
+        fair_value: 20_500_000, fair_value_low: 15_000_000, fair_value_high: 26_100_000, confidence: "HIGH",
+        as_of: new Date().toISOString(), breakdown: [],
+        divergence: reference == null ? null
+          : { reference_price: reference, pct: (reference / 20_500_000 - 1) * 100, band: "WELL_BELOW" },
+      } as unknown as FairValueSignal };
+    });
+
+    it("counts the purchase price of a loan that must be bought", async () => {
+      current = deal(loan);
+      withModel();
+      renderPage();
+      expect(await screen.findByText("Total with purchase £10.5M")).toBeInTheDocument();
+      expect(screen.getByText(/−49%/)).toBeInTheDocument();
+      expect(screen.queryByText(/−93%/)).not.toBeInTheDocument();
+    });
+
+    it("shows the model alone for a loan with only an option", async () => {
+      current = deal({ ...loan, obligation_to_buy: false });
+      withModel();
+      renderPage();
+      expect(await screen.findByText("Model £20.5M")).toBeInTheDocument();
+      expect(screen.queryByText(/below model/)).not.toBeInTheDocument();
+    });
+
+    it("says when a loan's start date has passed, until it completes", async () => {
+      current = deal(loan);
+      const { unmount } = renderPage();
+      expect(await screen.findByText("The start date has passed")).toBeInTheDocument();
+      unmount();
+      current = deal({ ...loan, status: "COMPLETED", stage: "COMPLETED" });
+      renderPage();
+      expect(await screen.findByText("Loan period")).toBeInTheDocument();
+      expect(screen.queryByText("The start date has passed")).not.toBeInTheDocument();
+    });
   });
 
   it("lets a writing club party mark instalments paid and update add-on clauses on a completed deal", async () => {

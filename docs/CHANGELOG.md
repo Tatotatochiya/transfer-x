@@ -47,6 +47,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **Loans compared with the model on the whole price:** a £1.5M loan with a £9M obligation to buy read "93% below model". The deal page now compares the loan fee plus the purchase price (£10.5M). A loan with only an option, a plain loan or a free transfer shows the model value with no comparison.
+- **A loan's start date in the past is flagged** on its deal page until it completes. It changes nothing else: the dates are still fixed for the deal.
 - **Contracts end when they run out (review B-01, [ADR 0017](./product/decisions/0017-a-contract-ends-when-its-date-passes.md)):** the day after his contract's last day, a player becomes a free agent and his wage comes off the club's bill. Open offers, his listing and enquiries close, and the clubs are told. Before, he stayed on the bill and nobody could sign him. A loan, an agreed transfer or a confirmed pre-contract finishes first.
 - **Pre-contract talks no longer block a sale (review B-02):** until the player agrees terms, his club can still list and sell him and other clubs can still bid, in the full app and Lite. Clubs outside the talks no longer see that they exist.
 - **An expired approval can't be approved (review B-05, in part):** it could be for up to a day after it ran out. Requests now expire hourly, and one the app refuses to carry out is recorded as failed instead of staying open.

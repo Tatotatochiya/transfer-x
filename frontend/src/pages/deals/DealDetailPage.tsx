@@ -30,6 +30,7 @@ import { getDealStatus } from "../../components/deals/dealStatus";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
+import { modelReference } from "../../lib/offerTerms";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
 
@@ -103,13 +104,14 @@ export default function DealDetailPage() {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
-  // TRA-92: fair value vs the agreed fee, for club/agent/staff identities only —
+  // TRA-92: fair value vs what the deal costs in all (modelReference), for club/agent/staff identities only —
   // a player identity must never fire the call (the server 403s it anyway, D6)
+  const reference = deal ? modelReference(deal)?.amount : undefined;
   const { data: fairValue = null } = useQuery<FairValueSignal | null>({
-    queryKey: ["valuation", deal?.player_id, { reference: deal?.agreed_fee }],
+    queryKey: ["valuation", deal?.player_id, { reference }],
     queryFn: () =>
       api.get<FairValueSignal>(`/valuation/players/${deal!.player_id}`, {
-        params: deal!.agreed_fee != null ? { reference_price: deal!.agreed_fee } : {},
+        params: reference != null ? { reference_price: reference } : {},
       }).then((r) => r.data).catch(() => null),
     enabled: !!deal?.player_id && isAuthenticated && !isPlayer,
     staleTime: 300_000,
