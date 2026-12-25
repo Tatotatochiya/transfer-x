@@ -206,6 +206,12 @@ export function getOfferStatus(offer: Offer, viewer: OfferViewer): OfferStatusVi
         : side === "seller" ? `${Other} withdrew their ${amount} offer` : "This offer was withdrawn",
     };
   }
+  if (offer.status === "EXPIRED" && offer.events?.some((e) => e.payload?.reason === "contract_ended")) {
+    return {
+      ...base, tone: "closed", overline: "Closed", meta: formatDate(offer.last_action_at), body: closedBody,
+      headline: "His contract ended, so this offer closed",
+    };
+  }
   if (offer.status === "EXPIRED") {
     return {
       ...base, tone: "closed", overline: "Expired", meta: offer.expires_at ? formatDate(offer.expires_at) : undefined,

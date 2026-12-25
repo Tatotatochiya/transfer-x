@@ -1,6 +1,6 @@
 ---
 title: "Product Decisions"
-last_updated: 2026-09-25
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Product Owner"
 ---
@@ -33,6 +33,7 @@ In scope: product-level decisions (what to build, what not to build, scope trade
 - [0014 — Offers and deals run out at the buying club's window close](./0014-offers-and-deals-run-out-at-the-window-close.md) (amends 0010)
 - [0015 — Market and deal rules D1 to D5, and the offer wage](./0015-market-and-deal-rules-d1-to-d5.md)
 - [0016 — The seller chooses what bidders see about other offers](./0016-the-seller-chooses-what-bidders-see.md)
+- [0017 — A contract ends when its date passes](./0017-a-contract-ends-when-its-date-passes.md)
 
 > **TODO:** Add further decisions here as `NNNN-short-title.md`, following the short template: Context, Decision, Alternatives considered, Consequences. Link it from this table.
 

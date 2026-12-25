@@ -191,6 +191,11 @@ async def approve_approval(
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
     await db.refresh(approval)
+    if approval.status == ApprovalStatus.EXPIRED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This request has expired, so nothing was done. It needs to be asked for again.",
+        )
     return await _to_response(db, approval)
 
 

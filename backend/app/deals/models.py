@@ -162,6 +162,19 @@ class Deal(Base):
         (spent) or collapses (released), like the signing bonus."""
         return commission_from_buyer(self.agent_commission_amount, self.commission_payer)
 
+    @property
+    def blocks_offers(self) -> bool:
+        """Whether this deal stops new offers, listings and approaches for the
+        player. Free-agent and pre-contract talks don't until he agrees terms
+        (TX-13); deals/service.blocking_deal_for_player is the same rule in SQL."""
+        if self.status not in (DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION):
+            return False
+        return (
+            self.deal_type not in (DealType.FREE_TRANSFER, DealType.PRE_CONTRACT)
+            or self.status == DealStatus.PENDING_COMPLETION
+            or self.stage in (DealStage.PAPERWORK, DealStage.CONFIRMED)
+        )
+
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # A test transfer (e.g. made while trying TransferEx, before demo mode):

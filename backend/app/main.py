@@ -272,6 +272,20 @@ async def _approval_expiry_job() -> None:
             logger.exception("Error in approval expiry job")
 
 
+async def _expire_contracts_job() -> None:
+    """End contracts past their last day and release their wages (review B-01)."""
+    from app.players.contract_expiry import expire_contracts
+
+    async with AsyncSessionLocal() as db:
+        try:
+            async with db.begin():
+                count = await expire_contracts(db)
+            if count:
+                logger.info("Ended %d contracts that ran out", count)
+        except Exception:
+            logger.exception("Error in expire_contracts job")
+
+
 async def _expire_mandates_job() -> None:
     """Expire mandates past their end_date (item 11 gap fix)."""
     from app.mandates.service import expire_mandates
@@ -460,7 +474,7 @@ async def lifespan(app: FastAPI):
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=10),
     )
     _scheduler.add_job(
-        _approval_expiry_job, "interval", hours=24, id="approval_expiry",
+        _approval_expiry_job, "interval", hours=1, id="approval_expiry",
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=10),
     )
     _scheduler.add_job(
@@ -490,6 +504,11 @@ async def lifespan(app: FastAPI):
     _scheduler.add_job(
         _execute_due_pre_contracts_job, "interval", hours=24, id="execute_due_pre_contracts",
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=25),
+    )
+    # After the pre-contracts due today, which end the old contract themselves.
+    _scheduler.add_job(
+        _expire_contracts_job, "interval", hours=24, id="expire_contracts",
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90),
     )
     _scheduler.add_job(
         _loan_lifecycle_job, "interval", hours=24, id="loan_lifecycle",

@@ -501,6 +501,9 @@ export interface ActiveDealStub {
   // for everyone but them and staff.
   fee_undisclosed?: boolean;
   completed_at: string | null;
+  // False for free-agent or pre-contract talks he hasn't agreed: new offers
+  // and listings carry on (lib/openDeal.blocksOffers).
+  blocks_offers?: boolean;
 }
 
 export interface ActiveLoanStub {

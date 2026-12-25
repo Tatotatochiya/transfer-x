@@ -1,6 +1,6 @@
 ---
 title: "Workflow: Transfer Lifecycle"
-last_updated: 2026-11-12
+last_updated: 2026-12-25
 status: Active
 owner: "TODO — assign a Product Owner"
 ---
@@ -64,6 +64,10 @@ Five product rules shipped in P1 and P2. The product owner confirmed each on 202
 | **D3** | Neither club can collapse a `CONFIRMED` deal alone; they cancel it together (TX-17), or TransferEx staff do. |
 | **D4** | A deal opens at agent negotiation or personal terms, skipping `AGREEMENT`. Deal writes need `DEAL_WRITE`, so scouts and read-only staff can see a deal but not move it. |
 | **D5** | A `FINANCE` staff role: it approves spending, records instalments and clauses, and edits club details (`APPROVE_ACTIONS`, `FINANCE_WRITE`, `CLUB_ADMIN`), but can't make offers or move deals. |
+
+**Talks don't block a sale.** Until the player agrees terms, free-agent and pre-contract talks don't pause anything: his club can still list or sell him, and other clubs can bid (`Deal.blocks_offers`). Only the clubs in the talks see them. Once he agrees, new offers and listings stop.
+
+**When a contract runs out,** the player becomes a free agent the next day and his wage comes off the club's bill. An agreed transfer, a loan or a confirmed pre-contract finishes first ([ADR 0017](../decisions/0017-a-contract-ends-when-its-date-passes.md)).
 
 Pre-contracts (a player in the last months of his contract signing for next season) follow a timing rule a regulations expert still needs to check (TX-09).
 

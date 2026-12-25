@@ -202,7 +202,7 @@ async def login_two_factor(body: TwoFactorLoginRequest, request: Request, db: As
     user = await auth_service.get_user_by_id(db, user_id)
     if user is None or not user.is_active or not two_factor.is_enabled(user):
         raise _unauthorized("That sign-in has expired. Start again.")
-    if not two_factor.verify(user, body.code):
+    if not await two_factor.verify(user, body.code):
         await rate_limit.hit(db, key)
         await db.commit()
         raise _unauthorized("That code isn't right. Check your authenticator app and try again.")
@@ -211,6 +211,29 @@ async def login_two_factor(body: TwoFactorLoginRequest, request: Request, db: As
 
 
 # ── Two-factor set-up (TX-05) ────────────────────────────────────────────────
+
+
+_TOO_MANY_CODES = "Too many wrong codes. Wait 15 minutes and try again."
+
+
+async def _check_code_limit(db: AsyncSession, user: User) -> str:
+    """Refuse after five wrong codes in 15 minutes, as signing in does: a
+    borrowed session mustn't be able to guess its way to turning two-factor
+    off (review S-01). Returns the key to count a wrong one against."""
+    from app.common import rate_limit
+
+    key = f"2fa:manage:{user.id}"
+    if await rate_limit.count(db, key, _LOGIN_WINDOW) >= _LOGIN_MAX_PER_ACCOUNT:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=_TOO_MANY_CODES)
+    return key
+
+
+async def _wrong_code(db: AsyncSession, key: str, detail: str) -> HTTPException:
+    from app.common import rate_limit
+
+    await rate_limit.hit(db, key)
+    await db.commit()
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
 
 
 @router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
@@ -239,11 +262,11 @@ async def two_factor_enable(
     secret = two_factor.decrypt(current_user.totp_pending_enc)
     if secret is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Start set-up first")
+    key = await _check_code_limit(db, current_user)
     step = two_factor.matching_step(secret, body.code)
     if step is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-                            detail="That code isn't right. Check the time on your phone and try again.")
-    codes, hashes = two_factor.new_recovery_codes()
+        raise await _wrong_code(db, key, "That code isn't right. Check the time on your phone and try again.")
+    codes, hashes = await two_factor.new_recovery_codes()
     current_user.totp_secret_enc = current_user.totp_pending_enc
     current_user.totp_pending_enc = None
     current_user.totp_enabled_at = datetime.now(timezone.utc)
@@ -262,9 +285,12 @@ async def two_factor_new_recovery_codes(
     """Replace the recovery codes (the old ones stop working)."""
     from app.auth import two_factor
 
-    if not two_factor.is_enabled(current_user) or not two_factor.verify(current_user, body.code):
+    if not two_factor.is_enabled(current_user):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That code isn't right")
-    codes, hashes = two_factor.new_recovery_codes()
+    key = await _check_code_limit(db, current_user)
+    if not await two_factor.verify(current_user, body.code):
+        raise await _wrong_code(db, key, "That code isn't right")
+    codes, hashes = await two_factor.new_recovery_codes()
     current_user.totp_recovery_hashes = hashes
     await db.commit()
     return TwoFactorEnabledResponse(recovery_codes=codes)
@@ -284,8 +310,10 @@ async def two_factor_disable(
     if await two_factor.role_needs_two_factor(db, current_user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                             detail="Your role needs two-factor sign-in, so it can't be turned off")
-    if not auth_service.verify_password(body.password, current_user.hashed_password) or not two_factor.verify(current_user, body.code):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The password or code isn't right")
+    key = await _check_code_limit(db, current_user)
+    if (not auth_service.verify_password(body.password, current_user.hashed_password)
+            or not await two_factor.verify(current_user, body.code)):
+        raise await _wrong_code(db, key, "The password or code isn't right")
     current_user.totp_secret_enc = None
     current_user.totp_enabled_at = None
     current_user.totp_recovery_hashes = None

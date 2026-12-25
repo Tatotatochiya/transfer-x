@@ -122,6 +122,13 @@ async def get_owning_club_id(db: AsyncSession, player: Player) -> uuid.UUID | No
         return player.current_club_id
     if player.created_by_user_id is None:
         return None
+    # The fallback is for a player whose contract was never entered. One whose
+    # contracts have all ended has left, whoever added him (review B-01).
+    contracts = (await db.execute(
+        select(Contract.is_active).where(Contract.player_id == player.id)
+    )).scalars().all()
+    if contracts and not any(contracts):
+        return None
     from app.clubs import service as clubs_service
     club = await clubs_service.get_club_by_user_id(db, player.created_by_user_id)
     return club.id if club else None

@@ -212,6 +212,11 @@ describe("getOfferStatus: closed", () => {
     expect(getOfferStatus(offer({ status: "EXPIRED" }), seller()).headline).toBe("This offer expired without an answer");
   });
 
+  it("closed because his contract ended", () => {
+    const o = offer({ status: "EXPIRED", events: [ev("SENT", BUYER), ev("EXPIRED", null, { reason: "contract_ended" })] });
+    expect(getOfferStatus(o, buyer()).headline).toBe("His contract ended, so this offer closed");
+  });
+
   it("accepted, for a non-party, links to the deal", () => {
     const v = getOfferStatus(offer({ status: "ACCEPTED", deal: { id: "d1" } } as Partial<Offer>), { ...buyer(), side: null });
     expect(v.tone).toBe("done");

@@ -373,6 +373,24 @@ async def require_no_committed_deal(db: AsyncSession, player_id: uuid.UUID, *, e
         )
 
 
+async def blocking_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> Deal | None:
+    """The open deal that stops new offers and listings for this player, if
+    any (Deal.blocks_offers). Talks with a free agent, or a pre-contract he
+    hasn't agreed, don't: until he agrees terms, his club can still sell him
+    and other clubs can still bid (review B-02)."""
+    return (await db.execute(
+        select(Deal).where(
+            Deal.player_id == player_id,
+            Deal.status.in_(OPEN_DEAL_STATUSES),
+            or_(
+                Deal.deal_type.not_in((DealType.FREE_TRANSFER, DealType.PRE_CONTRACT)),
+                Deal.stage.in_(_COMMITTED_STAGES),
+                Deal.status == DealStatus.PENDING_COMPLETION,
+            ),
+        ).limit(1)
+    )).scalar_one_or_none()
+
+
 async def collapse_rival_deals(db: AsyncSession, deal: Deal, *, reason: str) -> int:
     """Call off the player's other open deals. Returns how many."""
     others = list((await db.execute(
@@ -388,19 +406,26 @@ def is_open(deal: Deal | None) -> bool:
     return deal is not None and getattr(deal.status, "value", deal.status) in {s.value for s in OPEN_DEAL_STATUSES}
 
 
-async def get_active_deal_for_player(db: AsyncSession, player_id: uuid.UUID) -> Deal | None:
+async def get_active_deal_for_player(
+    db: AsyncSession, player_id: uuid.UUID, *, viewer_club_id: uuid.UUID | None = None,
+) -> Deal | None:
     """Return this player's open deal (in progress, or confirmed and waiting
     to complete), or his most recent COMPLETED deal within 30 days."""
-    # An open deal takes priority
+    # An open deal takes priority, and among those one that blocks new offers.
+    # Several clubs can be in talks with him at once: then the viewer's own.
     result = await db.execute(
         select(Deal)
         .where(Deal.player_id == player_id, Deal.status.in_(OPEN_DEAL_STATUSES))
         .options(*_DEAL_CLUB_OPTS)
-        .limit(1)
+        .order_by(Deal.created_at)
     )
-    deal = result.scalar_one_or_none()
-    if deal:
-        return deal
+    open_deals = list(result.scalars())
+    if open_deals:
+        return (
+            next((d for d in open_deals if d.blocks_offers), None)
+            or next((d for d in open_deals if viewer_club_id and d.buyer_club_id == viewer_club_id), None)
+            or open_deals[0]
+        )
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=_RECENT_DEAL_DAYS)
     result = await db.execute(
@@ -425,7 +450,8 @@ async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, curre
     keep undisclosed, which only they and staff see. For an in-progress deal, only deal
     participants and TransferEx staff see the buyer, seller, stage, and agreed
     fee; rival clubs and signed-out visitors get only `{id, status}` so the UI
-    can pause new offers without leaking confidential negotiations.
+    can pause new offers without leaking confidential negotiations. Talks that
+    don't pause anything (Deal.blocks_offers) aren't shown to them at all.
     """
     from app.deals import room_service
     from app.players.schemas import ActiveDealStub
@@ -442,6 +468,8 @@ async def active_deal_stub_for_viewer(db: AsyncSession, deal: Deal | None, curre
         stub = ActiveDealStub.model_validate(deal)
         stub.agreed_fee = None
         return stub
+    if not deal.blocks_offers:
+        return None
     return ActiveDealStub(id=deal.id, status=deal.status.value)
 
 
@@ -475,7 +503,10 @@ async def get_active_deals_for_players(
         existing = out.get(pid)
         if existing is None:
             out[pid] = deal
-        elif is_open(deal) or (not is_open(existing) and deal.completed_at and (
+        elif is_open(existing):
+            if deal.blocks_offers and not existing.blocks_offers:
+                out[pid] = deal
+        elif is_open(deal) or (deal.completed_at and (
                 existing.completed_at is None or deal.completed_at > existing.completed_at)):
             out[pid] = deal  # an open deal always wins; else the latest completed
     return out

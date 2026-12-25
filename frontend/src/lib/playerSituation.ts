@@ -2,7 +2,7 @@ import type { ActiveDealStub } from "../types/api";
 import type { DealStage } from "../types/enums";
 import { dealStageLabel } from "./badges";
 import { formatDate } from "./utils";
-import { isOpenDeal } from "./openDeal";
+import { blocksOffers, isOpenDeal } from "./openDeal";
 
 /**
  * What the player page offers, by the player's situation (player-actions §4):
@@ -111,7 +111,25 @@ export function playerSituation(i: SituationInput): PlayerSituation {
 
   // 6–7. A deal in progress pauses everything else. Checked before the
   // own-player rows, so a listing isn't offered while one runs (as today).
-  const deal = isOpenDeal(i.activeDeal) ? i.activeDeal : null;
+  const open = isOpenDeal(i.activeDeal) ? i.activeDeal : null;
+  // Free-agent and pre-contract talks he hasn't agreed don't pause anything.
+  // The club in them sees its deal; his own club can still list him, and is
+  // told; other clubs aren't told and carry on as usual.
+  const talks = open && !blocksOffers(open) ? open : null;
+  if (talks && i.myClubId && i.myClubId === talks.buyer_club?.id) {
+    return out(6, {
+      primary: { key: "view-deal", label: "View the deal", to: `/deals/${talks.id}` },
+      note: { tone: "info", text: "You're in talks with him. Other clubs can still approach him until he agrees terms with one of you." },
+      more: base(!i.isMyPlayer),
+    });
+  }
+  const talksNote = talks && i.isMyPlayer
+    ? {
+        tone: "info" as const,
+        text: `${talks.buyer_club?.name ?? "Another club"} is in pre-contract talks with him. You can still sell him until he agrees terms.`,
+      }
+    : undefined;
+  const deal = talks ? null : open;
   if (deal) {
     const buyer = deal.buyer_club?.id;
     const seller = deal.seller_club?.id;
@@ -134,13 +152,13 @@ export function playerSituation(i: SituationInput): PlayerSituation {
 
   // 3–5. His own club.
   if (i.isMyPlayer) {
-    if (i.canList && i.listingsKnown && !i.listingId) return out(3, { primary: { key: "list", label: "List for sale" }, more: base(false) });
+    if (i.canList && i.listingsKnown && !i.listingId) return out(3, { primary: { key: "list", label: "List for sale" }, note: talksNote, more: base(false) });
     if (i.canList && i.listingsKnown && i.listingId) {
-      return out(4, { primary: { key: "view-listing", label: "View listing", to: `/sales/${i.listingId}` }, more: base(false) });
+      return out(4, { primary: { key: "view-listing", label: "View listing", to: `/sales/${i.listingId}` }, note: talksNote, more: base(false) });
     }
     const note = i.onLoanToUs && i.parentClubName
       ? { tone: "neutral" as const, text: `He's on loan to you from ${i.parentClubName}. Only ${i.parentClubName} can sell him.` }
-      : undefined;
+      : talksNote;
     return out(5, { note, more: base(false) });
   }
 

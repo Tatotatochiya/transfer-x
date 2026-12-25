@@ -5,7 +5,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.deals.service import is_open as is_open_deal
 from app.lite.models import TextScale, UserPreference
 
 
@@ -356,7 +355,7 @@ async def _resolve_for_club(db: AsyncSession, club, rows) -> list[dict]:
             state, note = "outside", "His club isn't on TransferEx, so there's no one to send an offer to."
         elif p.id in my_offers:
             state, note, offer_id = "offer_in", "You already have an offer in for him.", my_offers[p.id]
-        elif p.id in busy and is_open_deal(busy[p.id]):
+        elif p.id in busy and busy[p.id].blocks_offers:
             state, note = "in_transfer", "He's already in a transfer with another club."
         elif owner is None:
             state, note = "free_agent", "A free agent: there's no fee to pay."
@@ -557,7 +556,7 @@ async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
     now, if so."""
     from app.clubs.models import Club
     from app.clubs.service import get_club_and_role_for_user
-    from app.deals.service import get_active_deal_for_player
+    from app.deals.service import blocking_deal_for_player
     from app.offers.service import get_active_offer_for_buyer
     from app.players.models import PlayerStatus
     from app.players.service import get_owning_club_id, get_player_by_id
@@ -590,12 +589,12 @@ async def offer_draft(db: AsyncSession, user, *, player_id: uuid.UUID) -> dict:
 
     disabled = None
     existing = await get_active_offer_for_buyer(db, player.id, club.id)
-    deal = await get_active_deal_for_player(db, player.id)
+    deal = await blocking_deal_for_player(db, player.id)
     if not await _can_market(db, user, role):
         disabled = NO_MARKET_REASON
     elif existing is not None:
         disabled = "You already have an offer in for him."
-    elif is_open_deal(deal):
+    elif deal is not None:
         disabled = "He is already in a transfer with another club."
 
     return {
