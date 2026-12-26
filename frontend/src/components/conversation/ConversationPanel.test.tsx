@@ -92,7 +92,7 @@ describe("ConversationPanel", () => {
     expect(await screen.findByRole("combobox")).toHaveValue("our_club");
     second.unmount();
 
-    api.get.mockResolvedValue({ data: { ...conversation, can_post_to: [conversation.can_post_to[0], { key: "with_agent", label: "Both clubs and the agent" }] } });
+    api.get.mockResolvedValue({ data: { ...conversation, can_post_to: [conversation.can_post_to[0], { key: "with_agent", label: "Your club and the agent" }] } });
     renderPanel();
     await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue(""));
   });

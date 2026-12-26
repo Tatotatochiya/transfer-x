@@ -22,7 +22,7 @@ const SEND_LABEL: Record<Audience, string> = {
   both_clubs: "Send to both clubs",
   deal_everyone: "Send to both clubs, the agent and the player",
   our_club: "Send to your club only",
-  with_agent: "Send to both clubs and the agent",
+  with_agent: "Send to your club and the agent",
 };
 
 interface Message {
