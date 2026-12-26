@@ -1,6 +1,6 @@
 ---
 title: "ADR 0008: One Conversation Per Transfer, Read Across the Existing Message Stores"
-last_updated: 2026-10-04
+last_updated: 2026-12-26
 status: Accepted
 owner: "TODO — assign a Technical Owner"
 ---
@@ -16,7 +16,7 @@ Phase 3 of the [Q4 plan](../../feature_spec/phased-plan-2026-q4/README.md) gives
 | `enquiry_messages` | both clubs | anonymous asking club masked |
 | `offer_messages` | both clubs | anonymous buyer masked until acceptance ([ADR 0004](./0004-anonymous-buyer-masked-server-side.md)) |
 | `deal_comments` | SHARED: both clubs, agent, player; BUYER_ONLY / SELLER_ONLY: one club | none (accepted) |
-| `negotiation_messages` | CLUB_SIDE: both clubs and the agent; PLAYER_SIDE: agent and player | none |
+| `negotiation_messages` | CLUB_SIDE: the buying club and the agent; PLAYER_SIDE: agent and player | none |
 
 The plan said existing messages would move into one table.
 
@@ -25,7 +25,7 @@ The plan said existing messages would move into one table.
 The conversation is **read across the four stores**, not copied into a new one (`backend/app/conversation`).
 
 - A transfer is the enquiries, offers and deals between the same two clubs about the same player.
-- `GET /conversation?offer_id|deal_id|enquiry_id` merges their messages in time order. Each store's own visibility and masking rules filter them. Each message carries its audience: both clubs, everyone on the deal, only your club, or both clubs and the agent.
+- `GET /conversation?offer_id|deal_id|enquiry_id` merges their messages in time order. Each store's own visibility and masking rules filter them. Each message carries its audience: both clubs, everyone on the deal, only your club, or the buying club and the agent.
 - `POST /conversation` writes through the store that owns the audience right now: the open offer's or enquiry's messages before a deal; the deal room (shared or private) or the agent's club thread after it. Each store's own notifications, audit and permission checks therefore run unchanged.
 - The agent–player thread (PLAYER_SIDE) never appears to clubs.
 
@@ -54,3 +54,9 @@ The panel picks the matching AI draft (an offer note, an enquiry reply, a deal m
 Agents and players keep the deal room's message view and the negotiation threads. Each still shows them only what they may read.
 
 **The four stores are not merged** (decided 2026-10-04): the panel gives people one place to talk, and the stores keep enforcing their own visibility and masking. Merge them only when a feature needs it, for example private notes before a deal.
+
+## Update, 2026-12-26: hidden buyers, the agent thread, and alerts
+
+- **A hidden buyer has two conversations.** Merging what a club said by name with its anonymous offer named it to the seller. Until a deal, the anonymous messages and the named ones are read apart, by both clubs, so a reply never lands where the other club isn't looking (`_split_hidden`). `conversation_reads.anonymous` keeps their read marks apart too.
+- **The agent's club thread is the buying club's only.** The conversation used to show it to the selling club, against the thread's own rule.
+- **Every deal message alerts whoever it's for** (`deals/room_service.comment_readers`), not only the people it mentions.

@@ -7,10 +7,12 @@ of those kept its own messages, with its own visibility rules:
 - enquiry and offer messages: between the two clubs;
 - deal-room comments: everyone on the deal (both clubs, the agent, the
   player), or one club only;
-- the agent negotiation's club thread: both clubs and the agent.
+- the agent negotiation's club thread: the buying club and the agent.
 
 This module reads all of them as one conversation, in order, filtered by
-those same rules and with an anonymous buyer masked the same way. Posting
+those same rules and with an anonymous buyer masked the same way. While a
+buyer is hidden, what it said by name is a separate conversation: side by
+side, the two would name it (`_split_hidden`). Posting
 goes through each system's own function, so its notifications, audit and
 permission checks are unchanged. The storage stays where it is until the
 old pages are retired (ADR 0008, decision 4).
@@ -35,7 +37,7 @@ AUDIENCE_LABEL = {
     "both_clubs": "Both clubs",
     "deal_everyone": "Both clubs, the agent and the player",
     "our_club": "Only your club",
-    "with_agent": "Both clubs and the agent",
+    "with_agent": "Your club and the agent",
 }
 
 
@@ -131,7 +133,31 @@ async def resolve(
         .order_by(Deal.created_at)
         .execution_options(populate_existing=True)
     )).scalars())
+    _split_hidden(t, anchor)
     return t
+
+
+def _split_hidden(t: Transfer, anchor) -> None:
+    """Keep only what belongs with `anchor`: everything the buyer said while
+    hidden from the seller, or everything said by name. Together they would
+    tell the seller who the hidden club is. Both clubs get the same split, so
+    a reply never lands in a conversation the other club isn't looking at.
+
+    A deal names the buyer, so it joins up everything from before it."""
+    deal_dates = [_aware(d.created_at) for d in t.deals]
+
+    def hidden(item) -> bool:
+        if isinstance(item, Deal):
+            return False
+        if isinstance(item, Offer) and not buyer_is_masked(item, t.seller_club_id):
+            return False
+        return bool(item.is_anonymous) and not any(d >= _aware(item.created_at) for d in deal_dates)
+
+    side = hidden(anchor)
+    t.enquiries = [e for e in t.enquiries if hidden(e) == side]
+    t.offers = [o for o in t.offers if hidden(o) == side]
+    if side:
+        t.deals = []
 
 
 async def _negotiation_for(db: AsyncSession, deal):
@@ -162,7 +188,7 @@ async def messages(db: AsyncSession, t: Transfer, viewer: User) -> list[dict]:
                 club = e.from_club if str(m.sender_club_id) == str(e.from_club_id) else e.to_club
                 who = club.name if club else "The other club"
             out.append(dict(id=m.id, source="enquiry", audience="both_clubs", author=who, mine=mine,
-                            body=m.body, created_at=m.created_at, context="Enquiry"))
+                            body=m.body, created_at=m.created_at, context="Enquiry", anonymous=bool(e.is_anonymous)))
 
     for o in t.offers:
         context = "Offer"
@@ -175,7 +201,7 @@ async def messages(db: AsyncSession, t: Transfer, viewer: User) -> list[dict]:
             else:
                 who = m.sender_club.name if m.sender_club else "The other club"
             out.append(dict(id=m.id, source="offer", audience="both_clubs", author=who, mine=mine,
-                            body=m.body, created_at=m.created_at, context=context))
+                            body=m.body, created_at=m.created_at, context=context, anonymous=bool(o.is_anonymous)))
 
     viewer_members = None
     for d in t.deals:
@@ -201,7 +227,9 @@ async def messages(db: AsyncSession, t: Transfer, viewer: User) -> list[dict]:
                 id=c.id, source="deal", mine=mine, author=who, body=c.body, created_at=c.created_at, context="Deal",
                 audience="deal_everyone" if c.audience == CommentAudience.SHARED else "our_club",
             ))
-        neg = await _negotiation_for(db, d)
+        # The commission talks: the buying club's and the agent's, never the
+        # selling club's (agents/negotiation_messages.resolve_allowed_threads).
+        neg = await _negotiation_for(db, d) if t.viewer_is_buyer else None
         if neg is not None:
             from app.agents.negotiation_messages import sender_label
 
@@ -228,7 +256,7 @@ async def post_options(db: AsyncSession, t: Transfer) -> list[str]:
     deal = t.live_deal
     if deal is not None:
         opts = ["deal_everyone", "our_club"]
-        if await _negotiation_for(db, deal) is not None:
+        if t.viewer_is_buyer and await _negotiation_for(db, deal) is not None:
             opts.append("with_agent")
         return opts
     if t.open_offer is not None or t.open_enquiry is not None:
@@ -281,11 +309,12 @@ async def post(db: AsyncSession, t: Transfer, user: User, club, *, audience: str
         if audience == "deal_everyone" and mentioned_user_ids:
             allowed = {str(p["user_id"]) for p in await room_service.get_deal_participants(db, deal)}
             mentioned = [m for m in mentioned_user_ids if str(m) in allowed]
+        channel = CommentAudience.SHARED if audience == "deal_everyone" else private
         await room_service.create_comment(
             db, deal.id, author_user_id=user.id, body=body, parent_id=None, mentioned_user_ids=mentioned,
-            audience=CommentAudience.SHARED if audience == "deal_everyone" else private,
+            audience=channel,
         )
-        await room_service.notify_comment(db, deal, user, set(mentioned), body)
+        await room_service.notify_comment(db, deal, user, set(mentioned), body, audience=channel)
         await db.commit()
         return
 
@@ -318,9 +347,11 @@ async def unread_count(db: AsyncSession, t: Transfer, viewer: User, msgs: list[d
     """Messages the viewer didn't write, since they last read this
     conversation: the other club's, and on deal messages a colleague's too
     (offer and enquiry messages are the club's, so a colleague's are "mine")."""
-    row = await db.get(ConversationRead, (viewer.id, t.player_id, t.buyer_club_id))
-    since = _aware(row.read_at) if row else datetime.now(timezone.utc) - UNREAD_WINDOW
-    return sum(1 for m in msgs if not m["mine"] and _aware(m["created_at"]) > since)
+    since = {}
+    for anonymous in (False, True):
+        row = await db.get(ConversationRead, (viewer.id, t.player_id, t.buyer_club_id, anonymous))
+        since[anonymous] = _aware(row.read_at) if row else datetime.now(timezone.utc) - UNREAD_WINDOW
+    return sum(1 for m in msgs if not m["mine"] and _aware(m["created_at"]) > since[m.get("anonymous", False)])
 
 
 async def mark_read(db: AsyncSession, t: Transfer, viewer: User) -> None:
@@ -328,9 +359,14 @@ async def mark_read(db: AsyncSession, t: Transfer, viewer: User) -> None:
     not the app's clock, so a message written a moment later is never
     hidden by a clock difference between the app and the database."""
     msgs = await messages(db, t, viewer)
-    now = max((_aware(m["created_at"]) for m in msgs), default=datetime.now(timezone.utc))
-    row = await db.get(ConversationRead, (viewer.id, t.player_id, t.buyer_club_id))
-    if row is None:
-        db.add(ConversationRead(user_id=viewer.id, player_id=t.player_id, buyer_club_id=t.buyer_club_id, read_at=now))
-    else:
-        row.read_at = now
+    newest: dict[bool, datetime] = {}
+    for m in msgs:
+        key = m.get("anonymous", False)
+        newest[key] = max(newest.get(key, _aware(m["created_at"])), _aware(m["created_at"]))
+    for anonymous, at in newest.items():
+        row = await db.get(ConversationRead, (viewer.id, t.player_id, t.buyer_club_id, anonymous))
+        if row is None:
+            db.add(ConversationRead(user_id=viewer.id, player_id=t.player_id, buyer_club_id=t.buyer_club_id,
+                                    anonymous=anonymous, read_at=at))
+        else:
+            row.read_at = at

@@ -101,6 +101,9 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **The selling club could read, and write in, the buying club's commission talks with the agent** (2026-12-26). The transfer's conversation showed them to both clubs, though the thread itself refused the seller. They're now the buying club's and the agent's only.
+- **An anonymous offer could name the buyer.** Its conversation also showed what that club had said by name about the same player, in an earlier enquiry, offer or deal. While a buyer is hidden, its named and anonymous messages are now separate conversations, for both clubs; a deal joins up everything before it. Each has its own unread count (migration 0136).
+- **Deal messages told nobody unless they were mentioned.** A message to everyone now alerts both clubs, the agent and the player; a club-only one alerts the club's own people. The alert says who wrote and about which player. Scouts, finance and read-only staff aren't alerted, as with other transfer news, unless mentioned.
 - The negotiation summary measured each move against the other club's last figure, so a buyer who raised £10m to £14m was told they had cut it from £25m. Each side is now measured against its own.
 - Names are found without their accents: "Konate" finds I. Konaté in Browse players, Ask and the AI search.
 - Message drafts dropped a figure the user had typed as "25m".

@@ -163,12 +163,12 @@ async def post_comment(
         audience=body.audience,
     )
 
-    # Notify mentioned users + the parent comment's author (if replying), excluding the author themself
-    # and anyone not allowed to read this comment's audience channel.
-    to_notify = set(body.mentioned_user_ids)
+    # Everyone this message is for is told, except its author. Someone mentioned
+    # or replied to is told so, if they may read this channel.
+    singled_out = set(body.mentioned_user_ids)
     if parent is not None and parent.author_user_id is not None:
-        to_notify.add(parent.author_user_id)
-    await service.notify_comment(db, deal, current_user, to_notify, body.body.strip(), audience=body.audience)
+        singled_out.add(parent.author_user_id)
+    await service.notify_comment(db, deal, current_user, singled_out, body.body.strip(), audience=body.audience)
 
     await db.commit()
     await db.refresh(comment)

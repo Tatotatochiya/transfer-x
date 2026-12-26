@@ -309,33 +309,72 @@ async def filter_recipients_for_audience(
     return allowed
 
 
+async def comment_readers(db: AsyncSession, deal: Deal, audience: CommentAudience) -> set:
+    """Who a message in this channel is for: the clubs' people who handle
+    transfers (the same ones every club notification goes to) and, on a
+    shared message, the agent and the player."""
+    from app.agents.models import AgentDealInvitation, AgentNegotiation, InvitationStatus
+    from app.auth.models import AgentProfile, PlayerProfile
+    from app.notifications.models import NotificationType
+    from app.notifications.service import club_recipient_user_ids
+
+    shared = audience == CommentAudience.SHARED
+    clubs = []
+    if shared or audience == CommentAudience.BUYER_ONLY:
+        clubs.append(deal.buyer_club_id)
+    if deal.seller_club_id and (shared or audience == CommentAudience.SELLER_ONLY):
+        clubs.append(deal.seller_club_id)
+    readers: set = set()
+    for club_id in clubs:
+        readers.update(await club_recipient_user_ids(db, club_id, NotificationType.NEGOTIATION_MESSAGE))
+    if shared:
+        agents = select(AgentNegotiation.agent_id).where(AgentNegotiation.deal_id == deal.id).union(
+            select(AgentDealInvitation.agent_id).where(
+                AgentDealInvitation.deal_id == deal.id, AgentDealInvitation.status != InvitationStatus.DECLINED))
+        readers.update((await db.execute(
+            select(AgentProfile.user_id).where(AgentProfile.id.in_(agents)))).scalars())
+        readers.update((await db.execute(
+            select(PlayerProfile.user_id).where(PlayerProfile.player_id == deal.player_id))).scalars())
+    return readers
+
+
 async def notify_comment(
     db: AsyncSession,
     deal: Deal,
     author,
-    recipients: set,
+    singled_out: set,
     text: str,
     *,
     audience: CommentAudience = CommentAudience.SHARED,
 ) -> None:
-    """Tell the people mentioned in (or replied to by) a deal comment."""
+    """Tell everyone a deal message is for, except its author. `singled_out`
+    are the people it mentions or replies to: their alert says so."""
     from app.agents.negotiation_messages import sender_label
     from app.notifications import copy as push_copy
     from app.notifications import service as notif_service
     from app.notifications.models import NotificationType
+    from app.players.models import Player
 
-    recipients = {r for r in recipients if r != author.id}
+    recipients = {uuid.UUID(str(r)) for r in await comment_readers(db, deal, audience) | set(singled_out)} - {author.id}
     recipients = await filter_recipients_for_audience(db, deal, recipients, audience)
     if not recipients:
         return
-    who, _, name = (await sender_label(db, author)).partition(" — ")
-    push = push_copy.negotiation_message(
-        deal_id=deal.id, sender=name or who, role=who.lower() if name else None, text=text,
-    )
+    singled_out = {uuid.UUID(str(r)) for r in singled_out}
+    if audience == CommentAudience.SHARED:
+        who, _, name = (await sender_label(db, author)).partition(" — ")
+        sender, role = name or ("The player" if who == "Player" else who), who.lower() if name else None
+    else:
+        # Within one club: the colleague's own name, which only their club sees.
+        sender, role = author.display_label, "your club only"
+    player = (await db.execute(select(Player.name).where(Player.id == deal.player_id))).scalar_one_or_none()
+    about = f"in the deal for {player}" if player else "in a deal you're part of"
+    push = push_copy.negotiation_message(deal_id=deal.id, sender=sender, role=role, text=text)
     for recipient_id in recipients:
+        verb = ("wrote to your club only," if audience != CommentAudience.SHARED
+                else "wrote to you" if recipient_id in singled_out else "wrote")
         await notif_service.create_notification(
             db, recipient_user_id=recipient_id, type=NotificationType.NEGOTIATION_MESSAGE,
-            message="New comment in a deal you're part of", link=f"/deals/{deal.id}",
+            message=f"{sender} {verb} {about}", link=f"/deals/{deal.id}",
             related_player_id=deal.player_id, **push,
         )
 
