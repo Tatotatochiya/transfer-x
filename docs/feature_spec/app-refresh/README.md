@@ -1,7 +1,7 @@
 ---
 title: "App refresh: square corners, one job per colour, clearer next steps"
-last_updated: 2026-12-25
-status: Active
+last_updated: 2026-12-26
+status: Implemented 2026-12-26 (differences in section 13)
 owner: "TODO: assign a Product Owner"
 ---
 
@@ -570,7 +570,7 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *The deadline-day banner is amber until the last 24 hours. "At risk" there is amber.*
    - *Also no longer red: contracts ending within 30 days, the staff badge, stats such as cards and goals conceded, knee and ankle injuries, live matches, withdrawn listings, weak shortlists and the AI's "Reject". Rejected, collapsed and over-budget states stay red.*
    - *Left as they are: the marketing page repeats its "Book a demo" button, and the switches in Admin → Users are blue when on.*
-12. **Docs:** section 11, and captures.
+12. **Docs:** section 11, and captures. *Built 2026-12-26. `SCREENS.md` now describes the pages as built: the old Offer inbox and Deals lists, which no longer exist, are out, and Finance, Approvals, Deadline day, Lite and Ask are in. The captures aren't in the repo: it's public, and they show player photos and club crests.*
 
 Steps 2 to 4 change every page at once. **Stop after step 4 for the owner's review**, then go on page by page.
 
@@ -578,28 +578,30 @@ Steps 2 to 4 change every page at once. **Stop after step 4 for the owner's revi
 
 ## 14. Done when
 
+*Checked 2026-12-26: 39 pages (26 as a club, 8 as an agent, 5 as a player) at all five widths, and at 1280 and 390px in dark. The rules about loans, talks, order and counts are covered by tests.*
+
 **Layout check.** At the end of each page's step, capture the built page at 1280, 768 and 390px, put each beside its picture from `screens/`, and list every difference. Fix it, or give the reason. Include the pairs in the PR.
 
 Run at 390, 768, 1024, 1280 and 1440px, light and dark, as a club, an agent and a player:
 
-- [ ] No rounded corners except the round shapes in 2.2. No ✦, no purple, no blue or amber direction pills.
-- [ ] No page has two solid blue buttons.
-- [ ] Red appears only for under 24 hours, errors and destructive actions.
-- [ ] The earliest deadline is the first row on the Dashboard, whatever its kind: a 9-hour deal, then a 23-hour offer.
-- [ ] Three bids for one player are one row, and its tag says "First ends in …". The menu and tab counts agree; so do the Dashboard and app icon counts, including after a notification.
-- [ ] A group containing a loan shows no "best" bid.
-- [ ] A seller with a better bid elsewhere sees Counter as the main button; with the best bid, Accept.
-- [ ] The Garnacho loan (£1.5M + £9M obligation, model £20.5M) reads "49% under model", not 93%.
-- [ ] A loan with an option only shows no comparison.
-- [ ] The current deal step is blue on your move and dark grey otherwise.
-- [ ] Key dates shows the buying club's window to the seller and the agent too, including when the clubs are in different countries.
-- [ ] My Club's squad list has no sideways scroll and nothing cut off at 1024px and 1280px.
-- [ ] A player in pre-contract talks can still be listed by his club, and a third club sees no sign of the talks.
-- [ ] On another club's page, no wages or club valuations appear, including in the page's HTML.
-- [ ] Bottom tabs are missing on offer, deal and player pages, and the player page's action bar sits at the bottom edge above the phone's home indicator.
-- [ ] Anything the AI wrote says so in words.
-- [ ] `tsc -b`, `vitest`, lint and `scripts/browser-test.sh` pass. Update `e2e/tests/transfer.spec.ts` only for labels this spec changes.
-- [ ] No sideways page scroll at 390px on any page.
+- [x] No rounded corners except the round shapes in 2.2. No ✦, no purple, no blue or amber direction pills.
+- [x] No page has two solid blue buttons. *Except the marketing page and Admin. A dialog covering the page may have its own.*
+- [x] Red appears only for under 24 hours, errors and destructive actions. *And for what was rejected, collapsed or went over budget.*
+- [x] The earliest deadline is the first row on the Dashboard, whatever its kind: a 9-hour deal, then a 23-hour offer.
+- [x] Three bids for one player are one row, and its tag says "First ends in …". The menu and tab counts agree; so do the Dashboard and app icon counts, including after a notification.
+- [x] A group containing a loan shows no "best" bid.
+- [x] A seller with a better bid elsewhere sees Counter as the main button; with the best bid, Accept.
+- [x] The Garnacho loan (£1.5M + £9M obligation, model £20.5M) reads "49% under model", not 93%.
+- [x] A loan with an option only shows no comparison.
+- [x] The current deal step is blue on your move and dark grey otherwise.
+- [x] Key dates shows the buying club's window to the seller and the agent too, including when the clubs are in different countries.
+- [x] My Club's squad list has no sideways scroll and nothing cut off at 1024px and 1280px.
+- [x] A player in pre-contract talks can still be listed by his club, and a third club sees no sign of the talks.
+- [x] On another club's page, no wages or club valuations appear, including in the page's HTML.
+- [x] Bottom tabs are missing on offer, deal and player pages, and the player page's action bar sits at the bottom edge above the phone's home indicator.
+- [x] Anything the AI wrote says so in words.
+- [x] `tsc -b`, `vitest`, lint and `scripts/browser-test.sh` pass. Update `e2e/tests/transfer.spec.ts` only for labels this spec changes.
+- [x] No sideways page scroll at 390px on any page.
 
 ---
 

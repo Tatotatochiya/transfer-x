@@ -54,7 +54,7 @@ function DecisionRow({
   const budgetAfter = approval.budget_after != null ? Number(approval.budget_after) : null;
 
   return (
-    <div className="border-b border-rule px-5 py-[18px] last:border-b-0">
+    <div className="px-5 py-[18px]">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex-1 basis-[260px]">
           {approval.player_id && approval.player_name && (
@@ -248,12 +248,12 @@ export default function ApprovalsPage() {
         <>
           {canDecide && pending.length > 0 && (
             <Card tier={1} noPadding className="mb-6">
-              <div className="flex items-center justify-between border-b border-rule border-t-[3px] border-t-accent px-5 py-3 rounded-t-xl">
+              <div className="flex items-center justify-between border-b border-rule border-t-[3px] border-t-accent px-5 py-3">
                 <div className="flex items-center gap-2">
                   <span className="text-section font-bold text-text">Waiting on your decision ({pending.length})</span>
                 </div>
               </div>
-              <div>
+              <div className="divide-y divide-rule">
                 {pending.map((a, i) => (
                   <div
                     key={a.id}

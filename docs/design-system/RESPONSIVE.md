@@ -1,6 +1,6 @@
 ---
 title: "Responsive Behaviour"
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -49,7 +49,7 @@ nav fits a 13-inch laptop (about 790px of page) without scrolling:
 
 **Tablet and mobile (<1024px):** the sidebar becomes an off-canvas drawer.
 
-- A sticky top app bar appears, 56px tall, white, `1px solid #e4e7ec` bottom border, containing:
+- A sticky top app bar appears, 56px tall, white, a 1px `border` line under it, containing:
   hamburger (44×44 target) · logo · search · notifications bell with a grey count (44×44) · avatar.
 - The drawer slides from the left, 280px wide, full height, with the **same content and the same labels** as the desktop sidebar, plus "Sell a player". Never a condensed version. Its rows, the account button and the
   account menu's items stay 48px tall for touch. Escape with the account menu open closes only
@@ -99,31 +99,23 @@ available width rather than a media query:
 Tier 2 keeps two columns on a 375px phone — four figures in two rows, which reads better than
 four full-width bands.
 
-## Tier-1 rows on mobile
+## Waiting on you, on a phone
 
-The desktop tier-1 row is horizontal: title and description, amount, deadline, action button.
-Below 640px this becomes a stacked card:
+From 640px a row is horizontal: the player and what's needed, the amount over the time left, then the
+button. Below 640px the button goes under them, full width:
 
 ```
 ┌─────────────────────────────────┐
-│ COUNTER-OFFER      6 hours      │  ← overline + deadline, deadline right-aligned
-│ Marcus Webb                     │  ← 17px/700
-│ Ashfield United countered…      │  ← 13px, max 2 lines
-│ ─────────────────────────────── │
-│ Their offer  Your valuation     │  ← two facts only, side by side
-│ £4.2M        £4.8M              │
-│ ─────────────────────────────── │
-│ [        Respond         ]      │  ← full width, 48px tall
-│ [        Accept          ]      │  ← full width, 48px tall
+│ C. Gakpo MID              £18M  │
+│ New offer to answer   ◁23h left │  ← red under 24 hours, and the row is tinted
+│ → Selling to Chelsea            │
+│ [          Respond            ] │  ← full width, 44px or more
 └─────────────────────────────────┘
 ```
 
-Rules:
-
-- **Two facts maximum on mobile**, chosen in this priority order: their offer, your valuation,
-  gap, wage effect. Drop the rest — do not shrink them.
-- Buttons go full width and stack, 48px tall, 8px apart, primary on top.
-- The description clamps to 2 lines (`-webkit-line-clamp: 2`).
+- One amount, one deadline, one button. Everything else is on the page it opens.
+- Only the first row's button is solid.
+- No photo. The lines wrap; they're never cut short.
 
 ## Tables
 
@@ -137,14 +129,13 @@ Card shape, using the offer table as the example:
 ┌─────────────────────────────────┐
 │ Elian Vos              £4.9M    │  ← primary identifier left, primary value right
 │ Castlebrook                     │  ← secondary line, muted
-│ Their move          1 day ago   │  ← state left (coloured), timestamp right
+│ Waiting on them     1 day ago   │  ← state left, timestamp right
 └─────────────────────────────────┘
 ```
 
-- Primary identifier: 14px/600, text colour.
-- Primary value (money): 14px/700, right-aligned, text colour.
-- Two supporting lines maximum, 12–13px muted.
-- The "whose move" state keeps its colour.
+- Primary identifier: Body, 600. Primary value (money): Body, 700, right-aligned.
+- Two supporting lines at most, Small or Caption, muted.
+- What's yours to do is `accent`; everything else is plain.
 - Whole card is the tap target, minimum 64px tall.
 - Columns that do not fit are dropped, not truncated. Ranked by importance per table — see
   `SCREENS.md`.

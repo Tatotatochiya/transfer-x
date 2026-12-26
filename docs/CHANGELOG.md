@@ -41,6 +41,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - On Transfers, a player with several offers waiting on you shows "First ends in …", and the list is in that order.
 - One solid button a page on squad check, Deadline day, Approvals, account settings, the player's profile, Ask and Lite.
 - The deadline-day banner is amber until the last 24 hours, then red.
+- On Approvals, a line separates one request from the next.
 - **A clearer My Club (app refresh step 10):** it starts with the contracts to add or finish, then four figures that say what isn't known behind them, such as "3, 8 not known".
 - Players with something going on come first in an "In play" card: "3 bids, best £33.5M", with the time left when it's your move. The rest of the squad is below by position, in columns, with a sort that's remembered (contract end, form, model value, age or name).
 - The page is one column. Ages, contracts ending and wages by position moved to the Stats tab; "Member since" and the verification request moved into "Edit profile". The density switch, "Top form" card and Team button are gone from My Club.

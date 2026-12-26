@@ -1,6 +1,6 @@
 ---
 title: "Design Rules"
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -48,6 +48,7 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
     (`bg-success-bg`), not opacity (`bg-success/15`), and text on accent is `text-on-accent`.
 13. **One solid button a page.** In a list of actions, only the first row's button is `primary`;
     the rest are `secondary`. "Reject", "Decline" and "Collapse" are never solid.
+    A dialog or sheet that covers the page may have its own.
 14. **Say it in words.** No arrow, dot or abbreviation stands in for a word: "Buying from Leeds",
     "23h left", "5.7% over model", "4 lower than before". See "Shared pieces" in
     [`SCREENS.md`](./SCREENS.md#shared-pieces).

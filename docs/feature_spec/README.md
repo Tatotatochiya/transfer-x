@@ -32,7 +32,7 @@ Statuses verified against the code and `CHANGELOG.md` on 2026-10-11. Once a spec
 
 | Spec | Status |
 |---|---|
-| [`app-refresh/`](./app-refresh/README.md): square corners, one job per colour, one blue button per page and clearer next steps, on every page. Mocks and pictures in the same folder | Active: steps 1 to 11 of 12 built (loan figures, theme, shared pieces, menu, Dashboard, offer page, Browse players, player page, deal page, My Club, everything else) |
+| [`app-refresh/`](./app-refresh/README.md): square corners, one job per colour, one blue button per page and clearer next steps, on every page. Mocks and pictures in the same folder | Implemented 2026-12-26; differences from the pictures in its section 13 |
 | [`canonical-club-routing-and-real-world-arrivals/`](./canonical-club-routing-and-real-world-arrivals/README.md): canonical `WorldTeam → Club` routing (fixtures, world-team redirect, player links), `bring-in` guard, external world-team squad hygiene, and real-world arrival detection/apply/dismiss (ADR 0009 extension) | Implemented 2026-12-20 |
 | [`phased-plan-2026-q4/`](./phased-plan-2026-q4/README.md): the current plan, Phase 0 to Phase 5, and the decisions needed. [Phase 0 runbook](./phased-plan-2026-q4/phase-0-runbook.md) for the real-phone test | Active: Phases 0, 1 and 3 done (except the phone test and two-factor sign-in); 2, 4, 5 not started |
 | [`club-dashboard/`](./club-dashboard/README.md): the Dashboard as the club's front door: its band in its own colours, Needs you, Money, Your squad, Transfers in progress | Built 2026-11-22; layout superseded 2026-12-07 by `simplified.md` |
