@@ -36,6 +36,14 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **Clearer, checked AI answers (2026-12-26):** every AI panel leads with TransferEx's own figures, then a sentence or two with amounts, percentages, dates and statistics in bold (`components/ai/AIText.tsx`). Text is cut to length, and a sentence with an amount or percentage that isn't in the facts is dropped, everywhere rather than only in Ask and drafts (`backend/app/ai/text.py`).
+- Scout report, "Picks for your squad gaps" and the shortlist review are counted by TransferEx and only worded by the AI (`backend/app/ai/squad.py`). Picks are now players the club could sign, in better form than its own and within budget; they used to come from 40 players in no order. The made-up "Fit 88" score is gone.
+- Squad fit's verdict is worked out from the squad, form and minutes, so a player reads the same on his page and in a shortlist review. The AI writes the points for and against.
+- "Who might want him?" gives each club's figures, with no AI. So does the advisor's answer when it's the other club's move.
+- Player search says what it couldn't search by ("left-footed", "fast"), and looks for wingers among midfielders and forwards.
+- Ask has short points under its answer, and a squad-by-position table for "where are we short?".
+- Squad fit uses `LLM_MODEL` (DeepSeek) like everything else. `ANALYSIS_LLM_MODEL` is optional, with no default.
+- Removed: `POST /ai/squad-analysis/stream`, and the unused `brief` in `GET /ai/deals/{id}/next-steps`.
 - **The rest of the app matches the refreshed pages (app refresh step 11):** the AI's ✦ and purple are gone. What the AI wrote says "written by AI", and a draft says to check it before you send.
 - Your move is blue everywhere, Lite and notifications included. Red is kept for under 24 hours left, errors, destructive actions, and what was rejected, fell through or went over budget.
 - On Transfers, a player with several offers waiting on you shows "First ends in …", and the list is in that order.
@@ -93,6 +101,10 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- The negotiation summary measured each move against the other club's last figure, so a buyer who raised £10m to £14m was told they had cut it from £25m. Each side is now measured against its own.
+- Names are found without their accents: "Konate" finds I. Konaté in Browse players, Ask and the AI search.
+- Message drafts dropped a figure the user had typed as "25m".
+- When an AI request fails, the message is plain. It used to show the internal error. Requests also stop after 45 seconds, where they could hang for 10 minutes.
 - **Deadline day counted deals that were waiting for the agent:** a deal whose agent hadn't proposed a commission, or was answering the club's counter, said "Your move". The banner and the deadline-day notification counted it too. All of them now count what the Transfers page counts, and the deal says "The agent". Lite's progress screen, message drafts and Ask had the same mistake.
 - When the player's side has proposed personal terms, those places say it's the buying club's turn to answer.
 - **Loans compared with the model on the whole price:** a £1.5M loan with a £9M obligation to buy read "93% below model". The deal page now compares the loan fee plus the purchase price (£10.5M). A loan with only an option, a plain loan or a free transfer shows the model value with no comparison.

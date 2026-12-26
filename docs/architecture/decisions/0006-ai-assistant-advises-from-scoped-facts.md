@@ -33,9 +33,12 @@ These features touch money and confidential negotiation state: rival bids, a mas
    - which club made each negotiation move;
    - a deal's outstanding steps and who owns each.
 
+   Since 2026-12-26 this covers the scouting features too (`app/ai/squad.py`, `fit.py`): the squad by position, the squad-fit verdict and the players to recommend are worked out in code. The model used to be given a raw squad list, and it made up scores and named left-backs from memory (we hold four positions).
+
    Model output is checked before it is shown:
+   - text is cut to length, and a sentence with an amount or percentage that isn't in the facts is dropped (`app/ai/text.py`);
    - suggested counter terms are limited to known fields, within half to double of the figures in the facts;
-   - club ids in "Who might want him?" must be candidates we supplied;
+   - recommended players must be candidates we supplied;
    - Ask TransferX links must be paths that appear in the facts.
 3. **It advises; the club acts.** No assistant endpoint changes state. A suggestion is applied through the normal confirmed form: "Use these terms" opens the counter form pre-filled, and "Use £X" fills the listing's guide price. When one is used, the server writes an `AI_SUGGESTION_USED` audit event. Lite mode's action card (`docs/feature_spec/lite-mode`, L4) is also this normal confirmed form. It only describes the action; the user's confirm calls the existing offer endpoints, with `ai_assisted: true` when an assistant suggestion filled it in.
 4. **Features that don't need a model work without one.** The terms checker, a deal's steps, the guide price and the candidate clubs are all computed in code. Without an API key the UI hides the model-only features, and the digest email goes out without its briefing.
@@ -43,6 +46,6 @@ These features touch money and confidential negotiation state: rival bids, a mas
 
 ## Consequences
 
-- New assistant features must build their facts in `assist.py` from scoped queries, never pass a whole ORM object or another club's data, and validate anything the model returns that becomes a number, link or id.
+- New assistant features must build their facts in `assist.py` or `squad.py` from scoped queries, pass the model's text through `text.clean`, return the main ones as `figures` for the page to show, never pass a whole ORM object or another club's data, and validate anything the model returns that becomes a number, link or id.
 - The prompts live in `ai/prompts.py`, where admins can override them. The shared `SYSTEM_ADVISOR` prompt states that only the given figures may be used; an override must keep that rule.
 - The cache and the rate limit are in memory, so they reset on restart and aren't shared between API processes. This is acceptable at current scale; a multi-process deployment would need a shared store.

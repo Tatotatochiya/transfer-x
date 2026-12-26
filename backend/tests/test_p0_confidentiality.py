@@ -161,21 +161,15 @@ async def test_ai_player_search_hides_rival_contract_wage_and_private_players(
 
 
 async def test_ai_shortlist_review_blocks_cross_club_idor(client: AsyncClient, db, holder, rival, monkeypatch):
-    from app.ai import service as ai_service
+    from app.ai import assist, squad
 
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-    ai_service._shortlist_cache.clear()
+    squad._cache.clear()
 
-    async def fake_chat(messages, *, user_id=None, endpoint=None, **_):
-        return json.dumps({
-            "summary": "Strong shortlist",
-            "overall_verdict": "strong",
-            "player_assessments": [],
-            "top_picks": [],
-            "missing_positions": [],
-        })
+    async def fake_chat(messages, **_):
+        return json.dumps({"summary": "Look at the midfielder first.", "players": []})
 
-    monkeypatch.setattr(ai_service, "chat", fake_chat)
+    monkeypatch.setattr(assist, "chat", fake_chat)
 
     player = await _contracted_player(client, db, rival, name="Target Player")
     sl = (await client.post("/scouting/shortlists", json={"name": "Secret Board List"}, headers=_auth_headers(holder))).json()

@@ -6,22 +6,14 @@ import type {
   NLSearchResponse,
   PlayerFitResponse,
   ShortlistReviewResponse,
-  SquadAnalysisResponse,
+  SquadReport,
 } from "../types/api";
 
-export function useSquadAnalysis(enabled: boolean, forceRefresh = false) {
-  return useQuery<SquadAnalysisResponse>({
-    queryKey: ["ai", "squad-analysis", forceRefresh],
-    queryFn: () =>
-      api
-        .post<SquadAnalysisResponse>(
-          "/ai/squad-analysis",
-          null,
-          forceRefresh ? { params: { force_refresh: true } } : {},
-        )
-        .then((r) => r.data),
-    enabled,
-    staleTime: 60 * 60 * 1000,
+/** `mutate(true)` writes it afresh; otherwise the server may answer with the last half hour's. */
+export function useSquadReport() {
+  return useMutation<SquadReport, Error, boolean>({
+    mutationFn: (refresh) =>
+      api.post<SquadReport>("/ai/squad-analysis", null, { params: { force_refresh: refresh } }).then((r) => r.data),
     retry: false,
   });
 }
@@ -37,17 +29,10 @@ export function usePlayerFit(playerId: string, enabled: boolean) {
   });
 }
 
-export function useShortlistReview(shortlistId: string, enabled: boolean, forceRefresh = false) {
-  return useQuery<ShortlistReviewResponse>({
-    queryKey: ["ai", "shortlist-review", shortlistId, forceRefresh],
-    queryFn: () =>
-      api
-        .get<ShortlistReviewResponse>(`/ai/shortlist-review/${shortlistId}`, {
-          params: forceRefresh ? { force_refresh: true } : {},
-        })
-        .then((r) => r.data),
-    enabled: enabled && !!shortlistId,
-    staleTime: 30 * 60 * 1000,
+export function useShortlistReview(shortlistId: string) {
+  return useMutation<ShortlistReviewResponse, Error, boolean>({
+    mutationFn: (refresh) =>
+      api.get<ShortlistReviewResponse>(`/ai/shortlist-review/${shortlistId}`, { params: { force_refresh: refresh } }).then((r) => r.data),
     retry: false,
   });
 }

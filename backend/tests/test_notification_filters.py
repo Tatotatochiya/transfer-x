@@ -62,8 +62,8 @@ async def test_an_anonymous_buyer_is_never_recorded_or_found(client: AsyncClient
 def test_search_ignores_accents():
     """Football names carry accents: "estev" finds Estêvão, "odeg" Ødegaard.
     On Postgres the column side is folded with translate() to the same letters."""
-    from app.notifications.service import _ACCENTED, _PLAIN, _fold
+    from app.common.folding import _ACCENTED, _PLAIN, fold
 
-    assert [_fold(n) for n in ("Estêvão", "Ødegaard", "Mbappé", "Bayındır", "Miściur")] == [
+    assert [fold(n) for n in ("Estêvão", "Ødegaard", "Mbappé", "Bayındır", "Miściur")] == [
         "estevao", "odegaard", "mbappe", "bayindir", "misciur"]
     assert len(_ACCENTED) == len(_PLAIN) and _PLAIN.isascii()

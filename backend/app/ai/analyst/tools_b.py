@@ -17,12 +17,13 @@ async def _resolve(ctx: Ctx, names: list[str] | None) -> tuple[list, list[str]]:
     """Players by name (surname or full), and the names nobody matched."""
     from app.ai.assist import mentioned_players
     from app.players.models import Player
+    from app.players.service import player_name_search_clause
 
     found, missing = [], []
     for name in (names or [])[:6]:
         hits = await mentioned_players(ctx.db, str(name), ctx.club)
         if not hits:
-            rows = (await ctx.db.execute(select(Player).where(Player.name.ilike(f"%{str(name).strip()}%")).limit(1))).scalars().all()
+            rows = (await ctx.db.execute(select(Player).where(player_name_search_clause(str(name))).limit(1))).scalars().all()
             hits = [{"player_id": str(p.id)} for p in rows]
         if not hits:
             missing.append(str(name))

@@ -7,6 +7,7 @@ import { useLiteHome, type LiteHome, type LiteTile } from "../../hooks/useLite";
 import { useUpdatePreferences } from "../../hooks/usePreferences";
 import { liteMoney } from "../../lib/liteMoney";
 import { useAuthStore } from "../../store/auth";
+import AIText from "../../components/ai/AIText";
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -94,7 +95,7 @@ export default function LiteHomePage() {
         <p className="mt-2 text-lite-section text-text-secondary">{situation(home)}</p>
         {home.briefing_headline && (
           <p className="mt-2 text-lite-body text-text-muted">
-            {home.briefing_headline} <span className="text-lite-caption">(written by AI)</span>
+            <AIText>{home.briefing_headline}</AIText> <span className="text-lite-caption">(written by AI)</span>
           </p>
         )}
       </div>

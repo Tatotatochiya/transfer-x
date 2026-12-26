@@ -6,6 +6,7 @@ import { useLiteAskSuggestions, useTeamContact } from "../../hooks/useLite";
 import { liteMoney } from "../../lib/liteMoney";
 import type { AskProposal } from "../../types/api";
 import AskTeamButton from "../../components/lite/AskTeamButton";
+import AIText from "../../components/ai/AIText";
 
 interface Turn {
   question: string;
@@ -206,7 +207,7 @@ export default function LiteAskPage() {
                 <p className="text-lite-section leading-normal text-text">
                   {turn.error ?? (turn.fallback || !turn.answer
                     ? `I don't have an answer for that yet. These might help, or I can pass the question to ${contactLabel}.`
-                    : turn.answer)}
+                    : <AIText>{turn.answer}</AIText>)}
                 </p>
 
                 {turn.proposal && (

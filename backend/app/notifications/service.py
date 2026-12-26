@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.folding import fold, folded
 from app.common.filters import apply_date_range
 from app.notifications import push
 from app.notifications.models import Notification, NotificationPreference, NotificationType
@@ -119,34 +120,8 @@ async def get_unread_count(db: AsyncSession, user_id: uuid.UUID) -> int:
     return result.scalar_one()
 
 
-# Letters with no Unicode decomposition, folded by hand.
-_SPECIAL = {"ø": "o", "đ": "d", "ı": "i", "ł": "l"}
-
-
-def _fold(text: str) -> str:
-    """Lower case without accents, so "estev" finds Estêvão and "odeg" Ødegaard."""
-    import unicodedata
-
-    text = "".join(_SPECIAL.get(c, c) for c in text.lower())
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-
-
-# For Postgres's translate(): each accented letter and its plain one, same length.
-_ACCENTED = "áàâäãåāăąçćčďéèêëēėęěíìîïīįñńňóòôöõōőřśšşșťțúùûüūůűųýÿžźżøđıł"
-_PLAIN = "".join(_fold(c) for c in _ACCENTED)
-assert len(_ACCENTED) == len(_PLAIN)
-
-
-def _folded(col, dialect: str | None):
-    """A column lower-cased, and on Postgres stripped of accents too
-    (translate); SQLite, in tests, only lower-cases."""
-    lowered = func.lower(col)
-    return func.translate(lowered, _ACCENTED, _PLAIN) if dialect == "postgresql" else lowered
-
-
 def _filtered(q, *, unread: bool = False, tier: str | None = None, category: str | None = None,
-              player_id: uuid.UUID | None = None, club_id: uuid.UUID | None = None, search: str | None = None,
-              dialect: str | None = None):
+              player_id: uuid.UUID | None = None, club_id: uuid.UUID | None = None, search: str | None = None):
     """The notifications page's filters, on a query over Notification. `search`
     matches the player's name, the club's name and the wording (so a club
     named only in the text still matches). Unknown tier or category: no rows."""
@@ -166,11 +141,11 @@ def _filtered(q, *, unread: bool = False, tier: str | None = None, category: str
         q = q.where(Notification.related_club_id == club_id)
     needle = (search or "").strip()
     if needle:
-        like = f"%{_fold(needle)}%"
+        like = f"%{fold(needle)}%"
         cols = (Player.name, Club.name, Notification.message, Notification.title, Notification.body)
         q = (q.outerjoin(Player, Player.id == Notification.related_player_id)
              .outerjoin(Club, Club.id == Notification.related_club_id)
-             .where(or_(*(_folded(c, dialect).like(like) for c in cols))))
+             .where(or_(*(folded(c).like(like) for c in cols))))
     return q
 
 
@@ -185,7 +160,7 @@ async def list_notifications(
 ) -> tuple[list[Notification], int]:
     q = select(Notification).where(Notification.recipient_user_id == user_id)
     q = apply_date_range(q, Notification.created_at, date_from, date_to)
-    q = _filtered(q, dialect=db.bind.dialect.name, **filters)
+    q = _filtered(q, **filters)
     total_result = await db.execute(select(func.count()).select_from(q.subquery()))
     total = total_result.scalar_one()
     rows = await db.execute(
@@ -216,7 +191,7 @@ async def mark_all_read(db: AsyncSession, user_id: uuid.UUID, date_from: date | 
     show ("Mark these read")."""
     ids = select(Notification.id).where(Notification.recipient_user_id == user_id)
     ids = apply_date_range(ids, Notification.created_at, date_from, date_to)
-    ids = _filtered(ids, unread=True, dialect=db.bind.dialect.name,
+    ids = _filtered(ids, unread=True,
                     **{k: v for k, v in filters.items() if k != "unread"})
     result = await db.execute(
         update(Notification)

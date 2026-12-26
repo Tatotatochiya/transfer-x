@@ -33,7 +33,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Stage 5 (this branch): TX-20, 21, 22, 23 (partly), 28, 30, 31, 32, 33, 35, and audit of medical-note reads. Migration 0131.
 - The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17 (PR #140). Migrations 0133 to 0135.
 - Read-only production check after #140 (2026-12-25): migrations at 0135, budgets match open deals, two-factor off for everyone, no deal documents to copy, wage budgets sensible. Added the Winter 2027 window (1 January to 1 February 2027, 23:00 UTC).
-- Shorter squad fit, on Claude Opus 5.5 once `ANTHROPIC_API_KEY` is set (PR #144). Production has only a DeepSeek key, so it stays on DeepSeek until the owner adds one in Railway. Production's `LLM_MODEL` is `deepseek/deepseek-flash` since 2026-12-25.
+- Shorter squad fit (PR #144). Production's `LLM_MODEL` is `deepseek/deepseek-flash` since 2026-12-25.
+- Every AI feature reviewed against real answers and rebuilt where it was wrong: figures from code, short checked text, key figures in bold (branch `ai-clean-results`, 2026-12-26). See the changelog. No migration.
 - App refresh step 5, the Dashboard (PR #145), step 6, the offer page (PR #146), step 7, Browse players (PR #147), step 8, the player page (PR #148), step 9, the deal page (PR #149), step 10, My Club (PR #150), step 11, everything else (PR #151), and step 12, docs and a last check of every page (PR #152).
 - Deadline day, Lite's progress screen, message drafts and Ask follow whose terms are on the table at the commission and personal-terms stages (branch `deadline-day-whose-move`). No migration.
 - Production, 2026-12-26: the 18 made-up contract end dates of 31 January 2027 are now 30 June 2027, on the contracts and the player records (product owner's decision). No active contract there ends before March. No migration.
@@ -41,6 +42,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - The [2026-12-25 review](./reviews/2026-12-25-post-pr140-code-and-product-gaps-review.md), checked against the code and corrected, and its fixes B-01, B-02, part of B-05, S-01 and S-03. No migration.
 
 **Important decisions:**
+- The AI stays on DeepSeek for everything (product owner, 2026-12-26). `ANTHROPIC_API_KEY` isn't needed.
 - A contract ends the day after its last day, once any loan or agreed transfer is done ([ADR 0017](./product/decisions/0017-a-contract-ends-when-its-date-passes.md), 2026-12-25).
 - "Last transfer" on a player's page follows a completed TransferEx transfer, without its fee when that fee is undisclosed or not counted. `transferx_deal_fees_enabled` keeps test deals out of real fee data (2026-12-25).
 - Two-factor: optional for everyone. Asking owners, Sporting Directors, Finance and TransferEx staff, and requiring it 14 days later, waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS`, which stays off in production for now (product owner, 2026-12-22). Staff can reset a lost two-factor from Admin → Users. Rotating `JWT_SECRET_KEY` locks out everyone with two-factor on until staff reset theirs (S-02).

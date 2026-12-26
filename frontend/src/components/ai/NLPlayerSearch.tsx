@@ -8,7 +8,8 @@ import { formatCompact } from "../../lib/utils";
  */
 export function FilterChips({ filters }: { filters: NLParsedFilters }) {
   const chips: string[] = [];
-  if (filters.position) chips.push(filters.position);
+  const positions = filters.positions?.length ? filters.positions : filters.position ? [filters.position] : [];
+  if (positions.length) chips.push(positions.join(" or "));
   if (filters.min_age != null && filters.max_age != null)
     chips.push(`age ${filters.min_age}–${filters.max_age}`);
   else if (filters.min_age != null) chips.push(`age ≥${filters.min_age}`);
@@ -38,6 +39,11 @@ export function FilterChips({ filters }: { filters: NLParsedFilters }) {
           {c}
         </span>
       ))}
+      {!!filters.not_searched?.length && (
+        <span className="w-full text-small font-semibold text-warning-text">
+          TransferEx can&rsquo;t search by: {filters.not_searched.join(", ")}
+        </span>
+      )}
     </div>
   );
 }
