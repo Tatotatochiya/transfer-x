@@ -55,9 +55,25 @@ describe("Sidebar", () => {
     auth.value.logout = vi.fn().mockResolvedValue(undefined);
   });
 
+  it("counts unread conversations in grey on Messages, apart from what's waiting on you", async () => {
+    api.get.mockResolvedValue({ data: { count: 4 } });
+    renderSidebar();
+    const count = await screen.findByLabelText("4 unread");
+    expect(count).toHaveClass("bg-text-secondary");
+    expect(count.closest("a")).toHaveAttribute("href", "/messages");
+    expect(api.get).toHaveBeenCalledWith("/conversations/unread-count");
+  });
+
+  it("asks for no messages for an account without a club", () => {
+    auth.value = { ...auth.value, userType: "AGENT", hasClub: false };
+    renderSidebar();
+    expect(screen.queryByRole("link", { name: /^Messages/ })).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalledWith("/conversations/unread-count");
+  });
+
   it("keeps every club item and its label, and hides gated ones without the capability", () => {
     renderSidebar();
-    for (const label of ["Dashboard", "Transfers", "Ask TransferEx", "Browse players", "Shortlists", "Recent transfers", "My Club", "Finance", "Team", "Approvals"]) {
+    for (const label of ["Dashboard", "Transfers", "Messages", "Ask TransferEx", "Browse players", "Shortlists", "Recent transfers", "My Club", "Finance", "Team", "Approvals"]) {
       expect(screen.getAllByRole("link", { name: new RegExp(`^${label}`) }).length).toBeGreaterThan(0);
     }
     // The Transfers board replaced the separate offer, listing, deal and enquiry lists.

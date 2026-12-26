@@ -61,6 +61,39 @@ class ConversationPost(BaseModel):
     mentioned_user_ids: list[uuid.UUID] = []
 
 
+class ConversationRow(BaseModel):
+    """One conversation on the Messages page."""
+    kind: Literal["enquiry", "offer", "deal"]
+    entity_id: uuid.UUID
+    link: str
+    refs: list[str]  # "offer/{id}"…: everything this conversation covers
+    side: Literal["BUYING", "SELLING"]
+    is_loan: bool = False
+    player_id: uuid.UUID
+    player_name: str
+    player_photo_url: str | None = None
+    club_id: uuid.UUID | None = None  # with the name, masked while a buyer is hidden
+    club_name: str | None = None
+    club_crest_url: str | None = None
+    anonymous: bool = False
+    status: str
+    unread: int = 0
+    last_author: str
+    last_mine: bool
+    last_at: datetime
+    last_body: str
+    last_audience_label: str | None = None  # only when not everyone could read it
+
+
+class ConversationList(BaseModel):
+    total: int
+    items: list[ConversationRow]
+
+
+class UnreadConversations(BaseModel):
+    count: int
+
+
 async def _load(db, user, offer_id, deal_id, enquiry_id):
     club, _ = await clubs_service.get_club_and_role_for_user(db, user.id)
     if club is None:
@@ -128,3 +161,28 @@ async def post_to_conversation(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
     _club, t = await _load(db, current_user, body.offer_id, body.deal_id, body.enquiry_id)
     return await _response(db, t, current_user)
+
+
+async def _club_id(db: AsyncSession, user: User) -> uuid.UUID:
+    club, _ = await clubs_service.get_club_and_role_for_user(db, user.id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No club profile")
+    return club.id
+
+
+@router.get("/conversations", response_model=ConversationList)
+async def list_conversations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ConversationList:
+    """Every conversation the club is in, newest first (the Messages page)."""
+    return ConversationList(**await service.list_conversations(db, await _club_id(db, current_user), current_user))
+
+
+@router.get("/conversations/unread-count", response_model=UnreadConversations)
+async def unread_conversations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UnreadConversations:
+    """How many conversations have something new for this person."""
+    return UnreadConversations(count=await service.unread_conversations(db, await _club_id(db, current_user), current_user))

@@ -50,7 +50,7 @@ nav fits a 13-inch laptop (about 790px of page) without scrolling:
 **Tablet and mobile (<1024px):** the sidebar becomes an off-canvas drawer.
 
 - A sticky top app bar appears, 56px tall, white, a 1px `border` line under it, containing:
-  hamburger (44×44 target) · logo · search · notifications bell with a grey count (44×44) · avatar.
+  hamburger (44×44 target, with a grey count of unread conversations) · logo · search · notifications bell with a grey count (44×44) · avatar.
 - The drawer slides from the left, 280px wide, full height, with the **same content and the same labels** as the desktop sidebar, plus "Sell a player". Never a condensed version. Its rows, the account button and the
   account menu's items stay 48px tall for touch. Escape with the account menu open closes only
   the menu.
