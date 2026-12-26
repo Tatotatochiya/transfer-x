@@ -1,6 +1,6 @@
 ---
 title: "Design Tokens"
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -89,7 +89,7 @@ acceptable for non-text elements only (an inactive dot, a disabled progress trac
 | `--color-accent-active` | `#0347a2` | `42% 0.16 259` | Primary button active, link hover |
 | `--color-accent-soft` | `#407ede` | `60% 0.16 259` | Bar segments, secondary fills |
 | `--color-accent-bg` | `#eaf2ff` | `96% 0.02 259` | Active nav item background |
-| `--color-accent-bg-strong` | `#dbecff` | `94% 0.04 259` | Current stage pill |
+| `--color-accent-bg-strong` | `#dbecff` | `94% 0.04 259` | The chosen quick amount in a counter, and how far a bid has come |
 | `--color-accent-avatar` | `#dce9fd` | `93% 0.03 259` | Avatar background |
 
 ### Semantic — red (urgent, errors, destructive)

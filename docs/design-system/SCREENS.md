@@ -1,6 +1,6 @@
 ---
 title: "Screen Specifications"
-last_updated: 2026-12-12
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -10,22 +10,16 @@ owner: "TODO — assign a Design Owner"
 Layout and component detail per screen. Values not stated here are in `TOKENS.md`; responsive
 behaviour not stated here is in `RESPONSIVE.md`.
 
-Copy given in quotes is the exact wording to use. These are the screens as designed in the August 2026 redesign; later changes (the board replacing the classic list pages, the compact sidebar and squad table) are in their own specs under `feature_spec/`.
-
-> **Type sizes in this file are historical.** Every size is now a role from
-> [`TOKENS.md`](./TOKENS.md) "Typography": 11–13px → Caption (13), 14px secondary lines and
-> cells → Small, 14–16px reading text, rows and buttons → Body (15), 17–18px headings → Section,
-> 19–20px → Headline, page titles → Title, hero figures → Display. Uppercase labels are
-> sentence-case Captions; column headers and status overlines are `eyebrow`. Colours named
-> here for positions, chart series and Buying/Selling markers are now neutral (TOKENS.md
-> "Colour roles").
-
+Copy given in quotes is the exact wording to use. Every page here is described as built after the
+[app refresh](../feature_spec/app-refresh/README.md) (December 2026). Type sizes are roles and
+colours are tokens, both from `TOKENS.md`. A page that isn't listed follows the
+[archetypes](#archetypes-for-the-remaining-pages) at the end.
 
 ---
 
 ## Shell (every screen)
 
-**Desktop sidebar** — 232px, white, `1px solid #e4e7ec` right border, sticky full height.
+**Desktop sidebar** — 232px, white, a 1px `border` line on its right, sticky full height.
 
 - Logo row: 52px tall, bottom border.
 - Groups are 12px apart, each under a Caption (13px) muted heading in sentence case.
@@ -92,99 +86,30 @@ Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to ans
 
 Layout by width is in [RESPONSIVE.md](./RESPONSIVE.md#club-dashboard).
 
-## Offer inbox
-
-Route: `/offers`.
-
-Filter chips above everything: All · Your move · Their move · Accepted · Rejected.
-Active chip `#14171f` background, white text. Inactive white, `#475467`, `1px solid #d0d5dd`.
-Radius 8, `7px 14px`, 13px/600, 8px gap.
-
-### Tier 1 — "Your move"
-
-Same band treatment as the dashboard, heading `"Your move — {count}"`.
-
-Row, `16px 20px`:
-- Identity (`flex: 1 1 260px`): name 16px/700 with position 11px/700 in its position colour
-  beside it; description 13px `#475467`.
-- Their offer (`flex: 0 1 120px`): 11px label, 17px/700 value.
-- Your valuation (`flex: 0 1 120px`): 11px label, 17px/700, red when their offer is below it.
-- Deadline (`flex: 0 1 110px`): 11px label, 14px/700 coloured.
-- Actions: "Counter" primary, "Accept" secondary.
-
-Below, separated by a `#f5f6f7` rule at 12px: the negotiation history inline, as a 22px-gap flex
-row of up to three entries — 11px muted timestamp above 13px text with the amount in `<strong>`.
-
-### Everything else
-
-Table card, header `"Everything else"` with right caption `"Waiting on the other club, or
-closed"`. Columns: Player · Club · Fee (right) · State · Last activity (right).
-State uses whose-move colours; terminal states use `#9b1e22` (rejected) and `#00601c` (accepted).
-
-Mobile card priority: Player + Fee · Club · State + timestamp.
-
----
-
-## Deals
-
-Route: `/deals`. Reference: same file, "Deals".
-
-Chips: All · In progress · Pending completion · Completed · Collapsed.
-
-Deal card: white, radius 12, ring — `#f7ccc7` when it is your move, `#e4e7ec` otherwise.
-Padding `16px 20px`, 12px between cards.
-
-Top row (16px gap, wrapping): identity `flex: 1 1 240px` (name 16px/700, route 13px `#475467`) ·
-Agreed fee `flex: 0 1 120px` (11px label, 17px/700) · Whose move `flex: 0 1 150px` (11px label
-`"Whose move"`, 14px/700 coloured, with the reason — `"You — signature"`, `"Agent — 4 days
-idle"`) · action button (primary when yours, secondary otherwise).
-
-Stage tracker below, 14px down: `DealProgress` ([shared pieces](#shared-pieces)).
-
-Below: "Closed this window" table, `#fbfbfc`. Columns: Player · Route · Fee (right) · Outcome ·
-Date (right).
-
----
-
 ## Finance
 
-Route: `/finance`. Reference: same file, "Finance".
+Route: `/club/finance`. "Finance", then:
 
-**Budget cards** — `repeat(auto-fit, minmax(300px, 1fr))`, 16px gap. Two cards: "Transfer budget",
-"Wage budget (weekly)". Padding `20px 22px`.
-Title 13px/600 `#475467` · remaining 34px/700 · `"remaining of {total}"` 13px muted ·
-10px four-segment bar (spent `#475467`, committed `#407ede`, reserved `#d29923`, free = track) ·
-rule · four legend rows, each a 9px radius-2 swatch + 13px label left, 14px/600 value right.
-
-**Approval threshold card** — description left (14px/1.6 `#475467`, max 560px), threshold right:
-11px label, 30px/700 value, then "Change" and "Turn off" secondary buttons.
-Copy: `"A manager's bid, offer or acceptance at or above this amount waits for sign-off from you
-or a sporting director instead of executing."`
-
-**Commitments table** — header `"Where the money is committed"`, right caption
-`"£{x} across {n} commitments"`. Columns: Commitment · Type · Amount (right) · Releases when.
-The "Releases when" column is the point of the table; never drop it on mobile.
-
----
+1. **Two budget cards**, side by side when each has 300px: "Transfer budget" and "Wages a week". Each has what's left as the page's Display figure, "left of £230M" under it (wages add "£9.8B a year"), a 10px bar in ink (see [TOKENS.md](./TOKENS.md#progress-and-comparison-bars)) and its legend: Spent (transfers only), Committed, Reserved. A wage budget that looks wrong has an amber note.
+2. **Approval threshold**, for whoever manages the team: what it does, the amount or "Off", then "Change" (or "Set threshold") outlined and "Turn off" as text. Changing it is a form in place.
+3. **"Where the money is committed"**: Commitment · Status · Amount · Releases when. "Releases when" is the point of the table, so phones keep it.
 
 ## Approvals
 
-Route: `/approvals`. Reference: same file, "Approvals".
+Route: `/club/approvals`. "Approvals", what the page is for, the threshold (for whoever manages the team), then Pending / All.
 
-Intro line 13px `#475467`: `"Manager actions at or above £5.0M require your approval. Change this
-on the Finance page."`
+- **Waiting on your decision (2)**: a white card with a 3px blue bar along the top. Each row has the player, the request in words, who asked, how long ago and when it expires, then "Amount" and "Budget after" (or "Over budget by" in red). Approve is solid on the first row only; Reject is outlined in red and asks for an optional reason in place.
+- **Someone who can't decide** sees their own requests as cards, marked "Pending", with Cancel.
+- **Decided** (under All): Request · Requested by · Amount · Outcome · Decided.
+- A push for one approval opens the Lite decision sheet on a phone, and highlights the row on anything wider.
 
-Tier-1 band, heading `"Waiting on your decision — {count}"`.
-Row `18px 20px`: request title 16px/700 · requester, elapsed time and any auction deadline as
-13px `#475467` · "Budget after" `flex: 0 1 150px` at 17px/700 green · Approve (success primary)
-and Reject (destructive) buttons.
+## Deadline day
 
-Below a `#f5f6f7` rule, the decision context as a 26px-gap flex row: reserve on the listing ·
-current best bid · our valuation · squad effect. Each is an 11px muted label over a 14px/600
-value. **This context is the reason the screen exists** — an approval with only an amount is not
-a decision.
+Route: `/deadline`, reached from its banner in the last 72 hours of a window. The same page in Lite's sizes for someone in Lite mode.
 
-Decided table: Request · Requested by · Amount (right) · Outcome · Decided (right).
+- The time left is the largest thing on the right: plain, then amber inside three days, then red under 24 hours. The banner is amber, and red under 24 hours.
+- "7 open · 5 waiting on you · 2 at risk". "At risk" is amber, with a sentence saying it's a rough guide.
+- One row per transfer: player, which way, amount, the stage and next step, whose move, "At risk · 3 steps left". The club's own rows have a blue ring. "Do it now" is solid on the first of them; the rest are outlined.
 
 ---
 
@@ -238,47 +163,13 @@ Route: `/players/market`. Spec: [`browse-players-focus`](../feature_spec/browse-
 
 ---
 
-## Sale detail / bidding
+## Listing
 
-Route: `/listings/:id`.
-Chrome restyled. Two variants driven by whether the current club owns the listing.
+Route: `/sales/:id`. Auctions are retired ([product ADR 0011](../product/decisions/0011-auctions-retired.md)); an old one shows on its own, as history.
 
-Tier-2 figures: Closes in · Best bid · Reserve (`"Met"` in green or the amount in red) ·
-Minimum next bid.
-
-**Bid ladder** — white card radius 14, `20px 22px`.
-Legend row, 12px muted, 22px gap: a 14×3 swatch plus label for Bid (`#14171f`), Reserve
-(`#c53637`), Your valuation (`#215fbc`).
-
-Each bid, 14px apart: rank 26px 13px/700 muted · club `0 1 190px` (name 15px/600, `"{when} ·
-wage offer {amount}"` 12px muted) · **bar `1 1 260px`** · amount `0 1 120px` right (17px/700 with
-a 12px/600 status beneath) · seller-only accept button.
-
-The bar is the point of the screen: a 26px `#f2f3f5` track with the bid painted to scale, and two
-absolutely-positioned 2px vertical lines at 55% opacity marking reserve and valuation as a
-percentage of the scale maximum. Scale maximum = `max(highest bid, valuation) × 1.03`. Leading
-bid `#14171f`; outbid `#98a2b3`; below reserve `#c4c9d2`.
-
-**Seller — consequence card.** Header `"If you accept {club}'s {amount} now"`, right caption
-`"Reserve met · {n} days early"`. Four cells: Fee received (with `"vs {valuation} valuation"`) ·
-Budget after · Wage freed · Squad effect. Then "Accept {amount} and open deal" (success primary)
-and "Hold until deadline" (secondary), with a 12px muted line beneath: `"Accepting closes the
-auction to the other {n} bidders and creates a deal at the Agreement stage."`
-
-**Buyer — composer.** Amount as a 26px/700 value in a `2px solid #215fbc` box, min-width 220px,
-beside three secondary shortcuts: `"Min {amount}"`, `"+{increment}"`, `"Match valuation
-{amount}"`. Below: a budget-after bar with `"Committed elsewhere {x} · this bid {y} · free after
-{z}"`. Optional message field.
-
-**The approval panel sits beside the composer, before the submit button** — `#faf6ec` background,
-radius 12. Heading `"This bid needs approval before it is placed"` in `#7a4a00`, then a plain
-explanation and the approver's name and typical response time. This is the ordering fix: the
-current app reveals the approval requirement after submission.
-
-Buttons: `"Send {amount} for approval"` primary, `"Withdraw current bid"` secondary.
-
-Rail: "Accept now or wait" (two scenarios with the reasoning stated in words) · "Bidder history
-with you" · "Listing terms".
+- **Left:** the player, the kind of listing, the figures (offers close in, your reserve, asking price), any conditions, then what this viewer can do. A buyer has one solid button, "Make Offer" or "Make a loan offer". The seller has what bidders see (saved as it's changed) and "Withdraw listing", outlined in red.
+- **Right, from 1024px:** the offers. The seller gets "All offers for him" (`SellerOrderBook`, as on the offer page). A buyer gets "Competition" (`BuyerOrderBook`): only what the seller shares, with the same words whether or not there are rivals when nothing is shared.
+- **640 to 1023px:** the offers go below. **Phones:** two tabs, Detail and Order book.
 
 ---
 
@@ -367,26 +258,15 @@ terms" (payment, sell-on, add-ons; the schedule and add-ons open in place). "Pla
 appears once there's a wage, bonus, commission, consent or medical. A loan elsewhere in real life
 that doesn't affect the deal is one muted line under the cards.
 
-**Terms diff** — the spine of the screen. Header `"Terms — version {n} proposed by {club}"` with
-`"{n} of {n} terms changed · sent {when}"` beneath, and the state right in amber.
-Columns: Term · Agreed (v{n-1}) · Proposed (v{n}) · Effect on you (right).
-Unchanged rows: white, old and new identical, effect `"No change"` muted.
-Changed rows: `#fff8f7` tint, old value muted with `line-through`, new value 700, effect in red
-or green.
-Footer: a 12px summary line —
-`"Net change against version {n-1}: −£340K to {club} over the life of the deal."`
+**What changed** (`TermsDiffSpine`), under "How this was agreed", when the terms have more than one
+version: only the terms that changed, with the old value struck through on a faint tint
+(`--diff-changed-bg`), and how many didn't.
 
-Mobile: one card per term. Unchanged terms collapse behind `"{n} unchanged terms"`.
-
-**Message rail** — three channel buttons (Shared · {Club} only · Agent thread) filling the header
-row. When a private channel is active, a full-width banner in `#fdf6e7` with `#7a4a00` text:
-`"Private to {club} — {counterparty} and the agent cannot see this channel."` Not a small pill —
-posting to the wrong channel is a real commercial risk.
-Messages: author 12px/700 with timestamp right, body 13px/1.5, bubble radius 10, own messages
-tinted `#f0f6ff`, others `#f7f8fa`. Composer placeholder names the channel.
-
-**Documents** — name 13px/500 with 11px muted meta, status right 12px/600 (Signed / Passed /
-Verified green, Pending amber).
+**Messages** (`ConversationPanel`) — one thread for the transfer. Posting to the wrong people is a real
+commercial risk, so nothing is picked for you: Send stays off until "Who can read it" is chosen, and
+its label then says who gets it. A message not everyone can read says who can. Your own are on
+`accent-bg`, others on `surface-inset`, and ones only your club can read are amber. Send is outlined.
+Agents and players have `DealMessages`' own thread, without the club channels.
 
 ---
 
@@ -430,18 +310,35 @@ With a panel, both buttons are in it from 1024px; without one they're in the hea
 
 ---
 
+## Lite
+
+Routes: `/lite` and below. For someone who only answers and buys ([spec](../feature_spec/lite-mode/README.md)). It has its own type scale, one step up ([TOKENS.md](./TOKENS.md#typography)), 52px buttons, and "Switch to full app" in the header. The refresh changed its corners and colours, not its layout.
+
+- **Home:** big tiles. "Buy a player" is the solid one. "Answer offers" gets a blue ring and a blue count when something waits; the rest are white. The briefing headline ends "(written by AI)". Carrying on with something unfinished is outlined.
+- **Answer offers:** the first row's Open is solid, the rest outlined. The time left is red under 24 hours, amber for 1 or 2 days.
+- **Buy:** every row offers the same step, so no button is solid.
+- **Ask:** the newest answer's next step is the solid button; with none, it's Ask.
+
+## Ask TransferEx
+
+Route: `/ask`. A conversation: the question, then the answer in words, tables and charts with where the numbers came from. A line under the box says an AI model writes the answers. When the newest answer proposes something to do, that button is solid; otherwise Ask is.
+
+---
+
 ## Archetypes for the remaining pages
 
-**Admin table** (17 pages) — page header, optional filter chips, one `ResponsiveTable`. No tiers,
-no rails. These should need no page-level work if the primitives are right.
+**Admin table** — page header, optional filter chips, one `ResponsiveTable`. No tiers, no rails.
+Admin takes the theme only, so its switches are blue when on.
 
-**List + filter** — chip row, then either cards (when a row needs more than five fields) or a
-table. Same chip styling everywhere.
+**List and filter** — a chip row (`components/ui/selected`), then either cards, when a row needs more
+than five fields, or a table.
 
-**Form** — max-width 640px, single column, 20px between fields. Label 13px/600 `#344054` 6px
-above the input. Input `10px 12px`, radius 8, `1px solid #d0d5dd`, 14px; focus swaps the border
-to `#215fbc` and adds the focus ring. Error: border `#c53637`, message 12px `#9b1e22` beneath.
-Actions bottom-left, primary first. 44px minimum height on touch.
+**Form** — single column, 20px between fields. `Input`, `Select` and `Textarea` draw the label above
+the field (Small, 600), the 1px `input-border`, the focus ring and the error under the field in
+`danger-text-alt`. Main action first. At least 44px tall below 1024px.
 
-**Auth** — centred card, max-width 400px, on the `#f7f8fa` page. Logo tile above the title.
-Card white, radius 12, ring, 32px padding. Full-width primary button.
+**Settings** (`/account`) — sections of heading, one line of help and a card. "Set up", "Save" and
+"Update password" are all outlined, because no one of them is what the page is for.
+
+**Sign-in and the other signed-out forms** — centred, at most 400px wide, on `page`: the logo and
+the title above a white card with 32px of padding and one full-width solid button.
