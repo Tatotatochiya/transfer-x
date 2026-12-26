@@ -82,9 +82,9 @@ function DealCard({ item, stageKey }: { item: PipelineDealItem; stageKey: StageK
   return (
     <CardLink to={`/deals/${item.deal_id}`}>
       <div
-        className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-success-ring ${
+        className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-accent ${
           item.action_required
-            ? "ring-danger-ring bg-danger-bg"
+            ? "ring-accent bg-accent-bg"
             : COLUMN_CARD[stageKey]
         }`}
       >
@@ -96,7 +96,7 @@ function DealCard({ item, stageKey }: { item: PipelineDealItem; stageKey: StageK
             )}
           </p>
           {item.action_required && (
-            <span className="shrink-0 bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
+            <span className="shrink-0 bg-tag-act-bg px-1.5 py-0.5 text-caption font-semibold text-tag-act-text">
               Action needed
             </span>
           )}
@@ -483,9 +483,9 @@ export default function AgentPipelinePage() {
           {(stageFilter === "all" ? items : grouped[stageFilter]).map((item) => (
             <CardLink key={item.deal_id} to={`/deals/${item.deal_id}`}>
               <div
-                className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-success-ring ${
+                className={`rounded-xl px-4 py-3 ring-1 transition-all hover:ring-accent ${
                   item.action_required
-                    ? "bg-danger-bg ring-danger-ring"
+                    ? "bg-accent-bg ring-accent"
                     : "bg-surface ring-border"
                 }`}
               >
@@ -499,7 +499,7 @@ export default function AgentPipelinePage() {
                         <span className="h-1.5 w-1.5 shrink-0 bg-accent" title="New messages" />
                       )}
                       {item.action_required && (
-                        <span className="shrink-0 bg-danger-bg px-1.5 py-0.5 text-caption font-semibold text-danger-text">
+                        <span className="shrink-0 bg-tag-act-bg px-1.5 py-0.5 text-caption font-semibold text-tag-act-text">
                           Action needed
                         </span>
                       )}

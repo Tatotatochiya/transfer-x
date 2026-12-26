@@ -105,7 +105,7 @@ function ThisDevice({ state, onTurnOn, busy, device, onTest, onTurnOff, onShowGu
       <div className="space-y-2 text-small text-text-secondary">
         <p className="font-semibold text-text">Add TransferEx to your Home Screen first</p>
         <p>On iPhone and iPad, notifications only work in the TransferEx app opened from the Home Screen.</p>
-        <Button variant="primary" size="sm" onClick={onShowGuide}>Show me how</Button>
+        <Button variant="secondary" size="sm" onClick={onShowGuide}>Show me how</Button>
       </div>
     );
   }
@@ -138,7 +138,7 @@ function ThisDevice({ state, onTurnOn, busy, device, onTest, onTurnOff, onShowGu
         <p className="text-body text-text">Get offers and approvals on this device as they happen.</p>
         <p className="text-small text-text-muted">Off</p>
       </div>
-      <Button variant="primary" size="sm" onClick={onTurnOn} loading={busy}>Turn on notifications</Button>
+      <Button variant="secondary" size="sm" onClick={onTurnOn} loading={busy}>Turn on notifications</Button>
     </div>
   );
 }
@@ -229,7 +229,7 @@ export default function PushSettingsCard() {
         <>
           <Row>
             <div className="flex min-w-0 flex-[1_1_16rem] gap-2.5">
-              <Dot className="bg-danger" />
+              <Dot className="bg-accent" />
               <div>
                 <p className="text-body font-semibold text-text">Your move</p>
                 <p className="text-small text-text-muted">Offers, counters and approvals that need you. {MODE_SUMMARY[prefs.push_your_move]}.</p>

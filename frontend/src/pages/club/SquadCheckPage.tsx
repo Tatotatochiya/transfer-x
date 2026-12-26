@@ -284,7 +284,7 @@ export default function SquadCheckPage() {
                           {canConfirm && (
                             <Button
                               size="sm"
-                              variant={p.confirmed ? "ghost" : "primary"}
+                              variant={p.confirmed ? "ghost" : "secondary"}
                               disabled={!ready || saving}
                               onClick={() => confirmOne.mutate(p)}
                             >
@@ -359,7 +359,7 @@ export default function SquadCheckPage() {
                   {canConfirm && (
                     <Button
                       size="sm"
-                      variant={p.confirmed ? "secondary" : "primary"}
+                      variant={p.confirmed ? "ghost" : "secondary"}
                       disabled={!ready || saving}
                       onClick={() => confirmOne.mutate(p)}
                       className="w-full"

@@ -28,7 +28,7 @@ function StatusBadge({ short }: { short: string; long: string | null }) {
 
   if (isLive) {
     return (
-      <span className="flex items-center gap-1 bg-danger-bg px-2 py-0.5 text-caption font-bold text-danger-text ring-1 ring-danger-ring">
+      <span className="flex items-center gap-1 bg-success-bg px-2 py-0.5 text-caption font-bold text-success-text ring-1 ring-success-ring">
         {short}
       </span>
     );

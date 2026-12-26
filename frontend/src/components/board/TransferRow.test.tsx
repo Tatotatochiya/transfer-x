@@ -22,9 +22,17 @@ describe("TransferRow", () => {
     expect(screen.getByRole("link")).toHaveAccessibleName(/Buying from Liverpool, .*5h left/);
   });
 
-  it("keeps a due column and the badges on tablets", () => {
+  it("says when the first of several offers ends", () => {
+    const at = (h: number) => new Date(Date.now() + h * 3600 * 1000 + 60_000).toISOString();
+    renderWithProviders(<TransferRow side="SELLING" stageLabel="Offers" layout="phone" card={card({
+      deadline: at(30), other_items: [{ kind: "offer", entity_id: "o2", counterparty: "Leeds", amount: 1, detail: "Offer received", whose_move: "your", deadline: at(5), link: "/offers/o2" }],
+    })} />);
+    expect(screen.getByText("First ends in 5h")).toHaveClass("bg-tag-urgent-bg");
+  });
+
+  it("leaves the due column empty without a deadline, and keeps the badges", () => {
     renderWithProviders(<TransferRow card={card()} side="BOTH" stageLabel="Personal terms" layout="tablet" />);
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("—")).toBeNull();
     expect(screen.getByText("Escalated")).toBeInTheDocument();
   });
 });

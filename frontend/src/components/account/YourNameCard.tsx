@@ -35,7 +35,7 @@ export default function YourNameCard() {
         </p>
         {save.isError && <p className="text-body text-danger-text">{getApiError(save.error)}</p>}
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={unchanged || !first.trim() || !last.trim() || save.isPending}>
+          <Button type="submit" variant="secondary" size="sm" disabled={unchanged || !first.trim() || !last.trim() || save.isPending}>
             {save.isPending ? "Saving…" : "Save name"}
           </Button>
           {saved && unchanged && <span className="text-small text-success-text">Saved</span>}

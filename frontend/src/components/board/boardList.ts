@@ -39,10 +39,24 @@ export function stageStep(column: string): number {
 
 const time = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
 const recent = (a: BoardCard, b: BoardCard) => time(b.updated_at) - time(a.updated_at);
+
+/**
+ * The time a card shows. When any of its items waits on this viewer, the
+ * earliest of those deadlines, and `first` when several do ("First ends in
+ * 23h"). Otherwise the card's own, which isn't theirs to act on.
+ */
+export function cardDeadline(c: BoardCard): { at: string | null; yours: boolean; first: boolean } {
+  const mine = [c, ...(c.other_items ?? [])].filter((i) => i.whose_move === "your");
+  if (mine.length === 0) return { at: c.deadline, yours: false, first: false };
+  const dates = mine.flatMap((i) => (i.deadline ? [i.deadline] : [])).sort((a, b) => time(a) - time(b));
+  return { at: dates[0] ?? null, yours: true, first: mine.length > 1 };
+}
+
 const soonest = (a: BoardCard, b: BoardCard) => {
-  if (a.deadline && b.deadline) return time(a.deadline) - time(b.deadline);
-  if (a.deadline) return -1;
-  if (b.deadline) return 1;
+  const [x, y] = [cardDeadline(a).at, cardDeadline(b).at];
+  if (x && y) return time(x) - time(y);
+  if (x) return -1;
+  if (y) return 1;
   return 0;
 };
 

@@ -72,7 +72,7 @@ export function saleStatusVariant(s: SaleStatus): BadgeVariant {
   const map: Record<SaleStatus, BadgeVariant> = {
     OPEN:      "success",
     CLOSED:    "neutral",
-    WITHDRAWN: "danger",
+    WITHDRAWN: "neutral",
     EXPIRED:   "neutral",
   };
   return map[s];
@@ -181,15 +181,9 @@ export function dealTypeLabel(t: DealType): string {
 
 // ── TRA-134/135: client-roster alerts ─────────────────────────────────────────
 
-export const ALERT_SEVERITY_COLORS: Record<AlertSeverity, string> = {
-  RED:   "bg-danger-bg text-danger-text ring-danger-ring",
-  AMBER: "bg-warning-bg text-warning-text ring-warning-ring",
-  GREEN: "bg-success-bg text-success-text ring-success-ring",
-};
-
 export const ALERT_SEVERITY_DOT: Record<AlertSeverity, string> = {
-  RED:   "bg-danger-text",
-  AMBER: "bg-warning-text",
+  RED:   "bg-warning-text",
+  AMBER: "bg-warning-fill",
   GREEN: "bg-success-text",
 };
 

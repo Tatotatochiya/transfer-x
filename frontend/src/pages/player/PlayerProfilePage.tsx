@@ -11,7 +11,7 @@ import Spinner from "../../components/ui/Spinner";
 import Badge from "../../components/ui/Badge";
 import ContractEndField, { useContractEndDates } from "../../components/deals/ContractEndField";
 import EndTransferDialog from "../../components/deals/EndTransferDialog";
-import Button from "../../components/ui/Button";
+import Button, { buttonClasses } from "../../components/ui/Button";
 import VerifiedBadge from "../../components/verification/VerifiedBadge";
 import RequestVerificationPanel from "../../components/verification/RequestVerificationPanel";
 import { useToast } from "../../context/ToastContext";
@@ -128,7 +128,7 @@ function MandateRow({
           <button
             onClick={handleConfirm}
             disabled={busy !== null}
-            className="rounded-lg bg-accent px-3 py-1.5 text-caption font-medium text-on-accent hover:brightness-95 transition-colors disabled:opacity-50"
+            className="rounded-lg bg-surface px-3 py-1.5 text-caption font-medium text-text ring-1 ring-input-border hover:bg-surface-inset transition-colors disabled:opacity-50"
           >
             {busy === "confirm" ? "Confirming…" : "Confirm"}
           </button>
@@ -136,7 +136,7 @@ function MandateRow({
         <button
           onClick={handleRevoke}
           disabled={busy !== null}
-          className="rounded-lg bg-danger-bg px-3 py-1.5 text-caption font-medium text-danger-text ring-1 ring-danger-ring hover:brightness-95 transition-colors disabled:opacity-50"
+          className="rounded-lg bg-surface px-3 py-1.5 text-caption font-medium text-danger-text ring-1 ring-danger-border hover:bg-danger-bg transition-colors disabled:opacity-50"
         >
           {busy === "revoke" ? "Revoking…" : mandate.status === "PENDING" ? "Decline" : "Revoke"}
         </button>
@@ -251,6 +251,9 @@ export default function PlayerProfilePage() {
 
   if (!player) return null;
 
+  // Terms to answer come first, so their button is the solid one.
+  const answering = !!dealInPersonalTerms && personalTerms?.player_consent === "PENDING" && personalTerms.proposed_by !== "PLAYER";
+
   return (
     <div className="max-w-xl">
       <PageHeader
@@ -319,7 +322,7 @@ export default function PlayerProfilePage() {
               </div>
               <Link
                 to={`/deals/${player.active_deal.id}`}
-                className="inline-flex items-center rounded-lg bg-accent px-3.5 py-2 text-body font-semibold text-on-accent hover:bg-accent-hover transition-colors"
+                className={buttonClasses(answering ? "secondary" : "primary")}
               >
                 Open deal room
               </Link>
@@ -377,7 +380,7 @@ export default function PlayerProfilePage() {
 
           {dirty && (
             <Button
-              variant="primary"
+              variant={player.active_deal ? "secondary" : "primary"}
               className="w-full"
               loading={saving}
               onClick={handleSave}
@@ -420,7 +423,7 @@ export default function PlayerProfilePage() {
             <button
               onClick={() => consentMutation.mutate({ agreement: "AGREED" })}
               disabled={consentMutation.isPending}
-              className="flex-1 rounded-lg bg-accent px-4 py-2 text-body font-semibold text-on-accent hover:bg-accent-hover transition-colors disabled:opacity-50"
+              className={`flex-1 disabled:opacity-50 ${buttonClasses(countering ? "secondary" : "primary")}`}
             >
               {consentMutation.isPending ? "…" : "Accept terms"}
             </button>
@@ -434,7 +437,7 @@ export default function PlayerProfilePage() {
             <button
               onClick={() => setDeclining(true)}
               disabled={consentMutation.isPending}
-              className="flex-1 rounded-lg bg-danger-bg px-4 py-2 text-body font-semibold text-danger-text ring-1 ring-danger-ring hover:brightness-95 transition-colors disabled:opacity-50"
+              className={`flex-1 disabled:opacity-50 ${buttonClasses("danger")}`}
             >
               Decline
             </button>

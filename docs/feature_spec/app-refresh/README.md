@@ -511,7 +511,7 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *Two level top bids name no best, as well as a hidden or unknown one (`club_hidden`, new on the item).*
    - *Today's briefing and the scout report stay in For you, marked "Written by AI": they open from nowhere else.*
    - *"Need 1 FWD" and "Only 8% left" are amber, since red is kept for deadlines, errors and destructive actions.*
-   - *The Transfers page counts the same rows as the menu. Its strip and cards still show one of the offers' own deadlines, until step 11.*
+   - *The Transfers page counts the same rows as the menu. Its strip and cards show the first of the offers' deadlines since step 11.*
 6. **Offer page:** section 6. *Built 2026-12-25. What differs from the pictures or the text above:*
    - *Two level top bids are "Joint best", and Accept stays the main button for both.*
    - *The selling club's entries also carry `your_move`, so a deadline that's the other club's to meet isn't coloured.*
@@ -539,7 +539,6 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *Viewers who can't bid (agents, players, signed out) get no "For sale" panel: "Listed" is the first line of On record. Signed out, it has no price.*
    - *The mark for your bid on the value range is gone: the offer page makes that comparison.*
    - *A game he wasn't rated in shows a dash, not 0.0.*
-   - *"Who might want him" keeps its ✦ and purple until step 11.*
 9. **Deal page:** 8.2. *Built 2026-12-25. What differs from the pictures or the text above:*
    - *The status panel and Key dates sit side by side from 1280px and stack below it.*
    - *"← Back" stays. Everyone but the selling club also sees who he's leaving: "Loan to Fulham from Chelsea". The buying club reads "then you must buy".*
@@ -551,7 +550,6 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *From 768px "Step 3 of 6" isn't repeated above the labelled steps.*
    - *The country's name is left out when the window isn't one country's.*
    - *The loan-elsewhere sentence changed on the server, so its notification reads the same.*
-   - *"Draft with AI" keeps its ✦ and purple until step 11.*
 10. **My Club:** 8.3. *Built 2026-12-25. What differs from the pictures or the text above:*
    - *When every player has a contract but some lack an end date or a wage, the panel reads "Finish 8 contracts".*
    - *Only an owner, Sporting Director or Finance can add contracts. Everyone else sees who can, with an outlined "See who", and "Not known" instead of "Add".*
@@ -565,7 +563,13 @@ One commit per step. Each step leaves the app working and the tests passing. Pul
    - *"Edit profile" also holds "Member since" and the verification request.*
    - *Other clubs' and world teams' squads use the same list, without "In play", actions, wages or the club's own values. "Top form" stays there.*
    - *On another club's page the info card sits below the list until 1280px, so names fit.*
-11. **Everything else:** section 9, then remove the tokens in 2.4.
+11. **Everything else:** section 9, then remove the tokens in 2.4. *Built 2026-12-26. What differs from the text above, or needed deciding:*
+   - *The AI's panels read "written by AI" once there's an answer. "Who might want him" doesn't when the AI is off, because then the answer comes from rules.*
+   - *The Transfers list on tablets has a wider Due column, so "First ends in 6 days" fits, and it's empty with no deadline instead of a dash. The stage wraps instead of being cut off.*
+   - *One solid button also meant changes to squad check, Deadline day, Approvals, account settings, the player's own profile and Ask. In Lite: Answer offers (the first one), Buy (none, since every row is the same step), Ask (the newest answer's next step) and "Continue" on the home page.*
+   - *The deadline-day banner is amber until the last 24 hours. "At risk" there is amber.*
+   - *Also no longer red: contracts ending within 30 days, the staff badge, stats such as cards and goals conceded, knee and ankle injuries, live matches, withdrawn listings, weak shortlists and the AI's "Reject". Rejected, collapsed and over-budget states stay red.*
+   - *Left as they are: the marketing page repeats its "Book a demo" button, and the switches in Admin → Users are blue when on.*
 12. **Docs:** section 11, and captures.
 
 Steps 2 to 4 change every page at once. **Stop after step 4 for the owner's review**, then go on page by page.

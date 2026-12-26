@@ -30,21 +30,19 @@ pipeline stages, chart series) are always neutral; their label carries the meani
 | **Urgent** | `danger-*`, `tag-urgent-*` | Under 24 hours left, overdue, errors, destructive confirms | Your move on its own, low form, a price against the model, positions |
 | **Caution** | `warning-*` | Deadlines close, on hold, budget nearly used, low form, a price against you, reminders | Goalkeepers |
 | **Done** | `success`, `success-text`, `success-dot`, `success-bg`, `success-ring` | Completed, passed, signed, good form | Midfielders, switches being on |
-| **AI** | `ai-text`, `ai-bg`, `ai-ring` | Everything TransferX's AI writes or suggests (✦ buttons, advice, fit scores, AI search) | The Agent account badge |
 | **Neutral** | `surface-inset`, `text-secondary`, `border` | Categories and plain facts | — |
 
 **Tints come from tokens**, never opacity on a solid colour: `bg-success-bg`, `ring-warning-ring`,
-`bg-accent-bg`, `ring-accent-ring`, `bg-danger-bg`, `ring-danger-ring`, `bg-ai-bg`. Opacity stays
+`bg-accent-bg`, `ring-accent-ring`, `bg-danger-bg`, `ring-danger-ring`. Opacity stays
 only for overlays (`bg-ink/40`), progress fills and focus rings drawn from accent. Text on an
 accent fill is `text-on-accent` (white in light mode, `#0b1220` in dark).
 
 New tokens (light / dark): `--success-bg` `#e7f4ec`/`#0f2a1a`, `--success-ring` `#b7dfc4`/`#1f5132`,
-`--warning-ring` `#efd9a8`/`#5a4413`, `--accent-ring` `#c7dafa`/`#284a7a`, `--ai-text`
-`#5b2d9e`/`#c4a5f5`, `--ai-bg` `#f5f0fd`/`#241a3d`, `--ai-ring` `#ddcdf5`/`#45316e`, `--on-accent`
+`--warning-ring` `#efd9a8`/`#5a4413`, `--accent-ring` `#c7dafa`/`#284a7a`, `--on-accent`
 `#ffffff`/`#0b1220`. The dark accent is blue (`#5b9bf8`), like light mode's; it was emerald.
 
 Contrast: `designSystem.test.ts` checks every text/background pair above (text on surfaces,
-accent links, on-accent on accent, each status text on its tint, AI, positions) reaches 4.5:1 in
+accent links, on-accent on accent, each status text on its tint, positions) reaches 4.5:1 in
 both themes.
 
 ### Surfaces

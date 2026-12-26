@@ -6,7 +6,8 @@ import allowlist from "./design-allowlist.json";
  *
  * 1. Banned classes: raw Tailwind sizes, uppercase outside `eyebrow`, opacity
  *    tints on colour tokens, extra-bold outside Lite, white text on accent,
- *    round corners outside switches (ROUND_OK).
+ *    round corners outside switches (ROUND_OK), the ✦ mark, and the removed
+ *    direction and AI colours.
  * 2. A ratchet: design-allowlist.json holds each file's remaining count per
  *    rule. A count may only go down, and the list must match exactly, so a fix
  *    is recorded when it's made. Regenerate it after a sweep with
@@ -26,7 +27,8 @@ const sources = import.meta.glob(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", 
   query: "?raw", import: "default", eager: true,
 }) as Record<string, string>;
 
-type Rule = "size" | "uppercase" | "tint" | "extrabold" | "white-on-accent" | "round";
+const RULES = ["size", "uppercase", "tint", "extrabold", "white-on-accent", "round", "ai-mark", "gone-colour"] as const;
+type Rule = typeof RULES[number];
 type Counts = Partial<Record<Rule, number>>;
 
 // Round shapes that stay (app-refresh 2.2): the track and knob of each on/off
@@ -63,6 +65,10 @@ function count(path: string, src: string): Counts {
     if (/\bbg-accent(?![-/\w])[^"`\n]*\btext-white\b|\btext-white\b[^"`\n]*\bbg-accent(?![-/\w])/.test(line)) add("white-on-accent", 1);
   }
   add("round", (code.match(/\brounded-(?:full|(?:[a-z]{1,2}-)?\[[^\]]+\])/g) ?? []).length - (ROUND_OK[path] ?? 0));
+  // Anything the AI wrote says so in words (app-refresh section 9), and
+  // direction and AI colours are gone (2.4).
+  add("ai-mark", (src.match(/✦/g) ?? []).length);
+  add("gone-colour", (code.match(/\b(?:dir-(?:buy|sell|loan)|ai-(?:text|bg|ring))\b/g) ?? []).length);
   if (!LITE.test(path)) add("extrabold", (code.match(/\bfont-(extrabold|black)\b/g) ?? []).length);
   return out;
 }
@@ -84,10 +90,10 @@ describe("design system: banned classes", () => {
     const allowed = allowlist as Record<string, Counts>;
     const problems: string[] = [];
     for (const path of new Set([...Object.keys(actual), ...Object.keys(allowed)])) {
-      for (const rule of ["size", "uppercase", "tint", "extrabold", "white-on-accent", "round"] as Rule[]) {
+      for (const rule of RULES) {
         const now = actual[path]?.[rule] ?? 0;
         const was = allowed[path]?.[rule] ?? 0;
-        if (now > was) problems.push(`${path}: ${now} ${rule} (allowed ${was}). Use the type roles, tint tokens and square corners instead.`);
+        if (now > was) problems.push(`${path}: ${now} ${rule} (allowed ${was}). Use the type roles, tint tokens and square corners instead, and say in words what the AI wrote.`);
         else if (now < was) problems.push(`${path}: ${rule} is down to ${now} (allowlist says ${was}). Lower the allowlist.`);
       }
     }
@@ -132,7 +138,6 @@ const PAIRS: [string, string][] = [
   ["danger-text", "danger-bg"], ["danger-text", "surface"],
   ["warning-text", "warning-bg"],
   ["success-text", "success-bg"], ["success-text", "surface"],
-  ["ai-text", "ai-bg"], ["ai-text", "surface"],
   ["brand-mark", "surface"],
   ...(["tag-urgent", "tag-soon", "tag-act", "tag-plain", "step-done", "step-now", "step-wait", "step-next"]
     .map((t) => [`${t}-text`, `${t}-bg`]) as [string, string][]),

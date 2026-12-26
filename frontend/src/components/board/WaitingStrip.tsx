@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import TimeTag from "../ui/TimeTag";
+import { cardDeadline } from "./boardList";
 import type { BoardCard } from "./types";
 
 /**
@@ -15,13 +16,14 @@ export default function WaitingStrip({ rows, onOpen }: { rows: BoardCard[]; onOp
       <span className="font-semibold text-text">Waiting on you</span>
       {rows.map((c, i) => {
         const what = c.detail.replace(/\s*·\s*your move$/i, "");
+        const due = cardDeadline(c);
         return (
           <Fragment key={c.key}>
             {i > 0 && <span aria-hidden className="text-border">|</span>}
             <button type="button" onClick={() => onOpen(c)} className="inline-flex flex-wrap items-center gap-x-1.5 text-left text-text-secondary hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
               <span className="font-semibold text-text">{c.player_name}</span>
               {what && <> · {what}</>}
-              {c.deadline && <> <TimeTag at={c.deadline} /></>}
+              {due.at && <> <TimeTag at={due.at} yours={due.yours} first={due.first} /></>}
             </button>
           </Fragment>
         );

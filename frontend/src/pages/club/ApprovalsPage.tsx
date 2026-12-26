@@ -37,9 +37,11 @@ function elapsed(iso: string): string {
 // ── Tier 1 — waiting on your decision ─────────────────────────────────────────
 
 function DecisionRow({
-  approval, onApprove, onReject, approving, isRejectPending,
+  approval, lead, onApprove, onReject, approving, isRejectPending,
 }: {
   approval: PendingApproval;
+  /** The first one waiting: its Approve is the page's solid button. */
+  lead: boolean;
   onApprove: () => void;
   onReject: (reason: string | null) => void;
   approving: boolean;
@@ -85,7 +87,7 @@ function DecisionRow({
           </div>
         )}
         <div className="flex shrink-0 gap-2">
-          <Button variant="primary" size="sm" loading={approving} onClick={onApprove}>Approve</Button>
+          <Button variant={lead ? "primary" : "secondary"} size="sm" loading={approving} onClick={onApprove}>Approve</Button>
           <Button variant="danger" size="sm" loading={isRejectPending} onClick={() => setShowRejectForm((v) => !v)}>Reject</Button>
         </div>
       </div>
@@ -246,13 +248,13 @@ export default function ApprovalsPage() {
         <>
           {canDecide && pending.length > 0 && (
             <Card tier={1} noPadding className="mb-6">
-              <div className="flex items-center justify-between border-b border-danger-border bg-danger-bg px-5 py-3 rounded-t-xl">
+              <div className="flex items-center justify-between border-b border-rule border-t-[3px] border-t-accent px-5 py-3 rounded-t-xl">
                 <div className="flex items-center gap-2">
-                  <span className="text-caption font-bold text-danger-heading">Waiting on your decision — {pending.length}</span>
+                  <span className="text-section font-bold text-text">Waiting on your decision ({pending.length})</span>
                 </div>
               </div>
               <div>
-                {pending.map((a) => (
+                {pending.map((a, i) => (
                   <div
                     key={a.id}
                     ref={a.id === focusId ? (el) => el?.scrollIntoView({ block: "center" }) : undefined}
@@ -260,6 +262,7 @@ export default function ApprovalsPage() {
                   >
                   <DecisionRow
                     approval={a}
+                    lead={i === 0}
                     onApprove={() => { setDecidingId(a.id); approveMutation.mutate(a.id); }}
                     onReject={(reason) => { setDecidingId(a.id); rejectMutation.mutate({ id: a.id, reason }); }}
                     approving={decidingId === a.id && approveMutation.isPending}

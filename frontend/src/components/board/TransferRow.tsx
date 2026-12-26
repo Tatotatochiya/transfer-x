@@ -8,7 +8,7 @@ import FallbackImage from "../ui/FallbackImage";
 import TimeTag from "../ui/TimeTag";
 import Direction, { directionText, type DirectionProps } from "../transfer/Direction";
 import { ChasedBadge, StalledBadge, stalledDays } from "../transfer/ReminderBadges";
-import { detailAfterStage, stageStep } from "./boardList";
+import { cardDeadline, detailAfterStage, stageStep } from "./boardList";
 import StageSteps from "./StageSteps";
 import type { BoardCard, Side } from "./types";
 
@@ -54,13 +54,14 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
   const done = stageStep(card.column) === 6;
   const stage = done ? "Completed" : stageLabel;
   const detail = detailAfterStage(card, stageLabel);
-  const left = card.deadline ? timeLabel(card.deadline, { now }) : null;
+  const time = cardDeadline(card);
+  const left = time.at ? timeLabel(time.at, { now, first: time.first }) : null;
   const party = partyText(card, side);
   const direction = side === "BOTH" ? <Direction {...directionOf(card)} /> : null;
   const fee = card.amount != null ? formatCompactCurrency(Number(card.amount)) : null;
   const label = [card.player_name, party, fee, stage, detail, left].filter(Boolean).join(", ");
   // Coloured only when it's waiting on this viewer.
-  const due = card.deadline && <TimeTag at={card.deadline} yours={yours} />;
+  const due = time.at && <TimeTag at={time.at} yours={time.yours} first={time.first} />;
   const photo = (
     <FallbackImage src={card.player_photo_url} name={card.player_name} kind="player" sizeClass="h-10 w-10 text-small"
       colorClass="bg-surface-inset text-text-muted" />
@@ -68,7 +69,7 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
   const stageLine = (
     <span className={`flex min-w-0 gap-2 text-caption ${layout === "phone" ? "items-baseline" : "items-center"}`}>
       <StageSteps column={card.column} label={stageLabel} yourMove={yours} />
-      <span className={`min-w-0 ${layout === "phone" ? "" : "truncate"}`}>
+      <span className="min-w-0">
         <span className={`font-semibold ${done ? "text-success-text" : "text-text"}`}>{stage}</span>
         {detail && layout === "phone" && (
           <span className={yours ? "font-semibold text-accent" : "text-text-secondary"}> · {detail}</span>
@@ -82,7 +83,7 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
   if (layout === "tablet") {
     return (
       <Link to={card.link} aria-label={label}
-        className={`${LINK} grid min-h-[64px] grid-cols-[40px_minmax(0,1fr)_220px_96px_104px_16px] items-center gap-x-3`}>
+        className={`${LINK} grid min-h-[64px] grid-cols-[40px_minmax(0,1fr)_184px_72px_156px_16px] min-[860px]:grid-cols-[40px_minmax(0,1fr)_220px_72px_156px_16px] items-center gap-x-3`}>
         {photo}
         <span className="min-w-0">
           <span className="flex min-w-0 items-baseline gap-1.5">
@@ -95,13 +96,13 @@ export default function TransferRow({ card, side, stageLabel, layout }: {
         <span className="min-w-0">
           {stageLine}
           {detail && (
-            <span className={`mt-0.5 block truncate text-caption ${yours ? "font-semibold text-accent" : "text-text-secondary"}`}>{detail}</span>
+            <span className={`mt-0.5 block text-caption ${yours ? "font-semibold text-accent" : "text-text-secondary"}`}>{detail}</span>
           )}
         </span>
         <span className="text-right text-body font-bold tabular-nums text-text">
           {fee}{fee && <Estimate value={card.amount} />}
         </span>
-        <span className="text-right">{due ?? <span className="text-small text-text-muted">—</span>}</span>
+        <span className="text-right">{due}</span>
         <span aria-hidden className="text-text-muted">›</span>
       </Link>
     );

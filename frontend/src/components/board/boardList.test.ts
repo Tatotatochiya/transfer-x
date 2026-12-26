@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardRows, detailAfterStage, groupOf, groupRows, stageCounts, stageStep, yourMoveRows } from "./boardList";
+import { boardRows, cardDeadline, detailAfterStage, groupOf, groupRows, stageCounts, stageStep, yourMoveRows } from "./boardList";
 import type { Board, BoardCard } from "./types";
 
 const card = (over: Partial<BoardCard>): BoardCard => ({
@@ -42,6 +42,34 @@ describe("groupRows", () => {
     expect(groups[1].rows.map((r) => r.player_name)).toEqual(["terms new", "terms old", "talk"]);
     expect(groups[1]).toMatchObject({ label: "In progress", hint: "nothing for you yet" });
     expect(yourMoveRows(rows).map((r) => r.player_name)).toEqual(["soon", "late", "none"]);
+  });
+});
+
+describe("cardDeadline", () => {
+  const other = { kind: "offer" as const, entity_id: "o", counterparty: "Spurs", amount: 1, detail: "Offer received", link: "/offers/o" };
+
+  it("shows the first of several deadlines waiting on you", () => {
+    const c = card({ whose_move: "your", deadline: "2026-11-20T00:00:00Z", other_items: [
+      { ...other, whose_move: "your", deadline: "2026-11-15T00:00:00Z" },
+      { ...other, whose_move: "their", deadline: "2026-11-11T00:00:00Z" },
+    ] });
+    expect(cardDeadline(c)).toEqual({ at: "2026-11-15T00:00:00Z", yours: true, first: true });
+  });
+
+  it("is the card's own when it stands alone, and not yours when nothing waits on you", () => {
+    expect(cardDeadline(card({ whose_move: "your", deadline: "2026-11-20T00:00:00Z" })))
+      .toEqual({ at: "2026-11-20T00:00:00Z", yours: true, first: false });
+    expect(cardDeadline(card({ deadline: "2026-11-20T00:00:00Z" })))
+      .toEqual({ at: "2026-11-20T00:00:00Z", yours: false, first: false });
+  });
+
+  it("puts a card first when one of its other offers runs out first", () => {
+    const rows = [
+      card({ player_name: "alone", whose_move: "your", deadline: "2026-11-16T00:00:00Z" }),
+      card({ player_name: "two", whose_move: "your", deadline: "2026-11-20T00:00:00Z",
+        other_items: [{ ...other, whose_move: "your", deadline: "2026-11-15T00:00:00Z" }] }),
+    ];
+    expect(yourMoveRows(rows).map((r) => r.player_name)).toEqual(["two", "alone"]);
   });
 });
 

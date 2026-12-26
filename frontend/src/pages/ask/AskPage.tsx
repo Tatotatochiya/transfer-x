@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import api from "../../lib/api";
 import { formatCompactCurrency, formatDate, formatWage, getApiError } from "../../lib/utils";
+import { buttonClasses } from "../../components/ui/Button";
 import PlayerLink from "../../components/ui/PlayerLink";
 import Spinner from "../../components/ui/Spinner";
 
@@ -371,7 +372,7 @@ export default function AskPage() {
                   <p className="text-body leading-relaxed text-text">{t.result.answer}</p>
                   {t.result.proposal && (
                     <button type="button" onClick={() => navigate(t.result!.proposal!.card_path)}
-                      className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-body font-semibold text-on-accent hover:bg-accent-hover">
+                      className={`mt-2 ${buttonClasses(i === thread.length - 1 ? "primary" : "secondary", "sm")}`}>
                       Check and send →
                     </button>
                   )}
@@ -418,7 +419,7 @@ export default function AskPage() {
           className="min-w-0 flex-1 rounded-xl bg-surface px-4 py-3 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
         />
         <button type="submit" disabled={text.trim().length < 3 || ask.isPending}
-          className="rounded-xl bg-accent px-5 text-body font-semibold text-on-accent disabled:opacity-50">
+          className={`${buttonClasses(thread[thread.length - 1]?.result?.proposal ? "secondary" : "primary")} disabled:opacity-50`}>
           {ask.isPending ? "…" : "Ask"}
         </button>
       </form>

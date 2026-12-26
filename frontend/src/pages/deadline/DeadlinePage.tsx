@@ -4,6 +4,7 @@ import Spinner from "../../components/ui/Spinner";
 import Direction from "../../components/transfer/Direction";
 import { useDeadline, type DeadlineItem } from "../../hooks/useDeadline";
 import { useDeadlineCountdown } from "../../hooks/useDeadlineCountdown";
+import { timeTone } from "../../lib/timeLeft";
 import { formatCompactCurrency, formatDateTime } from "../../lib/utils";
 
 /**
@@ -19,7 +20,7 @@ const OWNER: Record<string, string> = {
 
 function Countdown({ closesAt, lite }: { closesAt: string; lite: boolean }) {
   const c = useDeadlineCountdown(closesAt);
-  const colour = c.state === "danger" || c.state === "expired" ? "text-danger-text" : c.state === "warning" ? "text-warning-text" : "text-text";
+  const colour = { urgent: "text-danger-text", soon: "text-warning-text", plain: "text-text" }[timeTone(closesAt)];
   return (
     <span className={`font-bold tabular-nums ${colour} ${lite ? "text-display-sm sm:text-display sm:text-display" : "text-headline sm:text-title"}`}>
       {c.state === "expired" ? "Closed" : c.label}
@@ -32,7 +33,7 @@ function liteLink(item: DeadlineItem): string {
   return item.kind === "offer" && item.needs_you ? `/lite/offers/${item.id}` : item.link;
 }
 
-function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
+function Row({ item, lite, lead }: { item: DeadlineItem; lite: boolean; /** The first one waiting on the club: the page's solid button. */ lead: boolean }) {
   const who = item.next_step ? OWNER[item.next_step.owner] ?? item.next_step.owner : null;
   const mine = item.needs_you;
   return (
@@ -60,13 +61,13 @@ function Row({ item, lite }: { item: DeadlineItem; lite: boolean }) {
             lite ? "text-body" : "text-caption"}`}>{who}</span>
         )}
         {item.at_risk && (
-          <span className={`bg-danger-bg px-2.5 py-0.5 font-semibold text-danger-text ${lite ? "text-body" : "text-caption"}`}>
+          <span className={`bg-warning-bg px-2.5 py-0.5 font-semibold text-warning-text ${lite ? "text-body" : "text-caption"}`}>
             At risk · {item.steps_left} step{item.steps_left === 1 ? "" : "s"} left
           </span>
         )}
         <Link
           to={lite ? liteLink(item) : item.link}
-          className={`flex items-center rounded-xl font-bold no-underline ${mine ? "bg-accent text-on-accent" : "text-text ring-1 ring-border hover:ring-accent"} ${
+          className={`flex items-center rounded-xl font-bold no-underline ${lead ? "bg-accent text-on-accent" : "text-text ring-1 ring-border hover:ring-accent"} ${
             lite ? "min-h-[3.25rem] px-5 text-section" : "min-h-11 px-3 text-body lg:min-h-0 lg:py-1.5"}`}
         >
           {mine ? "Do it now" : "Open"}
@@ -105,7 +106,7 @@ export default function DeadlinePage({ lite = false }: { lite?: boolean }) {
         <p className={`text-text-secondary ${body}`}>
           <strong className="text-text">{counts.open}</strong> open
           {" · "}<strong className="text-accent">{counts.needs_you}</strong> waiting on you
-          {" · "}<strong className="text-danger-text">{counts.at_risk}</strong> at risk
+          {" · "}<strong className="text-warning-text">{counts.at_risk}</strong> at risk
           {counts.talking ? ` · ${counts.talking} more still at the talking stage` : ""}
         </p>
       )}
@@ -116,7 +117,7 @@ export default function DeadlinePage({ lite = false }: { lite?: boolean }) {
         </p>
       ) : (
         <ul className={`flex flex-col ${lite ? "gap-3" : "gap-2"}`} aria-label="Open transfers">
-          {items.map((i) => <Row key={`${i.kind}:${i.id}`} item={i} lite={lite} />)}
+          {items.map((i) => <Row key={`${i.kind}:${i.id}`} item={i} lite={lite} lead={i === items.find((x) => x.needs_you)} />)}
         </ul>
       )}
 

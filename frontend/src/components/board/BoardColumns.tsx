@@ -10,6 +10,7 @@ import PlayerLink from "../ui/PlayerLink";
 import { ChasedBadge, StalledBadge, stalledDays } from "../transfer/ReminderBadges";
 import TimeTag from "../ui/TimeTag";
 import Direction from "../transfer/Direction";
+import { cardDeadline } from "./boardList";
 import OtherItems from "./OtherItems";
 import type { Board, BoardCard } from "./types";
 
@@ -27,6 +28,7 @@ export const SIDE_STYLE: Record<BoardCard["side"], { label: string; bar: string 
 // Your move is blue: the edge, the dot and the words.
 export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: boolean; onOpen: (c: BoardCard) => void }) {
   const yours = card.whose_move === "your";
+  const due = cardDeadline(card);
   return (
     // A clickable card rather than a <button>: the player's name inside is
     // a link to his profile, and a link can't sit inside a button.
@@ -59,9 +61,9 @@ export function Card({ card, showSide, onOpen }: { card: BoardCard; showSide: bo
         </p>
       )}
       <p className={`mt-1 text-caption ${yours ? "font-semibold text-accent" : "text-text-secondary"}`}>{card.detail}</p>
-      {(card.deadline || (card.others > 0 && !card.other_items?.length)) && (
+      {(due.at || (card.others > 0 && !card.other_items?.length)) && (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-small text-text-muted">
-          {card.deadline && <TimeTag at={card.deadline} yours={yours} />}
+          {due.at && <TimeTag at={due.at} yours={due.yours} first={due.first} />}
           {card.others > 0 && !card.other_items?.length && <span>+{card.others} more</span>}
         </p>
       )}

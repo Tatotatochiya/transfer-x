@@ -25,20 +25,24 @@ import Spinner from "../ui/Spinner";
 
 export function AIPanel({
   title,
+  written = false,
   action,
   children,
   className = "",
 }: {
   title: string;
+  /** What's showing was written by the AI, so the panel says so. */
+  written?: boolean;
   action?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl bg-surface p-4 ring-1 ring-ai-ring ${className}`}>
+    <div className={`rounded-xl bg-surface p-4 ring-1 ring-border ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-body font-semibold text-text">
-          <span className="text-ai-text">✦</span> {title}
+          {title}
+          {written && <span className="text-small font-normal text-text-muted"> · written by AI</span>}
         </p>
         {action}
       </div>
@@ -53,7 +57,7 @@ function AskButton({ onClick, label, loading }: { onClick: () => void; label: st
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="shrink-0 rounded-lg bg-ai-bg px-3 py-1.5 text-caption font-semibold text-ai-text ring-1 ring-ai-ring hover:brightness-95 disabled:opacity-50 transition-colors"
+      className="shrink-0 rounded-lg bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset disabled:opacity-50 transition-colors"
     >
       {loading ? <Spinner size="sm" /> : label}
     </button>
@@ -84,7 +88,7 @@ function Bullets({ items, className = "text-text-secondary" }: { items: string[]
 // ── Terms warnings (rule-based, no model) ────────────────────────────────────
 
 const SEVERITY_CLASS: Record<TermsWarning["severity"], string> = {
-  high: "bg-danger-bg text-danger-text ring-danger-border",
+  high: "bg-warning-bg font-semibold text-warning-text ring-warning-ring",
   medium: "bg-warning-bg text-warning-text ring-warning-ring",
   low: "bg-surface-inset text-text-secondary ring-border",
 };
@@ -93,9 +97,7 @@ export function TermsWarnings({ warnings, title = "Check these terms" }: { warni
   if (!warnings?.length) return null;
   return (
     <div className="space-y-1.5">
-      <p className="text-caption font-semibold text-text-muted">
-        <span className="text-ai-text">✦</span> {title}
-      </p>
+      <p className="text-caption font-semibold text-text-muted">{title}</p>
       {warnings.map((w) => (
         <p key={w.code} className={`rounded-lg px-3 py-2 text-caption leading-snug ring-1 ${SEVERITY_CLASS[w.severity]}`}>
           {w.message}
@@ -110,7 +112,7 @@ export function TermsWarnings({ warnings, title = "Check these terms" }: { warni
 const REC_LABEL: Record<string, { label: string; className: string }> = {
   accept: { label: "Accept", className: "bg-success-bg text-success-text ring-success-ring" },
   counter: { label: "Counter", className: "bg-accent-bg text-accent ring-accent-ring" },
-  reject: { label: "Reject", className: "bg-danger-bg text-danger-text ring-danger-border" },
+  reject: { label: "Reject", className: "bg-surface-inset text-text ring-border" },
   wait: { label: "Wait for their move", className: "bg-surface-inset text-text-secondary ring-border" },
 };
 
@@ -145,6 +147,7 @@ export function OfferAdvisor({
   return (
     <AIPanel
       title="Offer advisor"
+      written={!!data}
       action={!data && <AskButton label="What should we do?" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {!asked && !data && (
@@ -184,7 +187,7 @@ export function OfferAdvisor({
                 <button
                   type="button"
                   onClick={() => onUseTerms(data.suggested_terms!)}
-                  className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-hover transition-colors"
+                  className="mt-2 min-h-11 rounded-lg bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset transition-colors lg:min-h-0"
                 >
                   Use these terms in a counter
                 </button>
@@ -219,6 +222,7 @@ export function NegotiationSummaryPanel({ offer }: { offer: Offer }) {
   return (
     <AIPanel
       title="Where this negotiation stands"
+      written={!!data}
       action={!data && <AskButton label="Summarise" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {isFetching && !data && <Loading text="Summarising…" />}
@@ -253,6 +257,7 @@ export function BriefingCard() {
   return (
     <AIPanel
       title="Today's briefing"
+      written={!!data}
       action={!data && <AskButton label="Brief me" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {!asked && <p className="text-small text-text-muted">A short summary of what needs you today and what changed overnight.</p>}
@@ -276,11 +281,14 @@ export function BriefingCard() {
 // ── Who might want him ───────────────────────────────────────────────────────
 
 export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
+  const { data: status } = useAIStatus();
   const [asked, setAsked] = useState(false);
   const { data, isFetching, error } = usePotentialBuyers(playerId, asked);
   return (
     <AIPanel
       title="Who might want him?"
+      // With the AI off, or no club to name, the answer comes from rules.
+      written={!!status?.available && !!data?.clubs.length}
       action={!data && <AskButton label="Find clubs" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {!asked && <p className="text-small text-text-muted">Clubs on TransferEx whose squads look short in his position, from public squad information.</p>}

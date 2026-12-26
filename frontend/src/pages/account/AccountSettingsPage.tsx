@@ -294,7 +294,7 @@ export default function AccountSettingsPage() {
               <div className="flex items-center gap-3 pt-1">
                 <Button
                   type="submit"
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   loading={passwordMutation.isPending}
                   disabled={mismatch || !current || !next || !confirm}

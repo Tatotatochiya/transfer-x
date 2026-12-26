@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -36,6 +36,11 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **The rest of the app matches the refreshed pages (app refresh step 11):** the AI's ✦ and purple are gone. What the AI wrote says "written by AI", and a draft says to check it before you send.
+- Your move is blue everywhere, Lite and notifications included. Red is kept for under 24 hours left, errors, destructive actions, and what was rejected, fell through or went over budget.
+- On Transfers, a player with several offers waiting on you shows "First ends in …", and the list is in that order.
+- One solid button a page on squad check, Deadline day, Approvals, account settings, the player's profile, Ask and Lite.
+- The deadline-day banner is amber until the last 24 hours, then red.
 - **A clearer My Club (app refresh step 10):** it starts with the contracts to add or finish, then four figures that say what isn't known behind them, such as "3, 8 not known".
 - Players with something going on come first in an "In play" card: "3 bids, best £33.5M", with the time left when it's your move. The rest of the squad is below by position, in columns, with a sort that's remembered (contract end, form, model value, age or name).
 - The page is one column. Ages, contracts ending and wages by position moved to the Stats tab; "Member since" and the verification request moved into "Edit profile". The density switch, "Top form" card and Team button are gone from My Club.

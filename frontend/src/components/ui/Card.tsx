@@ -4,7 +4,7 @@ export type CardTier = 1 | 2 | 3 | 4;
 // optional — pages not yet migrated to the tier system get the tier-3 (plain
 // working-panel) treatment, the closest match to the old single Card look.
 const tierClasses: Record<CardTier, string> = {
-  1: "bg-surface ring-1 ring-danger-ring shadow-[0_1px_2px_rgba(16,24,40,0.06)]",
+  1: "bg-surface ring-1 ring-accent-ring shadow-[0_1px_2px_rgba(16,24,40,0.06)]",
   2: "bg-surface ring-1 ring-border",
   3: "bg-surface ring-1 ring-border",
   4: "bg-surface-quiet ring-1 ring-border-quiet",

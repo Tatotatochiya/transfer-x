@@ -1,6 +1,6 @@
 ---
 title: "Session Handover"
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -34,7 +34,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - The 2026-12-23 product and design review, and its fixes: R-01 to R-10 (PRs #134 to #138), then R-11, R-12, R-14 and R-18 (PR #139), then R-16 and R-17 (PR #140). Migrations 0133 to 0135.
 - Read-only production check after #140 (2026-12-25): migrations at 0135, budgets match open deals, two-factor off for everyone, no deal documents to copy, wage budgets sensible. Added the Winter 2027 window (1 January to 1 February 2027, 23:00 UTC).
 - Shorter squad fit, on Claude Opus 5.5 once `ANTHROPIC_API_KEY` is set (PR #144). Production has only a DeepSeek key, so it stays on DeepSeek until the owner adds one in Railway. Production's `LLM_MODEL` is `deepseek/deepseek-flash` since 2026-12-25.
-- App refresh step 5, the Dashboard (PR #145), step 6, the offer page (PR #146), step 7, Browse players (PR #147), step 8, the player page (PR #148), step 9, the deal page (PR #149), and step 10, My Club (branch `my-club-refresh`). No migration.
+- App refresh step 5, the Dashboard (PR #145), step 6, the offer page (PR #146), step 7, Browse players (PR #147), step 8, the player page (PR #148), step 9, the deal page (PR #149), step 10, My Club (PR #150), and step 11, everything else (branch `app-refresh-everything-else`). No migration.
 - App refresh steps 2 to 4 (PR #143): square corners and colours, the shared pieces, and the menu, top bar and tabs. No backend change.
 - The [2026-12-25 review](./reviews/2026-12-25-post-pr140-code-and-product-gaps-review.md), checked against the code and corrected, and its fixes B-01, B-02, part of B-05, S-01 and S-03. No migration.
 
@@ -66,7 +66,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - PRs #128 and #129 were merged before every CI shard had finished. Both passed afterwards.
 
 **Recommended next task:**
-- The [app refresh](./feature_spec/app-refresh/README.md), approved by the product owner 2026-12-25: steps 1 to 10 are built. Next is step 11, everything else.
+- The [app refresh](./feature_spec/app-refresh/README.md), approved by the product owner 2026-12-25: steps 1 to 11 are built. Next is step 12, docs and captures.
 - Fix R-13, R-15 and R-19 (the rest are done, apart from the undo in R-06) from the [2026-12-23 review](./reviews/2026-12-23-product-design-and-workflow-review.md).
 - From the 2026-12-25 review, decide the money rules first: who confirms a payment (B-04), whether a paid add-on moves budgets (B-03), and whether bonuses, commission and wages need approval (the rest of B-05). S-02 is a small fix, needed before two-factor is turned on.
 
