@@ -40,7 +40,8 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
 11. **Say in words what the AI wrote.** Its panels read "written by AI" once there's an answer, and
     anything it filled in says to check it before sending. No mark and no colour of its own: its
     buttons are outlined like any other (`components/ai/AskAboutButton` for "Ask about this").
-    Don't claim it for text that comes from rules.
+    Don't claim it for text that comes from rules. Show the main figures first (`KeyFigures`), then
+    the words through `AIText`, which sets amounts, percentages, dates and statistics in bold.
 12. **Each colour means one thing** (TOKENS.md "Colour roles"). Blue for what you can tap and
     what's yours to act on, red only for under 24 hours left, errors and destructive actions, green
     for done, amber for caution.

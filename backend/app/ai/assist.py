@@ -32,8 +32,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.ai.client import chat
+from app.ai.client import chat, parse_object
 from app.ai.prompts import get_prompt
+from app.common.folding import fold, folded
+from app.ai.text import clean, clean_list, figure, keep_known_figures, respects_range
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -62,16 +64,6 @@ def _pct(a: float | None, b: float | None) -> float | None:
     if a is None or not b:
         return None
     return round((a - b) / b * 100, 1)
-
-
-def _strip_fences(text: str) -> str:
-    text = text.strip()
-    if text.startswith("```"):
-        text = text.split("```", 2)[1]
-        if text.startswith("json"):
-            text = text[4:]
-        text = text.rsplit("```", 1)[0].strip()
-    return text
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -110,21 +102,12 @@ async def _llm_json(prompt_key: str, *, user_id: uuid.UUID, endpoint: str, max_t
         {"role": "system", "content": get_prompt("SYSTEM_ADVISOR")},
         {"role": "user", "content": get_prompt(prompt_key).format(**fmt)},
     ]
-    raw = await chat(messages, user_id=user_id, endpoint=endpoint, max_tokens=max_tokens, temperature=0.2)
-    data = json.loads(_strip_fences(raw))
-    if not isinstance(data, dict):
-        raise ValueError("The assistant returned an unexpected answer")
-    return data
+    raw = await chat(messages, user_id=user_id, endpoint=endpoint, max_tokens=max_tokens)
+    return parse_object(raw)
 
 
 def _dumps(facts: dict) -> str:
     return json.dumps(facts, indent=1, default=str)
-
-
-def _strs(value, limit: int) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(v).strip() for v in value if str(v).strip()][:limit]
 
 
 # ── Shared fact builders ───────────────────────────────────────────────────────
@@ -134,7 +117,6 @@ async def _player_facts(db: AsyncSession, player_id: uuid.UUID, viewer_club_id: 
     """Public facts about a player, for any club's assistant. His wage is the
     contract wage only for the club holding the contract; any other club gets
     the public estimate, flagged as one (a rival's contract is confidential)."""
-    """Public facts about a player: profile, contract, the fee model."""
     from app.players.models import Contract, Player
     from app.valuation.service import get_latest_valuation
 
@@ -520,7 +502,6 @@ async def offer_facts(db: AsyncSession, offer, viewer_club_id: uuid.UUID) -> dic
         "current_terms": terms,
         "listing_guide_price": guide,
         "fee_vs_model_pct": _pct(fee, _num(model.get("fair_value"))) if not loan else None,
-        "fee_vs_guide_pct": _pct(fee, guide) if not loan else None,
     }
     if role == "buyer":
         facts["your_budget"] = await _budget_facts(db, viewer_club_id)
@@ -552,7 +533,24 @@ async def offer_facts(db: AsyncSession, offer, viewer_club_id: uuid.UUID) -> dic
             valuation = float(v) if v is not None else None
         facts["suggested_counter_fee"] = await suggested_counter_fee(
             db, offer, side=role, your_move=True, valuation=valuation)
+    if not loan:
+        facts["the_figures_compared"] = [line for line in (
+            _against_model("The fee on the table", fee, model),
+            _against_model("The suggested counter", facts.get("suggested_counter_fee"), model)) if line]
     return facts
+
+
+def _against_model(what: str, fee: float | None, model: dict) -> str | None:
+    """"The suggested counter, £18.5m, is above the model's range (£9.4m to
+    £16.4m)": worked out here, because the model called it inside the range."""
+    low, high, fair = (_num(model.get(k)) for k in ("range_low", "range_high", "fair_value"))
+    if not fee or not low or not high or not fair:
+        return None
+    where = "below" if fee < low else "above" if fee > high else "inside"
+    pct = round(abs(fee - fair) / fair * 100)
+    gap = f"{pct}% {'above' if fee > fair else 'below'}" if pct else "level with"
+    return (f"{what}, {_short_money(fee)}, is {where} the model's range ({_short_money(low)} to {_short_money(high)}) "
+            f"and {gap} its fair value of {_short_money(fair)}")
 
 
 def _validate_suggestion(raw: dict | None, facts: dict) -> dict | None:
@@ -608,7 +606,8 @@ async def offer_advice(db: AsyncSession, offer_id: uuid.UUID, *, viewer_club_id:
     if not facts["your_turn"]:
         # Nothing to decide: say where it stands from the facts, without a
         # model call (and without using the user's AI allowance).
-        return {**_waiting_advice(facts), "checks": checks, "facts": _public_offer_facts(facts), "cached": False}
+        return {**_waiting_advice(facts), "checks": checks, "facts": _public_offer_facts(facts),
+                "figures": _offer_figures(facts), "cached": False}
 
     # The state the advice describes: this offer, and for a seller the
     # competing offers it weighs, so a rival's new bid gets fresh advice.
@@ -626,19 +625,25 @@ async def offer_advice(db: AsyncSession, offer_id: uuid.UUID, *, viewer_club_id:
         rec = str(data.get("recommendation", "")).lower()
         if rec not in ("accept", "counter", "reject", "wait"):
             rec = "wait"
-        if not facts["your_turn"]:
-            rec = "wait"
+        known = {**facts, "checks": checks}
+        model = facts["player"].get("fee_model") or {}
+
+        def true_to_range(items: list[str]) -> list[str]:
+            return [t for t in items if respects_range(t, model.get("range_low"), model.get("range_high"))]
+
+        summary = true_to_range([clean(data.get("summary"), known, 35)])
         return {
-            "summary": str(data.get("summary", "")).strip(),
+            "summary": summary[0] if summary else "",
             "recommendation": rec,
             "suggested_terms": _with_suggested_fee(
                 _validate_suggestion(data.get("suggested_terms"), facts), facts) if rec == "counter" else None,
-            "reasons": _strs(data.get("reasons"), 4),
-            "watch_outs": useful_tips(_strs(data.get("watch_outs"), 3), limit=3),
+            "reasons": true_to_range(clean_list(data.get("reasons"), known, words=25)),
+            "watch_outs": useful_tips(true_to_range(clean_list(data.get("watch_outs"), known, words=25)), limit=2),
         }
 
     result, cached = await _cached(key, produce)
-    return {**result, "checks": checks, "facts": _public_offer_facts(facts), "cached": cached}
+    return {**result, "checks": checks, "facts": _public_offer_facts(facts), "figures": _offer_figures(facts),
+            "cached": cached}
 
 
 def _waiting_advice(facts: dict) -> dict:
@@ -659,20 +664,45 @@ def _waiting_advice(facts: dict) -> dict:
     reasons = []
     expires = facts.get("expires_in_days")
     if expires is not None and facts["status"] in ("SENT", "COUNTERED"):
-        reasons.append(f"It expires in {expires:g} day{'' if expires == 1 else 's'} if they don't answer."
-                       if expires > 0 else "It is due to expire now if they don't answer.")
-    model = facts["player"].get("fee_model") or {}
-    pct = facts.get("fee_vs_model_pct")
-    if fee and pct is not None and model.get("fair_value"):
-        side = "above" if pct >= 0 else "below"
-        reasons.append(f"The {_short_money(fee)} fee is {abs(pct):.0f}% {side} the model's fair value of "
-                       f"{_short_money(model['fair_value'])}"
-                       + (f" (range {_short_money(model['range_low'])}–{_short_money(model['range_high'])})."
-                          if model.get("range_low") and model.get("range_high") else "."))
+        whole = int(expires)  # as the figure beside it
+        reasons.append(f"It expires in {whole} day{'' if whole == 1 else 's'} if they don't answer."
+                       if whole > 0 else "It expires within a day if they don't answer.")
     if facts["status"] in ("SENT", "COUNTERED"):
         reasons.append("If they counter, you'll be able to answer here, and the advisor will weigh their terms.")
     return {"summary": summary, "recommendation": "wait", "suggested_terms": None,
-            "reasons": reasons, "watch_outs": []}
+            "reasons": reasons, "watch_outs": [], "written_by_ai": False}
+
+
+def _offer_figures(facts: dict) -> list[dict]:
+    """The key figures beside the advice, from the facts."""
+    terms, model = facts["current_terms"], facts["player"].get("fee_model") or {}
+    loan = terms.get("deal_type") == "LOAN"
+    fee = terms.get("loan_fee") if loan else terms.get("fee_amount")
+    theirs = facts["current_terms_were_sent_by"] == "them"
+    out = []
+    if fee is not None:
+        # What the buying club puts up is an offer; what the selling club asks is a price.
+        buyers = theirs == (facts["viewer_role"] == "seller")
+        what = "loan fee" if loan else "offer" if buyers else "price"
+        out.append(figure(f"{'Their' if theirs else 'Your'} {what}", fee, "money"))
+    if not loan and model.get("fair_value"):
+        pct = facts.get("fee_vs_model_pct")
+        note = None
+        if fee and pct is not None:
+            note = f"the fee is {abs(pct):g}% {'above' if pct > 0 else 'below'}" if round(abs(pct)) else "the fee matches it"
+        out.append(figure("Fair value", model["fair_value"], "money", note))
+    if not loan and model.get("range_low") and model.get("range_high"):
+        out.append(figure("Model range", [model["range_low"], model["range_high"]], "money"))
+    if (guide := facts.get("listing_guide_price")):
+        out.append(figure("Asking price", guide, "money"))
+    if (comp := facts.get("competing_offers")) is not None:
+        best = f"best {_short_money(comp['best_fee'])}" if comp.get("best_fee") else None
+        out.append(figure("Other offers", comp["count"], "number", best))
+    days = facts.get("expires_in_days")
+    if days is not None and facts["status"] in ("SENT", "COUNTERED"):
+        left = "today" if days < 1 else f"{int(days)} day{'' if int(days) == 1 else 's'}"
+        out.append(figure("Expires", left if days < 1 else f"in {left}", "text"))
+    return out
 
 
 def _public_offer_facts(facts: dict) -> dict:
@@ -699,48 +729,29 @@ async def negotiation_summary(db: AsyncSession, offer_id: uuid.UUID, *, viewer_c
             return "TransferEx"
         return "you" if club_id == viewer_club_id else "them"
 
-    history = []
-    for e in sorted(offer.events, key=lambda e: e.created_at):
-        if e.event_type.value == "MESSAGE":
-            continue
-        entry = {"when": e.created_at.date().isoformat(), "by": who(e.actor_club_id), "event": e.event_type.value}
-        payload = e.payload or {}
-        if payload.get("fee_amount"):
-            entry["fee_amount"] = _num(payload["fee_amount"])
-        if payload.get("changes"):
-            entry["changes"] = payload["changes"]
-        history.append(entry)
+    from app.offers.service import standing_moves
+
+    events = sorted(offer.events, key=lambda e: e.created_at)
+    moves, first, last, rounds = _moves(standing_moves(events), viewer_club_id, _offer_terms(offer)["deal_type"] == "LOAN")
+    moved = {k: abs(last[k] - first[k]) if last[k] and first[k] else 0 for k in last}
     messages = [
         {"when": m.created_at.date().isoformat(), "by": who(m.sender_club_id), "text": m.body[:400]}
         for m in sorted(offer.messages, key=lambda m: m.created_at)
     ][-12:]
-    # Who moved on what, worked out here rather than inferred by the model:
-    # each proposal's terms against the previous one.
-    moves = {"you": [], "them": []}
-    last_fee = None
-    for h in history:
-        fee = h.get("fee_amount")
-        if h["event"] in ("SENT", "COUNTERED", "IMPROVED") and h["by"] in moves:
-            changed = []
-            if fee is not None and last_fee is not None and fee != last_fee:
-                changed.append(f"fee {'up' if fee > last_fee else 'down'} from {last_fee:,.0f} to {fee:,.0f}")
-            for k, v in (h.get("changes") or {}).items():
-                if k != "fee_amount":
-                    changed.append(f"{k} set to {v}")
-            if changed:
-                moves[h["by"]].append("; ".join(changed))
-        if fee is not None:
-            last_fee = fee
+    open_offer = offer.status.value in ("SENT", "COUNTERED")
+    apart = abs(last["you"] - last["them"]) if open_offer and last["you"] and last["them"] else None
+    gap = f"{_short_money(apart)} on the fee" if apart else None
     facts = {
         "currency": CURRENCY,
         "viewer_role": role,
         "moves_by_you": moves["you"],
         "moves_by_them": moves["them"],
+        "gap": gap,
+        "moved_in_total": {k: _short_money(v) if v else "nothing" for k, v in moved.items()},
         "other_club": "an undisclosed club" if masked else (offer.from_club.name if role == "seller" else offer.to_club.name if offer.to_club else None),
         "player": offer.player.name if offer.player else None,
         "status": offer.status.value,
         "current_terms": _offer_terms(offer),
-        "history": history,
         "messages": messages,
     }
     key = f"summary:{offer.id}:{viewer_club_id}:{offer.last_action_at.isoformat()}:{len(messages)}"
@@ -750,15 +761,57 @@ async def negotiation_summary(db: AsyncSession, offer_id: uuid.UUID, *, viewer_c
             "NEGOTIATION_SUMMARY_USER", user_id=user_id, endpoint="negotiation-summary",
             role=role, facts_json=_dumps(facts),
         )
-        return {
-            "summary": str(data.get("summary", "")).strip(),
-            "gap": (str(data["gap"]).strip() or None) if data.get("gap") else None,
-            "their_moves": _strs(data.get("their_moves"), 4),
-            "your_moves": _strs(data.get("your_moves"), 4),
-        }
+        return {"summary": clean(data.get("summary"), facts, 45)}
 
     result, cached = await _cached(key, produce)
-    return {**result, "rounds": sum(1 for h in history if h["event"] in ("COUNTERED", "IMPROVED")), "cached": cached}
+    figures = [figure("Your last figure", last["you"], "money")] if last["you"] else []
+    if last["them"]:
+        figures.append(figure("Their last figure", last["them"], "money"))
+    if apart:
+        figures.append(figure("Between you", apart, "money"))
+    figures.append(figure("Counters and raises", rounds, "number"))
+    return {**result, "gap": gap, "their_moves": moves["them"], "your_moves": moves["you"], "rounds": rounds,
+            "figures": figures, "cached": cached}
+
+
+_TERM = {
+    "fee_amount": "the fee", "loan_fee": "the loan fee", "sell_on_pct": "the sell-on", "wage_split_pct": "the borrower's share of the wage",
+    "option_to_buy": "the option to buy", "obligation_to_buy": "the obligation to buy", "contract_years": "the contract length",
+    "loan_start": "the loan's start", "loan_end": "the loan's end", "instalments": "the instalments", "clauses": "the add-ons",
+    "add_ons": "the add-ons", "recall_allowed": "the recall", "obligation_conditions": "the obligation's conditions",
+}
+
+
+def _moves(events, viewer_club_id: uuid.UUID, loan: bool) -> tuple[dict, dict, dict, int]:
+    """Each side's moves in words, its first and last figure, and how many counters and
+    raises. Each move is measured against that side's own last figure: against
+    the other's, a buyer going from £10m to £14m was told they had cut it."""
+    moves: dict[str, list[str]] = {"you": [], "them": []}
+    first: dict[str, float | None] = {"you": None, "them": None}
+    last = dict(first)
+    key, rounds = ("loan_fee" if loan else "fee_amount"), 0
+    for e in events:
+        if e.actor_club_id is None:
+            continue
+        by, payload = "you" if e.actor_club_id == viewer_club_id else "them", e.payload or {}
+        changes = payload.get("changes") or {}
+        fee, before = _num(changes.get(key) or payload.get(key)), last[by]
+        said = []
+        if fee is not None and before is None:
+            said.append(f"{'Offered' if e.event_type.value == 'SENT' else 'Asked for'} {_short_money(fee)}")
+        elif fee is not None and fee != before:
+            said.append(f"{'Went up' if fee > before else 'Came down'} from {_short_money(before)} to {_short_money(fee)}")
+        other = sorted({_TERM[k] for k in changes if k in _TERM and k != key})
+        if other:
+            words = " and ".join(filter(None, [", ".join(other[:-1]), other[-1]]))
+            said.append(f"changed {words}" if said else f"Changed {words}")
+        if said:
+            moves[by].append("; ".join(said))
+        if fee is not None:
+            last[by] = fee
+            first[by] = first[by] or fee
+        rounds += e.event_type.value in ("COUNTERED", "IMPROVED")
+    return moves, first, last, rounds
 
 
 # ── Phase 2a: deal next steps ─────────────────────────────────────────────────
@@ -839,50 +892,17 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
     return steps
 
 
-async def deal_next_steps(db: AsyncSession, deal_id: uuid.UUID, *, viewer_club_id: uuid.UUID,
-                          user_id: uuid.UUID) -> dict:
-    import hashlib
-
+async def deal_next_steps(db: AsyncSession, deal_id: uuid.UUID, *, viewer_club_id: uuid.UUID) -> dict:
     from app.deals.service import get_deal_by_id
+    from app.players.service import player_has_account
 
     deal = await get_deal_by_id(db, deal_id)
     if deal is None or viewer_club_id not in (deal.buyer_club_id, deal.seller_club_id):
         raise LookupError("Deal not found")
-    from app.players.service import player_has_account
-
-    steps = deal_steps(deal, viewer_club_id, await player_has_account(db, deal.player_id))
-    role = "buyer" if viewer_club_id == deal.buyer_club_id else "seller"
-    idle_days = (datetime.now(timezone.utc) - _utc(deal.updated_at)).days if deal.updated_at else None
-
-    brief = None
-    if steps and ai_available():
-        other = deal.seller_club if role == "buyer" else deal.buyer_club
-        facts = {
-            "currency": CURRENCY,
-            "viewer_role": role,
-            "player": deal.player.name if deal.player else None,
-            "other_club": other.name if other else None,
-            "deal_type": deal.deal_type.value,
-            "stage": deal.stage.value,
-            "agreed_fee": _num(deal.agreed_fee),
-            "days_since_last_movement": idle_days if idle_days and idle_days >= 3 else None,
-            "personal_terms_consent": (
-                deal.personal_terms.player_consent.value if deal.personal_terms is not None
-                and hasattr(deal.personal_terms.player_consent, "value")
-                else (deal.personal_terms.player_consent if deal.personal_terms is not None else None)
-            ),
-            "outstanding_steps": steps,
-            "window_or_sla_deadline": _utc(deal.sla_deadline).date().isoformat() if deal.sla_deadline else None,
-        }
-        fingerprint = hashlib.sha1(_dumps(facts).encode()).hexdigest()[:12]
-        try:
-            brief, _ = await _cached(
-                f"deal:{deal.id}:{viewer_club_id}:{fingerprint}",
-                lambda: _deal_brief(facts, role, user_id),
-            )
-        except Exception as exc:  # the steps stand on their own
-            logger.warning("Deal brief unavailable: %s", exc)
-    return {"steps": steps, "idle_days": idle_days, "brief": brief}
+    return {
+        "steps": deal_steps(deal, viewer_club_id, await player_has_account(db, deal.player_id)),
+        "idle_days": (datetime.now(timezone.utc) - _utc(deal.updated_at)).days if deal.updated_at else None,
+    }
 
 
 _FILLER = re.compile(
@@ -915,54 +935,9 @@ def useful_tips(tips: list[str], *, steps: list[dict] | None = None, limit: int 
     return out[:limit]
 
 
-async def _deal_brief(facts: dict, role: str, user_id: uuid.UUID) -> dict:
-    data = await _llm_json("DEAL_BRIEF_USER", user_id=user_id, endpoint="deal-brief", max_tokens=400,
-                           role=role, facts_json=_dumps(facts))
-    return {"headline": str(data.get("headline", "")).strip(),
-            "advice": useful_tips(_strs(data.get("advice"), 3), steps=facts.get("outstanding_steps"))}
-
-
 # ── Drafts: the assistant writes, the user edits and sends ───────────────────
 
 DRAFT_KINDS = ("deal_message", "counter_note", "enquiry_reply")
-_MONEY = re.compile(r"£\s?(\d[\d,]*(?:\.\d+)?)\s?(m|k|bn)?", re.IGNORECASE)
-
-
-def _figures(value) -> set[float]:
-    """Every number in the facts, to check a draft's money against."""
-    out: set[float] = set()
-    if isinstance(value, bool):
-        return out
-    if isinstance(value, (int, float)):
-        out.add(float(value))
-    elif isinstance(value, dict):
-        for v in value.values():
-            out |= _figures(v)
-    elif isinstance(value, list):
-        for v in value:
-            out |= _figures(v)
-    return out
-
-
-def keep_known_figures(text: str, facts: dict) -> str:
-    """Drop any sentence quoting a £ figure that is not in the facts (within
-    5%, for rounding such as £5.7m for 5,700,000): TransferEx computes the
-    figures, the model only words them (ADR 0006)."""
-    known = [f for f in _figures(facts) if f > 0]
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    kept = []
-    for sentence in sentences:
-        ok = True
-        for amount, unit in _MONEY.findall(sentence):
-            v = float(amount.replace(",", "")) * {"m": 1e6, "k": 1e3, "bn": 1e9}.get(unit.lower(), 1)
-            if not any(abs(v - f) <= 0.05 * f for f in known):
-                ok = False
-                break
-        if ok:
-            kept.append(sentence)
-    return " ".join(kept).strip()
-
-
 async def draft_facts(db: AsyncSession, *, kind: str, ref_id: uuid.UUID, club, channel: str | None = None) -> tuple[dict, str, dict]:
     """(facts, purpose, masks) for a draft. Only what the recipients may be
     told: never the club's budget or a rival's bid, and an undisclosed club
@@ -1088,7 +1063,8 @@ async def draft_message(db: AsyncSession, *, kind: str, ref_id: uuid.UUID, club,
     text, _ = await _cached(f"draft:{user.id}:{ref_id}:{fingerprint}", produce, ttl=300)
     for real, label in masks.items():
         text = re.sub(re.escape(real), label, text, flags=re.IGNORECASE)
-    text = keep_known_figures(text, facts)[:1500]
+    # The user's own figures ("nearer 25m") are theirs to give.
+    text = keep_known_figures(text, [facts, intent])[:1500]
     if not text:
         raise RuntimeError("The assistant couldn't write a usable draft. Try again, or say what you want to say.")
     return {"kind": kind, "text": text}
@@ -1105,22 +1081,25 @@ async def briefing_facts(db: AsyncSession, club, user) -> dict:
     waiting = (await dashboard_service.get_dashboard(db, club=club, current_user=user)).waiting_on_you
     since = datetime.now(timezone.utc) - timedelta(hours=24)
     recent = (await db.execute(
-        select(Notification).where(Notification.recipient_user_id == user.id, Notification.created_at >= since)
+        select(Notification.message, Player.name).outerjoin(Player, Player.id == Notification.related_player_id)
+        .where(Notification.recipient_user_id == user.id, Notification.created_at >= since)
         .order_by(Notification.created_at.desc()).limit(15)
-    )).scalars().all()
+    )).all()
+    # "An offer has been withdrawn" says nothing without the player.
+    happened = [m if not name or name in m else f"{name}: {m}" for m, name in recent]
     soon = date.today() + timedelta(days=183)
     squad = (await db.execute(select(Player).where(Player.current_club_id == club.id))).scalars().all()
     ends = await _contract_ends(db, squad)
-    expiring = sorted((p for p in squad if ends.get(p.id) and ends[p.id] <= soon), key=lambda p: ends[p.id])[:6]
+    expiring = sorted((p for p in squad if ends.get(p.id) and ends[p.id] <= soon), key=lambda p: ends[p.id])
     return {
         "currency": CURRENCY,
         "today": date.today().isoformat(),
         "waiting_on_you": [
             {"what": i.reason, "player": i.player_name, "club": i.club_name,
-             "deadline": i.deadline.isoformat() if getattr(i, "deadline", None) else None, "path": i.link}
+             "deadline": i.deadline.isoformat() if getattr(i, "deadline", None) else None}
             for i in waiting[:10]
         ],
-        "last_24_hours": [n.message for n in recent],
+        "last_24_hours": list(dict.fromkeys(happened)),
         "contracts_ending_within_6_months": [
             {"player": p.name, "ends": ends[p.id].isoformat()} for p in expiring
         ],
@@ -1142,13 +1121,21 @@ async def club_briefing(db: AsyncSession, club, user) -> dict | None:
         data = await _llm_json("CLUB_BRIEFING_USER", user_id=user.id, endpoint="club-briefing", max_tokens=500,
                                club_name=club.name, facts_json=_dumps(facts))
         return {
-            "headline": str(data.get("headline", "")).strip(),
-            "focus": str(data.get("focus", "")).strip(),
-            "points": useful_tips(_strs(data.get("points"), 5), limit=5),
+            "headline": clean(data.get("headline"), facts, 25),
+            "focus": clean(data.get("focus"), facts, 28) if facts["waiting_on_you"] else "",
+            "points": useful_tips(clean_list(data.get("points"), facts, words=22), limit=3),
         }
 
     result, cached = await _cached(f"briefing:{user.id}:{date.today()}:{fingerprint}", produce, ttl=12 * 3600)
-    return {**result, "waiting_count": len(facts["waiting_on_you"]), "cached": cached}
+    waiting, budget = facts["waiting_on_you"], facts["budget"] or {}
+    figures = [figure("Waiting on you", len(waiting), "number")]
+    if (dates := sorted(w["deadline"] for w in waiting if w["deadline"])):
+        figures.append(figure("Next deadline", dates[0], "date"))
+    if budget.get("transfer_budget_remaining") is not None:
+        figures.append(figure("Transfer budget left", budget["transfer_budget_remaining"], "money"))
+    if facts["contracts_ending_within_6_months"]:
+        figures.append(figure("Contracts ending", len(facts["contracts_ending_within_6_months"]), "number", "within 6 months"))
+    return {**result, "figures": figures, "waiting_count": len(waiting), "cached": cached}
 
 
 # ── Phase 3a: listing assistant ──────────────────────────────────────────────
@@ -1240,9 +1227,19 @@ async def listing_advice(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_
         }
     age = player.get("age") or 99
     default_availability = "EITHER" if age <= 21 else "TRANSFER"
+    figures = []
+    if fair:
+        figures.append(figure("Fair value", fair, "money"))
+    if model.get("range_low") and model.get("range_high"):
+        figures.append(figure("Model range", [model["range_low"], model["range_high"]], "money"))
+    if comp_median:
+        figures.append(figure("Similar transfers", comp_median, "money", f"middle of {len(comp_fees)}"))
+    if player.get("contract_ends"):
+        figures.append(figure("Contract ends", player["contract_ends"], "date"))
     result = {
         "guide_price": guide,
         "guide_basis": basis,
+        "figures": figures,
         "comparables": comps,
         "listing": listing,
         "availability": default_availability,
@@ -1252,7 +1249,11 @@ async def listing_advice(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_
     }
     if not ai_available():
         return result
-    facts = {"currency": CURRENCY, "player": player, "computed_guide_price": guide, "guide_basis": basis,
+    # No confidence level or "estimate" flag: the model gave them as reasons.
+    told = {k: v for k, v in player.items() if k != "current_wage_is_estimate"}
+    if model:
+        told["fee_model"] = {k: v for k, v in model.items() if k != "confidence"}
+    facts = {"currency": CURRENCY, "player": told, "computed_guide_price": guide, "guide_basis": basis,
              "comparable_transfers": comps, "current_listing": listing}
     key = f"listing:{player_id}:{guide}:{_dumps(listing)}"
 
@@ -1261,10 +1262,10 @@ async def listing_advice(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_
                                max_tokens=500, facts_json=_dumps(facts))
         availability = str(data.get("availability", "")).upper()
         return {
-            "summary": str(data.get("summary", "")).strip() or None,
+            "summary": clean(data.get("summary"), facts, 32) or None,
             "availability": availability if availability in ("TRANSFER", "LOAN", "EITHER") else default_availability,
-            "reasons": _strs(data.get("reasons"), 4),
-            "tips": useful_tips(_strs(data.get("tips"), 3), limit=3),
+            "reasons": clean_list(data.get("reasons"), facts, words=25, limit=2),
+            "tips": useful_tips(clean_list(data.get("tips"), facts, words=25), limit=2),
         }
 
     try:
@@ -1277,14 +1278,16 @@ async def listing_advice(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_
 
 # ── Phase 3b: who might want him ─────────────────────────────────────────────
 
+_POSITION_WORDS = {"GK": ("goalkeeper", "goalkeepers"), "DEF": ("defender", "defenders"),
+                   "MID": ("midfielder", "midfielders"), "FWD": ("forward", "forwards")}
 # A squad's usual depth per position; fewer than this is a gap.
 _TYPICAL_DEPTH = {"GK": 3, "DEF": 8, "MID": 8, "FWD": 6}
 
 
-async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_id: uuid.UUID,
-                           user_id: uuid.UUID) -> dict:
+async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_club_id: uuid.UUID) -> dict:
     """Clubs on TransferEx whose squads suggest a need for this player. Uses
-    public squad information only — never another club's budget."""
+    public squad information only, never another club's budget. Counted and
+    ranked here: the model only reworded the counts, at length."""
     from app.clubs.models import Club
     from app.players.models import Player
 
@@ -1332,42 +1335,21 @@ async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_clu
             "contracts_ending_within_12_months": expiring, "aged_31_or_over": over_31, "need_score": need,
         })
     candidates.sort(key=lambda c: -c["need_score"])
-    top = candidates[:10]
+    one, many = _POSITION_WORDS[pos]
 
-    def plain(c: dict) -> str:
-        bits = [f"{c['players_in_position']} {pos} in the squad"]
+    def figures(c: dict) -> list[dict]:
+        n = c["players_in_position"]
+        out = [figure(one if n == 1 else many, n, "number")]
         if c["contracts_ending_within_12_months"]:
-            bits.append(f"{c['contracts_ending_within_12_months']} out of contract within a year")
+            out.append(figure("out of contract within a year", c["contracts_ending_within_12_months"], "number"))
         if c["aged_31_or_over"]:
-            bits.append(f"{c['aged_31_or_over']} aged 31+")
-        return "; ".join(bits).capitalize() + "."
+            out.append(figure("aged 31 or over", c["aged_31_or_over"], "number"))
+        return out
 
-    fallback = {
-        "summary": None if top else f"No club on TransferEx looks short of a {pos} right now — listing him lets any club find him.",
-        "clubs": [{"club_id": c["club_id"], "club": c["club"], "reason": plain(c)} for c in top[:5]],
+    return {
+        "summary": None if candidates else f"No club on TransferEx looks short of {many} right now. Listing him lets any club find him.",
+        "clubs": [{"club_id": c["club_id"], "club": c["club"], "figures": figures(c)} for c in candidates[:5]],
     }
-    if not top or not ai_available():
-        return fallback
-    facts = {"player": {"name": target.name, "age": target.age, "position": pos},
-             "candidate_clubs": [{k: v for k, v in c.items() if k != "need_score"} for c in top]}
-
-    async def produce():
-        data = await _llm_json("POTENTIAL_BUYERS_USER", user_id=user_id, endpoint="potential-buyers",
-                               max_tokens=600, facts_json=_dumps(facts))
-        known = {c["club_id"]: c for c in top}
-        picked = []
-        for row in data.get("clubs") or []:
-            cid = str(row.get("club_id", ""))
-            if cid in known and cid not in {p["club_id"] for p in picked}:
-                picked.append({"club_id": cid, "club": known[cid]["club"], "reason": str(row.get("reason", "")).strip() or plain(known[cid])})
-        return {"summary": str(data.get("summary", "")).strip() or None, "clubs": picked[:5] or fallback["clubs"]}
-
-    try:
-        result, _ = await _cached(f"buyers:{player_id}:{date.today()}", produce, ttl=12 * 3600)
-        return result
-    except Exception as exc:
-        logger.warning("Potential buyers narrative unavailable: %s", exc)
-        return fallback
 
 
 # ── Phase 3c: Ask TransferEx ──────────────────────────────────────────────────
@@ -1498,12 +1480,6 @@ _NAME_STOP = {
 }
 
 
-def _norm(text: str) -> str:
-    import unicodedata
-
-    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
-
-
 async def mentioned_players(db: AsyncSession, question: str, club) -> list[dict]:
     """Players the question names, looked up on TransferEx (§7a of the
     ai-analyst spec). Without this the model answered from its own, out of
@@ -1517,20 +1493,20 @@ async def mentioned_players(db: AsyncSession, question: str, club) -> list[dict]
     from app.players.service import get_owning_club_id
     from app.sales.models import Sale, SaleStatus
 
-    words = {_norm(w).strip("'’.-") for w in re.findall(r"[^\W\d_][\w'’.-]{2,}", question)}
+    words = {fold(w).strip("'’.-") for w in re.findall(r"[^\W\d_][\w'’.-]{2,}", question)}
     words = sorted((w for w in words if len(w) >= 3 and w not in _NAME_STOP), key=len, reverse=True)[:6]
     if not words:
         return []
     rows = (await db.execute(
-        select(Player).where(or_(*[Player.name.ilike(f"%{w}%") for w in words])).limit(60)
+        select(Player).where(or_(*[folded(Player.name).like(f"%{w}%") for w in words])).limit(60)
     )).scalars().all()
-    q_norm = _norm(question)
+    q_norm = fold(question)
     found = []
     for p in rows:
-        parts = [t.strip(".") for t in _norm(p.name).split() if len(t.strip(".")) >= 2]
+        parts = [t.strip(".") for t in fold(p.name).split() if len(t.strip(".")) >= 2]
         if not parts:
             continue
-        if parts[-1] in words or _norm(p.name) in q_norm:
+        if parts[-1] in words or fold(p.name) in q_norm:
             found.append(p)
     out = []
     for p in found[:5]:
@@ -1653,17 +1629,17 @@ async def resolve_proposal(db: AsyncSession, raw, *, facts: dict, club, user,
         from app.clubs.models import Club
         from app.lite.service import _round_half_m, player_prices
         from app.players.models import Player, PlayerStatus
-        from app.players.service import get_owning_club_id
+        from app.players.service import get_owning_club_id, player_name_search_clause
 
         name = str(raw.get("player") or "").strip()
         if len(name) < 2:
             return None, [], "I couldn't tell which player you meant."
         found = (await db.execute(
-            select(Player).where(Player.name.ilike(f"%{name}%"),
+            select(Player).where(player_name_search_clause(name),
                                  Player.status.in_([PlayerStatus.CONTRACTED, PlayerStatus.FREE_AGENT]))
             .order_by(Player.name).limit(6)
         )).scalars().all()
-        exact = [p for p in found if p.name.lower() == name.lower()]
+        exact = [p for p in found if fold(p.name) == fold(name)]
         candidates = exact or found
         if len(candidates) != 1:
             return (None, [{"label": p.name, "path": f"/players/market/{p.id}"} for p in candidates[:3]],
@@ -1778,7 +1754,7 @@ async def ask(db: AsyncSession, club, user, question: str, *, lite: bool = False
         for row in data.get("links") or []:
             if isinstance(row, dict) and row.get("path") in allowed:
                 links.append({"label": str(row.get("label") or row["path"]).strip(), "path": row["path"]})
-        return {"answer": str(data.get("answer", "")).strip(), "links": links[:4],
+        return {"answer": clean(data.get("answer"), [facts, question], 70), "links": links[:4],
                 "raw_proposal": data.get("proposal")}
 
     try:

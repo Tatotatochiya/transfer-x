@@ -1691,19 +1691,37 @@ export interface PromptInfo {
 
 // ── AI ────────────────────────────────────────────────────────────────────────
 
-export interface RecommendedProfile {
-  position: string;
-  age_range: string;
-  priority: "high" | "medium" | "low";
-  reason: string;
+/** One of TransferEx's figures beside the AI's words (backend/app/ai/text.py). */
+export interface KeyFigure {
+  label: string;
+  /** Money may be a [low, high] pair. */
+  value: number | string | [number, number] | null;
+  kind: "money" | "percent" | "date" | "number" | "text";
+  note?: string | null;
 }
 
-export interface SquadAnalysisResponse {
+/** One position in the squad, counted by TransferEx (backend/app/ai/squad.py). */
+export interface SquadPosition {
+  position: string;
+  players: number;
+  should_have_at_least: number;
+  /** Null when TransferEx has no form for anyone at the club. */
+  played_recently: number | null;
+  average_age: number | null;
+  aged_31_or_over: number;
+  contracts_ending_within_12_months: number;
+  average_form: number | null;
+  form_against_the_same_position_at_other_clubs: "better" | "worse" | "about the same" | null;
+  status: "SHORT" | "SHORT_SOON" | "FEW_PLAYING" | "AGEING" | "COVERED";
+}
+
+export interface SquadReport {
   summary: string;
-  positional_gaps: string[];
-  age_risks: string[];
-  contract_risks: string[];
-  recommended_profiles: RecommendedProfile[];
+  figures: KeyFigure[];
+  positions: SquadPosition[];
+  needs: { position: string; priority: "high" | "medium" | "low"; reason: string }[];
+  contracts: { player_id: string; name: string; position: string | null; ends: string }[];
+  contracts_total: number;
   cached: boolean;
 }
 
@@ -1722,36 +1740,51 @@ export interface PlayerRecommendation {
   player_id: string;
   sale_id: string | null;
   name: string;
-  position: string | null;
-  fit_score: number;
+  position: string;
+  age: number | null;
+  club: string | null;
+  /** Asking price, else the fee model's; 0 for a free agent. */
+  price: number;
+  price_basis: string | null;
+  for_sale: boolean;
+  form: number;
+  appearances: number | null;
+  goals: number | null;
+  assists: number | null;
   reason: string;
 }
 
 export interface MarketRecommendationsResponse {
   recommendations: PlayerRecommendation[];
   total_candidates: number;
+  budget: number | null;
   cached: boolean;
 }
 
-export interface ShortlistPlayerAssessment {
+export interface ShortlistPlayer {
   player_id: string;
   name: string;
-  fit_priority: "high" | "medium" | "low";
-  addresses_gap: boolean;
-  reason: string;
+  position: string | null;
+  age: number | null;
+  price: number | null;
+  form: number | null;
+  verdict: FitVerdict | null;
+  comparison: string;
+  note: string;
 }
 
 export interface ShortlistReviewResponse {
   summary: string;
-  overall_verdict: "strong" | "adequate" | "weak";
-  player_assessments: ShortlistPlayerAssessment[];
-  top_picks: string[];
+  figures: KeyFigure[];
+  players: ShortlistPlayer[];
   missing_positions: string[];
   cached: boolean;
 }
 
 export interface NLParsedFilters {
   position: string | null;
+  /** Every position searched, when there's more than one. */
+  positions?: string[];
   min_age: number | null;
   max_age: number | null;
   min_form_score: number | null;
@@ -1765,6 +1798,8 @@ export interface NLParsedFilters {
   max_wage_weekly?: number | null;
   league?: string | null;
   interpreted_as: string;
+  /** What they asked for that TransferEx can't search by: "left-footed". */
+  not_searched?: string[];
 }
 
 export interface NLPlayerSearchResult {
@@ -1943,6 +1978,8 @@ export interface OfferAdvice {
   reasons: string[];
   watch_outs: string[];
   checks: TermsWarning[];
+  written_by_ai?: boolean;
+  figures: KeyFigure[];
   facts: {
     model_fair_value: number | null;
     model_range: [number | null, number | null] | null;
@@ -1959,6 +1996,7 @@ export interface NegotiationSummary {
   gap: string | null;
   their_moves: string[];
   your_moves: string[];
+  figures: KeyFigure[];
   rounds: number;
   cached: boolean;
 }
@@ -1972,13 +2010,13 @@ export interface DealStep {
 export interface DealNextSteps {
   steps: DealStep[];
   idle_days: number | null;
-  brief: { headline: string; advice: string[] } | null;
 }
 
 export interface ClubBriefing {
   headline: string;
   focus: string;
   points: string[];
+  figures: KeyFigure[];
   waiting_count: number;
   cached: boolean;
 }
@@ -1986,6 +2024,7 @@ export interface ClubBriefing {
 export interface ListingAdvice {
   guide_price: number | null;
   guide_basis: string | null;
+  figures: KeyFigure[];
   comparables: { player: string; age: number | null; fee: number | null; completed: string | null }[];
   listing: { days_listed: number; guide_price: number | null; availability: string; offers_received: number } | null;
   availability: "TRANSFER" | "LOAN" | "EITHER";
@@ -1996,7 +2035,7 @@ export interface ListingAdvice {
 
 export interface PotentialBuyers {
   summary: string | null;
-  clubs: { club_id: string; club: string; reason: string }[];
+  clubs: { club_id: string; club: string; figures: KeyFigure[] }[];
 }
 
 /** Something Ask prepared for the user to confirm on a Lite action card,

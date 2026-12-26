@@ -13,19 +13,47 @@ class AIConfigResponse(BaseModel):
     deepseek_configured: bool
 
 
-class RecommendedProfile(BaseModel):
+class KeyFigure(BaseModel):
+    """One of the figures a panel shows beside the words (app/ai/text.figure)."""
+    label: str
+    value: Any = None
+    kind: str = "number"  # money | percent | date | number | text
+    note: str | None = None
+
+
+class PositionRow(BaseModel):
     position: str
-    age_range: str
-    priority: str  # "high" | "medium" | "low"
+    players: int
+    should_have_at_least: int
+    played_recently: int | None = None
+    average_age: int | None = None
+    aged_31_or_over: int
+    contracts_ending_within_12_months: int
+    average_form: int | None = None
+    form_against_the_same_position_at_other_clubs: str | None = None
+    status: str  # SHORT | SHORT_SOON | FEW_PLAYING | AGEING | COVERED
+
+
+class SquadNeed(BaseModel):
+    position: str
+    priority: str  # high | medium | low
     reason: str
 
 
-class SquadAnalysisResponse(BaseModel):
+class ContractEnding(BaseModel):
+    player_id: str
+    name: str
+    position: str | None
+    ends: str
+
+
+class SquadReportResponse(BaseModel):
     summary: str
-    positional_gaps: list[str]
-    age_risks: list[str]
-    contract_risks: list[str]
-    recommended_profiles: list[RecommendedProfile]
+    figures: list[KeyFigure]
+    positions: list[PositionRow]
+    needs: list[SquadNeed]
+    contracts: list[ContractEnding]
+    contracts_total: int
     cached: bool = False
 
 
@@ -49,30 +77,42 @@ class PlayerRecommendation(BaseModel):
     player_id: str
     sale_id: str | None = None
     name: str
-    position: str | None
-    fit_score: int
+    position: str
+    age: int | None = None
+    club: str | None = None
+    price: float
+    price_basis: str | None = None
+    for_sale: bool = False
+    form: int
+    appearances: int | None = None
+    goals: int | None = None
+    assists: int | None = None
     reason: str
 
 
 class MarketRecommendationsResponse(BaseModel):
     recommendations: list[PlayerRecommendation]
     total_candidates: int
+    budget: float | None = None
     cached: bool = False
 
 
-class ShortlistPlayerAssessment(BaseModel):
+class ShortlistPlayer(BaseModel):
     player_id: str
     name: str
-    fit_priority: str  # "high" | "medium" | "low"
-    addresses_gap: bool
-    reason: str
+    position: str | None
+    age: int | None = None
+    price: float | None = None
+    form: int | None = None
+    verdict: FitVerdict | None
+    comparison: str
+    note: str = ""
 
 
 class ShortlistReviewResponse(BaseModel):
     summary: str
-    overall_verdict: str  # "strong" | "adequate" | "weak"
-    player_assessments: list[ShortlistPlayerAssessment]
-    top_picks: list[str]
+    figures: list[KeyFigure]
+    players: list[ShortlistPlayer]
     missing_positions: list[str]
     cached: bool = False
 
@@ -85,7 +125,8 @@ class NLSearchRequest(BaseModel):
 
 
 class ParsedFilters(BaseModel):
-    position: str | None = None
+    position: str | None = None    # when it's only one
+    positions: list[str] = []
     min_age: int | None = None
     max_age: int | None = None
     min_form_score: float | None = None
@@ -99,6 +140,8 @@ class ParsedFilters(BaseModel):
     max_wage_weekly: float | None = None
     league: str | None = None
     interpreted_as: str
+    # What they asked for that TransferEx can't search by: "left-footed".
+    not_searched: list[str] = []
 
 
 class NLPlayerSearchResult(BaseModel):

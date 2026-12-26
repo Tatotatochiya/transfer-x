@@ -5,7 +5,6 @@
  * normal, confirmed form — the advisor's "Use these terms" opens the counter
  * form pre-filled — and the server audits that it was used.
  */
-import { modelGap } from "../../lib/modelGap";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -20,6 +19,7 @@ import {
 } from "../../hooks/useAssistant";
 import type { Offer, SuggestedTerms, TermsWarning } from "../../types/api";
 import Spinner from "../ui/Spinner";
+import AIText, { AIPoints, KeyFigures } from "./AIText";
 
 // ── Shell ─────────────────────────────────────────────────────────────────────
 
@@ -74,15 +74,6 @@ function Loading({ text }: { text: string }) {
 
 function ErrorText({ error }: { error: unknown }) {
   return <p className="text-small text-danger-text">{getApiError(error, "The assistant could not answer — try again.")}</p>;
-}
-
-function Bullets({ items, className = "text-text-secondary" }: { items: string[]; className?: string }) {
-  if (!items.length) return null;
-  return (
-    <ul className={`mt-1 list-disc space-y-1 pl-4 text-caption leading-snug ${className}`}>
-      {items.map((t, i) => <li key={i}>{t}</li>)}
-    </ul>
-  );
 }
 
 // ── Terms warnings (rule-based, no model) ────────────────────────────────────
@@ -143,11 +134,11 @@ export function OfferAdvisor({
   if (!status?.available) return null;
 
   const rec = data ? REC_LABEL[data.recommendation] ?? REC_LABEL.wait : null;
-  const modelRange = data?.facts.model_range;
   return (
     <AIPanel
       title="Offer advisor"
-      written={!!data}
+      // On the other club's move there's nothing to weigh: that answer comes from rules.
+      written={!!data && data.written_by_ai !== false}
       action={!data && <AskButton label="What should we do?" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {!asked && !data && (
@@ -159,25 +150,9 @@ export function OfferAdvisor({
       {error != null && <ErrorText error={error} />}
       {data && rec && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`px-2.5 py-0.5 text-caption font-semibold ring-1 ${rec.className}`}>{rec.label}</span>
-            {data.facts.fee_vs_model_pct != null && (
-              <span className="text-small text-text-muted">
-                {modelGap(data.facts.fee_vs_model_pct, "buyer").text}
-              </span>
-            )}
-            {modelRange && modelRange[0] != null && (
-              <span className="text-small text-text-muted">
-                model {formatCompactCurrency(modelRange[0])}–{formatCompactCurrency(modelRange[1])}
-              </span>
-            )}
-            {data.facts.competing_offers && (
-              <span className="text-small text-text-muted">
-                {data.facts.competing_offers.count} other offer{data.facts.competing_offers.count === 1 ? "" : "s"}
-              </span>
-            )}
-          </div>
-          <p className="text-small leading-snug text-text">{data.summary}</p>
+          <span className={`inline-block px-2.5 py-0.5 text-caption font-semibold ring-1 ${rec.className}`}>{rec.label}</span>
+          <KeyFigures figures={data.figures} />
+          <p className="text-body leading-snug text-text"><AIText>{data.summary}</AIText></p>
           {data.suggested_terms && (
             <div className="rounded-lg bg-accent-bg px-3 py-2.5 ring-1 ring-accent-ring">
               <p className="text-small text-text">
@@ -194,11 +169,11 @@ export function OfferAdvisor({
               )}
             </div>
           )}
-          <Bullets items={data.reasons} />
+          <AIPoints items={data.reasons} />
           {data.watch_outs.length > 0 && (
             <div>
               <p className="text-caption font-semibold text-text-muted">Watch out for</p>
-              <Bullets items={data.watch_outs} />
+              <AIPoints items={data.watch_outs} />
             </div>
           )}
           <TermsWarnings warnings={data.checks} title="Rule checks on the current terms" />
@@ -228,17 +203,15 @@ export function NegotiationSummaryPanel({ offer }: { offer: Offer }) {
       {isFetching && !data && <Loading text="Summarising…" />}
       {error != null && <ErrorText error={error} />}
       {data && (
-        <div className="space-y-2">
-          <p className="text-small leading-snug text-text">{data.summary}</p>
-          {data.gap && (
-            <p className="text-small"><span className="font-semibold text-text">Gap:</span> <span className="text-text-secondary">{data.gap}</span></p>
-          )}
+        <div className="space-y-3">
+          <KeyFigures figures={data.figures} />
+          <p className="text-body leading-snug text-text"><AIText>{data.summary}</AIText></p>
           <div className="grid gap-3 sm:grid-cols-2">
             {data.their_moves.length > 0 && (
-              <div><p className="text-caption font-semibold text-text-muted">Their moves</p><Bullets items={data.their_moves} /></div>
+              <div><p className="text-caption font-semibold text-text-muted">Their moves</p><AIPoints items={data.their_moves} /></div>
             )}
             {data.your_moves.length > 0 && (
-              <div><p className="text-caption font-semibold text-text-muted">Your moves</p><Bullets items={data.your_moves} /></div>
+              <div><p className="text-caption font-semibold text-text-muted">Your moves</p><AIPoints items={data.your_moves} /></div>
             )}
           </div>
         </div>
@@ -264,31 +237,29 @@ export function BriefingCard() {
       {isFetching && !data && <Loading text="Preparing your briefing…" />}
       {error != null && <ErrorText error={error} />}
       {data && (
-        <div className="space-y-2">
-          <p className="text-small leading-snug text-text">{data.headline}</p>
+        <div className="space-y-3">
+          <p className="text-body font-semibold leading-snug text-text"><AIText>{data.headline}</AIText></p>
+          <KeyFigures figures={data.figures} />
           {data.focus && (
-            <p className="rounded-lg bg-accent-bg px-3 py-2 text-caption leading-snug text-text ring-1 ring-accent-ring">
-              <span className="font-semibold">Focus today:</span> {data.focus}
+            <p className="rounded-lg bg-accent-bg px-3 py-2 text-body leading-snug text-text ring-1 ring-accent-ring">
+              <span className="font-semibold">Do first:</span> <AIText>{data.focus}</AIText>
             </p>
           )}
-          <Bullets items={data.points} />
+          <AIPoints items={data.points} />
         </div>
       )}
     </AIPanel>
   );
 }
 
-// ── Who might want him ───────────────────────────────────────────────────────
+// ── Who might want him (counted, no model) ───────────────────────────────────────────────────────
 
 export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
-  const { data: status } = useAIStatus();
   const [asked, setAsked] = useState(false);
   const { data, isFetching, error } = usePotentialBuyers(playerId, asked);
   return (
     <AIPanel
       title="Who might want him?"
-      // With the AI off, or no club to name, the answer comes from rules.
-      written={!!status?.available && !!data?.clubs.length}
       action={!data && <AskButton label="Find clubs" onClick={() => setAsked(true)} loading={isFetching} />}
     >
       {!asked && <p className="text-small text-text-muted">Clubs on TransferEx whose squads look short in his position, from public squad information.</p>}
@@ -301,7 +272,11 @@ export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
             {data.clubs.map((c) => (
               <li key={c.club_id} className="text-small leading-snug">
                 <Link to={`/clubs/${c.club_id}`} className="font-semibold text-text hover:text-accent">{c.club}</Link>
-                <span className="text-text-secondary"> — {c.reason}</span>
+                <span className="flex flex-wrap gap-x-3 text-text-muted">
+                  {c.figures.map((f) => (
+                    <span key={f.label}><strong className="font-semibold tabular-nums text-text">{String(f.value)}</strong> {f.label}</span>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>

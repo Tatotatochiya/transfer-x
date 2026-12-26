@@ -5,6 +5,7 @@ import api from "../../lib/api";
 import type { Club, FairValueSignal, Loan, Paginated, PlayerDetail, Sale } from "../../types/api";
 import type { BidderVisibility, ListingAvailability } from "../../types/enums";
 import Button from "../ui/Button";
+import AIText, { AIPoints, KeyFigures } from "../ai/AIText";
 import CurrencyInput from "../ui/CurrencyInput";
 import Modal from "../ui/Modal";
 import TransferWindowBanner from "../transfers/TransferWindowBanner";
@@ -260,17 +261,9 @@ export function ListPlayerForm({ player, defaultPlayerId, onDone, onCancel }: Li
               ) : (
                 <p className="text-text-muted">No model valuation or comparable transfers for him yet — set the price from your own view.</p>
               )}
-              {advice.summary && <p className="text-text-secondary">{advice.summary}</p>}
-              {advice.reasons.length > 0 && (
-                <ul className="list-disc space-y-0.5 pl-4 text-text-secondary">
-                  {advice.reasons.map((r, i) => <li key={i}>{r}</li>)}
-                </ul>
-              )}
-              {advice.tips.length > 0 && (
-                <ul className="list-disc space-y-0.5 pl-4 text-text-muted">
-                  {advice.tips.map((r, i) => <li key={i}>{r}</li>)}
-                </ul>
-              )}
+              <KeyFigures figures={advice.figures} />
+              {advice.summary && <p className="text-body text-text"><AIText>{advice.summary}</AIText></p>}
+              <AIPoints items={[...advice.reasons, ...advice.tips]} />
               <Button
                 type="button"
                 variant="secondary"

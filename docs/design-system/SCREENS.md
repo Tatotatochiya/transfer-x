@@ -81,7 +81,7 @@ Route: `/dashboard`. The club's front door, simplified on 7 December 2026 to ans
    - **A member's own requests** waiting on an approver: a muted line below, not counted.
 4. **In progress, nothing for you to do** (`ClubTransfers`): no card, ruled rows on the page background in secondary text. The board's other open transfers, furthest stage first, with what each waits for. Four show (three on a phone), then "All transfers (2 more in progress)".
 5. **At a glance** (`AtAGlance`): four plain figures, each a link: transfer budget free, wage room a week, squad, contracts ending. A problem is the line under its label, in amber (under 10% left, a position short, an unlisted contract within 60 days). With no end date for most of the squad, contracts say "Not known" and "24 contracts missing", never "None".
-6. **For you** (`ForYouCard`), with "Shortlists": shortlisted players now listed; and, marked "Written by AI", today's briefing and the scout report, each in a sheet. Hidden with no hits and no AI.
+6. **For you** (`ForYouCard`), with "Shortlists": shortlisted players now listed; and, marked "Written by AI", today's briefing and the scout report, each in a sheet. The scout report: key figures, a sentence or two, what to strengthen, then each position and the contracts ending. Hidden with no hits and no AI.
 7. **Setup line** (`SetupLine`), above the transfers while setup is unfinished. It opens the checklist in a sheet.
 
 Layout by width is in [RESPONSIVE.md](./RESPONSIVE.md#club-dashboard).

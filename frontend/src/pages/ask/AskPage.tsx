@@ -7,6 +7,7 @@ import { formatCompactCurrency, formatDate, formatWage, getApiError } from "../.
 import { buttonClasses } from "../../components/ui/Button";
 import PlayerLink from "../../components/ui/PlayerLink";
 import Spinner from "../../components/ui/Spinner";
+import AIText, { AIPoints } from "../../components/ai/AIText";
 
 /**
  * Ask TransferEx as an analyst (AI analyst spec, Phase A). The model calls
@@ -48,6 +49,8 @@ interface AskContext {
 
 interface AnalystAnswer {
   answer: string;
+  /** Up to three more findings, a sentence each. */
+  points?: string[];
   blocks: Block[];
   follow_ups: string[];
   proposal: { card_path: string; player: string | null; amount: number | null } | null;
@@ -93,7 +96,8 @@ const HEADERS: Record<string, string> = {
   games_missed_period: "Games missed", from: "From", to: "To", fee: "Fee", fee_reported: "Reported fee", date: "Date",
   completed: "Completed", direction: "Direction", start: "Start", end: "Ends", loan_fee: "Loan fee",
   wage_share_pct: "Wage share %", option_to_buy: "Option to buy", what: "What", asked_by: "Asked by", expires: "Expires",
-  who: "Who", audience: "Who can read", text: "Message",
+  playing: "Playing", average_age: "Average age", contracts_ending: "Contracts ending",
+  form_against_others: "Form against other clubs", standing: "Standing", who: "Who", audience: "Who can read", text: "Message",
 };
 const MONEY = new Set(["asking_price", "fair_value", "your_valuation", "amount", "fee", "loan_fee", "option_to_buy"]);
 const DATES = new Set(["contract_ends", "deadline", "when", "latest_date", "expected_back", "date", "completed", "start", "end", "expires"]);
@@ -369,7 +373,8 @@ export default function AskPage() {
               {t.error && <p className="text-body text-danger-text">{t.error}</p>}
               {t.result && (
                 <>
-                  <p className="text-body leading-relaxed text-text">{t.result.answer}</p>
+                  <p className="text-section leading-snug text-text"><AIText>{t.result.answer}</AIText></p>
+                  <AIPoints items={t.result.points} className="mt-2" />
                   {t.result.proposal && (
                     <button type="button" onClick={() => navigate(t.result!.proposal!.card_path)}
                       className={`mt-2 ${buttonClasses(i === thread.length - 1 ? "primary" : "secondary", "sm")}`}>

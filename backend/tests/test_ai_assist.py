@@ -108,7 +108,7 @@ async def test_deal_next_steps_work_without_a_model(client, buyer, seller, outsi
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["steps"] == [{"label": "Propose personal terms to the player", "owner": "you"}]
-    assert body["brief"] is None
+    assert set(body) == {"steps", "idle_days"}  # from the stage, never a model
 
     await client.post(f"/deals/{deal['id']}/advance", headers=_auth_headers(buyer))
     steps = (await client.get(f"/ai/deals/{deal['id']}/next-steps", headers=_auth_headers(seller))).json()["steps"]
@@ -216,9 +216,14 @@ async def test_negotiation_moves_are_attributed_by_transferx(client, buyer, sell
     resp = await client.get(f"/ai/offers/{offer['id']}/summary", headers=_auth_headers(seller))
     assert resp.status_code == 200, resp.text
     facts = calls[-1]["facts"]
-    assert facts["moves_by_you"] == ["fee up from 5,000,000 to 7,000,000"]
-    assert facts["moves_by_them"] == ["fee down from 7,000,000 to 6,000,000"]
-    assert resp.json()["rounds"] == 2
+    # Each side against its own last figure: the buyer went up, not "down from £7m".
+    assert facts["moves_by_you"] == ["Asked for £7m"]
+    assert facts["moves_by_them"] == ["Offered £5m", "Went up from £5m to £6m"]
+    assert facts["moved_in_total"] == {"you": "nothing", "them": "£1m"}
+    body = resp.json()
+    assert (body["rounds"], body["gap"]) == (2, "£1m on the fee")
+    assert [(f["label"], f["value"]) for f in body["figures"]] == [
+        ("Your last figure", 7e6), ("Their last figure", 6e6), ("Between you", 1e6), ("Counters and raises", 2)]
 
 
 @pytest.mark.asyncio

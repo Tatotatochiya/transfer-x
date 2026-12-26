@@ -6,6 +6,7 @@ from sqlalchemy import and_, case, func, nullslast, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.common.folding import fold, folded
 from app.players.models import (
     Contract,
     Player,
@@ -431,21 +432,22 @@ def player_name_search_clause(search: str):
 
     Multi-word queries (e.g. "anthony gordon") require every word to match at
     least one of (name, firstname, lastname), so abbreviated display names like
-    "A. Gordon" with middle names like "Anthony Michael" still match.
+    "A. Gordon" with middle names like "Anthony Michael" still match. Accents
+    are ignored: "konate" finds Konaté.
     """
     tokens = [t for t in search.strip().split() if t]
     if not tokens:
-        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        return Player.name.ilike(f"%{escaped}%", escape="\\")
+        escaped = fold(search).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return folded(Player.name).like(f"%{escaped}%", escape="\\")
     clauses = []
     for token in tokens:
-        escaped = token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        escaped = fold(token).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pat = f"%{escaped}%"
         clauses.append(
             or_(
-                Player.name.ilike(pat, escape="\\"),
-                Player.firstname.ilike(pat, escape="\\"),
-                Player.lastname.ilike(pat, escape="\\"),
+                folded(Player.name).like(pat, escape="\\"),
+                folded(Player.firstname).like(pat, escape="\\"),
+                folded(Player.lastname).like(pat, escape="\\"),
             )
         )
     return and_(*clauses)

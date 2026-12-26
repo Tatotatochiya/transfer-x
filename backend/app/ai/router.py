@@ -24,7 +24,7 @@ from app.ai.schemas import (
     PromptInfo,
     PromptOverrideRequest,
     ShortlistReviewResponse,
-    SquadAnalysisResponse,
+    SquadReportResponse,
     SuggestionUsedRequest,
 )
 from app.auth.models import User
@@ -78,64 +78,35 @@ async def rate_limit_status(
     return AIRateLimitStatus(**get_rate_limit_status(current_user.id))
 
 
-# ── Squad Analysis ─────────────────────────────────────────────────────────────
+async def _answered(answer, what: str):
+    """The answer, or a plain reason there isn't one. What went wrong goes to
+    the log: it used to reach the page, database errors included."""
+    try:
+        return await answer
+    except HTTPException:
+        raise
+    except (LookupError, ValueError) as exc:
+        if type(exc) in (LookupError, ValueError):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        logger.exception("AI: %s failed", what)
+    except Exception:
+        logger.exception("AI: %s failed", what)
+    raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"We couldn't {what} just now. Try again in a minute.")
 
-@router.post("/squad-analysis", response_model=SquadAnalysisResponse)
+
+# ── Squad report ───────────────────────────────────────────────────────────────
+
+@router.post("/squad-analysis", response_model=SquadReportResponse)
 async def squad_analysis(
     force_refresh: bool = Query(False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> SquadAnalysisResponse:
-    """AI squad report — positional gaps, age/contract risks, transfer profiles. Cached 1 h."""
-    from app.ai.service import analyse_squad
-    _require_llm_key()
-    check_rate_limit(current_user.id)
-    club = await _get_club(db, current_user)
-    try:
-        return await analyse_squad(db, club.id, user_id=current_user.id, force_refresh=force_refresh)
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
-
-
-@router.get("/squad-analysis/stream")
-async def squad_analysis_stream(
-    force_refresh: bool = Query(False),
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ):
-    """SSE stream of the squad analysis — tokens appear progressively, final event contains parsed result."""
-    from app.ai.context import build_squad_context
-    from app.ai.service import stream_squad_analysis, _squad_cache
+    """The scout report: the squad by position, and what it needs. Kept for 30 minutes."""
+    from app.ai.squad import squad_report
     _require_llm_key()
-    check_rate_limit(current_user.id)
     club = await _get_club(db, current_user)
-
-    # Check cache before opening stream
-    import time
-    from app.ai.service import _SQUAD_CACHE_TTL
-    if not force_refresh:
-        cached = _squad_cache.get(str(club.id))
-        if cached and time.monotonic() - cached[0] < _SQUAD_CACHE_TTL:
-            import json
-            result = cached[1].model_copy()
-            result.cached = True
-            async def cached_stream():
-                yield f"data: {json.dumps({'type': 'done', 'result': result.model_dump()})}\n\n"
-                yield "data: [DONE]\n\n"
-            return StreamingResponse(cached_stream(), media_type="text/event-stream",
-                                     headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
-
-    squad_data = await build_squad_context(db, club.id)
-    if not squad_data:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club not found")
-
-    return StreamingResponse(
-        stream_squad_analysis(squad_data, club.id, user_id=current_user.id),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return await _answered(squad_report(db, club, current_user.id, refresh=force_refresh), "write the report")
 
 
 # ── Player Fit ─────────────────────────────────────────────────────────────────
@@ -176,23 +147,14 @@ async def market_recommendations(
     force_refresh: bool = Query(False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> MarketRecommendationsResponse:
-    """AI-ranked open-market recommendations tailored to your squad. Cached 30 min."""
-    from app.ai.service import recommend_market_players
+):
+    """Players the club could sign who would improve it, the best first. Kept for 30 minutes."""
+    from app.ai.squad import recommendations
     _require_llm_key()
-    check_rate_limit(current_user.id)
     club = await _get_club(db, current_user)
-    try:
-        return await recommend_market_players(
-            db, club.id, user_id=current_user.id,
-            position=position, max_budget=max_budget,
-            min_age=min_age, max_age=max_age,
-            force_refresh=force_refresh,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
+    return await _answered(recommendations(
+        db, club, current_user.id, position=position, max_budget=max_budget,
+        min_age=min_age, max_age=max_age, refresh=force_refresh), "find players")
 
 
 # ── Shortlist Review ──────────────────────────────────────────────────────────
@@ -203,18 +165,12 @@ async def shortlist_review(
     force_refresh: bool = Query(False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> ShortlistReviewResponse:
-    """AI review of a shortlist — per-player assessments, top picks, missing positions."""
-    from app.ai.service import review_shortlist
+):
+    """Each shortlisted player against the squad, and what the list leaves out. Kept for 30 minutes."""
+    from app.ai.squad import review_shortlist
     _require_llm_key()
-    check_rate_limit(current_user.id)
     club = await _get_club(db, current_user)
-    try:
-        return await review_shortlist(db, shortlist_id, club.id, user_id=current_user.id, force_refresh=force_refresh)
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
+    return await _answered(review_shortlist(db, shortlist_id, club, current_user.id, refresh=force_refresh), "review the shortlist")
 
 
 # ── Natural Language Player Search ────────────────────────────────────────────
@@ -232,13 +188,10 @@ async def nl_player_search(
     _require_llm_key()
     check_rate_limit(current_user.id)
     club = await clubs_service.get_club_for_user(db, current_user.id)
-    try:
-        return await _search(
-            db, body.query, user_id=current_user.id, buyable=body.buyable,
-            viewer_club_id=club.id if club else None,
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"LLM error: {exc}")
+    return await _answered(_search(
+        db, body.query, user_id=current_user.id, buyable=body.buyable,
+        viewer_club_id=club.id if club else None,
+    ), "search")
 
 
 # ── Usage (admin) ──────────────────────────────────────────────────────────────
@@ -425,11 +378,11 @@ async def deal_next_steps(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """What the deal waits on and who must act; plus an AI brief when available."""
+    """What the deal waits on and who must act, from its stage. No model."""
     from app.ai.assist import deal_next_steps as _steps
     club = await _get_club(db, current_user)
     try:
-        return await _steps(db, deal_id, viewer_club_id=club.id, user_id=current_user.id)
+        return await _steps(db, deal_id, viewer_club_id=club.id)
     except Exception as exc:
         raise _assist_errors(exc)
 
@@ -479,7 +432,7 @@ async def potential_buyers(
     from app.ai.assist import potential_buyers as _buyers
     club = await _get_club(db, current_user)
     try:
-        return await _buyers(db, player_id, viewer_club_id=club.id, user_id=current_user.id)
+        return await _buyers(db, player_id, viewer_club_id=club.id)
     except Exception as exc:
         raise _assist_errors(exc)
 

@@ -1041,7 +1041,7 @@ async def get_services_and_jobs(db: AsyncSession) -> tuple[list[dict], list[dict
                          "detail": "Not set up (VAPID keys): nothing is pushed to phones"})
     services.append({
         "key": "ai", "label": "AI assistant", "ok": ai_available(),
-        "detail": f"Model {settings.llm_model}, squad fit {analysis_model()}" if ai_available() else "Not set up: assistant features are off",
+        "detail": f"Model {settings.llm_model}" + (f", squad fit {analysis_model()}" if analysis_model() != settings.llm_model else "") if ai_available() else "Not set up: assistant features are off",
     })
     ok, detail = await _vendor_status()
     services.append({"key": "vendor", "label": "API-Football", "ok": ok, "detail": detail})

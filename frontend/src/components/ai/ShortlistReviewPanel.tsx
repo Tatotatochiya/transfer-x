@@ -1,172 +1,65 @@
-import { useState } from "react";
-
 import { useShortlistReview } from "../../hooks/useAI";
-import type { ShortlistPlayerAssessment } from "../../types/api";
+import { positionLabel } from "../../lib/badges";
+import { FIT_VERDICT, fitVerdictText } from "../../lib/fit";
+import { formatCompactCurrency, getApiError } from "../../lib/utils";
+import type { ShortlistPlayer } from "../../types/api";
+import Button from "../ui/Button";
+import PlayerLink from "../ui/PlayerLink";
 import Spinner from "../ui/Spinner";
+import AIText, { KeyFigures } from "./AIText";
 
-const VERDICT_STYLES = {
-  strong:   { label: "Strong shortlist",   cls: "bg-success-bg text-success-text ring-success-ring" },
-  adequate: { label: "Adequate shortlist", cls: "bg-surface-inset text-text-secondary ring-border" },
-  weak:     { label: "Weak shortlist",     cls: "bg-warning-bg text-warning-text ring-warning-ring" },
-};
-
-const PRIORITY_STYLES = {
-  high:   { dot: "bg-success", label: "High priority" },
-  medium: { dot: "bg-warning-fill",   label: "Medium priority" },
-  low:    { dot: "bg-text-muted",   label: "Low priority" },
-};
-
-function AssessmentRow({ a }: { a: ShortlistPlayerAssessment }) {
-  const p = PRIORITY_STYLES[a.fit_priority] ?? PRIORITY_STYLES.low;
+function PlayerRow({ p }: { p: ShortlistPlayer }) {
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
-      <div className={`mt-1.5 h-2 w-2 shrink-0 ${p.dot}`} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-body font-semibold text-text">{a.name}</span>
-          {a.addresses_gap && (
-            <span className="rounded-md bg-surface-inset px-1.5 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-border">
-              fills gap
-            </span>
-          )}
-          <span className="text-small text-text-muted">{p.label}</span>
-        </div>
-        <p className="mt-0.5 text-small text-text-muted leading-snug">{a.reason}</p>
+    <li className="border-t border-rule py-3 first:border-t-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-body">
+          <PlayerLink id={p.player_id} name={p.name} className="font-semibold text-text" />
+          <span className="text-text-muted"> {[p.position, p.age].filter(Boolean).join(", ")}</span>
+        </p>
+        {p.price != null && <span className="shrink-0 text-body font-bold tabular-nums text-text">{p.price ? formatCompactCurrency(p.price) : "Free"}</span>}
       </div>
+      <p className="text-body text-text-secondary">
+        {p.verdict && <span className={`font-semibold ${fitVerdictText(p.verdict)}`}>{FIT_VERDICT[p.verdict]}. </span>}
+        {p.comparison}
+      </p>
+      {p.note && <p className="text-small text-text-secondary"><AIText>{p.note}</AIText></p>}
     </li>
   );
 }
 
-interface ShortlistReviewPanelProps {
-  shortlistId: string;
-  itemCount: number;
-}
-
-export function ShortlistReviewPanel({ shortlistId, itemCount }: ShortlistReviewPanelProps) {
-  const [enabled, setEnabled] = useState(false);
-  const [forceRefresh, setForceRefresh] = useState(false);
-  const { data, isFetching, error } = useShortlistReview(shortlistId, enabled, forceRefresh);
-
-  const verdict = data ? (VERDICT_STYLES[data.overall_verdict] ?? VERDICT_STYLES.adequate) : null;
-
-  if (!enabled) {
-    return (
-      <div className="mb-6 flex items-center justify-between rounded-xl bg-surface px-4 py-3 ring-1 ring-border">
-        <div>
-          <p className="text-body font-semibold text-text">Shortlist review</p>
-          <p className="text-small text-text-muted">The AI assesses your {itemCount} scouted player{itemCount !== 1 ? "s" : ""}</p>
-        </div>
-        <button
-          onClick={() => setEnabled(true)}
-          className="shrink-0 rounded-lg bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset transition-colors"
-        >
-          Generate
-        </button>
-      </div>
-    );
-  }
-
+/** Squad fit for everyone on the shortlist, and the positions it leaves out. */
+export function ShortlistReviewPanel({ shortlistId, itemCount }: { shortlistId: string; itemCount: number }) {
+  const { mutate, data, isPending, error } = useShortlistReview(shortlistId);
   return (
-    <div className="mb-6 rounded-xl bg-surface ring-1 ring-border overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-rule">
-        <p className="text-body font-semibold text-text">
-          Shortlist review
-          {data && !isFetching && <span className="text-small font-normal text-text-muted"> · written by AI</span>}
-        </p>
-        <div className="flex items-center gap-2">
-          {data && !isFetching && (
-            <button
-              onClick={() => { setForceRefresh(true); setEnabled(true); }}
-              className="text-small text-text-muted hover:text-text-secondary transition-colors"
-            >
-              Refresh
-            </button>
-          )}
-          {verdict && (
-            <span className={`px-2.5 py-0.5 text-caption font-semibold ring-1 ${verdict.cls}`}>
-              {verdict.label}
-            </span>
+    <section aria-labelledby="shortlist-review" className="mb-6 bg-surface p-4 ring-1 ring-border sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="shortlist-review" className="text-section font-semibold text-text">
+            Shortlist review{data && <span className="text-small font-normal text-text-muted"> · written by AI</span>}
+          </h2>
+          {!data && (
+            <p className="text-body text-text-muted">
+              Compare {itemCount === 1 ? "this player" : `these ${itemCount} players`} with your squad.
+            </p>
           )}
         </div>
+        <Button variant="secondary" size="sm" disabled={isPending} onClick={() => mutate(!!data)}>
+          {isPending ? <><Spinner size="sm" /> Reviewing…</> : data ? "Update" : error ? "Try again" : "Review"}
+        </Button>
       </div>
-
-      {isFetching && (
-        <div className="flex items-center gap-2 px-4 py-4 text-small text-text-muted">
-          <Spinner size="sm" />
-          Reviewing shortlist…
+      {error && <p className="mt-2 text-body text-danger-text">{getApiError(error, "We couldn't review the shortlist just now.")}</p>}
+      {data && (
+        <div className="mt-3 space-y-4">
+          <KeyFigures figures={data.figures} />
+          {data.summary && <p className="text-body text-text"><AIText>{data.summary}</AIText></p>}
+          {data.missing_positions.length > 0 && (
+            <p className="text-body font-semibold text-warning-text">
+              Your squad also needs: {data.missing_positions.map((p) => `${positionLabel(p).toLowerCase()}s`).join(", ")}
+            </p>
+          )}
+          <ul className="border-t border-rule">{data.players.map((p) => <PlayerRow key={p.player_id} p={p} />)}</ul>
         </div>
       )}
-
-      {error && !isFetching && (
-        <p className="px-4 py-3 text-small text-danger-text">
-          {(error as { response?: { data?: { detail?: string } } }).response?.data?.detail ??
-            "Review failed. Please try again."}
-        </p>
-      )}
-
-      {data && !isFetching && (
-        <div className="divide-y divide-rule-faint">
-          {/* Summary */}
-          <div className="px-4 py-3">
-            <p className="text-small leading-relaxed text-text-muted">{data.summary}</p>
-          </div>
-
-          {/* Top picks + missing positions */}
-          {(data.top_picks.length > 0 || data.missing_positions.length > 0) && (
-            <div className="flex flex-wrap gap-6 px-4 py-3">
-              {data.top_picks.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-caption font-semibold text-text-secondary">
-                    Top picks
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {data.top_picks.map((name) => (
-                      <span
-                        key={name}
-                        className="rounded-md bg-surface-inset px-2 py-0.5 text-caption font-medium text-text ring-1 ring-border"
-                      >
-                        {name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {data.missing_positions.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-caption font-semibold text-warning-text">
-                    Still needed
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {data.missing_positions.map((pos) => (
-                      <span
-                        key={pos}
-                        className="rounded-md bg-warning-bg px-2 py-0.5 text-caption font-medium text-warning-text ring-1 ring-warning-ring"
-                      >
-                        {pos}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Per-player assessments */}
-          {data.player_assessments.length > 0 && (
-            <div>
-              <p className="px-4 pt-3 pb-1 text-caption font-semibold text-text-secondary">
-                Player assessments
-              </p>
-              <ul className="divide-y divide-rule-faint">
-                {data.player_assessments.map((a) => (
-                  <AssessmentRow key={a.player_id} a={a} />
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

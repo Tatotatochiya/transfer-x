@@ -2,16 +2,10 @@ import { useState } from "react";
 
 import { usePlayerFit } from "../../hooks/useAI";
 import { getApiError } from "../../lib/utils";
-import type { FitVerdict } from "../../types/api";
+import { FIT_VERDICT, fitVerdictText } from "../../lib/fit";
 import Button from "../ui/Button";
 import Spinner from "../ui/Spinner";
-
-const VERDICT: Record<FitVerdict, string> = {
-  FILLS_A_GAP: "Fills a gap",
-  UPGRADE: "An upgrade, not a need",
-  COVER: "Cover",
-  NOT_NEEDED: "Not needed",
-};
+import AIText from "./AIText";
 
 /**
  * Would this player help your club? A verdict in words, the one fact behind
@@ -55,8 +49,8 @@ export function PlayerFitCard({ playerId }: { playerId: string }) {
 
       {data && !isFetching && !error && (
         <>
-          <p className={`mt-1 text-headline font-bold ${data.verdict === "FILLS_A_GAP" ? "text-success-text" : "text-text"}`}>
-            {VERDICT[data.verdict]}
+          <p className={`mt-1 text-headline font-bold ${fitVerdictText(data.verdict)}`}>
+            {FIT_VERDICT[data.verdict]}
           </p>
           <p className="mt-0.5 text-body text-text-secondary">{data.reason}</p>
           {points.length > 0 && (
@@ -64,7 +58,7 @@ export function PlayerFitCard({ playerId }: { playerId: string }) {
               {points.map((p) => (
                 <li key={p.text} className="flex gap-2 text-small text-text-secondary">
                   <span className="w-14 shrink-0 font-semibold text-text">{p.side}</span>
-                  <span>{p.text}</span>
+                  <span><AIText>{p.text}</AIText></span>
                 </li>
               ))}
             </ul>

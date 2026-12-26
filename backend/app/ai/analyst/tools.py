@@ -152,11 +152,12 @@ async def get_player(ctx: Ctx, name: str) -> ToolResult:
     club may see them. Several matches come back as candidates."""
     from app.ai.assist import _player_facts, mentioned_players
     from app.players.models import Player, PlayerVisibility
+    from app.players.service import player_name_search_clause
 
     found = await mentioned_players(ctx.db, name, ctx.club)
     if not found:
         # Not a surname match: a looser search, e.g. part of a name.
-        rows = (await ctx.db.execute(select(Player).where(Player.name.ilike(f"%{name.strip()}%")).limit(5))).scalars().all()
+        rows = (await ctx.db.execute(select(Player).where(player_name_search_clause(name)).limit(5))).scalars().all()
         found = [{"player": p.name, "player_id": str(p.id), "path": f"/players/market/{p.id}"} for p in rows]
     out = []
     for m in found[:5]:
@@ -263,6 +264,20 @@ async def squad(ctx: Ctx, position: str | None = None, max_age: int | None = Non
         position=position, min_age=min_age, max_age=max_age,
         contract_ends_within_months=contract_ends_within_months, sort_by=sort_by)),
         ["player", "position", "age", "contract_ends", "wage_weekly", "your_valuation", "listed"])
+
+
+async def squad_by_position(ctx: Ctx) -> ToolResult:
+    """The scout report's table (app/ai/squad.py)."""
+    from app.ai.squad import STATUS_WORDS, by_position, members, usual_form
+
+    table = by_position(await members(ctx.db, ctx.club.id), await usual_form(ctx.db))
+    rows = [{"position": r["position"], "players": r["players"], "playing": r["played_recently"],
+             "average_age": r["average_age"], "contracts_ending": r["contracts_ending_within_12_months"],
+             "form_against_others": r["form_against_the_same_position_at_other_clubs"],
+             "standing": STATUS_WORDS[r["status"]]} for r in table]
+    return ToolResult("squad_by_position", rows, len(rows), {},
+                      ["position", "players", "playing", "average_age", "contracts_ending", "form_against_others", "standing"],
+                      note="playing: in form data from recent matches; contracts ending within 12 months")
 
 
 async def money(ctx: Ctx) -> ToolResult:
@@ -427,6 +442,10 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
              "position": _POS, "min_age": _INT, "max_age": _INT, "contract_ends_within_months": _INT,
              "sort_by": {"type": "string", "enum": ["wage", "age", "contract_end", "valuation", "name"]},
              "limit": _LIM}}, squad),
+    Tool("squad_by_position", "How the asking club stands in each position, counted by TransferEx: players, how many "
+         "are playing, average age, contracts ending, form against the same position at other clubs, and a status. "
+         "Always use it for 'where are we short', 'which position should we strengthen', 'how is our squad balanced'.",
+         {"type": "object", "properties": {}}, squad_by_position),
     Tool("money", "The asking club's budget now: transfer budget, held for open offers, committed, remaining, wage room.",
          {"type": "object", "properties": {}}, money),
     Tool("transfers", "Every player the club is buying or selling now (the Transfers board): stage, other club, "

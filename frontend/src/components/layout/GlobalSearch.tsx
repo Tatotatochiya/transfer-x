@@ -8,6 +8,7 @@ import { useAIStatus, useAsk } from "../../hooks/useAssistant";
 import { useAuth } from "../../hooks/useAuth";
 import { getApiError } from "../../lib/utils";
 import FallbackImage from "../ui/FallbackImage";
+import AIText from "../ai/AIText";
 import Icon from "./Icon";
 
 interface SearchResults {
@@ -167,7 +168,7 @@ export default function GlobalSearch() {
           {ask.data && (
             <div className="border-b border-rule px-4 py-3">
               <p className="text-caption font-semibold text-text-muted">{ask.data.proposal ? "Ready to check" : "Answer · written by AI"}</p>
-              <p className="mt-1 text-body leading-snug text-text">{ask.data.answer}</p>
+              <p className="mt-1 text-body leading-snug text-text"><AIText>{ask.data.answer}</AIText></p>
               {ask.data.proposal && (
                 // Checked on the server; opens the form filled in. Nothing is sent from here.
                 <button
