@@ -198,7 +198,7 @@ Each row also has `shortlisted`: whether he is on any of the club's shortlists.
 | Offer open, their move | "Waiting for {club} to reply" |
 | Offer countered, your move | "{Club} replied with £{x}m — your turn" |
 | Deal AGREEMENT | "Fee agreed" |
-| AGENT_NEGOTIATION, PERSONAL_TERMS | "Medical and personal terms", with the current `deal_steps` label as the hint |
+| AGENT_NEGOTIATION, PERSONAL_TERMS | "Medical and personal terms", with the current `deal_steps` label as the hint, or "Waiting for the agent" or "Waiting for the player" when the step is theirs |
 | PAPERWORK, CONFIRMED | "Paperwork", with the current `deal_steps` label as the hint |
 | COMPLETED | "Signed" |
 | Collapsed, rejected, withdrawn | Final step "Deal ended — {reason}" |
