@@ -29,9 +29,9 @@ it("is five words, with the active one marked and the count on Transfers", () =>
   expect(active).toHaveClass("before:bg-accent", "min-h-11");
 });
 
-it("is hidden on an offer, a deal and a player, which have their own buttons and a Back link", () => {
-  for (const path of ["/offers/abc", "/deals/abc", "/deals/abc/", "/players/market/abc"]) expect(hasBottomTabs(path)).toBe(false);
-  for (const path of ["/offers/new", "/players/market", "/dashboard", "/board", "/sales/abc", "/club/finance", "/deals/abc/print"]) {
+it("is hidden on an offer, a deal, a player and an open conversation, which have their own buttons and a Back link", () => {
+  for (const path of ["/offers/abc", "/deals/abc", "/deals/abc/", "/players/market/abc", "/messages/offer/abc"]) expect(hasBottomTabs(path)).toBe(false);
+  for (const path of ["/offers/new", "/players/market", "/dashboard", "/messages", "/board", "/sales/abc", "/club/finance", "/deals/abc/print"]) {
     expect(hasBottomTabs(path)).toBe(true);
   }
 });

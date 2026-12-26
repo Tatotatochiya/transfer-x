@@ -17,6 +17,7 @@ import TwoFactorPrompt from "./TwoFactorPrompt";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import { useAuthStore } from "../../store/auth";
 import { everythingWaiting, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
+import { useUnreadConversations } from "../../hooks/useConversations";
 import { markOpenedFromUrl, setAppBadge, syncSubscription } from "../../lib/push";
 
 interface AppShellProps {
@@ -47,6 +48,9 @@ export default function AppShell({ children }: AppShellProps) {
     if (dashboard) setAppBadge(everythingWaiting(dashboard.waiting_on_you));
   }, [dashboard]);
 
+  // On the menu button below 1024px: Messages is in the menu, not in a tab.
+  const unreadMessages = useUnreadConversations(isAuthenticated && userType === "CLUB" && hasClub);
+
   // Close mobile menu on route change
   useEffect(() => {
     setMobileOpen(false);
@@ -65,11 +69,16 @@ export default function AppShell({ children }: AppShellProps) {
         <button
           type="button"
           onClick={() => setMobileOpen((o) => !o)}
-          aria-label="Toggle menu"
+          aria-label={unreadMessages > 0 ? `Toggle menu, ${unreadMessages} unread in Messages` : "Toggle menu"}
           aria-expanded={mobileOpen}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-inset transition-colors"
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-inset transition-colors"
         >
           <Icon name={mobileOpen ? "x" : "menu"} />
+          {unreadMessages > 0 && !mobileOpen && (
+            <span aria-hidden className="absolute right-0 top-0.5 flex h-4 min-w-4 items-center justify-center bg-text-secondary px-1 text-caption font-bold leading-none text-surface tabular-nums">
+              {unreadMessages > 99 ? "99+" : unreadMessages}
+            </span>
+          )}
         </button>
         <span className="inline-flex shrink-0">
           <TransferExLogo size={20} />

@@ -47,6 +47,15 @@ describe("useWebSocket", () => {
     expect(keys).toContain(JSON.stringify(["reminders", "deal", "d1"]));
   });
 
+  it("an alert also refreshes the open conversation, the Messages page and its count", () => {
+    const qc = new QueryClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    renderHook(() => useWebSocket(), { wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider> });
+    FakeSocket.last.onmessage?.({ data: JSON.stringify({ type: "NOTIFICATION" }) });
+    const keys = spy.mock.calls.map(([f]) => JSON.stringify((f as { queryKey: unknown }).queryKey));
+    expect(keys).toEqual(expect.arrayContaining(['["notifications"]', '["conversation"]', '["conversations"]']));
+  });
+
   it("an expired token (4001) refreshes it once; a sign-out (4003) doesn't (TX-16)", () => {
     vi.useFakeTimers();
     refresh.mockClear();

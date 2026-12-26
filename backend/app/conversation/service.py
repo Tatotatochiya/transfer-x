@@ -12,23 +12,23 @@ of those kept its own messages, with its own visibility rules:
 This module reads all of them as one conversation, in order, filtered by
 those same rules and with an anonymous buyer masked the same way. While a
 buyer is hidden, what it said by name is a separate conversation: side by
-side, the two would name it (`_split_hidden`). Posting
+side, the two would name it (`_side_of`). Posting
 goes through each system's own function, so its notifications, audit and
 permission checks are unchanged. The storage stays where it is until the
 old pages are retired (ADR 0008, decision 4).
 """
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth.models import User
 from app.conversation.models import ConversationRead
 from app.common.masking import buyer_is_masked, masked_name
-from app.deals.models import Deal, DealStatus
+from app.deals.models import Deal, DealStage, DealStatus, DealType
 from app.enquiries.models import Enquiry, EnquiryStatus
 from app.offers.models import Offer, OfferMessage, OfferStatus
 
@@ -57,6 +57,7 @@ class Transfer:
     enquiries: list = field(default_factory=list)
     offers: list = field(default_factory=list)
     deals: list = field(default_factory=list)
+    hidden: bool = False  # the conversation the buyer had while hidden (see _side_of)
 
     @property
     def viewer_is_buyer(self) -> bool:
@@ -111,53 +112,58 @@ async def resolve(
         conds.append(col_seller == seller if seller is not None else col_seller.is_(None))
         return conds
 
-    # Fresh rows every time: after a post, this session may still hold the
-    # offer or enquiry with its messages as they were before it.
     t = Transfer(player_id=player_id, buyer_club_id=buyer, seller_club_id=seller, viewer_club_id=viewer_club_id)
-    t.enquiries = list((await db.execute(
-        select(Enquiry).where(*same(Enquiry.player_id, Enquiry.from_club_id, Enquiry.to_club_id))
+    t.enquiries, t.offers, t.deals = await _items(db, same)
+    return _side_of(t, _hidden(anchor, t))
+
+
+async def _items(db: AsyncSession, where) -> tuple[list, list, list]:
+    """The enquiries, sent offers and deals matching `where(player, buyer,
+    seller columns)`, oldest first, with what reading their messages needs.
+
+    Fresh rows every time: after a post, this session may still hold the
+    offer or enquiry with its messages as they were before it."""
+    fresh = {"populate_existing": True}
+    enquiries = (await db.execute(
+        select(Enquiry).where(*where(Enquiry.player_id, Enquiry.from_club_id, Enquiry.to_club_id))
         .options(selectinload(Enquiry.messages), selectinload(Enquiry.from_club), selectinload(Enquiry.to_club))
-        .order_by(Enquiry.created_at)
-        .execution_options(populate_existing=True)
-    )).scalars())
-    t.offers = list((await db.execute(
-        select(Offer).where(*same(Offer.player_id, Offer.from_club_id, Offer.to_club_id), Offer.status != OfferStatus.DRAFT)
+        .order_by(Enquiry.created_at).execution_options(**fresh)
+    )).scalars()
+    offers = (await db.execute(
+        select(Offer).where(*where(Offer.player_id, Offer.from_club_id, Offer.to_club_id), Offer.status != OfferStatus.DRAFT)
         .options(selectinload(Offer.messages).selectinload(OfferMessage.sender_club),
                  selectinload(Offer.from_club), selectinload(Offer.to_club))
-        .order_by(Offer.created_at)
-        .execution_options(populate_existing=True)
-    )).scalars())
-    t.deals = list((await db.execute(
-        select(Deal).where(*same(Deal.player_id, Deal.buyer_club_id, Deal.seller_club_id))
+        .order_by(Offer.created_at).execution_options(**fresh)
+    )).scalars()
+    deals = (await db.execute(
+        select(Deal).where(*where(Deal.player_id, Deal.buyer_club_id, Deal.seller_club_id))
         .options(selectinload(Deal.buyer_club), selectinload(Deal.seller_club))
-        .order_by(Deal.created_at)
-        .execution_options(populate_existing=True)
-    )).scalars())
-    _split_hidden(t, anchor)
-    return t
+        .order_by(Deal.created_at).execution_options(**fresh)
+    )).scalars()
+    return list(enquiries), list(offers), list(deals)
 
 
-def _split_hidden(t: Transfer, anchor) -> None:
-    """Keep only what belongs with `anchor`: everything the buyer said while
-    hidden from the seller, or everything said by name. Together they would
-    tell the seller who the hidden club is. Both clubs get the same split, so
-    a reply never lands in a conversation the other club isn't looking at.
+def _hidden(item, t: Transfer) -> bool:
+    """Whether the buyer said this while hidden from the seller. A deal names
+    the buyer, so everything from before one no longer counts as hidden."""
+    if isinstance(item, Deal):
+        return False
+    if isinstance(item, Offer) and not buyer_is_masked(item, t.seller_club_id):
+        return False
+    return bool(item.is_anonymous) and not any(_aware(d.created_at) >= _aware(item.created_at) for d in t.deals)
 
-    A deal names the buyer, so it joins up everything from before it."""
-    deal_dates = [_aware(d.created_at) for d in t.deals]
 
-    def hidden(item) -> bool:
-        if isinstance(item, Deal):
-            return False
-        if isinstance(item, Offer) and not buyer_is_masked(item, t.seller_club_id):
-            return False
-        return bool(item.is_anonymous) and not any(d >= _aware(item.created_at) for d in deal_dates)
-
-    side = hidden(anchor)
-    t.enquiries = [e for e in t.enquiries if hidden(e) == side]
-    t.offers = [o for o in t.offers if hidden(o) == side]
-    if side:
-        t.deals = []
+def _side_of(t: Transfer, hidden: bool) -> Transfer:
+    """One of the transfer's two conversations: what the buyer said while
+    hidden, or everything said by name. Together they would tell the seller
+    who the hidden club is. Both clubs get the same split, so a reply never
+    lands in a conversation the other club isn't looking at."""
+    return replace(
+        t, hidden=hidden,
+        enquiries=[e for e in t.enquiries if _hidden(e, t) == hidden],
+        offers=[o for o in t.offers if _hidden(o, t) == hidden],
+        deals=[] if hidden else t.deals,
+    )
 
 
 async def _negotiation_for(db: AsyncSession, deal):
@@ -170,84 +176,110 @@ async def _negotiation_for(db: AsyncSession, deal):
 
 
 async def messages(db: AsyncSession, t: Transfer, viewer: User) -> list[dict]:
-    from app.agents.models import NegotiationMessage, NegotiationThread
+    return (await messages_for(db, [t], viewer))[0]
+
+
+async def messages_for(db: AsyncSession, transfers: list[Transfer], viewer: User) -> list[list[dict]]:
+    """Each transfer's messages that the viewer's club may read, oldest first.
+    The one place that decides it, for an open conversation and the Messages
+    page alike; all the transfers' messages come in the same few queries."""
+    from app.agents.models import AgentNegotiation, NegotiationMessage, NegotiationThread
+    from app.agents.negotiation_messages import sender_label
     from app.deals import room_service
     from app.deals.room_models import CommentAudience, DealComment
 
-    out: list[dict] = []
-    me = str(t.viewer_club_id)
-
-    for e in t.enquiries:
-        for m in e.messages or []:
-            mine = str(m.sender_club_id) == me
-            if mine:
-                who = "You"
-            elif str(m.sender_club_id) == str(e.from_club_id) and e.is_anonymous:
-                who = masked_name(e.from_club)
-            else:
-                club = e.from_club if str(m.sender_club_id) == str(e.from_club_id) else e.to_club
-                who = club.name if club else "The other club"
-            out.append(dict(id=m.id, source="enquiry", audience="both_clubs", author=who, mine=mine,
-                            body=m.body, created_at=m.created_at, context="Enquiry", anonymous=bool(e.is_anonymous)))
-
-    for o in t.offers:
-        context = "Offer"
-        for m in o.messages or []:
-            mine = str(m.sender_club_id) == me
-            if mine:
-                who = "You"
-            elif str(m.sender_club_id) == str(o.from_club_id) and buyer_is_masked(o, t.viewer_club_id):
-                who = masked_name(o.from_club)
-            else:
-                who = m.sender_club.name if m.sender_club else "The other club"
-            out.append(dict(id=m.id, source="offer", audience="both_clubs", author=who, mine=mine,
-                            body=m.body, created_at=m.created_at, context=context, anonymous=bool(o.is_anonymous)))
-
-    viewer_members = None
-    for d in t.deals:
-        visible = room_service.visible_audiences(d, t.viewer_club_id, False)
-        comments = (await db.execute(
-            select(DealComment).where(DealComment.deal_id == d.id, DealComment.audience.in_(visible))
+    deals = {d.id: (d, t) for t in transfers for d in t.deals}
+    comments: dict[uuid.UUID, list] = {}
+    agent_messages: dict[uuid.UUID, list] = {}
+    colleagues: set[str] = set()
+    if deals:
+        for c in (await db.execute(
+            select(DealComment).where(DealComment.deal_id.in_(deals))
             .options(selectinload(DealComment.author)).order_by(DealComment.created_at)
-        )).scalars().all()
-        if comments and viewer_members is None:
-            from app.notifications import service as notif_service
-
-            viewer_members = {str(u) for u in await notif_service.club_member_user_ids(db, t.viewer_club_id)}
-        for c in comments:
-            mine = c.author_user_id is not None and str(c.author_user_id) == str(viewer.id)
-            if mine:
-                who = "You"
-            elif c.author is not None and str(c.author_user_id) in (viewer_members or set()):
-                # A colleague: by name, which only their own club sees.
-                who = c.author.display_label
-            else:
-                who = await room_service.label_for_user(db, c.author_user_id) or "Someone"
-            out.append(dict(
-                id=c.id, source="deal", mine=mine, author=who, body=c.body, created_at=c.created_at, context="Deal",
-                audience="deal_everyone" if c.audience == CommentAudience.SHARED else "our_club",
-            ))
+        )).scalars():
+            deal, t = deals[c.deal_id]
+            if c.audience in room_service.visible_audiences(deal, t.viewer_club_id, False):
+                comments.setdefault(c.deal_id, []).append(c)
         # The commission talks: the buying club's and the agent's, never the
         # selling club's (agents/negotiation_messages.resolve_allowed_threads).
-        neg = await _negotiation_for(db, d) if t.viewer_is_buyer else None
-        if neg is not None:
-            from app.agents.negotiation_messages import sender_label
-
-            msgs = (await db.execute(
-                select(NegotiationMessage).where(NegotiationMessage.negotiation_id == neg.id,
-                                                 NegotiationMessage.thread == NegotiationThread.CLUB_SIDE)
+        buying = [deal_id for deal_id, (_, t) in deals.items() if t.viewer_is_buyer]
+        if buying:
+            for m, deal_id in (await db.execute(
+                select(NegotiationMessage, AgentNegotiation.deal_id)
+                .join(AgentNegotiation, AgentNegotiation.id == NegotiationMessage.negotiation_id)
+                .where(AgentNegotiation.deal_id.in_(buying), NegotiationMessage.thread == NegotiationThread.CLUB_SIDE)
                 .options(selectinload(NegotiationMessage.sender)).order_by(NegotiationMessage.created_at)
-            )).scalars().all()
-            for m in msgs:
-                mine = m.sender_user_id is not None and str(m.sender_user_id) == str(viewer.id)
-                who = "You" if mine else (await sender_label(db, m.sender) if m.sender else "Someone").replace(" — ", ": ")
-                out.append(dict(id=m.id, source="agent", audience="with_agent", author=who, mine=mine,
-                                body=m.body, created_at=m.created_at, context="Agent negotiation"))
+            )).all():
+                agent_messages.setdefault(deal_id, []).append(m)
+        if comments:
+            from app.notifications import service as notif_service
 
-    out.sort(key=lambda m: _aware(m["created_at"]))
-    for m in out:
-        m["audience_label"] = AUDIENCE_LABEL[m["audience"]]
-    return out
+            colleagues = {str(u) for u in await notif_service.club_member_user_ids(db, transfers[0].viewer_club_id)}
+
+    names: dict[tuple, str] = {}
+
+    async def comment_author(c) -> str:
+        if c.author is not None and str(c.author_user_id) in colleagues:
+            return c.author.display_label  # a colleague: by name, which only their own club sees
+        key = ("deal", c.author_user_id)
+        if key not in names:
+            names[key] = await room_service.label_for_user(db, c.author_user_id) or "Someone"
+        return names[key]
+
+    async def agent_thread_author(m) -> str:
+        key = ("agent", m.sender_user_id)
+        if key not in names:
+            names[key] = (await sender_label(db, m.sender) if m.sender else "Someone").replace(" — ", ": ")
+        return names[key]
+
+    def is_viewer(user_id) -> bool:
+        return user_id is not None and str(user_id) == str(viewer.id)
+
+    result = []
+    for t in transfers:
+        out: list[dict] = []
+        me = str(t.viewer_club_id)
+        for e in t.enquiries:
+            for m in e.messages or []:
+                mine = str(m.sender_club_id) == me
+                if mine:
+                    who = "You"
+                elif str(m.sender_club_id) == str(e.from_club_id) and e.is_anonymous:
+                    who = masked_name(e.from_club)
+                else:
+                    club = e.from_club if str(m.sender_club_id) == str(e.from_club_id) else e.to_club
+                    who = club.name if club else "The other club"
+                out.append(dict(id=m.id, source="enquiry", audience="both_clubs", author=who, mine=mine,
+                                body=m.body, created_at=m.created_at, context="Enquiry", anonymous=bool(e.is_anonymous)))
+        for o in t.offers:
+            for m in o.messages or []:
+                mine = str(m.sender_club_id) == me
+                if mine:
+                    who = "You"
+                elif str(m.sender_club_id) == str(o.from_club_id) and buyer_is_masked(o, t.viewer_club_id):
+                    who = masked_name(o.from_club)
+                else:
+                    who = m.sender_club.name if m.sender_club else "The other club"
+                out.append(dict(id=m.id, source="offer", audience="both_clubs", author=who, mine=mine,
+                                body=m.body, created_at=m.created_at, context="Offer", anonymous=bool(o.is_anonymous)))
+        for d in t.deals:
+            for c in comments.get(d.id, []):
+                mine = is_viewer(c.author_user_id)
+                out.append(dict(
+                    id=c.id, source="deal", mine=mine, author="You" if mine else await comment_author(c),
+                    body=c.body, created_at=c.created_at, context="Deal",
+                    audience="deal_everyone" if c.audience == CommentAudience.SHARED else "our_club",
+                ))
+            for m in agent_messages.get(d.id, []):
+                mine = is_viewer(m.sender_user_id)
+                out.append(dict(id=m.id, source="agent", audience="with_agent", mine=mine,
+                                author="You" if mine else await agent_thread_author(m),
+                                body=m.body, created_at=m.created_at, context="Agent negotiation"))
+        out.sort(key=lambda m: _aware(m["created_at"]))
+        for m in out:
+            m["audience_label"] = AUDIENCE_LABEL[m["audience"]]
+        result.append(out)
+    return result
 
 
 async def post_options(db: AsyncSession, t: Transfer) -> list[str]:
@@ -343,15 +375,25 @@ def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
+async def _read_marks(db: AsyncSession, viewer: User, player_id: uuid.UUID | None = None) -> dict[tuple, datetime]:
+    q = select(ConversationRead).where(ConversationRead.user_id == viewer.id)
+    if player_id is not None:
+        q = q.where(ConversationRead.player_id == player_id)
+    rows = (await db.execute(q)).scalars()
+    return {(str(r.player_id), str(r.buyer_club_id), r.anonymous): _aware(r.read_at) for r in rows}
+
+
+def _unread(t: Transfer, msgs: list[dict], marks: dict[tuple, datetime]) -> int:
+    never = datetime.now(timezone.utc) - UNREAD_WINDOW
+    since = {a: marks.get((str(t.player_id), str(t.buyer_club_id), a), never) for a in (False, True)}
+    return sum(1 for m in msgs if not m["mine"] and _aware(m["created_at"]) > since[m.get("anonymous", False)])
+
+
 async def unread_count(db: AsyncSession, t: Transfer, viewer: User, msgs: list[dict]) -> int:
     """Messages the viewer didn't write, since they last read this
     conversation: the other club's, and on deal messages a colleague's too
     (offer and enquiry messages are the club's, so a colleague's are "mine")."""
-    since = {}
-    for anonymous in (False, True):
-        row = await db.get(ConversationRead, (viewer.id, t.player_id, t.buyer_club_id, anonymous))
-        since[anonymous] = _aware(row.read_at) if row else datetime.now(timezone.utc) - UNREAD_WINDOW
-    return sum(1 for m in msgs if not m["mine"] and _aware(m["created_at"]) > since[m.get("anonymous", False)])
+    return _unread(t, msgs, await _read_marks(db, viewer, t.player_id))
 
 
 async def mark_read(db: AsyncSession, t: Transfer, viewer: User) -> None:
@@ -370,3 +412,120 @@ async def mark_read(db: AsyncSession, t: Transfer, viewer: User) -> None:
                                     anonymous=anonymous, read_at=at))
         else:
             row.read_at = at
+    await _mark_alerts_read(db, t, viewer)
+
+
+async def _mark_alerts_read(db: AsyncSession, t: Transfer, viewer: User) -> None:
+    """The alerts that said these messages had come, so nobody has to clear
+    the same news twice. Offers and deals send other news under the same
+    types (a counter taken back, a commission proposal); only a message's
+    alert has a Reply button, and the rest stay unread."""
+    from app.notifications.models import Notification
+    from app.notifications.models import NotificationType as T
+
+    links = ([f"/enquiries/{e.id}" for e in t.enquiries] + [f"/offers/{o.id}" for o in t.offers]
+             + [f"/deals/{d.id}" for d in t.deals])
+    alerts = (await db.execute(select(Notification).where(
+        Notification.recipient_user_id == viewer.id, Notification.is_read.is_(False), Notification.link.in_(links),
+        Notification.type.in_([T.ENQUIRY_RECEIVED, T.ENQUIRY_REPLIED, T.OFFER_MESSAGE, T.NEGOTIATION_MESSAGE]),
+    ))).scalars().all()
+    ids = [n.id for n in alerts if n.type in (T.ENQUIRY_RECEIVED, T.ENQUIRY_REPLIED)
+           or any(a.get("action") == "reply" for a in n.actions_json or [])]
+    if ids:
+        await db.execute(update(Notification).where(Notification.id.in_(ids)).values(is_read=True))
+
+
+# ── Every conversation (the Messages page) ────────────────────────────────────
+
+LIST_LIMIT = 500
+_OFFER_STATUS = {
+    OfferStatus.SENT: "Offer open", OfferStatus.COUNTERED: "Offer countered", OfferStatus.ACCEPTED: "Offer accepted",
+    OfferStatus.REJECTED: "Offer rejected", OfferStatus.WITHDRAWN: "Offer withdrawn", OfferStatus.EXPIRED: "Offer expired",
+}
+_STAGE_STATUS = {
+    DealStage.AGREEMENT: "Fee agreed", DealStage.AGENT_NEGOTIATION: "Agent commission",
+    DealStage.PERSONAL_TERMS: "Personal terms", DealStage.PAPERWORK: "Paperwork", DealStage.CONFIRMED: "Paperwork",
+    DealStage.COMPLETED: "Transfer complete",
+}
+
+
+async def _all_transfers(db: AsyncSession, club_id: uuid.UUID) -> list[Transfer]:
+    """Every conversation the club is in: one per transfer, or two where the
+    buyer has written both by name and while hidden."""
+    enquiries, offers, deals = await _items(db, lambda _player, buyer, seller: [or_(buyer == club_id, seller == club_id)])
+    whole: dict[tuple, Transfer] = {}
+
+    def of(player, buyer, seller) -> Transfer:
+        return whole.setdefault((player, buyer, seller), Transfer(
+            player_id=player, buyer_club_id=buyer, seller_club_id=seller, viewer_club_id=club_id))
+
+    for e in enquiries:
+        of(e.player_id, e.from_club_id, e.to_club_id).enquiries.append(e)
+    for o in offers:
+        of(o.player_id, o.from_club_id, o.to_club_id).offers.append(o)
+    for d in deals:
+        of(d.player_id, d.buyer_club_id, d.seller_club_id).deals.append(d)
+    sides = [_side_of(t, hidden) for t in whole.values() for hidden in (False, True)]
+    return [t for t in sides if t.enquiries or t.offers or t.deals]
+
+
+async def unread_conversations(db: AsyncSession, club_id: uuid.UUID, viewer: User) -> int:
+    """How many conversations have something new for the viewer: the menu's count."""
+    transfers = await _all_transfers(db, club_id)
+    marks = await _read_marks(db, viewer)
+    return sum(1 for t, msgs in zip(transfers, await messages_for(db, transfers, viewer)) if _unread(t, msgs, marks))
+
+
+async def list_conversations(db: AsyncSession, club_id: uuid.UUID, viewer: User) -> dict:
+    """The Messages page: every conversation with something said in it, newest first."""
+    from app.players.models import Player
+
+    transfers = await _all_transfers(db, club_id)
+    marks = await _read_marks(db, viewer)
+    rows = [(t, msgs) for t, msgs in zip(transfers, await messages_for(db, transfers, viewer)) if msgs]
+    rows.sort(key=lambda r: _aware(r[1][-1]["created_at"]), reverse=True)
+    total, rows = len(rows), rows[:LIST_LIMIT]
+    players = {p.id: p for p in (await db.execute(
+        select(Player).where(Player.id.in_({t.player_id for t, _ in rows})))).scalars()} if rows else {}
+    return {"total": total, "items": [_row(t, msgs, players.get(t.player_id), marks) for t, msgs in rows]}
+
+
+def _row(t: Transfer, msgs: list[dict], player, marks: dict[tuple, datetime]) -> dict:
+    # Opens at its furthest point: the live deal, offer or enquiry, else the last of them.
+    items = sorted([*t.enquiries, *t.offers, *t.deals], key=lambda i: _aware(i.created_at))
+    anchor = t.live_deal or t.open_offer or t.open_enquiry or items[-1]
+    kind = _kind(anchor)
+    if kind == "deal":
+        status = "Deal collapsed" if anchor.status == DealStatus.COLLAPSED else _STAGE_STATUS[anchor.stage]
+    elif kind == "offer":
+        status = _OFFER_STATUS[anchor.status]
+    else:
+        status = "Enquiry open" if anchor.status == EnquiryStatus.OPEN else "Enquiry closed"
+    buyer = anchor.buyer_club if kind == "deal" else anchor.from_club
+    seller = anchor.seller_club if kind == "deal" else anchor.to_club
+    other = seller if t.viewer_is_buyer else buyer
+    masked = t.hidden and not t.viewer_is_buyer
+    last = msgs[-1]
+    return dict(
+        kind=kind, entity_id=anchor.id, link=f"/{_PATH[kind]}/{anchor.id}",
+        # Any of these opens this same conversation, so an older link still finds its row.
+        refs=[f"{_kind(i)}/{i.id}" for i in items],
+        side="BUYING" if t.viewer_is_buyer else "SELLING",
+        is_loan=getattr(anchor, "deal_type", None) == DealType.LOAN,
+        player_id=t.player_id, player_name=player.name if player else "Player",
+        player_photo_url=player.photo_url if player else None,
+        club_id=None if masked or other is None else other.id,
+        club_name=masked_name(buyer) if masked else other.name if other else None,
+        club_crest_url=None if masked or other is None else other.crest_url,
+        anonymous=t.hidden, status=status, unread=_unread(t, msgs, marks),
+        last_author=last["author"], last_mine=last["mine"], last_at=last["created_at"],
+        last_body=" ".join(last["body"].split())[:160],
+        last_audience_label=last["audience_label"] if last["audience"] in ("our_club", "with_agent") else None,
+    )
+
+
+_PATH = {"enquiry": "enquiries", "offer": "offers", "deal": "deals"}
+
+
+def _kind(item) -> str:
+    return "deal" if isinstance(item, Deal) else "offer" if isinstance(item, Offer) else "enquiry"

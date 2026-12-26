@@ -57,6 +57,12 @@ Agents and players keep the deal room's message view and the negotiation threads
 
 ## Update, 2026-12-26: hidden buyers, the agent thread, and alerts
 
-- **A hidden buyer has two conversations.** Merging what a club said by name with its anonymous offer named it to the seller. Until a deal, the anonymous messages and the named ones are read apart, by both clubs, so a reply never lands where the other club isn't looking (`_split_hidden`). `conversation_reads.anonymous` keeps their read marks apart too.
+- **A hidden buyer has two conversations.** Merging what a club said by name with its anonymous offer named it to the seller. Until a deal, the anonymous messages and the named ones are read apart, by both clubs, so a reply never lands where the other club isn't looking (`_side_of`). `conversation_reads.anonymous` keeps their read marks apart too.
 - **The agent's club thread is the buying club's only.** The conversation used to show it to the selling club, against the thread's own rule.
 - **Every deal message alerts whoever it's for** (`deals/room_service.comment_readers`), not only the people it mentions.
+
+## Update, 2026-12-26: the Messages page
+
+- **The list uses the same code as an open conversation.** `GET /conversations` loads the club's enquiries, offers and deals, groups them with `_side_of`, and reads their messages through `messages_for`, which `GET /conversation` uses too. There is one place that decides who may read what, so the list can't show more than the conversation does. A hidden buyer is a row of its own, without the club's id or crest.
+- **It's worked out on each request**, in about twenty queries (10 to 25 ms on the local copy; plus a few for each person outside the club who wrote on a deal) however many conversations there are, but it reads all of the club's messages. That suits the volumes now; a club with thousands would need the last message and unread count stored. The page lists the 500 most recent, and searches and filters those in the browser.
+- **Marking a conversation read also marks its message alerts read**, but not other news sent under the same alert types (a counter taken back): message alerts are the ones with a Reply button.

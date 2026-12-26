@@ -9,6 +9,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import TransferExLogo from "../brand/TransferExLogo";
 import Icon from "./Icon";
 import SellPlayerLink from "./SellPlayerLink";
+import { useUnreadConversations } from "../../hooks/useConversations";
 import { countByKind, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
 import type { UserType } from "../../types/api";
 
@@ -142,6 +143,8 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         { label: "Dashboard", to: "/dashboard" },
         // Every player the club is buying or selling, once (product ADR 0008).
         { label: "Transfers", to: "/board" },
+        // Everything said on them, in one list.
+        { label: "Messages", to: "/messages" },
         // Ask TransferEx as an analyst (AI analyst spec, Phase A).
         { label: "Ask TransferEx", to: "/ask" },
       ],
@@ -181,7 +184,7 @@ const ROW_QUIET = "text-text-secondary hover:bg-surface-inset";
 // The active page: a tint, and a bar down its left edge.
 const ROW_ACTIVE = "bg-accent-bg font-semibold text-selected-text before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-accent";
 
-function SidebarLink({ item, waiting = 0 }: { item: NavItem; waiting?: number }) {
+function SidebarLink({ item, waiting = 0, unread = 0 }: { item: NavItem; waiting?: number; unread?: number }) {
   return (
     <NavLink
       to={item.to}
@@ -195,6 +198,15 @@ function SidebarLink({ item, waiting = 0 }: { item: NavItem; waiting?: number })
           aria-label={`${waiting} waiting on you`}
         >
           {waiting > 99 ? "99+" : waiting}
+        </span>
+      )}
+      {/* Grey: news, not something waiting on you. */}
+      {unread > 0 && (
+        <span
+          className="ml-auto flex h-5 min-w-5 items-center justify-center bg-text-secondary px-1 text-caption font-bold text-surface leading-none tabular-nums"
+          aria-label={`${unread} unread`}
+        >
+          {unread > 99 ? "99+" : unread}
         </span>
       )}
     </NavLink>
@@ -370,6 +382,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   // B2: one aggregate call, counted per section. Club accounts only — agents
   // and player accounts have no club dashboard, and asking for one 403s.
   const { data: dashboard } = useClubDashboard(isAuthenticated && userType === "CLUB" && hasClub);
+  const unreadMessages = useUnreadConversations(isAuthenticated && userType === "CLUB" && hasClub);
   // Everything a transfer is waiting on shows on the Transfers board
   // (product ADR 0008); approvals keep their own page.
   const waitingByRoute: Record<string, number> = {
@@ -428,7 +441,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                 </p>
                 <div className="flex flex-col">
                   {group.items.map((item) => (
-                    <SidebarLink key={item.to} item={item} waiting={waitingByRoute[item.to] ?? 0} />
+                    <SidebarLink key={item.to} item={item} waiting={waitingByRoute[item.to] ?? 0}
+                      unread={item.to === "/messages" ? unreadMessages : 0} />
                   ))}
                   {/* In the top bar from 1024px. */}
                   {group.title === "Club" && <SellPlayerLink className={`${ROW} ${ROW_QUIET} ${FOCUS} lg:hidden`} />}

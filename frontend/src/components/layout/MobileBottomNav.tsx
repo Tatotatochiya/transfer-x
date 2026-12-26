@@ -11,8 +11,8 @@ const TABS = [
   { to: "/ask", label: "Ask" },
 ];
 
-/** An offer, a deal and a player: one job each, with a Back link, and their own buttons at the bottom. */
-const NO_TABS = /^\/(offers\/(?!new\/?$)|deals\/|players\/market\/)[^/]+\/?$/;
+/** An offer, a deal, a player and an open conversation: one job each, with a Back link, and their own buttons at the bottom. */
+const NO_TABS = /^\/(offers\/(?!new\/?$)|deals\/|players\/market\/|messages\/[^/]+\/)[^/]+\/?$/;
 export const hasBottomTabs = (pathname: string) => !NO_TABS.test(pathname);
 
 /**

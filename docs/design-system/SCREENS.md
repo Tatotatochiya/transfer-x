@@ -26,6 +26,7 @@ colours are tokens, both from `TOKENS.md`. A page that isn't listed follows the
 - Item: words only, no icon. 32px tall on desktop, 48px in the drawer. Active: `accent-bg`,
   `selected-text`, 600, and a 3px `accent` bar down its left edge.
 - Count of what's waiting on you: a blue square, `on-accent` on `accent`. Nothing at zero.
+  On Messages the count is conversations with something new, in grey: news, not something to act on.
 - Footer: the account button (crest, club name, role) and its menu.
 
 **Desktop top bar** — 56px: "Sell a player" (clubs that can trade), "Alerts 13", search.
@@ -54,6 +55,16 @@ From the [app refresh](../feature_spec/app-refresh/README.md#3-shared-pieces). U
 | Against the model | `components/players/FairValueBadge`, `lib/modelGap` | "5.7% over model": green or amber from 2%, from the viewer's side. Range, confidence and date are in the breakdown |
 | Selected chip or segment | `components/ui/selected` | `accent-bg`, an `accent` ring, `selected-text` |
 | Tabs | `components/ui/Tabs` | Text with a 3px line under the active one; counts are plain text |
+
+## Messages
+
+Route: `/messages`, and `/messages/{enquiry|offer|deal}/{id}` for an open one. Clubs only.
+
+- **A row a conversation**, newest first: photo and name with the time ("14:32" today, "12 Dec" before), "Buying from Leeds", the last message on one line ("You: …" when it's yours; the other club isn't named twice), "2 new" on grey, then where the transfer is ("Offer open", "Paperwork") and who could read the message when that isn't both clubs.
+- A search box, and All · Unread · Buying · Selling. The open conversation stays listed under Unread.
+- **From 1024px** the list (380px) sits beside the open conversation; nothing is opened for you, because opening marks it read. **Below that** the conversation takes the page, with "← All messages" and no tabs.
+- The open one links to the player, the club (never a hidden one) and "Open the offer →". The conversation itself is the same panel as on the offer, enquiry and deal pages.
+- It doesn't say whose move it is: that's Transfers' job.
 
 ## Transfers board
 

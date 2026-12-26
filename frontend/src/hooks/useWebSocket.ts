@@ -117,6 +117,9 @@ export function useWebSocket(): void {
           case "NOTIFICATION":
             queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count"] });
             queryClient.invalidateQueries({ queryKey: ["notifications"] });
+            // A new message is announced as an alert: show it wherever it's being read.
+            queryClient.invalidateQueries({ queryKey: ["conversation"] });
+            queryClient.invalidateQueries({ queryKey: ["conversations"] });
             break;
         }
       };

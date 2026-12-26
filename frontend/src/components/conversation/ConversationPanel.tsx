@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import api from "../../lib/api";
 import { formatDateTime, getApiError } from "../../lib/utils";
+import { CONVERSATIONS_KEY } from "../../hooks/useConversations";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
 import { DraftButton, useDraftTracking } from "../ai/DraftButton";
 import type { DealParticipant, DraftKind } from "../../types/api";
@@ -122,8 +123,18 @@ export default function ConversationPanel({
   useEffect(() => {
     if (unread === 0) return;
     qc.setQueryData<Conversation>(key, (c) => (c ? { ...c, unread: 0 } : c));
-    api.post("/conversation/read", null, { params: params(context) }).catch(() => { /* the badge comes back next refresh */ });
+    api.post("/conversation/read", null, { params: params(context) }).then(() => {
+      // The Messages page and the menu, and the alerts that announced them.
+      void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
+      void qc.invalidateQueries({ queryKey: ["notifications"] });
+    }).catch(() => { /* the badge comes back next refresh */ });
   }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opens at the newest message, and follows new ones as they come.
+  const listRef = useRef<HTMLDivElement>(null);
+  const count = (data?.messages.length ?? 0) + timeline.length;
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [count]);
   const storageKey = draftKey(context);
   const [body, setBodyState] = useState(() => readDraft(storageKey));
   const setBody = (value: string) => { setBodyState(value); writeDraft(storageKey, value); };
@@ -168,6 +179,7 @@ export default function ConversationPanel({
       setMentions([]);
       qc.setQueryData(key, fresh);
       void qc.invalidateQueries({ queryKey: ["board"] });
+      void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     },
   });
 
@@ -181,7 +193,7 @@ export default function ConversationPanel({
 
   return (
     <div className="space-y-3">
-      <div className={`space-y-2.5 overflow-y-auto ${compact ? "max-h-[50vh]" : "max-h-[60vh]"}`}>
+      <div ref={listRef} className={`space-y-2.5 overflow-y-auto ${compact ? "max-h-[50vh]" : "max-h-[60vh]"}`}>
         {data.messages.length === 0 && timeline.length === 0 && <p className="text-small text-text-muted">Nothing said yet.</p>}
         {[...data.messages.map((m) => ({ at: m.created_at, m })), ...timeline.map((e) => ({ at: e.created_at, e }))]
           .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())

@@ -22,8 +22,7 @@ const conversation = {
   ],
 };
 
-function renderPanel() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderPanel(qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(<QueryClientProvider client={qc}><ConversationPanel context={{ dealId: "d1" }} /></QueryClientProvider>);
 }
 
@@ -37,9 +36,13 @@ describe("ConversationPanel", () => {
 
   it("marks the conversation read when it shows unread messages, and not otherwise", async () => {
     api.get.mockResolvedValue({ data: { ...conversation, unread: 2 } });
-    renderPanel();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const refreshed = vi.spyOn(qc, "invalidateQueries");
+    renderPanel(qc);
     await screen.findByText("Would you sell?");
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/conversation/read", null, { params: { deal_id: "d1" } }));
+    // The Messages page, the menu's count and the alerts follow.
+    await waitFor(() => expect(refreshed.mock.calls.map(([f]) => f?.queryKey?.[0])).toEqual(["conversations", "notifications"]));
 
     api.post.mockClear();
     api.get.mockResolvedValue({ data: { ...conversation, unread: 0 } });

@@ -25,6 +25,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **A Messages page (2026-12-26):** `/messages`, in the club menu, lists every conversation once: the player, the other club, the last message and how many are new, with search and Unread, Buying and Selling. The open one sits beside the list on a computer and takes the page on a phone. The menu counts conversations with something new, in grey; below 1024px the count is on the menu button too. API: `GET /conversations` and `/conversations/unread-count`. No migration.
+- Reading a conversation also marks its "new message" alerts read, a new message appears without waiting for the next refresh, and a conversation opens at its newest message.
 - **What a player is worth, on the offer form (review R-12):** his photo, age and club, with the asking price, model value and range, last fee and contract end above the fee field, on desktop and phone.
 - **Choose players to compare (review R-18):** `/compare` with nobody chosen now has a search for each player. It used to be a line of text.
 - **A browser test and a lint in CI (review R-10):** every pull request now takes a transfer from listing to completion in a real browser, on desktop and phone, Lite included, and checks the React hooks rules. See [testing strategy](./engineering/testing-strategy.md#browser-test).
