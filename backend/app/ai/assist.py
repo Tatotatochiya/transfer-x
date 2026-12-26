@@ -764,8 +764,7 @@ async def negotiation_summary(db: AsyncSession, offer_id: uuid.UUID, *, viewer_c
 # ── Phase 2a: deal next steps ─────────────────────────────────────────────────
 
 
-def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None = None,
-               negotiation=None) -> list[dict]:
+def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None = None) -> list[dict]:
     """What the deal is waiting on, and who must act — worked out from the
     stage machine, not by the model. Owners: "you", "them", "either",
     "player", "agent", "staff".
@@ -775,10 +774,10 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
     answer (product ADR 0006), so that step is the buyer's. Unknown (None)
     is shown as the player's.
 
-    `negotiation`: the deal's AgentNegotiation, if loaded. At that stage the
-    agent proposes the commission first, then the buying club answers, then
-    either club moves the deal on (deals.service.advance_deal); without it,
-    the step is shown as the buying club's, as before."""
+    The commission and personal terms follow whose terms are on the table
+    (`proposed_by`, ADR 0012), as deals.service.compute_deal_whose_move does.
+    Needs `agent_negotiation` and `personal_terms` loaded. With no
+    negotiation yet, the agent opens it with a proposal."""
     from app.deals.models import DealStage, DealStatus
     from app.deals.service import paperwork_steps
 
@@ -794,17 +793,16 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
     if stage == DealStage.AGREEMENT:
         steps.append({"label": "Move the deal on to personal terms", "owner": "either"})
     elif stage == DealStage.AGENT_NEGOTIATION:
-        agreement = getattr(getattr(negotiation, "club_agreement", None), "value", None) if negotiation else None
-        proposed = negotiation is not None and (
-            negotiation.commission_pct is not None or negotiation.commission_amount is not None)
-        if negotiation is not None and not proposed:
+        neg = deal.agent_negotiation
+        agreement = getattr(neg.club_agreement, "value", neg.club_agreement) if neg is not None else None
+        if neg is None or (neg.commission_pct is None and neg.commission_amount is None):
             steps.append({"label": "Propose the commission terms", "owner": "agent"})
         elif agreement == "AGREED":
             steps.append({"label": "Move the deal on to personal terms", "owner": "either"})
-        elif negotiation is not None:
-            steps.append({"label": "Answer the agent's commission proposal", "owner": owner_of("buyer")})
+        elif neg.proposed_by == "BUYER":
+            steps.append({"label": "Answer the buying club's commission counter", "owner": "agent"})
         else:
-            steps.append({"label": "Agree the agent's commission", "owner": owner_of("buyer")})
+            steps.append({"label": "Answer the agent's commission proposal", "owner": owner_of("buyer")})
     elif stage == DealStage.PERSONAL_TERMS:
         pt = deal.personal_terms
         consent = (pt.player_consent.value if pt is not None and hasattr(pt.player_consent, "value")
@@ -816,6 +814,8 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
             })
         elif consent == "AGREED":
             steps.append({"label": "Advance to paperwork", "owner": "either"})
+        elif getattr(pt, "proposed_by", None) == "PLAYER":
+            steps.append({"label": "Answer the player's terms", "owner": owner_of("buyer")})
         elif getattr(pt, "agent_id", None) is not None:
             steps.append({"label": "Get the player's answer on the proposed terms", "owner": "agent"})
         elif player_has_account is False:
@@ -850,17 +850,7 @@ async def deal_next_steps(db: AsyncSession, deal_id: uuid.UUID, *, viewer_club_i
         raise LookupError("Deal not found")
     from app.players.service import player_has_account
 
-    negotiation = None
-    if deal.stage.value == "AGENT_NEGOTIATION":
-        from app.agents.models import AgentNegotiation
-        negotiation = (await db.execute(
-            select(AgentNegotiation).where(AgentNegotiation.deal_id == deal.id)
-        )).scalar_one_or_none()
-        if negotiation is None:
-            # Invited but not yet started: the agent opens it with a proposal.
-            from types import SimpleNamespace
-            negotiation = SimpleNamespace(commission_pct=None, commission_amount=None, club_agreement=None)
-    steps = deal_steps(deal, viewer_club_id, await player_has_account(db, deal.player_id), negotiation)
+    steps = deal_steps(deal, viewer_club_id, await player_has_account(db, deal.player_id))
     role = "buyer" if viewer_club_id == deal.buyer_club_id else "seller"
     idle_days = (datetime.now(timezone.utc) - _utc(deal.updated_at)).days if deal.updated_at else None
 
@@ -1408,7 +1398,8 @@ async def ask_facts(db: AsyncSession, club, user) -> dict:
             (Deal.buyer_club_id == club.id) | (Deal.seller_club_id == club.id),
             Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION]),
         ).options(selectinload(Deal.player), selectinload(Deal.buyer_club), selectinload(Deal.seller_club),
-                  selectinload(Deal.personal_terms), selectinload(Deal.medical_check)).limit(30)
+                  selectinload(Deal.personal_terms), selectinload(Deal.medical_check),
+                  selectinload(Deal.agent_negotiation)).limit(30)
     )).scalars().all()
     listings = (await db.execute(
         select(Sale).where(Sale.seller_club_id == club.id, Sale.status == SaleStatus.OPEN)

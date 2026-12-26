@@ -15,7 +15,7 @@ import { formatCompactCurrency, formatDateTime } from "../../lib/utils";
  */
 
 const OWNER: Record<string, string> = {
-  you: "Your move", either: "Your move", them: "Their move", player: "The player", agent: "The agent", staff: "TransferEx staff",
+  you: "Your move", either: "Either club", them: "Their move", player: "The player", agent: "The agent", staff: "TransferEx staff",
 };
 
 function Countdown({ closesAt, lite }: { closesAt: string; lite: boolean }) {
@@ -34,8 +34,8 @@ function liteLink(item: DeadlineItem): string {
 }
 
 function Row({ item, lite, lead }: { item: DeadlineItem; lite: boolean; /** The first one waiting on the club: the page's solid button. */ lead: boolean }) {
-  const who = item.next_step ? OWNER[item.next_step.owner] ?? item.next_step.owner : null;
   const mine = item.needs_you;
+  const who = mine ? "Your move" : item.next_step ? OWNER[item.next_step.owner] ?? item.next_step.owner : null;
   return (
     <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 bg-surface ring-1 ${mine ? "ring-2 ring-accent" : "ring-border"} ${
       lite ? "px-5 py-4" : "rounded-xl px-4 py-3"}`}>

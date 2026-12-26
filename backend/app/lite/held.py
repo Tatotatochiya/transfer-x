@@ -410,7 +410,10 @@ async def _deal_steps_hint(db: AsyncSession, deal, club_id) -> str | None:
     from app.players.service import player_has_account
 
     steps = deal_steps(deal, club_id, await player_has_account(db, deal.player_id))
-    return steps[0]["label"] if steps else None
+    if not steps:
+        return None
+    # Nobody is named beside the hint, so a step that isn't a club's says whose it is.
+    return {"agent": "Waiting for the agent", "player": "Waiting for the player"}.get(steps[0]["owner"], steps[0]["label"])
 
 
 async def progress(db: AsyncSession, action: HeldAction, now: datetime) -> dict:

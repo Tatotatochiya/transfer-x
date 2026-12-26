@@ -38,6 +38,8 @@ describe("Deadline day", () => {
     expect(wes).toHaveTextContent("Your move");
     expect(within(wes).getByRole("link", { name: "Do it now" })).toHaveAttribute("href", "/offers/o1");
     expect(pete).toHaveTextContent("Their move");
+    // The pill and the count come from the same answer.
+    expect(pete).not.toHaveTextContent("Your move");
     expect(pete).toHaveTextContent("At risk · 2 steps left");
     expect(within(pete).getByRole("link", { name: "Open" })).toHaveAttribute("href", "/deals/d1");
     expect(screen.getByText(/still at the talking stage/)).toHaveTextContent("3 more");

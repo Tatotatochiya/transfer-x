@@ -6,7 +6,7 @@ It's a read model over the Transfers board (board.service), so masking,
 gets the next step and its owner from `assist.deal_steps` (the deal page's
 own answer), a rough count of steps left, and two flags:
 
-- `needs_you`: the next step is this club's (or either club's);
+- `needs_you`: it's this club's move, as the board and the menu count it;
 - `at_risk`: fewer hours left than HOURS_PER_STEP for each step still to
   do. A heuristic, said as such on screen: it flags what to chase, it
   doesn't predict.
@@ -127,8 +127,7 @@ async def board(db: AsyncSession, club_id: uuid.UUID, now: datetime | None = Non
                 step = {"label": "Answer the offer" if yours else f"Waiting for {card.counterparty or 'them'} to answer",
                         "owner": "you" if yours else "them"}
                 left = STEPS_LEFT.get(card.column, 4)
-            owner = (step or {}).get("owner")
-            needs_you = card.whose_move == WhoseMove.YOUR or owner in ("you", "either")
+            needs_you = card.whose_move == WhoseMove.YOUR
             item_hours = await _buyer_window_hours(card)
             items.append({
                 "kind": card.kind, "id": str(card.entity_id), "side": card.side,
