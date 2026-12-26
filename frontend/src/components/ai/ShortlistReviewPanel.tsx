@@ -6,8 +6,8 @@ import Spinner from "../ui/Spinner";
 
 const VERDICT_STYLES = {
   strong:   { label: "Strong shortlist",   cls: "bg-success-bg text-success-text ring-success-ring" },
-  adequate: { label: "Adequate shortlist", cls: "bg-warning-bg text-warning-text ring-warning-ring" },
-  weak:     { label: "Weak shortlist",     cls: "bg-danger-bg text-danger-text ring-danger-ring" },
+  adequate: { label: "Adequate shortlist", cls: "bg-surface-inset text-text-secondary ring-border" },
+  weak:     { label: "Weak shortlist",     cls: "bg-warning-bg text-warning-text ring-warning-ring" },
 };
 
 const PRIORITY_STYLES = {
@@ -25,7 +25,7 @@ function AssessmentRow({ a }: { a: ShortlistPlayerAssessment }) {
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-body font-semibold text-text">{a.name}</span>
           {a.addresses_gap && (
-            <span className="rounded-md bg-ai-bg px-1.5 py-0.5 text-caption font-semibold text-ai-text ring-1 ring-ai-ring">
+            <span className="rounded-md bg-surface-inset px-1.5 py-0.5 text-caption font-semibold text-text-secondary ring-1 ring-border">
               fills gap
             </span>
           )}
@@ -51,14 +51,14 @@ export function ShortlistReviewPanel({ shortlistId, itemCount }: ShortlistReview
 
   if (!enabled) {
     return (
-      <div className="mb-6 flex items-center justify-between rounded-xl bg-surface px-4 py-3 ring-1 ring-ai-ring">
+      <div className="mb-6 flex items-center justify-between rounded-xl bg-surface px-4 py-3 ring-1 ring-border">
         <div>
-          <p className="text-body font-semibold text-text">✦ AI Shortlist Review</p>
-          <p className="text-small text-text-muted">Get an AI assessment of your {itemCount} scouted player{itemCount !== 1 ? "s" : ""}</p>
+          <p className="text-body font-semibold text-text">Shortlist review</p>
+          <p className="text-small text-text-muted">The AI assesses your {itemCount} scouted player{itemCount !== 1 ? "s" : ""}</p>
         </div>
         <button
           onClick={() => setEnabled(true)}
-          className="shrink-0 rounded-lg bg-ai-bg px-3 py-1.5 text-caption font-semibold text-ai-text ring-1 ring-ai-ring hover:brightness-95 transition-colors"
+          className="shrink-0 rounded-lg bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset transition-colors"
         >
           Generate
         </button>
@@ -67,10 +67,13 @@ export function ShortlistReviewPanel({ shortlistId, itemCount }: ShortlistReview
   }
 
   return (
-    <div className="mb-6 rounded-xl bg-surface ring-1 ring-ai-ring overflow-hidden">
+    <div className="mb-6 rounded-xl bg-surface ring-1 ring-border overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-rule">
-        <p className="text-body font-semibold text-text">✦ AI Shortlist Review</p>
+        <p className="text-body font-semibold text-text">
+          Shortlist review
+          {data && !isFetching && <span className="text-small font-normal text-text-muted"> · written by AI</span>}
+        </p>
         <div className="flex items-center gap-2">
           {data && !isFetching && (
             <button
@@ -114,14 +117,14 @@ export function ShortlistReviewPanel({ shortlistId, itemCount }: ShortlistReview
             <div className="flex flex-wrap gap-6 px-4 py-3">
               {data.top_picks.length > 0 && (
                 <div>
-                  <p className="mb-1.5 text-caption font-semibold text-ai-text">
+                  <p className="mb-1.5 text-caption font-semibold text-text-secondary">
                     Top picks
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {data.top_picks.map((name) => (
                       <span
                         key={name}
-                        className="rounded-md bg-ai-bg px-2 py-0.5 text-caption font-medium text-ai-text ring-1 ring-ai-ring"
+                        className="rounded-md bg-surface-inset px-2 py-0.5 text-caption font-medium text-text ring-1 ring-border"
                       >
                         {name}
                       </span>

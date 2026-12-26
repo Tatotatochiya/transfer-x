@@ -37,10 +37,10 @@ Tailwind v4 is CSS-first: tokens live in `@theme` in `src/index.css`. There is n
 8. **Flex or grid with `gap` for every sibling group.** No margin-based spacing between siblings.
 9. **Focus rings stay.** `outline: 2px solid var(--color-accent); outline-offset: 2px`.
 10. **Colour is never the only carrier of meaning.** Every coloured state has a text label.
-11. **AI controls look like AI.** Anything that asks the assistant (a button, a link, a panel
-    heading) carries the ✦ mark in the AI colour (`ai-text`); a button has `bg-ai-bg` and
-    `ring-ai-ring` (or `Badge variant="ai"`). Use `components/ai/AskAboutButton` for "Ask about
-    this" rather than restyling a plain button. Violet is only for the AI.
+11. **Say in words what the AI wrote.** Its panels read "written by AI" once there's an answer, and
+    anything it filled in says to check it before sending. No mark and no colour of its own: its
+    buttons are outlined like any other (`components/ai/AskAboutButton` for "Ask about this").
+    Don't claim it for text that comes from rules.
 12. **Each colour means one thing** (TOKENS.md "Colour roles"). Blue for what you can tap and
     what's yours to act on, red only for under 24 hours left, errors and destructive actions, green
     for done, amber for caution.

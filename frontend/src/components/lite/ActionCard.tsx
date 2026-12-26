@@ -27,7 +27,7 @@ export function useDebounced<T>(value: T, ms = 250): T {
 type Tone = "ready" | "received" | "approval";
 const PILL: Record<Tone, string> = {
   ready: "bg-accent-bg text-accent",
-  received: "bg-danger-bg text-danger-text",
+  received: "bg-accent-bg text-selected-text",
   approval: "bg-warning-bg text-warning-text",
 };
 

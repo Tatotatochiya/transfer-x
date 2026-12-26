@@ -73,7 +73,7 @@ Decided during and after the redesign:
 - **Squad minimums** default to 2 GK, 4 DEF, 4 MID and 3 FWD.
 - **Plain naming:** "Dashboard", not "War Room".
 - **Freshness stamps** must reflect how the data is actually refreshed (polling, focus refetch or WebSocket).
-- **One type scale, one meaning per colour** (2026-11-11, [`type-and-colour`](../feature_spec/type-and-colour/README.md)): seven roles with a 13px floor and 15px body; positions and other categories are neutral; violet is only the AI; the dark accent is blue. A test enforces both.
+- **One type scale, one meaning per colour** (2026-11-11, [`type-and-colour`](../feature_spec/type-and-colour/README.md)): seven roles with a 13px floor and 15px body; positions and other categories are neutral; what the AI wrote says so in words, with no colour of its own (2026-12-26); the dark accent is blue. A test enforces both.
 
 ## Documents
 

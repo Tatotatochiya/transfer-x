@@ -8,6 +8,7 @@ import { useAIStatus, useAsk } from "../../hooks/useAssistant";
 import { useAuth } from "../../hooks/useAuth";
 import { getApiError } from "../../lib/utils";
 import FallbackImage from "../ui/FallbackImage";
+import Icon from "./Icon";
 
 interface SearchResults {
   players: Player[];
@@ -151,7 +152,7 @@ export default function GlobalSearch() {
               disabled={ask.isPending}
               className="flex w-full items-center gap-3 border-b border-rule px-4 py-3 text-left hover:bg-surface-inset transition-colors"
             >
-              <span className="text-ai-text">✦</span>
+              <Icon name="search" className="h-4 w-4 shrink-0 text-text-muted" />
               <span className="min-w-0 flex-1 truncate text-small text-text">
                 {ask.isPending ? "Asking…" : <>Ask TransferEx: <span className="font-medium">“{query.trim()}”</span></>}
               </span>
@@ -165,7 +166,7 @@ export default function GlobalSearch() {
           )}
           {ask.data && (
             <div className="border-b border-rule px-4 py-3">
-              <p className="text-caption font-semibold text-ai-text">✦ Answer</p>
+              <p className="text-caption font-semibold text-text-muted">{ask.data.proposal ? "Ready to check" : "Answer · written by AI"}</p>
               <p className="mt-1 text-body leading-snug text-text">{ask.data.answer}</p>
               {ask.data.proposal && (
                 // Checked on the server; opens the form filled in. Nothing is sent from here.

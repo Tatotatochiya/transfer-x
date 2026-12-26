@@ -336,7 +336,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
           <span className="flex min-w-0 items-center gap-1.5">
             {subLine && <span className="truncate text-small text-text-muted">{subLine}</span>}
             {identity.isSuperuser && (
-              <span className="shrink-0 rounded px-1.5 py-px text-caption font-semibold bg-danger-bg text-danger-text">
+              <span className="shrink-0 rounded px-1.5 py-px text-caption font-semibold bg-surface-inset text-text-secondary">
                 Staff
               </span>
             )}

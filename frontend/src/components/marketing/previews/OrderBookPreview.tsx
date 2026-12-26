@@ -46,7 +46,7 @@ export default function OrderBookPreview({ className = "" }: { className?: strin
                 <span className="truncate text-body font-semibold text-text">{r.club}</span>
                 {r.best && <span className="shrink-0 rounded-md bg-success-bg px-1.5 text-caption font-semibold text-success-text">Best</span>}
               </span>
-              <span className={`block truncate text-small ${r.yours ? "font-semibold text-danger-text" : "text-text-secondary"}`}>{r.status}</span>
+              <span className={`block truncate text-small ${r.yours ? "font-semibold text-accent" : "text-text-secondary"}`}>{r.status}</span>
             </span>
             <span className="shrink-0 text-body font-bold tabular-nums text-text">{r.fee}</span>
           </li>

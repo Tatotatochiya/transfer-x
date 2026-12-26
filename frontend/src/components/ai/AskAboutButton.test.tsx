@@ -4,12 +4,12 @@ import { renderWithProviders } from "../../test/utils";
 import AskAboutButton from "./AskAboutButton";
 
 describe("AskAboutButton", () => {
-  it("opens Ask TransferEx about the thing, in the AI look", () => {
+  it("opens Ask TransferEx about the thing, as an outlined button", () => {
     renderWithProviders(<AskAboutButton about="offer" id="o1" name="M. Senesi" size="sm" />);
     const link = screen.getByRole("link", { name: /Ask about this/ });
     expect(link).toHaveAttribute("href", "/ask?about=offer&id=o1&name=M.+Senesi");
-    expect(link).toHaveTextContent("✦");
-    expect(link.className).toContain("text-ai-text");
+    expect(link).toHaveTextContent(/^Ask about this$/);
+    expect(link.className).toContain("ring-input-border");
     expect(link).toHaveAttribute("title", "Ask TransferEx about M. Senesi");
   });
 });

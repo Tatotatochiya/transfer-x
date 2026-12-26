@@ -72,12 +72,13 @@ const TYPE_LABELS: Record<NotificationType, string> = {
 
 // Folded onto the app's 7-hue semantic token vocabulary (danger/success/
 // warning/accent/muted/role-club/role-agent) — no per-type hues invented.
+// Something that waits on you is accent; red is for what failed or fell through.
 const TYPE_COLOURS: Record<NotificationType, string> = {
-  OUTBID:               "text-danger-text",
+  OUTBID:               "text-text-secondary",
   OFFER_RECEIVED:       "text-accent",
   OFFER_ACCEPTED:       "text-success-text",
-  OFFER_REJECTED:       "text-danger-text",
-  OFFER_COUNTERED:      "text-warning-text",
+  OFFER_REJECTED:       "text-text-secondary",
+  OFFER_COUNTERED:      "text-accent",
   OFFER_WITHDRAWN:      "text-text-muted",
   OFFER_EXPIRING:       "text-warning-text",
   OFFER_COMPETITION:    "text-text-secondary",
@@ -87,7 +88,7 @@ const TYPE_COLOURS: Record<NotificationType, string> = {
   AUCTION_BID_ACCEPTED: "text-success-text",
   DEAL_COMPLETED:           "text-success-text",
   DEAL_COLLAPSED:           "text-danger-text",
-  DEAL_EXPIRING:            "text-danger-text",
+  DEAL_EXPIRING:            "text-warning-text",
   DEAL_SELL_ON:             "text-warning-text",
   DEAL_AGENT_INVITED:       "text-role-agent-text",
   DEAL_PERSONAL_TERMS_SENT: "text-warning-text",
@@ -95,14 +96,14 @@ const TYPE_COLOURS: Record<NotificationType, string> = {
   VERIFICATION_APPROVED:    "text-accent",
   VERIFICATION_REJECTED:    "text-danger-text",
   REPRESENTATION_STARTED:   "text-role-agent-text",
-  REPRESENTATION_REVOKED:   "text-danger-text",
+  REPRESENTATION_REVOKED:   "text-text-secondary",
   PERSONAL_TERMS_DECISION:  "text-warning-text",
   INSTALMENT_DUE:           "text-warning-text",
   DEAL_CLAUSE_TRIGGERED:    "text-warning-text",
   NEGOTIATION_MESSAGE:      "text-role-agent-text",
   CLIENT_ALERT:             "text-accent",
   STAFF_INVITATION:         "text-role-club-text",
-  APPROVAL_REQUESTED:       "text-warning-text",
+  APPROVAL_REQUESTED:       "text-accent",
   LOAN_STARTED:             "text-accent",
   LOAN_ENDING_SOON:         "text-warning-text",
   LOAN_ENDED:               "text-text-secondary",
@@ -114,15 +115,15 @@ const TYPE_COLOURS: Record<NotificationType, string> = {
   ENQUIRY_REPLIED:          "text-text-secondary",
   LITE_QUESTION:            "text-text-secondary",
   REGISTRATION_UPDATED:     "text-warning-text",
-  DEADLINE_DAY:             "text-danger-text",
+  DEADLINE_DAY:             "text-warning-text",
   REAL_WORLD_MOVES:         "text-warning-text",
-  MOVE_REMINDER:            "text-danger-text",
-  MOVE_ESCALATED:           "text-danger-text",
+  MOVE_REMINDER:            "text-accent",
+  MOVE_ESCALATED:           "text-accent",
   MOVE_STALLED:             "text-warning-text",
   APPROVAL_DECIDED:         "text-success-text",
   HELD_ACTION_FAILED:       "text-danger-text",
   PRE_CONTRACT_NOTICE:      "text-warning-text",
-  DEAL_CANCELLATION_REQUESTED: "text-danger-text",
+  DEAL_CANCELLATION_REQUESTED: "text-accent",
 };
 
 // ── Filters (kept in the URL) ────────────────────────────────────────────────

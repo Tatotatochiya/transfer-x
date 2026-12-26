@@ -332,7 +332,7 @@ export default function CreateOfferPage() {
 
       {fromAsk && (
         <p className="mb-4 rounded-lg bg-accent-bg px-4 py-2.5 text-body text-text ring-1 ring-accent-ring">
-          ✦ Filled in from Ask TransferEx. Nothing has been sent: check the terms, then submit.
+          Filled in from Ask TransferEx. Nothing has been sent: check the terms, then submit.
         </p>
       )}
 

@@ -1,5 +1,5 @@
 export type BadgeVariant =
-  | "success" | "warning" | "danger" | "neutral" | "ai"
+  | "success" | "warning" | "danger" | "neutral"
   /** @deprecated An alias of `neutral`: blue is only for things you can tap. */
   | "info"
   | "move-your" | "move-their" | "move-neither";
@@ -10,8 +10,6 @@ const variantClasses: Record<BadgeVariant, string> = {
   danger:  "bg-danger-bg text-danger-text ring-danger-ring",
   neutral: "bg-surface-inset text-text-secondary ring-border",
   info:    "bg-surface-inset text-text-secondary ring-border",
-  // Everything TransferEx's AI writes or suggests.
-  ai:      "bg-ai-bg text-ai-text ring-ai-ring",
   // "Whose move" states (docs/design-system/README.md) — plain
   // coloured text, no pill background/ring, per SCREENS.md's row treatment.
   "move-your":     "text-accent font-semibold",
@@ -19,7 +17,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   "move-neither":  "text-text-muted font-semibold",
 };
 
-const PILL_VARIANTS = new Set<BadgeVariant>(["success", "warning", "danger", "info", "neutral", "ai"]);
+const PILL_VARIANTS = new Set<BadgeVariant>(["success", "warning", "danger", "info", "neutral"]);
 
 interface BadgeProps {
   variant?: BadgeVariant;

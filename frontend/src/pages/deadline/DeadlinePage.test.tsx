@@ -54,6 +54,22 @@ describe("Deadline day", () => {
     expect(screen.getByText("No transfers are open before the window closes.")).toBeInTheDocument();
   });
 
+  it("has one solid button, on the first transfer waiting on you", () => {
+    state.data = { ...view, items: [view.items[1], view.items[0], { ...view.items[0], id: "o2", link: "/offers/o2" }] };
+    renderWithProviders(<DeadlinePage />);
+    const [first, second] = screen.getAllByRole("link", { name: "Do it now" });
+    expect(first).toHaveClass("bg-accent");
+    expect(second).not.toHaveClass("bg-accent");
+  });
+
+  it("the banner is amber until the last 24 hours, then red", () => {
+    const { rerender } = renderWithProviders(<DeadlineBanner />);
+    expect(screen.getByRole("status")).toHaveClass("bg-danger-bg");
+    state.data = { ...view, window: { ...view.window, closes_at: new Date(Date.now() + 50 * 3600_000).toISOString() } };
+    rerender(<DeadlineBanner />);
+    expect(screen.getByRole("status")).toHaveClass("bg-warning-bg");
+  });
+
   it("the banner shows only in deadline mode with transfers open", () => {
     const { rerender } = renderWithProviders(<DeadlineBanner />);
     expect(screen.getByRole("status")).toHaveTextContent("2 transfers still open, 1 waiting on you, 2 at risk.");

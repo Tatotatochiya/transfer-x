@@ -12,8 +12,7 @@ interface AvatarProps {
   name?: string | null;
   crestUrl?: string | null;
   role?: IdentityRole | null;
-  /** Staff/superuser reuses the danger family — a heightened-privilege
-   * signal, not literally "danger", but the same visual weight applies. */
+  /** Staff: neutral, like the other roles. Red is for what's urgent or destructive. */
   isSuperuser?: boolean;
   size?: "sm" | "md";
   className?: string;
@@ -30,7 +29,7 @@ const SIZE_CLASSES: Record<"sm" | "md", string> = {
  * the mobile top bar so identity rendering can't drift between the two. */
 export default function Avatar({ name, crestUrl, role, isSuperuser, size = "md", className = "", ringColour }: AvatarProps) {
   const roleClass = role ? ROLE_STYLE[role] : "bg-accent-avatar text-accent";
-  const ringClass = isSuperuser ? "ring-2 ring-danger-ring" : "";
+  const ringClass = isSuperuser ? "ring-2 ring-border" : "";
 
   return (
     <div

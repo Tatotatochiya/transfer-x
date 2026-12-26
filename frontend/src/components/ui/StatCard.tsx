@@ -15,7 +15,7 @@ export default function StatCard({ label, value, subtext, trend }: StatCardProps
       {subtext && (
         <div className="mt-1.5 flex items-center gap-1.5 text-small">
           {trend === "up" && <span className="text-success-text">{subtext}</span>}
-          {trend === "down" && <span className="text-danger-text">{subtext}</span>}
+          {trend === "down" && <span className="text-warning-text">{subtext}</span>}
           {(!trend || trend === "neutral") && <span className="text-text-muted">{subtext}</span>}
         </div>
       )}

@@ -32,6 +32,8 @@ function Avatar({ name, photo }: { name: string; photo?: string | null }) {
 }
 
 const rowBtn = "flex min-h-[3.25rem] items-center justify-center rounded-xl px-5 text-lite-body font-bold no-underline";
+// Every row offers the same step, so none is solid.
+const mainBtn = `${rowBtn} text-accent ring-2 ring-accent`;
 const plainBtn = `${rowBtn} text-text ring-1 ring-border hover:ring-accent`;
 
 function ShortlistButton({ p }: { p: LiteSearchResult }) {
@@ -90,14 +92,14 @@ function PlayerRow({ p }: { p: LiteSearchResult }) {
               queryClient.invalidateQueries({ queryKey: ["lite", "home"] });
               navigate(`/lite/bid?player_id=${p.player_id}`);
             }}
-            className={`${rowBtn} bg-accent text-on-accent`}
+            className={mainBtn}
           >
             Make an offer
           </button>
         ) : p.state === "offer_in" && p.offer_id ? (
           <Link to={`/lite/offers/${p.offer_id}`} className={plainBtn}>See your offer</Link>
         ) : p.state === "free_agent" ? (
-          <Link to={`/players/market/${p.player_id}`} className={`${rowBtn} bg-accent text-on-accent`}>See how to sign him</Link>
+          <Link to={`/players/market/${p.player_id}`} className={mainBtn}>See how to sign him</Link>
         ) : p.state === "outside" ? (
           <AskTeamButton
             subject={{ type: "player", id: p.player_id }}

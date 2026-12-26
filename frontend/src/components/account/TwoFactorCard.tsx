@@ -162,7 +162,7 @@ export default function TwoFactorCard() {
                   : "Your role needs two-factor sign-in."}
             </p>
           )}
-          <Button size="sm" variant="primary" loading={start.isPending} onClick={() => start.mutate()}>Set up two-factor</Button>
+          <Button size="sm" variant="secondary" loading={start.isPending} onClick={() => start.mutate()}>Set up two-factor</Button>
         </div>
       )}
       {error && <p className="text-small text-danger-text">{getApiError(error, "That didn't work. Try again.")}</p>}

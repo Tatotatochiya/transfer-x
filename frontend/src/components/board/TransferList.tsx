@@ -27,7 +27,7 @@ function Group({ label, hint, count, yours, children }: {
 /** The tablet list's column heads, above the first group. */
 function HeaderRow() {
   return (
-    <div aria-hidden className="eyebrow grid grid-cols-[40px_minmax(0,1fr)_220px_96px_104px_16px] gap-x-3 px-4 text-text-secondary">
+    <div aria-hidden className="eyebrow grid grid-cols-[40px_minmax(0,1fr)_184px_72px_156px_16px] min-[860px]:grid-cols-[40px_minmax(0,1fr)_220px_72px_156px_16px] gap-x-3 px-4 text-text-secondary">
       <span /><span>Player</span><span>Stage</span><span className="text-right">Fee</span><span className="text-right">Due</span><span />
     </div>
   );

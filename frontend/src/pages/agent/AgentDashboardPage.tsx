@@ -77,7 +77,7 @@ function ClientCard({ client }: { client: RepresentedPlayerItem }) {
             <button
               onClick={handleRevoke}
               disabled={revoking}
-              className="rounded-lg bg-danger-bg px-2.5 py-1 text-caption font-medium text-danger-text ring-1 ring-danger-border hover:brightness-95 transition-colors disabled:opacity-50"
+              className="rounded-lg bg-surface px-2.5 py-1 text-caption font-medium text-danger-text ring-1 ring-danger-border hover:bg-danger-bg transition-colors disabled:opacity-50"
             >
               {revoking ? "…" : "Revoke"}
             </button>
@@ -177,7 +177,7 @@ export default function AgentDashboardPage() {
         label: c.player_name,
         sub: formatDate(c.end_date),
         value: `${days}d`,
-        valueColour: days <= 30 ? "text-danger-text" : days <= 60 ? "text-warning-text" : "text-text-secondary",
+        valueColour: days <= 60 ? "text-warning-text" : "text-text-secondary",
       };
     });
 

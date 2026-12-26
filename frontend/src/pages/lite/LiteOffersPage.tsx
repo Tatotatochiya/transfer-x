@@ -4,8 +4,11 @@ import Spinner from "../../components/ui/Spinner";
 import Direction from "../../components/transfer/Direction";
 import { useClubDashboard } from "../../hooks/useClubDashboard";
 import { liteMoney } from "../../lib/liteMoney";
+import { timeTone } from "../../lib/timeLeft";
 import type { DashboardItem } from "../../types/api";
 import FallbackImage from "../../components/ui/FallbackImage";
+
+const DUE_COLOUR = { urgent: "text-danger-text", soon: "text-warning-text", plain: "text-text-secondary" };
 
 const KIND_WORD: Record<DashboardItem["kind"], string> = {
   offer: "Offer", approval: "Your approval", deal: "Transfer", enquiry: "Enquiry",
@@ -47,7 +50,7 @@ export default function LiteOffersPage() {
         </p>
       ) : (
         <ul className="flex flex-col gap-4">
-          {items.map((item) => {
+          {items.map((item, i) => {
             const due = deadlineText(item);
             return (
               <li key={`${item.kind}-${item.id}`}>
@@ -105,7 +108,8 @@ export default function LiteOffersPage() {
                         <span className="block truncate text-lite-caption text-text-muted">{item.club_name}</span>
                       )}
                     </div>
-                    <span className="hidden sm:flex min-h-[3.25rem] shrink-0 items-center rounded-xl bg-accent px-6 text-lite-body font-bold text-on-accent">
+                    <span className={`hidden sm:flex min-h-[3.25rem] shrink-0 items-center rounded-xl px-6 text-lite-body font-bold ${
+                      i === 0 ? "bg-accent text-on-accent" : "text-text ring-1 ring-border"}`}>
                       Open →
                     </span>
                   </div>
@@ -113,7 +117,7 @@ export default function LiteOffersPage() {
                   {/* Row 3: reason + deadline */}
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <span className="text-lite-caption sm:text-lite-body text-text-secondary">{item.reason}</span>
-                    {due && <span className="text-lite-caption font-semibold text-warning-text tabular-nums">{due}</span>}
+                    {due && item.deadline && <span className={`text-lite-caption font-semibold tabular-nums ${DUE_COLOUR[timeTone(item.deadline)]}`}>{due}</span>}
                   </div>
                 </Link>
               </li>

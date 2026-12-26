@@ -4,8 +4,7 @@ import { askAboutPath } from "../../lib/ask";
 
 /**
  * "Ask about this": opens Ask TransferEx about one player, offer or deal.
- * In the AI look every assistant control shares (the ✦ mark, the assistant's
- * purple, a light purple fill and ring), sized like the buttons around it.
+ * An outlined button, sized like the ones around it.
  */
 export default function AskAboutButton({
   about, id, name, size = "md", className = "",
@@ -23,9 +22,9 @@ export default function AskAboutButton({
     <Link
       to={askAboutPath(about, id, name)}
       title={`Ask TransferEx about ${name || `this ${about}`}`}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-ai-bg font-semibold text-ai-text no-underline ring-1 ring-ai-ring transition-colors hover:brightness-95 ${sizing} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-surface font-semibold text-text-secondary no-underline ring-1 ring-input-border transition-colors hover:bg-surface-inset ${sizing} ${className}`}
     >
-      <span aria-hidden>✦</span> Ask about this
+      Ask about this
     </Link>
   );
 }

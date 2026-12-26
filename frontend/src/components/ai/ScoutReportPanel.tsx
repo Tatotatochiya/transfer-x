@@ -3,9 +3,9 @@ import type { RecommendedProfile } from "../../types/api";
 import Badge from "../ui/Badge";
 import Spinner from "../ui/Spinner";
 
-const priorityVariant: Record<string, "danger" | "warning" | "neutral"> = {
-  high: "danger",
-  medium: "warning",
+const priorityVariant: Record<string, "warning" | "neutral"> = {
+  high: "warning",
+  medium: "neutral",
   low: "neutral",
 };
 
@@ -21,15 +21,16 @@ export function ScoutReportPanel() {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
         <div className="flex items-center gap-2">
-          <span className="text-body font-semibold text-text">AI Scout Report</span>
+          <span className="text-body font-semibold text-text">Scout report</span>
+          {isDone && <span className="text-small text-text-muted">Written by AI</span>}
           {result?.cached && <Badge variant="neutral">cached</Badge>}
         </div>
         <button
           onClick={() => start(isDone)}
           disabled={isStreaming}
-          className="flex items-center gap-1.5 rounded-lg bg-ai-bg px-3 py-1.5 text-caption font-semibold text-ai-text ring-1 ring-ai-ring hover:brightness-95 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1.5 rounded-lg bg-surface px-3 py-1.5 text-caption font-semibold text-text-secondary ring-1 ring-input-border hover:bg-surface-inset disabled:opacity-50 transition-colors"
         >
-          {isStreaming ? <Spinner size="sm" /> : <span>✦</span>}
+          {isStreaming && <Spinner size="sm" />}
           {isDone ? "Refresh" : "Generate"}
         </button>
       </div>
@@ -37,14 +38,14 @@ export function ScoutReportPanel() {
       {/* Idle state */}
       {isIdle && (
         <p className="px-5 py-6 text-small text-text-muted">
-          Generate an AI-powered analysis of your squad's gaps, risks, and transfer needs.
+          The AI reads your squad and writes up its gaps, risks and transfer needs.
         </p>
       )}
 
       {/* Streaming: show live text */}
       {isStreaming && (
         <div className="px-5 py-4">
-          <div className="flex items-center gap-2 mb-3 text-caption text-ai-text">
+          <div className="flex items-center gap-2 mb-3 text-caption text-text-muted">
             <Spinner size="sm" />
             Analysing squad…
           </div>
@@ -70,25 +71,25 @@ export function ScoutReportPanel() {
           </div>
 
           {result.positional_gaps.length > 0 && (
-            <ReportSection title="Positional Gaps" icon="⚠">
-              <BulletList items={result.positional_gaps} colour="text-warning-text" />
+            <ReportSection title="Positional gaps">
+              <BulletList items={result.positional_gaps} />
             </ReportSection>
           )}
 
           {result.age_risks.length > 0 && (
-            <ReportSection title="Age Risks" icon="📅">
-              <BulletList items={result.age_risks} colour="text-accent" />
+            <ReportSection title="Age risks">
+              <BulletList items={result.age_risks} />
             </ReportSection>
           )}
 
           {result.contract_risks.length > 0 && (
-            <ReportSection title="Contract Risks" icon="📋">
-              <BulletList items={result.contract_risks} colour="text-danger-text" />
+            <ReportSection title="Contract risks">
+              <BulletList items={result.contract_risks} />
             </ReportSection>
           )}
 
           {result.recommended_profiles.length > 0 && (
-            <ReportSection title="Recommended Transfer Profiles" icon="🎯">
+            <ReportSection title="Players to look for">
               <ul className="mt-2 space-y-2">
                 {result.recommended_profiles.map((p: RecommendedProfile, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-body">
@@ -110,28 +111,26 @@ export function ScoutReportPanel() {
 
 function ReportSection({
   title,
-  icon,
   children,
 }: {
   title: string;
-  icon: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="px-5 py-3">
       <p className="mb-1 text-caption font-semibold text-text-secondary">
-        {icon} {title}
+        {title}
       </p>
       {children}
     </div>
   );
 }
 
-function BulletList({ items, colour }: { items: string[]; colour: string }) {
+function BulletList({ items }: { items: string[] }) {
   return (
     <ul className="space-y-1">
       {items.map((item, i) => (
-        <li key={i} className={`text-body ${colour}`}>
+        <li key={i} className="text-body text-text-secondary">
           · {item}
         </li>
       ))}

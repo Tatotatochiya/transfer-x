@@ -42,6 +42,9 @@ const PROPOSAL_TITLE: Record<AskProposal["kind"], (p: AskProposal) => string> = 
   reject: (p) => `Say no to the offer for ${p.player}`,
 };
 
+const SOLID = "bg-accent text-on-accent";
+const OUTLINED = "bg-surface text-text ring-1 ring-border hover:ring-accent";
+
 /**
  * Ask anything (docs/feature_spec/lite-mode README "Screen 4", L5). Questions
  * go to `/ai/ask` with `lite: true`: short answers, shortcut buttons, and a
@@ -58,6 +61,12 @@ export default function LiteAskPage() {
   const [thread, setThread] = useState<Turn[]>([]);
   const [listening, setListening] = useState(false);
   const recognition = useRef<Recognition | null>(null);
+
+  // One solid button at a time: the newest answer's next step, or Ask when it
+  // has none.
+  const newest = thread[0];
+  const answerLeads = !!newest?.done && !newest.error
+    && !!(newest.proposal || newest.links?.length || newest.fallback || !newest.answer);
 
   useEffect(() => () => {
     recognition.current?.stop();
@@ -125,9 +134,8 @@ export default function LiteAskPage() {
       </div>
       <form
         onSubmit={(e) => { e.preventDefault(); send(text); }}
-        className="flex min-h-[4.25rem] flex-wrap items-center gap-3 bg-surface px-4 py-2 ring-2 ring-ai-ring"
+        className="flex min-h-[4.25rem] flex-wrap items-center gap-3 bg-surface px-4 py-2 ring-2 ring-accent-ring"
       >
-        <span className="text-lite-headline text-ai-text" aria-hidden="true">✦</span>
         <input
           value={text}
           onChange={(e) => {
@@ -143,7 +151,7 @@ export default function LiteAskPage() {
             onClick={toggleVoice}
             aria-pressed={listening}
             className={`flex min-h-[3.25rem] items-center gap-2 rounded-xl px-4 text-lite-body font-bold ${
-              listening ? "bg-ai-text text-ai-bg" : "bg-ai-bg text-ai-text"
+              listening ? "bg-ink text-white dark:bg-text dark:text-surface" : "bg-surface-inset text-text"
             }`}
           >
             {listening ? (
@@ -156,7 +164,7 @@ export default function LiteAskPage() {
         <button
           type="submit"
           disabled={text.trim().length < 3 || ask.isPending}
-          className="min-h-[3.25rem] rounded-xl bg-ai-text px-6 text-lite-body font-bold text-ai-bg disabled:opacity-50"
+          className={`min-h-[3.25rem] rounded-xl px-6 text-lite-body font-bold disabled:opacity-50 ${answerLeads ? OUTLINED : SOLID}`}
         >
           Ask
         </button>
@@ -171,7 +179,7 @@ export default function LiteAskPage() {
                 key={s}
                 type="button"
                 onClick={() => send(s)}
-                className="min-h-[4.75rem] bg-surface px-5 text-left text-lite-section font-semibold text-text ring-1 ring-border hover:ring-2 hover:ring-ai-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-[4.75rem] bg-surface px-5 text-left text-lite-section font-semibold text-text ring-1 ring-border hover:ring-2 hover:ring-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {s}
               </button>
@@ -209,7 +217,7 @@ export default function LiteAskPage() {
                     <button
                       type="button"
                       onClick={() => navigate(turn.proposal!.card_path)}
-                      className="mt-3 min-h-[3.25rem] bg-accent px-5 text-lite-body font-bold text-on-accent"
+                      className={`mt-3 min-h-[3.25rem] px-5 text-lite-body font-bold ${i === 0 ? SOLID : OUTLINED}`}
                     >
                       Check and confirm →
                     </button>
@@ -224,7 +232,7 @@ export default function LiteAskPage() {
                         type="button"
                         onClick={() => navigate(l.path)}
                         className={`min-h-[3.25rem] px-5 text-lite-body font-bold ${
-                          j === 0 && !turn.proposal ? "bg-accent text-on-accent" : "bg-surface text-text ring-1 ring-border hover:ring-accent"
+                          i === 0 && j === 0 && !turn.proposal ? SOLID : OUTLINED
                         }`}
                       >
                         {l.label} →
@@ -238,7 +246,7 @@ export default function LiteAskPage() {
                     verb="Send to"
                     sendNow
                     draft={turn.question}
-                    className="mt-3 min-h-[3.25rem] bg-accent px-5 text-lite-body font-bold text-on-accent"
+                    className={`mt-3 min-h-[3.25rem] px-5 text-lite-body font-bold ${i === 0 && !turn.links?.length ? SOLID : OUTLINED}`}
                   />
                 )}
                 {!turn.error && !turn.fallback && turn.answer && (

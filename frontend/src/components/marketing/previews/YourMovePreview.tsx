@@ -4,7 +4,7 @@ import PreviewCard from "./PreviewCard";
 export default function YourMovePreview({ className = "" }: { className?: string }) {
   return (
     <PreviewCard className={className} caption="Waiting on you: Ashfield United countered £4.2M for Marcus Webb; reply in 2 days.">
-      <div className="rounded-2xl px-4 py-3.5 ring-1 ring-inset ring-danger-ring">
+      <div className="rounded-2xl px-4 py-3.5 ring-1 ring-inset ring-accent">
         <p className="flex items-center gap-1.5 text-caption font-bold text-text-secondary">
           Waiting on you
         </p>

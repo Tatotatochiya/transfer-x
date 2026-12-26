@@ -31,7 +31,7 @@ function situation(home: LiteHome): string {
 }
 
 const TILE_ICON: Record<string, IconName> = {
-  buy: "user-plus", sell: "tag", offers: "inbox", renew: "briefcase", plan: "list", squad: "users",
+  buy: "user-plus", sell: "tag", offers: "inbox", renew: "briefcase", plan: "list", squad: "users", ask: "search",
 };
 
 function Tile({ tile }: { tile: LiteTile }) {
@@ -40,8 +40,7 @@ function Tile({ tile }: { tile: LiteTile }) {
   const quiet = tile.key === "offers" && !tile.badge;
   const look =
     tile.style === "accent" ? "bg-accent text-on-accent ring-0"
-    : tile.style === "ai" ? "bg-ai-bg text-text ring-2 ring-ai-ring"
-    : tile.style === "offers" && !quiet ? "bg-surface text-text ring-2 ring-danger-border"
+    : tile.style === "offers" && !quiet ? "bg-surface text-text ring-2 ring-accent"
     : "bg-surface text-text ring-1 ring-border";
   const sub = tile.style === "accent" ? "text-on-accent/85" : "text-text-secondary";
   return (
@@ -52,13 +51,9 @@ function Tile({ tile }: { tile: LiteTile }) {
       className={`relative flex min-h-[7.5rem] flex-col justify-between rounded-3xl px-8 py-7 text-left transition-transform active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[12rem] ${look}`}
     >
       <span className="flex items-start justify-between gap-3">
-        {tile.style === "ai" ? (
-          <span className="text-lite-display leading-none text-ai-text">✦</span>
-        ) : (
-          <Icon name={TILE_ICON[tile.key] ?? "bolt"} className={`h-10 w-10 ${tile.style === "accent" ? "text-on-accent" : quiet ? "text-text-muted" : "text-accent"}`} />
-        )}
+        <Icon name={TILE_ICON[tile.key] ?? "bolt"} className={`h-10 w-10 ${tile.style === "accent" ? "text-on-accent" : quiet ? "text-text-muted" : "text-accent"}`} />
         {tile.badge && (
-          <span className="bg-danger px-3 py-1 text-lite-body font-extrabold text-white">{tile.badge}</span>
+          <span className="bg-accent px-3 py-1 text-lite-body font-extrabold text-on-accent">{tile.badge}</span>
         )}
       </span>
       <span className="mt-4 block">
@@ -99,7 +94,7 @@ export default function LiteHomePage() {
         <p className="mt-2 text-lite-section text-text-secondary">{situation(home)}</p>
         {home.briefing_headline && (
           <p className="mt-2 text-lite-body text-text-muted">
-            <span className="text-ai-text">✦</span> {home.briefing_headline}
+            {home.briefing_headline} <span className="text-lite-caption">(written by AI)</span>
           </p>
         )}
       </div>
@@ -117,7 +112,7 @@ export default function LiteHomePage() {
           </span>
           <Link
             to={home.resume.href}
-            className="flex min-h-[3.375rem] items-center rounded-xl bg-accent px-6 text-lite-body font-bold text-on-accent no-underline"
+            className="flex min-h-[3.375rem] items-center rounded-xl bg-surface px-6 text-lite-body font-bold text-accent no-underline ring-2 ring-accent"
           >
             Continue
           </Link>

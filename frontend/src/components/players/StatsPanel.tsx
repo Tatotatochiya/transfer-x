@@ -60,17 +60,15 @@ function StatBox({
 function StatRow({
   label,
   value,
-  highlight,
 }: {
   label: string;
   value: string | number | null | undefined;
-  highlight?: string;
 }) {
   if (value == null) return null;
   return (
     <div className="flex items-center justify-between py-1.5 border-b border-rule-faint last:border-0">
       <span className="text-small text-text-muted">{label}</span>
-      <span className={`text-body font-semibold tabular-nums ${highlight ?? "text-text"}`}>{value}</span>
+      <span className="text-body font-semibold tabular-nums text-text">{value}</span>
     </div>
   );
 }
@@ -160,8 +158,8 @@ function CoreGrid({ s }: { s: PlayerStats }) {
 function GKStats({ s }: { s: PlayerStats }) {
   return (
     <Section title="Goalkeeping" theme="amber">
-      <StatRow label="Saves"          value={s.saves}          highlight="text-warning-text" />
-      <StatRow label="Goals Conceded" value={s.goals_conceded} highlight="text-danger-text" />
+      <StatRow label="Saves"          value={s.saves} />
+      <StatRow label="Goals Conceded" value={s.goals_conceded} />
       <StatRow label="Minutes"        value={s.minutes != null ? `${s.minutes.toLocaleString()} min` : null} />
     </Section>
   );
@@ -172,16 +170,16 @@ function DEFStats({ s }: { s: PlayerStats }) {
   return (
     <div className="space-y-3">
       <Section title="Defending" theme="blue">
-        <StatRow label="Tackles"         value={s.tackles_total}  highlight="text-accent" />
-        <StatRow label="Interceptions"   value={s.interceptions}  highlight="text-accent" />
-        <StatRow label="Blocks"          value={s.blocks}         highlight="text-accent" />
-        <StatRow label="Duel Win %"      value={duelWin}          highlight="text-accent-soft" />
-        <StatRow label="Dribbled Past"   value={s.dribbles_past}  highlight="text-danger-text" />
+        <StatRow label="Tackles"         value={s.tackles_total} />
+        <StatRow label="Interceptions"   value={s.interceptions} />
+        <StatRow label="Blocks"          value={s.blocks} />
+        <StatRow label="Duel Win %"      value={duelWin} />
+        <StatRow label="Dribbled Past"   value={s.dribbles_past} />
       </Section>
       <Section title="Discipline" theme="violet">
-        <StatRow label="Yellow Cards"     value={s.yellow_cards}    highlight="text-warning-text" />
-        <StatRow label="2nd Yellow"       value={s.cards_yellowred} highlight="text-warning-text" />
-        <StatRow label="Red Cards"        value={s.red_cards}       highlight="text-danger-text" />
+        <StatRow label="Yellow Cards"     value={s.yellow_cards} />
+        <StatRow label="2nd Yellow"       value={s.cards_yellowred} />
+        <StatRow label="Red Cards"        value={s.red_cards} />
         <StatRow label="Fouls Committed"  value={s.fouls_committed} />
       </Section>
     </div>
@@ -193,14 +191,14 @@ function MIDStats({ s }: { s: PlayerStats }) {
   return (
     <div className="space-y-3">
       <Section title="Passing & creativity" theme="emerald">
-        <StatRow label="Key Passes"    value={s.key_passes}     highlight="text-success-text" />
-        <StatRow label="Pass Accuracy" value={s.pass_accuracy != null ? `${s.pass_accuracy}%` : null} highlight="text-success-text" />
+        <StatRow label="Key Passes"    value={s.key_passes} />
+        <StatRow label="Pass Accuracy" value={s.pass_accuracy != null ? `${s.pass_accuracy}%` : null} />
         <StatRow label="Dribbles"      value={dribblePct ? `${s.dribbles_success}/${s.dribbles_attempts} (${dribblePct})` : s.dribbles_success} />
       </Section>
       <Section title="Defending & discipline" theme="blue">
-        <StatRow label="Tackles"          value={s.tackles_total}   highlight="text-accent" />
-        <StatRow label="Interceptions"    value={s.interceptions}   highlight="text-accent" />
-        <StatRow label="Yellow Cards"     value={s.yellow_cards}    highlight="text-warning-text" />
+        <StatRow label="Tackles"          value={s.tackles_total} />
+        <StatRow label="Interceptions"    value={s.interceptions} />
+        <StatRow label="Yellow Cards"     value={s.yellow_cards} />
         <StatRow label="Fouls Committed"  value={s.fouls_committed} />
       </Section>
     </div>
@@ -214,15 +212,15 @@ function FWDStats({ s }: { s: PlayerStats }) {
     <div className="space-y-3">
       <Section title="Attack" theme="red">
         <StatRow label="Shots"            value={s.shots_total} />
-        <StatRow label="Shots on Target"  value={shotAcc ? `${s.shots_on_target}/${s.shots_total} (${shotAcc})` : s.shots_on_target} highlight="text-danger-text" />
+        <StatRow label="Shots on Target"  value={shotAcc ? `${s.shots_on_target}/${s.shots_total} (${shotAcc})` : s.shots_on_target} />
         <StatRow label="Dribbles"         value={dribblePct ? `${s.dribbles_success}/${s.dribbles_attempts} (${dribblePct})` : s.dribbles_success} />
         <StatRow label="Fouls Drawn"      value={s.fouls_drawn} />
       </Section>
       {((s.penalty_scored ?? 0) > 0 || (s.penalty_missed ?? 0) > 0 || (s.penalty_won ?? 0) > 0) && (
         <Section title="Penalties" theme="violet">
-          <StatRow label="Won"    value={s.penalty_won}    highlight="text-success-text" />
-          <StatRow label="Scored" value={s.penalty_scored} highlight="text-success-text" />
-          <StatRow label="Missed" value={s.penalty_missed} highlight="text-danger-text" />
+          <StatRow label="Won"    value={s.penalty_won} />
+          <StatRow label="Scored" value={s.penalty_scored} />
+          <StatRow label="Missed" value={s.penalty_missed} />
         </Section>
       )}
     </div>
