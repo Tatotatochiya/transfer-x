@@ -330,6 +330,7 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
             instalments=payload.get("instalments") or [],
             clauses=payload.get("clauses") or [],
             sell_on_pct=_dec("sell_on_pct"),
+            actor_user_id=approval.requested_by_user_id,
         )
         if offer.to_club_id:
             from app.notifications import copy as push_copy

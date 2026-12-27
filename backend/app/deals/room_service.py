@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.auth.models import User, UserType
 from app.deals.models import Deal
@@ -198,6 +199,14 @@ async def label_for_user(db: AsyncSession, user_id: uuid.UUID | None) -> str | N
     return "Staff"
 
 
+async def comment_label(db: AsyncSession, comment: DealComment) -> str | None:
+    """Who a deal message is from, as the other parties see it: the club, by
+    name, never the person at it. `comment.author_club` must be loaded."""
+    if comment.author_club is not None:
+        return comment.author_club.name
+    return await label_for_user(db, comment.author_user_id)
+
+
 # ── Versioned terms ────────────────────────────────────────────────────────────
 
 
@@ -265,16 +274,19 @@ async def create_comment(
     db: AsyncSession,
     deal_id: uuid.UUID,
     *,
-    author_user_id: uuid.UUID,
+    author_user_id: uuid.UUID | None,
     body: str,
     parent_id: uuid.UUID | None,
     mentioned_user_ids: list[uuid.UUID],
     audience: CommentAudience = CommentAudience.SHARED,
+    author_club_id: uuid.UUID | None = None,
 ) -> DealComment:
+    """`author_club_id`: the club it's written for, None for an agent or the player."""
     comment = DealComment(
         deal_id=deal_id,
         parent_id=parent_id,
         author_user_id=author_user_id,
+        author_club_id=author_club_id,
         body=body,
         mentioned_user_ids=[str(u) for u in mentioned_user_ids],
         audience=audience,
@@ -385,6 +397,7 @@ async def list_comments(
     result = await db.execute(
         select(DealComment)
         .where(DealComment.deal_id == deal_id, DealComment.audience.in_(visible))
+        .options(selectinload(DealComment.author_club))
         .order_by(DealComment.created_at.asc())
     )
     return list(result.scalars())

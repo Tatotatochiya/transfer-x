@@ -19,7 +19,6 @@ from app.deals.models import (
     Deal,
     DealClause,
     DealInstalment,
-    DealNote,
     DealStage,
     DealStatus,
     DealType,
@@ -305,7 +304,6 @@ def _load_options():
         selectinload(Deal.buyer_club),
         selectinload(Deal.seller_club),
         selectinload(Deal.player),
-        selectinload(Deal.deal_notes).selectinload(DealNote.author_club),
         selectinload(Deal.sale),
         selectinload(Deal.offer),
         selectinload(Deal.clauses),
@@ -1516,20 +1514,6 @@ async def _reopen_sale_after_collapse(db: AsyncSession, deal: Deal) -> None:
             link=f"/sales/{sale.id}",
             related_player_id=sale.player_id,
         )
-
-
-async def add_note(
-    db: AsyncSession,
-    deal: Deal,
-    *,
-    author_club_id: uuid.UUID,
-    body: str,
-) -> DealNote:
-    _require_party(deal, author_club_id)
-    note = DealNote(deal_id=deal.id, author_club_id=author_club_id, body=body)
-    db.add(note)
-    await db.flush()
-    return note
 
 
 async def staff_complete(db: AsyncSession, deal: Deal, *, actor_user_id: uuid.UUID | None = None) -> Deal:

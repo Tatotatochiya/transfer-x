@@ -171,9 +171,9 @@ async def _enquiry_cards(db: AsyncSession, club_id: uuid.UUID, now: datetime, hi
     for e in await enquiries_service.list_enquiries(db, club_id):
         if e.player is None:
             continue
-        # A closed enquiry either became an offer or went nowhere: the board
-        # shows only open ones; history shows every one.
-        if e.status != EnquiryStatus.OPEN and not history:
+        # The board shows only open ones. History adds those that went nowhere:
+        # one that became an offer is there as the offer or its deal.
+        if e.status != EnquiryStatus.OPEN and (not history or e.offer_id is not None):
             continue
         resp = enquiries_service.to_response(e, club_id, with_messages=False)
         selling = resp.role == "owning"

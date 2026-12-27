@@ -36,7 +36,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Shorter squad fit (PR #144). Production's `LLM_MODEL` is `deepseek/deepseek-flash` since 2026-12-25.
 - Every AI feature reviewed against real answers and rebuilt where it was wrong: figures from code, short checked text, key figures in bold (PR #154, 2026-12-26). See the changelog. No migration.
 - Review of messaging (2026-12-26), and its first step: two privacy leaks and the missing deal alerts (PR #155). Migration 0136.
-- Messaging step 2: the Messages page (branch `messages-page`). No migration.
+- Messaging step 2: the Messages page (PR #156). No migration.
+- Messaging step 3: emails for unread messages, enquiries closed by the offer that follows, who wrote each message, and deal notes moved into messages (branch `messages-email-and-authors`). Migration 0137.
 - App refresh step 5, the Dashboard (PR #145), step 6, the offer page (PR #146), step 7, Browse players (PR #147), step 8, the player page (PR #148), step 9, the deal page (PR #149), step 10, My Club (PR #150), step 11, everything else (PR #151), and step 12, docs and a last check of every page (PR #152).
 - Deadline day, Lite's progress screen, message drafts and Ask follow whose terms are on the table at the commission and personal-terms stages (branch `deadline-day-whose-move`). No migration.
 - Production, 2026-12-26: the 18 made-up contract end dates of 31 January 2027 are now 30 June 2027, on the contracts and the player records (product owner's decision). No active contract there ends before March. No migration.
@@ -55,7 +56,8 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 - Branch protection on `main` was declined (2026-12-21).
 
 **Outstanding work:**
-- Messaging, from the 2026-12-26 review: next is emails for unread messages, enquiries that close once an offer is made, and who wrote each message. Later: agent and player chat, replies to a colleague's question, and selling clubs contacting buyers.
+- The `deal_notes` table is unused since migration 0137 and can be dropped once that has settled in production.
+- Messaging, from the 2026-12-26 review: still to come: agent and player chat, replies to a colleague's question, and selling clubs contacting buyers.
 - D1 to D5 confirmed 2026-12-22 ([ADR 0015](./product/decisions/0015-market-and-deal-rules-d1-to-d5.md)), with the low-bid threshold (half) and real-world loan wages.
 - Waiting on the product owner: the business model (TX-37), terms, privacy policy and data agreement (TX-07), and the finance and governance items TX-12, 18, 19, 27.
 - Waiting on a regulations expert: TX-09, 26, 29, 36.

@@ -123,7 +123,7 @@ type Tier = "YOUR_MOVE" | "HEADS_UP" | "FYI";
 /** The three rows Settings starts with; every type is behind "Show every type". */
 const TIERS: { tier: Tier; label: string; hint: string }[] = [
   { tier: "YOUR_MOVE", label: "Your move", hint: "Offers, counters, approvals and terms waiting on you" },
-  { tier: "HEADS_UP", label: "Heads-up", hint: "Replies, messages, bids, accepted or rejected offers, deal alerts" },
+  { tier: "HEADS_UP", label: "Heads-up", hint: "Replies, messages, bids, accepted or rejected offers, deal alerts. A message is emailed only if you haven't read it after 30 minutes" },
   { tier: "FYI", label: "For your information", hint: "Everything else: completed deals, loans, verification, team" },
 ];
 

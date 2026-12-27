@@ -30,7 +30,7 @@ from app.vendor.client import VENDOR
 # Import all models so SQLAlchemy can resolve all relationships before any query runs
 from app.auth.models import RefreshToken, User  # noqa: F401
 from app.clubs.models import Club, ClubFinance  # noqa: F401
-from app.deals.models import Deal, DealNote  # noqa: F401
+from app.deals.models import Deal  # noqa: F401
 from app.notifications.models import Notification  # noqa: F401
 from app.offers.models import Offer, OfferEvent, OfferMessage  # noqa: F401
 from app.players.models import Contract, Player  # noqa: F401

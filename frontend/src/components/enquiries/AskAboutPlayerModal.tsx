@@ -38,12 +38,17 @@ export default function AskAboutPlayerModal({
       navigate(`/enquiries/${enquiry.id}`);
     },
     onError: (err: unknown) => {
-      // Already asked: take them to the open thread rather than showing an error.
-      const detail = (err as { response?: { status?: number; data?: { detail?: { enquiry_id?: string } } } })
+      // Already asked, or an offer is in: take them there rather than showing an error.
+      const detail = (err as { response?: { status?: number; data?: { detail?: { enquiry_id?: string; offer_id?: string } } } })
         ?.response;
       if (detail?.status === 409 && detail.data?.detail?.enquiry_id) {
         onClose();
         navigate(`/enquiries/${detail.data.detail.enquiry_id}`);
+        return;
+      }
+      if (detail?.status === 409 && detail.data?.detail?.offer_id) {
+        onClose();
+        navigate(`/offers/${detail.data.detail.offer_id}`);
         return;
       }
       setError(getApiError(err, "Could not send the enquiry."));

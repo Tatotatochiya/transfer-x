@@ -25,20 +25,6 @@ class PlayerSummary(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class DealNoteResponse(BaseModel):
-    id: uuid.UUID
-    deal_id: uuid.UUID
-    author_club_id: uuid.UUID | None
-    body: str
-    created_at: datetime
-    author_club: ClubSummary | None = None
-    model_config = {"from_attributes": True}
-
-
-class DealNoteRequest(BaseModel):
-    body: str
-
-
 class TransferActivityItem(BaseModel):
     id: uuid.UUID
     player: PlayerSummary | None = None
@@ -380,7 +366,6 @@ class DealResponse(BaseModel):
     # The deal collapses then unless it has completed (product ADR 0014).
     expires_at: datetime | None = None
     player: PlayerSummary | None = None
-    deal_notes: list[DealNoteResponse] = []
     # B1
     whose_move: WhoseMove | None = None
     # A collapsed deal: why (optional) and which club called it off (None

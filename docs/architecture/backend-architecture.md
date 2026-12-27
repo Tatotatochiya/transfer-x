@@ -89,7 +89,7 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 | `close_expired_sales` | 1 min | Closes listings past their deadline |
 | `expire_stale_offers` | 5 min | Expires offers past their validity |
 | `release_held_pushes` | 5 min | Sends pushes held back by quiet hours |
-| `email_fallback` | 5 min | Emails "your move" pushes left unread for 30 minutes |
+| `email_fallback` | 5 min | Emails "your move" pushes and messages left unread for 30 minutes (a message's email leaves out its text) |
 | `morning_summary` | 15 min | Morning summary pushes, at each person's time |
 | `notify_upcoming_events` | 1 h | Reminders: offers expiring, instalments due |
 | `daily_digest` | 1 h | The daily "waiting on you" email, once a day each |

@@ -687,38 +687,6 @@ async def test_cannot_collapse_completed_deal(client: AsyncClient, buyer: dict, 
     assert resp.status_code == 400
 
 
-# ── Deal notes ────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_add_note_to_deal(client: AsyncClient, buyer: dict, seller: dict, db):
-    deal = await _create_deal_via_offer(client, buyer, seller, db)
-    resp = await client.post(
-        f"/deals/{deal['id']}/notes",
-        json={"body": "Awaiting medical clearance"},
-        headers=_auth_headers(buyer),
-    )
-    assert resp.status_code == 201
-    assert resp.json()["body"] == "Awaiting medical clearance"
-
-
-@pytest.mark.asyncio
-async def test_deal_notes_visible_in_detail(client: AsyncClient, buyer: dict, seller: dict, db):
-    deal = await _create_deal_via_offer(client, buyer, seller, db)
-    await client.post(
-        f"/deals/{deal['id']}/notes",
-        json={"body": "Note one"},
-        headers=_auth_headers(buyer),
-    )
-    await client.post(
-        f"/deals/{deal['id']}/notes",
-        json={"body": "Note two"},
-        headers=_auth_headers(seller),
-    )
-    resp = await client.get(f"/deals/{deal['id']}", headers=_auth_headers(buyer))
-    assert len(resp.json()["deal_notes"]) == 2
-
-
 # ── Staff endpoints ───────────────────────────────────────────────────────────
 
 

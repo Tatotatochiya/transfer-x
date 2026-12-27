@@ -197,7 +197,8 @@ async def test_an_anonymous_offer_never_shows_what_the_buyer_said_by_name(client
         assert conv["live"]["enquiry_id"] is None
     assert "Hidden Buyers" not in str(await _conv(client, seller, offer_id=hidden))
     # ...nor the anonymous one from the named side, where a reply stays put.
-    await say(buyer, "Still us", enquiry_id=enquiry)
+    # The first bid closed the enquiry, so they ask again: the same conversation.
+    await enquire("Still us", False)
     conv = await _conv(client, seller, enquiry_id=enquiry)
     assert {m["body"] for m in conv["messages"]} == {"It's us asking", "Our named bid", "Still us"}
     assert conv["live"]["offer_id"] is None

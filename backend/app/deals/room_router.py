@@ -119,7 +119,7 @@ async def list_comments(
     responses = []
     for c in comments:
         resp = DealCommentResponse.model_validate(c)
-        resp.author_label = await service.label_for_user(db, c.author_user_id)
+        resp.author_label = await service.comment_label(db, c)
         responses.append(resp)
     return responses
 
@@ -161,6 +161,7 @@ async def post_comment(
         parent_id=body.parent_id,
         mentioned_user_ids=body.mentioned_user_ids,
         audience=body.audience,
+        author_club_id=viewer_club_id,
     )
 
     # Everyone this message is for is told, except its author. Someone mentioned

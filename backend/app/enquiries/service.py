@@ -12,6 +12,10 @@ from app.enquiries.schemas import EnquiryMessageResponse, EnquiryParty, EnquiryR
 from app.notifications.models import NotificationType
 
 
+class OfferOpen(Exception):
+    """The club already has an offer in for him: write there. Its id is the message."""
+
+
 def _options():
     return [
         selectinload(Enquiry.player),
@@ -67,6 +71,7 @@ def to_response(enquiry: Enquiry, viewer_club_id: uuid.UUID, *, with_messages: b
         whose_move=whose_move(enquiry, viewer_club_id),
         created_at=enquiry.created_at,
         updated_at=enquiry.updated_at,
+        offer_id=enquiry.offer_id,
         last_message=messages[-1].body[:160] if messages else None,
         messages=[
             EnquiryMessageResponse(
@@ -124,6 +129,13 @@ async def create_enquiry(
     )).scalars().first()
     if existing is not None:
         raise FileExistsError(str(existing.id))
+    # An open offer has the conversation already. Not when only one of the two
+    # is anonymous: those are kept apart (conversation/service._side_of).
+    from app.offers import service as offers_service
+
+    offer = await offers_service.get_active_offer_for_buyer(db, player_id, from_club_id)
+    if offer is not None and bool(offer.is_anonymous) == is_anonymous:
+        raise OfferOpen(str(offer.id))
 
     enquiry = Enquiry(
         player_id=player_id, from_club_id=from_club_id, to_club_id=owner,
@@ -131,7 +143,7 @@ async def create_enquiry(
     )
     db.add(enquiry)
     await db.flush()
-    db.add(EnquiryMessage(enquiry_id=enquiry.id, sender_club_id=from_club_id, body=body.strip()))
+    db.add(EnquiryMessage(enquiry_id=enquiry.id, sender_club_id=from_club_id, sender_user_id=actor_user_id, body=body.strip()))
     await db.flush()
     await audit_service.emit(
         db, entity_type="ENQUIRY", entity_id=enquiry.id, action="ENQUIRY_CREATED",
@@ -152,7 +164,7 @@ async def add_message(
     _require_party(enquiry, sender_club_id)
     if enquiry.status != EnquiryStatus.OPEN:
         raise ValueError("This enquiry is closed")
-    db.add(EnquiryMessage(enquiry_id=enquiry.id, sender_club_id=sender_club_id, body=body.strip()))
+    db.add(EnquiryMessage(enquiry_id=enquiry.id, sender_club_id=sender_club_id, sender_user_id=actor_user_id, body=body.strip()))
     enquiry.last_actor_club_id = sender_club_id
     await db.flush()
     other = enquiry.to_club_id if sender_club_id == enquiry.from_club_id else enquiry.from_club_id
@@ -181,6 +193,31 @@ async def close_enquiry(
         actor_user_id=actor_user_id, description="Enquiry closed",
     )
     return enquiry
+
+
+async def close_for_offer(db: AsyncSession, offer, *, accepted: bool = False, actor_user_id: uuid.UUID | None = None) -> None:
+    """The buyer's enquiry about this player became this offer: the talk goes
+    on there, so the enquiry stops asking for an answer.
+
+    A named enquiry isn't closed by an anonymous offer, nor the reverse: the
+    seller would see one go as the other came, and know who the hidden club
+    is. Those wait until the offer is accepted, which names the buyer anyway."""
+    if offer.to_club_id is None:
+        return
+    q = select(Enquiry).where(
+        Enquiry.player_id == offer.player_id, Enquiry.from_club_id == offer.from_club_id,
+        Enquiry.to_club_id == offer.to_club_id, Enquiry.status == EnquiryStatus.OPEN,
+    )
+    if not accepted:
+        q = q.where(Enquiry.is_anonymous == bool(offer.is_anonymous))
+    for enquiry in (await db.execute(q)).scalars():
+        enquiry.status = EnquiryStatus.CLOSED
+        enquiry.offer_id = offer.id
+        await audit_service.emit(
+            db, entity_type="ENQUIRY", entity_id=enquiry.id, action="ENQUIRY_CLOSED", actor_user_id=actor_user_id,
+            payload={"offer_id": str(offer.id)}, description="Enquiry closed: an offer followed it",
+        )
+    await db.flush()
 
 
 async def list_enquiries(db: AsyncSession, club_id: uuid.UUID, *, box: str | None = None) -> list[Enquiry]:

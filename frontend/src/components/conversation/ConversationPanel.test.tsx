@@ -65,6 +65,15 @@ describe("ConversationPanel", () => {
     expect(sessionStorage.getItem('conversation-draft:{"deal_id":"d1"}')).toBeNull();
   });
 
+  it("names a colleague and puts them on your side, but not in a note within the club", async () => {
+    const said = (id: string, audience: string, body: string) => ({ ...conversation.messages[1], id, audience, body, mine: false, ours: true, author: "Dana Director" });
+    api.get.mockResolvedValue({ data: { ...conversation, messages: [said("3", "both_clubs", "Our reply"), said("4", "our_club", "Our note")] } });
+    renderPanel();
+    expect((await screen.findByText("Our reply")).parentElement).toHaveTextContent("Dana Director");
+    expect(screen.getByText("Our reply").parentElement?.parentElement).toHaveClass("justify-end");
+    expect(screen.getByText("Our note").parentElement?.parentElement).toHaveClass("justify-start");
+  });
+
   it("shows the whole transfer in order, and says who can read private messages", async () => {
     renderPanel();
     expect(await screen.findByText("Would you sell?")).toBeInTheDocument();

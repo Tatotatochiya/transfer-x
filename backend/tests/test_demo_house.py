@@ -377,7 +377,7 @@ async def _deal_at_terms(client, db, demo) -> str:
 
 
 async def test_the_agent_asks_for_terms_and_negotiates_the_testers_counter(client: AsyncClient, db, demo):
-    from app.deals.models import DealNote
+    from app.deals.room_models import DealComment
     from app.deals.service import get_personal_terms
 
     agent_id = (await _agent(client, db, demo)).id
@@ -397,7 +397,7 @@ async def test_the_agent_asks_for_terms_and_negotiates_the_testers_counter(clien
     db.expire_all()
     pt = await get_personal_terms(db, uuid.UUID(deal_id))
     assert pt.proposed_by == "PLAYER" and pt.wage_weekly == (ask * 3 / 4).quantize(Decimal("1"))
-    notes = [n.body for n in (await db.execute(select(DealNote).where(DealNote.deal_id == uuid.UUID(deal_id)))).scalars()]
+    notes = [n.body for n in (await db.execute(select(DealComment).where(DealComment.deal_id == uuid.UUID(deal_id)))).scalars()]
     assert any(n.startswith("Automated (demo): Andy Agent came back at £") for n in notes)
 
     # The tester takes it: the terms are agreed.

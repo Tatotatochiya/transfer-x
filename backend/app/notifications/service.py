@@ -13,6 +13,18 @@ from app.notifications import push
 from app.notifications.models import Notification, NotificationPreference, NotificationType
 
 
+# Alerts that a message came. The offer and deal types also carry other news
+# (a counter taken back, a commission proposal); a message's has a Reply button.
+MESSAGE_ALERTS = (NotificationType.ENQUIRY_RECEIVED, NotificationType.ENQUIRY_REPLIED,
+                  NotificationType.OFFER_MESSAGE, NotificationType.NEGOTIATION_MESSAGE)
+
+
+def is_message_alert(type_: NotificationType, actions: list[dict] | None) -> bool:
+    if type_ in (NotificationType.ENQUIRY_RECEIVED, NotificationType.ENQUIRY_REPLIED):
+        return True
+    return type_ in MESSAGE_ALERTS and any(a.get("action") == "reply" for a in actions or [])
+
+
 # ── Core helpers ──────────────────────────────────────────────────────────────
 
 
@@ -101,7 +113,11 @@ async def create_notification(
         # Mobile notifications §6.3: if this "your move" will reach their
         # phone, the email waits 30 minutes and goes only if still unread
         # (push.send_email_fallbacks). Everyone else is emailed now, as before.
-        if type in EMAIL_ENABLED_TYPES and await push.will_push(db, recipient_user_id, type, pref_row):
+        # A message always waits, and its email doesn't say what was written
+        # (conversation/unread_emails.py).
+        if is_message_alert(type, actions):
+            n.email_due_at = datetime.now(timezone.utc) + push.EMAIL_FALLBACK_DELAY
+        elif type in EMAIL_ENABLED_TYPES and await push.will_push(db, recipient_user_id, type, pref_row):
             n.email_due_at = datetime.now(timezone.utc) + push.EMAIL_FALLBACK_DELAY
         else:
             asyncio.create_task(

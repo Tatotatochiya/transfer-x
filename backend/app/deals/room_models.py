@@ -58,6 +58,11 @@ class DealComment(Base):
     author_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # The club it was written for; null for an agent or the player. With no
+    # author, a deal note from before notes became messages (migration 0137).
+    author_club_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="SET NULL"), nullable=True
+    )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     # List of mentioned user_id strings — client resolves names to ids via the participant picker.
     mentioned_user_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
@@ -73,6 +78,9 @@ class DealComment(Base):
 
     author: Mapped["app.auth.models.User | None"] = relationship(  # type: ignore[name-defined]
         "User", foreign_keys=[author_user_id]
+    )
+    author_club: Mapped["app.clubs.models.Club | None"] = relationship(  # type: ignore[name-defined]
+        "Club", foreign_keys=[author_club_id]
     )
 
 

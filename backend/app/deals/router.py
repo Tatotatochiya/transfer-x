@@ -27,8 +27,6 @@ from app.deals.schemas import (
     CreateInstalmentsRequest,
     DealClauseResponse,
     DealInstalmentResponse,
-    DealNoteRequest,
-    DealNoteResponse,
     DealResponse,
     MedicalCheckResponse,
     NegotiationRespondRequest,
@@ -314,7 +312,6 @@ async def _build_deal_response(
         seller_club=deal.seller_club,
         player=deal.player,
         agent=await service.deal_agent(db, deal),
-        deal_notes=deal.deal_notes,
         sla_deadline=deal.sla_deadline,
         sla_escalated_at=deal.sla_escalated_at,
         expires_at=deal.expires_at,
@@ -652,31 +649,6 @@ async def withdraw_cancellation(
         await service.withdraw_cancellation(db, deal, actor_club_id=club.id, actor_user_id=current_user.id)
         return False
     return await _cancellation_step(db, current_user, deal_id, step)
-
-
-# ── Notes ─────────────────────────────────────────────────────────────────────
-
-
-@router.post("/deals/{deal_id}/notes", response_model=DealNoteResponse, status_code=status.HTTP_201_CREATED)
-async def add_note(
-    deal_id: uuid.UUID,
-    body: DealNoteRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-    _write: User = Depends(_deal_write),
-):
-    club = await _get_club_or_403(db, current_user)
-    deal = await _get_deal_or_404(db, deal_id)
-
-    try:
-        note = await service.add_note(db, deal, author_club_id=club.id, body=body.body)
-        await db.commit()
-        await db.refresh(note)
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-
-    return DealNoteResponse.model_validate(note)
 
 
 # ── Staff endpoints ───────────────────────────────────────────────────────────

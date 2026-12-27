@@ -261,7 +261,7 @@ async def create_offer(db: AsyncSession, user: User, club, body: OfferCreateRequ
             option_to_buy=body.option_to_buy, obligation_to_buy=body.obligation_to_buy,
             recall_allowed=body.recall_allowed, no_fee_reason=body.no_fee_reason,
             obligation_conditions=body.obligation_conditions, instalments=body.instalments,
-            clauses=body.clauses, sell_on_pct=body.sell_on_pct,
+            clauses=body.clauses, sell_on_pct=body.sell_on_pct, actor_user_id=user.id,
         )
         await service.notify_competition(db, offer.player_id, before, actor_club_id=club.id)
         await notify_offer(
@@ -550,7 +550,7 @@ async def withdraw_offer(db: AsyncSession, user: User, club, offer) -> ActionRes
 async def add_message(db: AsyncSession, user: User, club, offer, body: str):
     """A message on the offer, to the other club. Returns the message."""
     try:
-        msg = await service.add_message(db, offer, sender_club_id=club.id, body=body)
+        msg = await service.add_message(db, offer, sender_club_id=club.id, sender_user_id=user.id, body=body)
         other_club_id = offer.to_club_id if offer.from_club_id == club.id else offer.from_club_id
         await notify_offer(
             db, offer, recipient_club_id=other_club_id, ntype=NotificationType.OFFER_MESSAGE,

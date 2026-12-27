@@ -39,6 +39,8 @@ async def export_user_data(db: AsyncSession, user: User) -> dict:
     from app.auth.router import _device_label
     from app.clubs import service as clubs_service
     from app.deals.room_models import DealComment
+    from app.enquiries.models import EnquiryMessage
+    from app.offers.models import OfferMessage
     from app.lite.models import UserPreference
     from app.notifications.models import Notification, NotificationPreference, PushSubscription
 
@@ -85,6 +87,14 @@ async def export_user_data(db: AsyncSession, user: User) -> dict:
         "deal_comments_you_wrote": [
             _row(c, ["created_at", "deal_id", "body"])
             for c in await rows(DealComment, DealComment.author_user_id == user.id, DealComment.created_at)
+        ],
+        "enquiry_messages_you_wrote": [
+            _row(m, ["created_at", "enquiry_id", "body"])
+            for m in await rows(EnquiryMessage, EnquiryMessage.sender_user_id == user.id, EnquiryMessage.created_at)
+        ],
+        "offer_messages_you_wrote": [
+            _row(m, ["created_at", "offer_id", "body"])
+            for m in await rows(OfferMessage, OfferMessage.sender_user_id == user.id, OfferMessage.created_at)
         ],
         "negotiation_messages_you_sent": [
             _row(m, ["created_at", "negotiation_id", "body"])

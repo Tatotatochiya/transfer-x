@@ -23,7 +23,8 @@ class ConversationMessage(BaseModel):
     audience: Audience
     audience_label: str
     author: str
-    mine: bool
+    mine: bool  # this person wrote it
+    ours: bool = False  # their club did
     body: str
     created_at: datetime
     context: str

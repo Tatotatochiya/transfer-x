@@ -284,6 +284,20 @@ async def send_two_factor_reset_email(to_email: str) -> None:
         logger.exception("Failed to send two-factor reset email")
 
 
+async def send_unread_messages_email(to_email: str, count: int, player: str, path: str) -> None:
+    """Messages still unread after half an hour. Never says what they say or
+    who wrote them (conversation/unread_emails.py)."""
+    try:
+        what = "an unread message" if count == 1 else f"{count} unread messages"
+        await asyncio.to_thread(
+            _send_sync, to_email, f"TransferEx — you have {what}",
+            _render_html(f"You have {what} about {player}. Open the conversation to read and reply.",
+                         f"{settings.frontend_base_url}{path}"),
+        )
+    except Exception:
+        logger.exception("Failed to send unread messages email")
+
+
 async def maybe_send_notification_email(
     recipient_user_id: uuid.UUID,
     type_: NotificationType,
