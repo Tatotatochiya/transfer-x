@@ -9,7 +9,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import TransferExLogo from "../brand/TransferExLogo";
 import Icon from "./Icon";
 import SellPlayerLink from "./SellPlayerLink";
-import { useUnreadConversations } from "../../hooks/useConversations";
+import { hasMessages, useUnreadConversations } from "../../hooks/useConversations";
 import { countByKind, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
 import type { UserType } from "../../types/api";
 
@@ -95,6 +95,7 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         authRequired: true,
         items: [
           { label: "Pipeline",     to: "/agent/pipeline", end: true },
+          { label: "Messages",     to: "/messages" },
           { label: "My roster",   to: "/agent/dashboard",        end: true },
           { label: "Agent profile", to: "/agent/profile" },
         ],
@@ -124,6 +125,7 @@ function getNavGroups(userType: UserType | null, staffAccount = false): NavGroup
         authRequired: true,
         items: [
           { label: "My profile", to: "/player/profile", end: true },
+          { label: "Messages", to: "/messages" },
         ],
       },
       ADMIN_GROUP,
@@ -382,7 +384,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   // B2: one aggregate call, counted per section. Club accounts only — agents
   // and player accounts have no club dashboard, and asking for one 403s.
   const { data: dashboard } = useClubDashboard(isAuthenticated && userType === "CLUB" && hasClub);
-  const unreadMessages = useUnreadConversations(isAuthenticated && userType === "CLUB" && hasClub);
+  const unreadMessages = useUnreadConversations(isAuthenticated && hasMessages(userType, hasClub));
   // Everything a transfer is waiting on shows on the Transfers board
   // (product ADR 0008); approvals keep their own page.
   const waitingByRoute: Record<string, number> = {

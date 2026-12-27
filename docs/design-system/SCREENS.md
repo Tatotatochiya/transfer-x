@@ -1,6 +1,6 @@
 ---
 title: "Screen Specifications"
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 status: Active
 owner: "TODO — assign a Design Owner"
 ---
@@ -58,10 +58,11 @@ From the [app refresh](../feature_spec/app-refresh/README.md#3-shared-pieces). U
 
 ## Messages
 
-Route: `/messages`, and `/messages/{enquiry|offer|deal}/{id}` for an open one. Clubs only.
+Route: `/messages`, and `/messages/{enquiry|offer|deal|question}/{id}` for an open one. For clubs, agents and players; in Lite it shows in Lite's frame, from the account menu.
 
 - **A row a conversation**, newest first: photo and name with the time ("14:32" today, "12 Dec" before), "Buying from Leeds", the last message on one line ("You: …" when it's yours; the other club isn't named twice), "2 new" on grey, then where the transfer is ("Offer open", "Paperwork") and who could read the message when that isn't both clubs.
-- A search box, and All · Unread · Buying · Selling. The open conversation stays listed under Unread.
+- An agent or player sees both clubs ("Leeds to Liverpool") in place of Buying or Selling. A question between colleagues says "You and Sam", with the player's name if it's about one, otherwise Sam's.
+- A search box, and All · Unread · Buying · Selling, with Team once there's a question. Agents and players have only All and Unread. The open conversation stays listed under Unread.
 - **From 1024px** the list (380px) sits beside the open conversation; nothing is opened for you, because opening marks it read. **Below that** the conversation takes the page, with "← All messages" and no tabs.
 - The open one links to the player, the club (never a hidden one) and "Open the offer →". The conversation itself is the same panel as on the offer, enquiry and deal pages: your club's messages on the right with the colleague's name, the other club's on the left. A note within the club has only your own on the right.
 - It doesn't say whose move it is: that's Transfers' job.
@@ -277,7 +278,7 @@ version: only the terms that changed, with the old value struck through on a fai
 commercial risk, so nothing is picked for you: Send stays off until "Who can read it" is chosen, and
 its label then says who gets it. A message not everyone can read says who can. Your own are on
 `accent-bg`, others on `surface-inset`, and ones only your club can read are amber. Send is outlined.
-Agents and players have `DealMessages`' own thread, without the club channels.
+Agents and players have the same panel with their own choices of who reads it, and no AI drafts.
 
 ---
 

@@ -42,7 +42,7 @@ describe("describeCard", () => {
 
   it("puts an enquiry to answer before an offer they're deciding on", () => {
     const asked = other({ kind: "enquiry", amount: null, link: "/enquiries/e" });
-    expect(describeCard(card({ whose_move: "their", other_items: [asked] }))).toMatchObject({ text: "Spurs sent an enquiry", link: "/enquiries/e", yourMove: true });
+    expect(describeCard(card({ whose_move: "their", other_items: [asked] }))).toMatchObject({ text: "Spurs is waiting for your reply", link: "/enquiries/e", yourMove: true });
   });
 
   it.each([

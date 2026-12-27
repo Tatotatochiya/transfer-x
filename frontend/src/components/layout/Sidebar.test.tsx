@@ -65,10 +65,16 @@ describe("Sidebar", () => {
   });
 
   it("asks for no messages for an account without a club", () => {
-    auth.value = { ...auth.value, userType: "AGENT", hasClub: false };
+    auth.value = { ...auth.value, hasClub: false };
     renderSidebar();
-    expect(screen.queryByRole("link", { name: /^Messages/ })).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith("/conversations/unread-count");
+  });
+
+  it.each(["AGENT", "PLAYER"])("gives an account of type %s its own Messages, with the count", async (userType) => {
+    api.get.mockResolvedValue({ data: { count: 2 } });
+    auth.value = { ...auth.value, userType, hasClub: false };
+    renderSidebar();
+    expect((await screen.findByLabelText("2 unread")).closest("a")).toHaveAttribute("href", "/messages");
   });
 
   it("keeps every club item and its label, and hides gated ones without the capability", () => {

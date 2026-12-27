@@ -18,8 +18,8 @@ import DealMoreMenu from "../../components/deals/DealMoreMenu";
 import { AskToCancelDialog, CancellationRequestBanner, canAskToCancel } from "../../components/deals/DealCancellation";
 import DealProgress from "../../components/deals/DealProgress";
 import { useDealRealWorld } from "../../components/deals/DealRealWorldNotice";
-import { DealDocuments, DealMessages } from "../../components/deals/DealRoomPanel";
-import { useConversationUnread } from "../../components/conversation/ConversationPanel";
+import { DealDocuments } from "../../components/deals/DealDocuments";
+import ConversationPanel, { useConversationUnread } from "../../components/conversation/ConversationPanel";
 import DealStatusCard from "../../components/deals/DealStatusCard";
 import DealTermsCard from "../../components/deals/DealTermsCard";
 import DealTimeline from "../../components/deals/DealTimeline";
@@ -135,10 +135,10 @@ export default function DealDetailPage() {
   const isActive = deal?.status === "IN_PROGRESS" || deal?.status === "PENDING_COMPLETION";
   const { data: realWorld } = useDealRealWorld(id, !!isActive);
 
-  // Unread messages for the Messages tab: a club on the deal only (the
-  // conversation is the two clubs'; agents and players read the room).
+  // Unread messages for the Messages tab: whoever is on the deal, each with
+  // their own side of the conversation.
   const onDeal = !!deal && !!myClub && (myClub.id === deal.buyer_club_id || myClub.id === deal.seller_club_id);
-  const unread = useConversationUnread({ dealId: id }, onDeal);
+  const unread = useConversationUnread({ dealId: id }, onDeal || (!!deal && (isAgent || isPlayer)));
 
   if (isLoading) {
     return <div className="flex items-center justify-center py-20"><Spinner size="lg" /></div>;
@@ -210,14 +210,7 @@ export default function DealDetailPage() {
     canWrite: !isParty || canDealWrite,
     viewerSide,
   };
-  const messages = (
-    <DealMessages
-      {...roomProps}
-      negotiationId={deal.stage === "AGENT_NEGOTIATION" && negotiation ? negotiation.id : null}
-      myClubName={isBuyer ? deal.buyer_club?.name : isSeller ? deal.seller_club?.name ?? undefined : undefined}
-      theirClubName={isBuyer ? deal.seller_club?.name ?? undefined : isSeller ? deal.buyer_club?.name : undefined}
-    />
-  );
+  const messages = <ConversationPanel context={{ dealId: deal.id }} />;
   const documents = <DealDocuments {...roomProps} />;
   const summary = progressSummary(deal, negotiation);
   const history = deal.offer_id && isParty ? (

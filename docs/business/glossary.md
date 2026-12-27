@@ -55,6 +55,7 @@ Out of scope: pure engineering jargon (framework names, library names) — those
 | Term | Definition |
 |---|---|
 | **Enquiry** | A question about a player before any offer, open or anonymous; one open thread per club per player. |
+| **Approach** | An enquiry the player's own club starts, asking another club whether it wants him. Never anonymous. |
 | **Offer** | A direct proposal from a buying club to a selling club, outside the auction mechanism: permanent or loan, with the fee, wage, payment schedule, add-ons and sell-on. Can be countered by either side. |
 | **Anonymous buyer** | A buying club shown to the seller only as "A {league} club" until its offer is accepted ([ADR 0004](../architecture/decisions/0004-anonymous-buyer-masked-server-side.md)). |
 | **Whose move** | Which side has to act next on an offer, enquiry or deal: yours, theirs, or neither. It drives "waiting on you" on the dashboard, board, sidebar and daily digest. |

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth";
+import { useUnreadConversations } from "../../hooks/useConversations";
 import { useIdentity } from "../../hooks/useIdentity";
 import {
   TEXT_SCALE_PERCENT,
@@ -116,6 +117,7 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
   const { logout } = useAuth();
   const identity = useIdentity();
   const update = useUpdatePreferences();
+  const unread = useUnreadConversations(true);
 
   useEffect(() => {
     if (!open) return;
@@ -142,11 +144,17 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Your account"
-        className="flex h-[2.75rem] w-[2.75rem] items-center justify-center overflow-hidden bg-accent-bg text-lite-body font-extrabold text-accent ring-1 ring-border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        aria-label={unread > 0 ? `Your account, ${unread} unread in Messages` : "Your account"}
+        className="relative flex h-[2.75rem] w-[2.75rem] items-center justify-center overflow-hidden bg-accent-bg text-lite-body font-extrabold text-accent ring-1 ring-border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {identity.crestUrl ? <FallbackImage src={identity.crestUrl} name={initial} kind="club" sizeClass="h-full w-full" colorClass="" /> : initial}
       </button>
+      {/* Grey: news, not something waiting on them. */}
+      {unread > 0 && !open && (
+        <span aria-hidden className="pointer-events-none absolute -right-2 -top-2 flex h-[1.375rem] min-w-[1.375rem] items-center justify-center bg-text-secondary px-1 text-lite-caption font-bold leading-none text-surface tabular-nums">
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
 
       {open && (
         <div
@@ -200,10 +208,18 @@ function ProfileMenu({ scale }: { scale: TextScale }) {
 
           <div className="mt-4 space-y-1 border-t border-rule pt-3">
             <Link
+              to="/messages"
+              onClick={() => setOpen(false)}
+              className="flex min-h-[3.25rem] items-center justify-between rounded-xl px-2 text-lite-body font-semibold text-text no-underline hover:bg-surface-inset"
+            >
+              Messages
+              {unread > 0 && <span className="text-lite-caption text-text-secondary">{unread} unread</span>}
+            </Link>
+            <Link
               to="/notifications"
               className="flex min-h-[3.25rem] items-center rounded-xl px-2 text-lite-body font-semibold text-text no-underline hover:bg-surface-inset"
             >
-              Notifications and messages
+              Notifications
             </Link>
             <button
               type="button"

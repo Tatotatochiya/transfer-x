@@ -4,7 +4,6 @@ import { renderWithProviders } from "../../test/utils";
 import type { AgentNegotiation } from "../../types/api";
 import AgentNegotiationWorkspace from "./AgentNegotiationWorkspace";
 
-vi.mock("./NegotiationMessageThread", () => ({ default: () => null }));
 vi.mock("../../context/ToastContext", () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
 const neg = (over: Partial<AgentNegotiation>) => ({

@@ -4,15 +4,19 @@ import api from "../lib/api";
 
 /** One conversation on the Messages page. Backend: GET /conversations. */
 export interface ConversationRow {
-  kind: "enquiry" | "offer" | "deal";
+  /** "question": between colleagues, from Lite's Ask buttons. */
+  kind: "enquiry" | "offer" | "deal" | "question";
   entity_id: string;
-  /** The enquiry, offer or deal's own page. */
-  link: string;
+  /** The enquiry, offer or deal's own page; for a question, what it's about, if anything. */
+  link: string | null;
   /** Everything this conversation covers, as "offer/{id}". */
   refs: string[];
-  side: "BUYING" | "SELLING";
+  /** Null for an agent, a player or a question: `parties` says who it's between. */
+  side: "BUYING" | "SELLING" | null;
+  parties?: string | null;
   is_loan: boolean;
-  player_id: string;
+  player_id: string | null;
+  /** The player, or what a question that isn't about one is called. */
   player_name: string;
   player_photo_url: string | null;
   /** The other club, masked by the API while a buyer is hidden. */
@@ -40,6 +44,10 @@ export function useConversations() {
     refetchInterval: 60_000,
   });
 }
+
+/** Whether this person has a Messages page: a club's people, agents and players. */
+export const hasMessages = (userType: string | null | undefined, hasClub: boolean) =>
+  userType === "CLUB" ? hasClub : userType === "AGENT" || userType === "PLAYER";
 
 /** How many conversations have something new: the menu's count. A new message
  *  refreshes it at once (useWebSocket), so it's only polled slowly. */

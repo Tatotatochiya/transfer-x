@@ -1,6 +1,6 @@
 ---
 title: "API Reference"
-last_updated: 2026-12-12
+last_updated: 2026-12-27
 status: Active
 owner: "TODO — assign a Technical Owner"
 ---
@@ -38,12 +38,12 @@ Verified against the router mounts in `backend/app/main.py` on 2026-11-10.
 | `/players` | Players, the market, contracts, ledger, invitations; batch stats and form under `/players/stats/batch` and `/players/form/batch` |
 | `/sales` | Listings (open to offers; auctions and bids retired, product ADR 0011) |
 | `/offers` | Offers, counters, messages, the order book |
-| `/enquiries` | Enquiries |
+| `/enquiries` | Enquiries; `/enquiries/approach`: a player's club asks another if it wants him |
 | `/deals` | Deals, the deal room, paperwork, personal terms, audit log |
 | `/transfers` | Public transfer activity; `/transfers/window` for transfer windows (`/status` for the signed-in club's country or `?country=`, `/coverage` for staff: each country's windows and gaps) |
 | `/loans` | Loans (also under `/clubs/me/loans` and `/admin/loans`) |
 | `/board` | The Transfers board |
-| `/conversation`, `/conversations` | One conversation per transfer; a club's whole list, and how many have something new |
+| `/conversation`, `/conversations` | One conversation per transfer, or a question between colleagues; the whole list for a club, agent or player, and how many have something new |
 | `/lite` | Lite home, buy page (search by name, the club's shortlist and players of interest, shortlist add and remove), offer cards, held sends, team contact, email confirmations |
 | `/demo` | Demo mode: your run (start, reset, keep, house clubs' speed and rivals), house clubs and play-as, making a house club answer an offer now; staff side under `/admin/demo` ([spec](../feature_spec/demo-mode.md)) |
 | `/ai` | The assistant, Ask TransferX (`/ai/ask`), the analyst (`/ai/analyst`, `/ai/analyst/export`) |

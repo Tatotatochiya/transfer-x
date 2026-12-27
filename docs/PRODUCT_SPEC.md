@@ -1,6 +1,6 @@
 ---
 title: "TransferX Product Specification"
-last_updated: 2026-12-22
+last_updated: 2026-12-27
 status: Active
 owner: "TODO — assign a Product Owner"
 ---
@@ -29,7 +29,7 @@ Out of scope: implementation detail (`architecture/`, `engineering/`), the backl
 ## What TransferX is
 
 TransferX is a web platform for professional football transfers. It connects **selling clubs**, **buying clubs**, **agents** and **players** around one structured deal:
-- **Before an offer:** a club enquires about a player, or lists one open to offers, optionally with an "Offers by" date (auctions are retired, [ADR 0011](./product/decisions/0011-auctions-retired.md)).
+- **Before an offer:** a club enquires about a player, asks another club whether it wants one of its own, or lists one open to offers, optionally with an "Offers by" date (auctions are retired, [ADR 0011](./product/decisions/0011-auctions-retired.md)).
 - **The offer:** buying clubs make offers that carry the full terms (fee, wage, payment schedule, add-ons, sell-on, or a loan), and the clubs counter.
 - **The deal:** an accepted offer becomes a deal. The player's agent negotiates commission, the player (or his agent) consents to personal terms, and the clubs complete the paperwork through to completion.
 
@@ -53,7 +53,7 @@ TransferX is a web platform for professional football transfers. It connects **s
 | Accounts | Club (owner and five staff roles: Sporting Director, Transfer Manager, Finance, Scout, Read-only), Agent, Player; TransferEx staff are superusers. Everyone joins by invitation | [`product/personas.md`](./product/personas.md) |
 | Deal stages | AGENT_NEGOTIATION (with a mandate) → PERSONAL_TERMS → PAPERWORK → CONFIRMED → COMPLETED (new non-mandated deals start at PERSONAL_TERMS; legacy AGREEMENT rows still advance); clubs cannot unilaterally collapse once CONFIRMED, and selling clubs have no veto on free agents, pre-contracts, or release-clause buyouts | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
 | Deal types | PERMANENT and LOAN (offered); FREE_TRANSFER and PRE_CONTRACT (from the signing paths) | [`product/workflows/transfer-lifecycle.md`](./product/workflows/transfer-lifecycle.md) |
-| Working surfaces | The Transfers board with one conversation per transfer; Messages, every conversation in one list; the dashboard; Lite mode (default for directors/managers of active clubs; full app for scouts, finance, read-only, and non-playable clubs) | [product ADR 0008](./product/decisions/0008-transfers-board-one-way-to-buy-lite-decides.md) |
+| Working surfaces | The Transfers board with one conversation per transfer; Messages, every conversation in one list, for clubs, agents and players; the dashboard; Lite mode (default for directors/managers of active clubs; full app for scouts, finance, read-only, and non-playable clubs) | [product ADR 0008](./product/decisions/0008-transfers-board-one-way-to-buy-lite-decides.md) |
 | Notifications | In-app, email (per type and the daily digest), phone push (tiers, quiet hours with urgent deadline/release-clause breakthroughs, morning summary, decision sheets, email fallback; amounts hidden by default) | [`feature_spec/mobile-notifications/`](./feature_spec/mobile-notifications/README.md) |
 | AI | Advises, never acts (ADR 0006); Ask TransferEx answers as an analyst from read-only, club- and role-scoped tools | [`feature_spec/ai-analyst/`](./feature_spec/ai-analyst/README.md) |
 | Data | API-Football, refreshed at 17:00 and 22:00 UK by the `stats-worker`; valuations (`market-v2`; the `market-v3` last-fee anchor is built and switched off until its production backtest is reviewed) recomputed daily; staff can record a transfer fee with its source. Real-world moves are flagged and applied only by staff ([product ADR 0009](./product/decisions/0009-real-world-moves-flagged-applied-by-staff.md)) | [`feature_spec/scheduled-data-refresh.md`](./feature_spec/scheduled-data-refresh.md) |

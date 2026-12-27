@@ -736,7 +736,9 @@ async def _answer_enquiry(db: AsyncSession, enquiry_id: uuid.UUID, run_id: uuid.
                           hurry: bool = False) -> str | None:
     """A house club answers an enquiry about one of its players: the first time
     with roughly what it would take (its counter level, by personality), after
-    that by pointing the tester at an offer. It never closes the enquiry."""
+    that by pointing the tester at an offer. Asked whether it wants the
+    tester's player, it says to list him: it bids on listings
+    (_bid_on_listing). It never closes the enquiry."""
     from app.clubs.models import Club
     from app.demo.models import DemoRun
     from app.enquiries import service as enquiries
@@ -747,7 +749,8 @@ async def _answer_enquiry(db: AsyncSession, enquiry_id: uuid.UUID, run_id: uuid.
     enquiry = await enquiries.get_enquiry(db, enquiry_id)
     if enquiry is None or enquiry.status != EnquiryStatus.OPEN:
         return None
-    house = await db.get(Club, enquiry.to_club_id)
+    approach = enquiry.started_by_owner
+    house = await db.get(Club, enquiry.from_club_id if approach else enquiry.to_club_id)
     if house is None or not house.house_club or enquiry.last_actor_club_id == house.id:
         return None  # not a house club's, or waiting on the tester
     run = await db.get(DemoRun, run_id)
@@ -755,7 +758,9 @@ async def _answer_enquiry(db: AsyncSession, enquiry_id: uuid.UUID, run_id: uuid.
         return None
     player = await db.get(Player, enquiry.player_id)
     name = player.name if player is not None else "him"
-    if any(m.sender_club_id == house.id for m in enquiry.messages):
+    if approach:
+        body = f"Thanks for thinking of us. List {name} and we'll decide whether to make an offer."
+    elif any(m.sender_club_id == house.id for m in enquiry.messages):
         body = "Our position hasn't changed. Send us an offer and we'll give you an answer."
     else:
         reference = await _reference(db, player, owned=True)
@@ -1113,7 +1118,7 @@ async def waiting(db: AsyncSession, user) -> list[dict]:
         if run_id != run.id:
             continue
         enquiry = await enquiries.get_enquiry(db, enquiry_id)
-        house = await db.get(Club, enquiry.to_club_id) if enquiry is not None else None
+        house = await db.get(Club, enquiry.from_club_id if enquiry.started_by_owner else enquiry.to_club_id) if enquiry is not None else None
         if (enquiry is not None and enquiry.status == EnquiryStatus.OPEN and house is not None and house.house_club
                 and enquiry.last_actor_club_id != house.id):
             items.append({"type": "enquiry", "id": str(enquiry_id), "link": f"/enquiries/{enquiry_id}",

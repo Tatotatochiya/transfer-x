@@ -6,6 +6,7 @@ import type { Enquiry } from "../../types/api";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import { getApiError } from "../../lib/utils";
+import { openConversationPath } from "./enquiryConflict";
 
 /**
  * "Is he available, and what would it take?" — the informal first step
@@ -39,18 +40,8 @@ export default function AskAboutPlayerModal({
     },
     onError: (err: unknown) => {
       // Already asked, or an offer is in: take them there rather than showing an error.
-      const detail = (err as { response?: { status?: number; data?: { detail?: { enquiry_id?: string; offer_id?: string } } } })
-        ?.response;
-      if (detail?.status === 409 && detail.data?.detail?.enquiry_id) {
-        onClose();
-        navigate(`/enquiries/${detail.data.detail.enquiry_id}`);
-        return;
-      }
-      if (detail?.status === 409 && detail.data?.detail?.offer_id) {
-        onClose();
-        navigate(`/offers/${detail.data.detail.offer_id}`);
-        return;
-      }
+      const open = openConversationPath(err);
+      if (open) { onClose(); navigate(open); return; }
       setError(getApiError(err, "Could not send the enquiry."));
     },
   });

@@ -73,3 +73,9 @@ Agents and players keep the deal room's message view and the negotiation threads
 - **Closing an enquiry can give a hidden buyer away.** If a named enquiry closed just as an anonymous offer arrived, the seller would know who sent it. `enquiries/service.close_for_offer` closes only an enquiry with the same anonymity; the rest wait until the offer is accepted, which names the buyer.
 - **Deal notes were a fifth store** that everyone on the deal could read, so they are now shared deal comments, written for a club with no person.
 - **An email about messages is worked out when it's sent**, from the conversation itself, so it follows the same rules on who may read what. It leaves out the text and the club: an inbox is less private than the app. Agents and players aren't emailed, because some demo agents have addresses that look like real companies'.
+
+## Update, 2026-12-27: agents, players, colleagues and selling clubs
+
+- **Agents and players read through the same module** (`conversation/representatives.py`), with their own audiences, and labels worded from their side. It reads only shared deal comments and the threads of `agents/negotiation_messages.py`: never an enquiry, an offer message or a club's note. An agent's conversation is limited to deals they're on, and to their own negotiation.
+- **Questions between colleagues are a store of their own** (`team_questions` and its people and messages, `conversation/questions.py`), not club notes: only the person who asked and those asked can read one, and only while they're at the club. They share the endpoints and the page, not the transfer rules.
+- **A selling club's approach is an enquiry** with `started_by_owner`, `from_club` still being the possible buyer. So masking, whose move it is, reminders and closing by an offer needed no second version. The check for one already open looks only at named ones. Refusing because of an anonymous one would tell the seller who the hidden club is.

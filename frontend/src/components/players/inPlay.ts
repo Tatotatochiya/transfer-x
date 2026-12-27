@@ -63,7 +63,7 @@ export function describeCard(card: BoardCard): InPlay {
   const asked = enquiries.filter((i) => i.whose_move === "your");
   if (asked.length > 0) {
     return {
-      text: asked.length > 1 ? `${asked.length} enquiries to answer` : `${asked[0].counterparty ?? "A club"} sent an enquiry`,
+      text: asked.length > 1 ? `${asked.length} enquiries to answer` : `${asked[0].counterparty ?? "A club"} is waiting for your reply`,
       link: asked[0].link, yourMove: true,
     };
   }

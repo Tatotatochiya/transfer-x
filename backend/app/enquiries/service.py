@@ -1,7 +1,8 @@
 """Enquiries: the rules. See models.py for why they exist."""
 import uuid
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -72,6 +73,7 @@ def to_response(enquiry: Enquiry, viewer_club_id: uuid.UUID, *, with_messages: b
         created_at=enquiry.created_at,
         updated_at=enquiry.updated_at,
         offer_id=enquiry.offer_id,
+        started_by_owner=enquiry.started_by_owner,
         last_message=messages[-1].body[:160] if messages else None,
         messages=[
             EnquiryMessageResponse(
@@ -125,7 +127,8 @@ async def create_enquiry(
             Enquiry.player_id == player_id,
             Enquiry.from_club_id == from_club_id,
             Enquiry.status == EnquiryStatus.OPEN,
-        )
+        # Two can be open, one of them hidden: the one like this comes first.
+        ).order_by(case((Enquiry.is_anonymous == is_anonymous, 0), else_=1))
     )).scalars().first()
     if existing is not None:
         raise FileExistsError(str(existing.id))
@@ -154,6 +157,74 @@ async def create_enquiry(
         db, enquiry, to_club_id=owner, type=NotificationType.ENQUIRY_RECEIVED,
         message=f"An enquiry about {player.name}",
     )
+    return enquiry
+
+
+# A club that has closed the matter isn't asked again about him straight away.
+APPROACH_AGAIN_AFTER = timedelta(days=30)
+
+
+async def create_approach(
+    db: AsyncSession, *, player_id: uuid.UUID, owner_club_id: uuid.UUID, to_club_id: uuid.UUID, body: str,
+    actor_user_id: uuid.UUID | None = None,
+) -> Enquiry:
+    """The player's club asks another whether it wants him. An enquiry like
+    any other from then on, with the other club as the possible buyer.
+
+    Says nothing about an anonymous enquiry or offer that club may have open:
+    refusing because of one would name it."""
+    from app.clubs import service as clubs_service
+    from app.deals.models import Deal, DealStatus
+    from app.offers.models import Offer, OfferStatus
+    from app.players import service as players_service
+    from app.sales import service as sales_service
+
+    player = await players_service.get_player_by_id(db, player_id)
+    if player is None or await players_service.get_owning_club_id(db, player) != owner_club_id:
+        raise ValueError("He isn't your player")
+    club = await clubs_service.get_club_by_id(db, to_club_id)
+    if club is None or club.id == owner_club_id:
+        raise ValueError("Choose another club")
+    await clubs_service.check_playable(db, owner_club_id)
+    if not club.playable:
+        raise ValueError(f"{club.name} isn't taking part in transfers on TransferEx this season.")
+    sale = await sales_service.get_open_sale_for_player(db, player_id)
+    if sale is not None and sales_service.excludes(sale, club):
+        raise ValueError(f"His listing keeps him from {club.name}. Change the listing first.")
+    if (await db.execute(select(Deal.id).where(
+        Deal.player_id == player_id, Deal.status.in_([DealStatus.IN_PROGRESS, DealStatus.PENDING_COMPLETION])).limit(1))).first():
+        raise ValueError("He's already in a deal")
+
+    offer_id = (await db.execute(select(Offer.id).where(
+        Offer.player_id == player_id, Offer.from_club_id == to_club_id, Offer.to_club_id == owner_club_id,
+        Offer.is_anonymous.is_(False), Offer.status.in_([OfferStatus.SENT, OfferStatus.COUNTERED])).limit(1))).scalar_one_or_none()
+    if offer_id is not None:
+        raise OfferOpen(str(offer_id))
+    named = list((await db.execute(select(Enquiry).where(
+        Enquiry.player_id == player_id, Enquiry.from_club_id == to_club_id, Enquiry.to_club_id == owner_club_id,
+        Enquiry.is_anonymous.is_(False)))).scalars())
+    for e in named:
+        if e.status == EnquiryStatus.OPEN:
+            raise FileExistsError(str(e.id))
+    closed = [e.updated_at if e.updated_at.tzinfo else e.updated_at.replace(tzinfo=timezone.utc)
+              for e in named if e.started_by_owner and e.offer_id is None]
+    if closed and max(closed) + APPROACH_AGAIN_AFTER > datetime.now(timezone.utc):
+        again = max(closed) + APPROACH_AGAIN_AFTER
+        raise ValueError(f"Your last message to {club.name} about him was closed. You can ask again from {again.day} {again:%B}.")
+
+    enquiry = Enquiry(player_id=player_id, from_club_id=to_club_id, to_club_id=owner_club_id, is_anonymous=False,
+                      started_by_owner=True, last_actor_club_id=owner_club_id)
+    db.add(enquiry)
+    await db.flush()
+    db.add(EnquiryMessage(enquiry_id=enquiry.id, sender_club_id=owner_club_id, sender_user_id=actor_user_id, body=body.strip()))
+    await db.flush()
+    await audit_service.emit(
+        db, entity_type="ENQUIRY", entity_id=enquiry.id, action="ENQUIRY_CREATED", actor_user_id=actor_user_id,
+        payload={"player_id": str(player_id), "started_by_owner": True}, description=f"Asked {club.name} about him",
+    )
+    owner = await clubs_service.get_club_by_id(db, owner_club_id)
+    await _notify(db, enquiry, to_club_id=to_club_id, type=NotificationType.ENQUIRY_RECEIVED,
+                  message=f"{owner.name} asks if you'd be interested in {player.name}")
     return enquiry
 
 
@@ -192,6 +263,11 @@ async def close_enquiry(
         db, entity_type="ENQUIRY", entity_id=enquiry.id, action="ENQUIRY_CLOSED",
         actor_user_id=actor_user_id, description="Enquiry closed",
     )
+    if enquiry.started_by_owner and club_id == enquiry.from_club_id:
+        # The answer to "would you be interested?", so the club that asked hears it.
+        player = enquiry.player.name if enquiry.player else "the player"
+        await _notify(db, enquiry, to_club_id=enquiry.to_club_id, type=NotificationType.ENQUIRY_REPLIED,
+                      message=f"{enquiry.from_club.name} closed your message about {player}")
     return enquiry
 
 

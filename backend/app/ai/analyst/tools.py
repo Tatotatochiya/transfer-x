@@ -371,7 +371,9 @@ async def interest_in_my_players(ctx: Ctx, days: int = 7, player: str | None = N
     counts: dict = {pid: {"enquiries": 0, "offers": 0, "bids": 0, "shortlisted_by_clubs": 0, "viewed_by_clubs": 0} for pid in ids}
     if ids:
         for pid, n in (await ctx.db.execute(select(Enquiry.player_id, func.count()).where(
-                Enquiry.player_id.in_(ids), Enquiry.to_club_id == ctx.club.id, Enquiry.created_at >= since)
+                Enquiry.player_id.in_(ids), Enquiry.to_club_id == ctx.club.id, Enquiry.created_at >= since,
+                # The club's own messages to others aren't interest in him.
+                Enquiry.started_by_owner.is_(False))
                 .group_by(Enquiry.player_id))).all():
             counts[pid]["enquiries"] = n
         for pid, n in (await ctx.db.execute(select(Offer.player_id, func.count()).where(

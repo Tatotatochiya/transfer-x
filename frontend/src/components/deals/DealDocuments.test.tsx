@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../test/utils";
-import { DealDocuments } from "./DealRoomPanel";
+import { DealDocuments } from "./DealDocuments";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("../../lib/api", () => ({ default: api }));

@@ -50,7 +50,7 @@ The club accepts, **counters** (a percentage and who pays, with a note) or decli
 
 **Commission the buying club pays comes out of its transfer budget** (2026-12-23), as the signing bonus does. The club can't agree or offer more than it has free. It's held when the deal moves on to personal terms, then spent on completion or released if the deal is called off. Commission the player pays costs the club nothing. It doesn't go through spending approval.
 
-The agent and the buying club exchange proposals and messages in the deal room's negotiation panel (`/negotiations`). Each side sees its own and the other's commission terms. The player doesn't see commission. Agents start on their **Pipeline** page, which lists every client deal waiting on them.
+The agent and the buying club exchange proposals in the deal room's negotiation panel (`/negotiations`), and messages in the deal's conversation, which the agent and the player also have on their Messages page. There the agent chooses who reads each one: everyone on the deal, the buying club, or the player (once the player has an account). Each side sees its own and the other's commission terms. The player doesn't see commission. Agents start on their **Pipeline** page, which lists every client deal waiting on them.
 
 ## Diagram
 

@@ -55,11 +55,14 @@ class Transfer:
     player_id: uuid.UUID
     buyer_club_id: uuid.UUID
     seller_club_id: uuid.UUID | None
-    viewer_club_id: uuid.UUID
+    viewer_club_id: uuid.UUID | None
     enquiries: list = field(default_factory=list)
     offers: list = field(default_factory=list)
     deals: list = field(default_factory=list)
     hidden: bool = False  # the conversation the buyer had while hidden (see _side_of)
+    # "agent" or "player": see representatives.py, which also sets `negotiations` (by deal).
+    viewer: str = "club"
+    negotiations: dict = field(default_factory=dict)
 
     @property
     def viewer_is_buyer(self) -> bool:
@@ -189,6 +192,10 @@ async def messages_for(db: AsyncSession, transfers: list[Transfer], viewer: User
 
     `mine`: the viewer wrote it. `ours`: their club did. A colleague is named
     to their own club only; the other club sees the club."""
+    if transfers and transfers[0].viewer != "club":
+        from app.conversation import representatives
+
+        return await representatives.messages_for(db, transfers, viewer)
     from app.agents.models import AgentNegotiation, NegotiationMessage, NegotiationThread
     from app.agents.negotiation_messages import sender_label
     from app.deals import room_service
@@ -296,6 +303,10 @@ async def messages_for(db: AsyncSession, transfers: list[Transfer], viewer: User
 async def post_options(db: AsyncSession, t: Transfer) -> list[str]:
     """Who the viewer can write to now, most open first. Empty once nothing
     is live (every enquiry closed, no open offer, no live deal)."""
+    if t.viewer != "club":
+        from app.conversation import representatives
+
+        return await representatives.post_options(db, t)
     deal = t.live_deal
     if deal is not None:
         opts = ["deal_everyone", "our_club"]
@@ -317,6 +328,18 @@ async def post(db: AsyncSession, t: Transfer, user: User, club, *, audience: str
         raise ConversationError(422, "Write a message first")
     if audience not in await post_options(db, t):
         raise ConversationError(409, "You can't write to that audience on this transfer now")
+
+    # Mentions only where everyone mentioned can read the message.
+    mentioned = []
+    if audience == "deal_everyone" and mentioned_user_ids:
+        from app.deals import room_service
+
+        allowed = {str(p["user_id"]) for p in await room_service.get_deal_participants(db, t.live_deal)}
+        mentioned = [m for m in mentioned_user_ids if str(m) in allowed]
+    if t.viewer != "club":
+        from app.conversation import representatives
+
+        return await representatives.post(db, t, user, audience=audience, body=body, mentioned=mentioned)
 
     if audience == "both_clubs":
         await ensure_club_capability(db, user, Capability.MARKET_WRITE)
@@ -347,11 +370,6 @@ async def post(db: AsyncSession, t: Transfer, user: User, club, *, audience: str
         from app.deals.room_models import CommentAudience
 
         private = CommentAudience.BUYER_ONLY if t.viewer_is_buyer else CommentAudience.SELLER_ONLY
-        # Mentions only where everyone mentioned can read the message.
-        mentioned = []
-        if audience == "deal_everyone" and mentioned_user_ids:
-            allowed = {str(p["user_id"]) for p in await room_service.get_deal_participants(db, deal)}
-            mentioned = [m for m in mentioned_user_ids if str(m) in allowed]
         channel = CommentAudience.SHARED if audience == "deal_everyone" else private
         await room_service.create_comment(
             db, deal.id, author_user_id=user.id, body=body, parent_id=None, mentioned_user_ids=mentioned,
@@ -474,9 +492,14 @@ _STAGE_STATUS = {
 }
 
 
-async def _all_transfers(db: AsyncSession, club_id: uuid.UUID) -> list[Transfer]:
+async def _all_transfers(db: AsyncSession, club_id: uuid.UUID | None, viewer: User) -> list[Transfer]:
     """Every conversation the club is in: one per transfer, or two where the
-    buyer has written both by name and while hidden."""
+    buyer has written both by name and while hidden. With no club, an agent's
+    or a player's own deals."""
+    if club_id is None:
+        from app.conversation import representatives
+
+        return await representatives.transfers(db, viewer)
     enquiries, offers, deals = await _items(db, lambda _player, buyer, seller: [or_(buyer == club_id, seller == club_id)])
     whole: dict[tuple, Transfer] = {}
 
@@ -494,25 +517,36 @@ async def _all_transfers(db: AsyncSession, club_id: uuid.UUID) -> list[Transfer]
     return [t for t in sides if t.enquiries or t.offers or t.deals]
 
 
-async def unread_conversations(db: AsyncSession, club_id: uuid.UUID, viewer: User) -> int:
+async def _questions(db: AsyncSession, club_id: uuid.UUID | None, viewer: User) -> list:
+    from app.conversation import questions
+
+    return await questions.for_person(db, viewer, club_id) if club_id is not None else []
+
+
+async def unread_conversations(db: AsyncSession, club_id: uuid.UUID | None, viewer: User) -> int:
     """How many conversations have something new for the viewer: the menu's count."""
-    transfers = await _all_transfers(db, club_id)
+    from app.conversation import questions
+
+    transfers = await _all_transfers(db, club_id, viewer)
     marks = await _read_marks(db, viewer)
-    return sum(1 for t, msgs in zip(transfers, await messages_for(db, transfers, viewer)) if _unread(t, msgs, marks))
+    asked = sum(1 for q in await _questions(db, club_id, viewer) if questions.unread(q, viewer))
+    return asked + sum(1 for t, msgs in zip(transfers, await messages_for(db, transfers, viewer)) if _unread(t, msgs, marks))
 
 
-async def list_conversations(db: AsyncSession, club_id: uuid.UUID, viewer: User) -> dict:
+async def list_conversations(db: AsyncSession, club_id: uuid.UUID | None, viewer: User) -> dict:
     """The Messages page: every conversation with something said in it, newest first."""
+    from app.conversation import questions
     from app.players.models import Player
 
-    transfers = await _all_transfers(db, club_id)
+    transfers = await _all_transfers(db, club_id, viewer)
     marks = await _read_marks(db, viewer)
     rows = [(t, msgs) for t, msgs in zip(transfers, await messages_for(db, transfers, viewer)) if msgs]
-    rows.sort(key=lambda r: _aware(r[1][-1]["created_at"]), reverse=True)
-    total, rows = len(rows), rows[:LIST_LIMIT]
     players = {p.id: p for p in (await db.execute(
         select(Player).where(Player.id.in_({t.player_id for t, _ in rows})))).scalars()} if rows else {}
-    return {"total": total, "items": [_row(t, msgs, players.get(t.player_id), marks) for t, msgs in rows]}
+    items = [_row(t, msgs, players.get(t.player_id), marks) for t, msgs in rows]
+    items += [questions.row(q, viewer) for q in await _questions(db, club_id, viewer)]
+    items.sort(key=lambda i: _aware(i["last_at"]), reverse=True)
+    return {"total": len(items), "items": items[:LIST_LIMIT]}
 
 
 def _row(t: Transfer, msgs: list[dict], player, marks: dict[tuple, datetime]) -> dict:
@@ -531,21 +565,27 @@ def _row(t: Transfer, msgs: list[dict], player, marks: dict[tuple, datetime]) ->
     other = seller if t.viewer_is_buyer else buyer
     masked = t.hidden and not t.viewer_is_buyer
     last = msgs[-1]
+    if t.viewer != "club":  # on neither club's side, so both are named
+        whose = dict(parties=f"{seller.name} to {buyer.name}" if seller else f"To {buyer.name}")
+    else:
+        whose = dict(
+            side="BUYING" if t.viewer_is_buyer else "SELLING",
+            club_id=None if masked or other is None else other.id,
+            club_name=masked_name(buyer) if masked else other.name if other else None,
+            club_crest_url=None if masked or other is None else other.crest_url,
+        )
     return dict(
+        **whose,
         kind=kind, entity_id=anchor.id, link=f"/{_PATH[kind]}/{anchor.id}",
         # Any of these opens this same conversation, so an older link still finds its row.
         refs=[f"{_kind(i)}/{i.id}" for i in items],
-        side="BUYING" if t.viewer_is_buyer else "SELLING",
         is_loan=getattr(anchor, "deal_type", None) == DealType.LOAN,
         player_id=t.player_id, player_name=player.name if player else "Player",
         player_photo_url=player.photo_url if player else None,
-        club_id=None if masked or other is None else other.id,
-        club_name=masked_name(buyer) if masked else other.name if other else None,
-        club_crest_url=None if masked or other is None else other.crest_url,
         anonymous=t.hidden, status=status, unread=_unread(t, msgs, marks),
         last_author=last["author"], last_mine=last["mine"], last_at=last["created_at"],
         last_body=" ".join(last["body"].split())[:160],
-        last_audience_label=last["audience_label"] if last["audience"] in ("our_club", "with_agent") else None,
+        last_audience_label=last["audience_label"] if last["audience"] not in ("both_clubs", "deal_everyone") else None,
     )
 
 

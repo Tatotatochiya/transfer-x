@@ -835,18 +835,6 @@ export interface MedicalCheck {
   updated_at: string;
 }
 
-export type NegotiationThread = "CLUB_SIDE" | "PLAYER_SIDE";
-
-export interface NegotiationMessage {
-  id: string;
-  negotiation_id: string;
-  thread: NegotiationThread;
-  sender_user_id: string | null;
-  sender_label: string | null;
-  body: string;
-  created_at: string;
-}
-
 export interface AgentNegotiation {
   id: string;
   deal_id: string;
@@ -903,18 +891,6 @@ export interface TermsDiff {
 }
 
 export type CommentAudience = "SHARED" | "BUYER_ONLY" | "SELLER_ONLY";
-
-export interface DealComment {
-  id: string;
-  deal_id: string;
-  parent_id: string | null;
-  author_user_id: string | null;
-  author_label: string | null;
-  body: string;
-  mentioned_user_ids: string[];
-  audience: CommentAudience;
-  created_at: string;
-}
 
 export interface DealParticipant {
   user_id: string;
@@ -1506,6 +1482,8 @@ export interface Enquiry {
   player_photo_url?: string | null;
   status: "OPEN" | "CLOSED";
   is_anonymous: boolean;
+  /** The player's own club wrote first, to ask whether the other wants him. */
+  started_by_owner?: boolean;
   asking_club: EnquiryParty;
   owning_club: EnquiryParty;
   /** Which side you are on. */
