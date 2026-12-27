@@ -488,16 +488,21 @@ async def will_push(db: AsyncSession, user_id: uuid.UUID, type_: NotificationTyp
 
 
 async def send_email_fallbacks(db: AsyncSession, now: datetime) -> int:
-    """Scheduler (every 5 minutes): the "your move" emails whose 30 minutes
-    are up. Sent only if the notification is still unread; dropped if it
-    was read (the push did its job)."""
+    """Scheduler (every 5 minutes): the emails whose 30 minutes are up, for
+    "your move" pushes and for messages. Sent only if the notification is
+    still unread; dropped if it was read."""
+    from app.conversation.unread_emails import send_unread_emails
     from app.notifications.email import maybe_send_notification_email
+    from app.notifications.service import is_message_alert
 
     due = list((await db.execute(select(Notification).where(
         Notification.email_due_at.is_not(None), Notification.email_due_at <= now, Notification.emailed_at.is_(None),
     ).limit(200))).scalars())
-    sent = 0
+    messages = [n for n in due if is_message_alert(n.type, n.actions_json)]
+    sent = await send_unread_emails(db, messages, now) if messages else 0
     for n in due:
+        if n in messages:
+            continue
         n.emailed_at = now
         if not n.is_read:
             await maybe_send_notification_email(n.recipient_user_id, n.type, n.message, n.link)

@@ -38,7 +38,7 @@ function deal(over: Record<string, unknown> = {}) {
     clauses: [], instalments: [], personal_terms: null, medical_check: null, agent: null, commission_agent_id: null,
     agent_commission_pct: null, agent_commission_amount: null, commission_payer: null, sell_on_pct: null,
     signing_bonus: null, contract_length_years: null, is_auction_deal: false, completed_at: null,
-    created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-10T10:00:00Z", deal_notes: [],
+    created_at: "2026-11-01T10:00:00Z", updated_at: "2026-11-10T10:00:00Z",
     buyer_club: { id: "b", name: "Meridian FC", crest_url: null }, seller_club: { id: "s", name: "Castlebrook", crest_url: null },
     player: { id: "p", name: "Bram Wouters", position: "MID" }, ...over,
   };

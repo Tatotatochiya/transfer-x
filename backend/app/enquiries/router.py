@@ -59,6 +59,12 @@ async def create_enquiry(
             status_code=status.HTTP_409_CONFLICT,
             detail={"message": "You already have an open enquiry about him.", "enquiry_id": str(exc)},
         )
+    except service.OfferOpen as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"message": "You already have an offer in for him. Write to the club there.", "offer_id": str(exc)},
+        )
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

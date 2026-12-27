@@ -524,8 +524,10 @@ async def create_offer(
     instalments: list | None = None,
     clauses: list | None = None,
     sell_on_pct: Decimal | None = None,
+    actor_user_id: uuid.UUID | None = None,
 ) -> Offer:
-    """Create and immediately send an offer. Reserves budget from from_club.
+    """Create and immediately send an offer. Reserves budget from from_club,
+    and closes the enquiry it follows.
 
     `no_fee_reason` is required when a permanent offer's fee is £0, and is
     posted as the offer's first message so the selling club reads why.
@@ -659,7 +661,11 @@ async def create_offer(
     # Why a £0 offer names no fee, where the selling club reads everything
     # else about the negotiation — and on the record.
     if deal_type == DealType.PERMANENT and fee_amount == 0:
-        await add_message(db, offer, sender_club_id=from_club_id, body=f"Why £0: {reason}")
+        await add_message(db, offer, sender_club_id=from_club_id, sender_user_id=actor_user_id, body=f"Why £0: {reason}")
+
+    from app.enquiries.service import close_for_offer
+
+    await close_for_offer(db, offer, actor_user_id=actor_user_id)
     return offer
 
 
@@ -1165,6 +1171,11 @@ async def accept_offer(
         sell_on_pct=offer.sell_on_pct,
     )
     db.add(deal)
+    # The clubs know each other now, so an enquiry kept open because it was
+    # anonymous and the offer wasn't (or the reverse) can close too.
+    from app.enquiries.service import close_for_offer
+
+    await close_for_offer(db, offer, accepted=True)
     from app.deals.service import set_window_expiry
     await set_window_expiry(db, deal)  # collapses at the window's close (ADR 0014)
     await db.flush()
@@ -1497,6 +1508,7 @@ async def add_message(
     *,
     sender_club_id: uuid.UUID,
     body: str,
+    sender_user_id: uuid.UUID | None = None,
 ) -> OfferMessage:
     """Add a message to an offer thread."""
     _require_party(offer, sender_club_id)
@@ -1506,6 +1518,7 @@ async def add_message(
     msg = OfferMessage(
         offer_id=offer.id,
         sender_club_id=sender_club_id,
+        sender_user_id=sender_user_id,
         body=body,
     )
     db.add(msg)

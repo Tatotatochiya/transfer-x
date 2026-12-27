@@ -166,6 +166,10 @@ class OfferMessage(Base):
     sender_club_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="SET NULL"), nullable=True
     )
+    # Who wrote it: shown to their own club only. Null before migration 0137.
+    sender_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -175,6 +179,7 @@ class OfferMessage(Base):
     sender_club: Mapped["app.clubs.models.Club | None"] = relationship(  # type: ignore[name-defined]
         "Club", foreign_keys=[sender_club_id]
     )
+    sender: Mapped["app.auth.models.User | None"] = relationship("User", foreign_keys=[sender_user_id])  # type: ignore[name-defined]
 
 
 class OfferEvent(Base):

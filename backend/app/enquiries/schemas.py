@@ -52,3 +52,5 @@ class EnquiryResponse(BaseModel):
     last_message: str | None = None
     messages: list[EnquiryMessageResponse] = []
     open_sale_id: uuid.UUID | None = None
+    # The offer that followed and closed it, where the conversation goes on.
+    offer_id: uuid.UUID | None = None

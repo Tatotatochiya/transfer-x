@@ -219,9 +219,6 @@ class Deal(Base):
     player: Mapped["app.players.models.Player"] = relationship(  # type: ignore[name-defined]
         "Player", foreign_keys=[player_id]
     )
-    deal_notes: Mapped[list["DealNote"]] = relationship(
-        "DealNote", back_populates="deal", cascade="all, delete-orphan", order_by="DealNote.created_at"
-    )
     clauses: Mapped[list["DealClause"]] = relationship(
         "DealClause", back_populates="deal", cascade="all, delete-orphan"
     )
@@ -251,27 +248,6 @@ class Deal(Base):
         return self.sale_id is not None and (
             self.sale is not None and self.sale.sale_type == SaleType.AUCTION
         )
-
-
-class DealNote(Base):
-    __tablename__ = "deal_notes"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    deal_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    author_club_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("clubs.id", ondelete="SET NULL"), nullable=True
-    )
-    body: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-
-    deal: Mapped["Deal"] = relationship("Deal", back_populates="deal_notes")
-    author_club: Mapped["app.clubs.models.Club | None"] = relationship(  # type: ignore[name-defined]
-        "Club", foreign_keys=[author_club_id]
-    )
 
 
 class DealClause(Base):

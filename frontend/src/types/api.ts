@@ -772,15 +772,6 @@ export interface Offer {
 
 // ── Deals ─────────────────────────────────────────────────────────────────────
 
-export interface DealNote {
-  id: string;
-  deal_id: string;
-  author_club_id: string | null;
-  body: string;
-  created_at: string;
-  author_club: ClubSummary | null;
-}
-
 export interface AuditEvent {
   id: string;
   actor_user_id: string | null;
@@ -1016,7 +1007,6 @@ export interface Deal {
   buyer_club: ClubSummary | null;
   seller_club: ClubSummary | null;
   player: PlayerSummary | null;
-  deal_notes: DealNote[];
   /** A collapsed deal: the reason given, if any, and the club that called it off (null for a staff override). */
   collapse_reason?: string | null;
   collapsed_by_club_id?: string | null;
@@ -1526,6 +1516,8 @@ export interface Enquiry {
   last_message: string | null;
   messages: { id: string; body: string; created_at: string; side: "mine" | "theirs" }[];
   open_sale_id?: string | null;
+  /** The offer that followed and closed it, where the conversation goes on. */
+  offer_id?: string | null;
 }
 
 export interface DashboardItem {

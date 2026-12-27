@@ -99,6 +99,7 @@ export function useWebSocket(): void {
 
           case "OFFER_UPDATED":
             queryClient.invalidateQueries({ queryKey: ["offers", msg.id] });
+            queryClient.invalidateQueries({ queryKey: ["conversation"] });
             queryClient.invalidateQueries({ queryKey: ["offers", "received"] });
             queryClient.invalidateQueries({ queryKey: ["offers", "sent"] });
             queryClient.invalidateQueries({ queryKey: ["offers", "competition"] });
@@ -110,6 +111,7 @@ export function useWebSocket(): void {
           case "DEAL_UPDATED":
             queryClient.invalidateQueries({ queryKey: ["reminders", "deal", msg.id] });
             queryClient.invalidateQueries({ queryKey: ["deals", msg.id] });
+            queryClient.invalidateQueries({ queryKey: ["conversation"] });
             queryClient.invalidateQueries({ queryKey: ["deals"] });
             queryClient.invalidateQueries({ queryKey: ["dashboard"] });
             break;

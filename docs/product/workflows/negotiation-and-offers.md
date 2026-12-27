@@ -56,7 +56,7 @@ A club lists a player from wherever he is: **List** on his squad row, **List for
 
 ## Before an offer: enquiries
 
-A club can ask about any TransferX player before making an offer: openly, or anonymously as "A {league} club". There's one open enquiry per club per player. Either side replies or closes it, and it shows as "your move" on the dashboard and board.
+A club can ask about any TransferX player before making an offer: openly, or anonymously as "A {league} club". There's one open enquiry per club per player. Either side replies or closes it, and it shows as "your move" on the dashboard and board. An offer closes the enquiry it follows, and the conversation goes on there. If only one of the two is anonymous, the enquiry stays open until the offer is accepted, so closing it can't name the buyer. After a rejected offer the buyer can ask again.
 
 ## Direct offer flow
 

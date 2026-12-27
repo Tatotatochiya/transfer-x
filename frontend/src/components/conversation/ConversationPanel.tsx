@@ -32,7 +32,10 @@ interface Message {
   audience: Audience;
   audience_label: string;
   author: string;
+  /** This person wrote it. */
   mine: boolean;
+  /** Their club did. */
+  ours?: boolean;
   body: string;
   created_at: string;
   context: string;
@@ -203,22 +206,26 @@ export default function ConversationPanel({
             <span className="text-small text-text-muted">{row.e.text} · {formatDateTime(row.e.created_at)}</span>
             <div className="h-px flex-1 bg-rule" />
           </div>
-        ) : "m" in row && row.m ? ((m) => (
-          <div key={`${m.source}:${m.id}`} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
+        ) : "m" in row && row.m ? ((m) => {
+          // Our club's side on the right; within the club, only your own.
+          const right = m.mine || (!!m.ours && m.audience !== "our_club");
+          return (
+          <div key={`${m.source}:${m.id}`} className={`flex ${right ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[85%] rounded-xl px-3.5 py-2 text-small ${
                 m.audience === "our_club" ? "bg-warning-bg ring-1 ring-warning-ring"
-                  : m.mine ? "bg-accent-bg" : "bg-surface-inset"
+                  : right ? "bg-accent-bg" : "bg-surface-inset"
               } text-text`}
             >
               <p className="whitespace-pre-wrap">{m.body}</p>
-              <p className={`mt-1 text-small ${m.mine ? "text-text-secondary" : "text-text-muted"}`}>
+              <p className={`mt-1 text-small ${right ? "text-text-secondary" : "text-text-muted"}`}>
                 {m.author} · {formatDateTime(m.created_at)} · {m.context}
                 {m.audience !== "both_clubs" && <> · <span className="font-semibold">{m.audience_label}</span></>}
               </p>
             </div>
           </div>
-        ))(row.m) : null)}
+          );
+        })(row.m) : null)}
       </div>
 
       {canWrite ? (

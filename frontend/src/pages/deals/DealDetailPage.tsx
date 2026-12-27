@@ -16,7 +16,6 @@ import DealHeader from "../../components/deals/DealHeader";
 import DealKeyDates from "../../components/deals/DealKeyDates";
 import DealMoreMenu from "../../components/deals/DealMoreMenu";
 import { AskToCancelDialog, CancellationRequestBanner, canAskToCancel } from "../../components/deals/DealCancellation";
-import DealNotes from "../../components/deals/DealNotes";
 import DealProgress from "../../components/deals/DealProgress";
 import { useDealRealWorld } from "../../components/deals/DealRealWorldNotice";
 import { DealDocuments, DealMessages } from "../../components/deals/DealRoomPanel";
@@ -227,7 +226,6 @@ export default function DealDetailPage() {
       <AgreedOfferHistory offerId={deal.offer_id} myClubId={myClub?.id} />
     </>
   ) : null;
-  const notes = <DealNotes deal={deal} canAdd={isParty && !!isActive && canDealWrite} />;
 
   const termsTab = (
     <div className="space-y-4">
@@ -258,11 +256,6 @@ export default function DealDetailPage() {
           {history}
         </DisclosureRow>
       )}
-      <DisclosureRow id="deal-notes" title="Notes"
-        sub={deal.deal_notes.length ? `${deal.deal_notes.length} note${deal.deal_notes.length === 1 ? "" : "s"}` : "No notes yet"}
-        open={disclosures.has("notes")} onToggle={() => toggleDisclosure("notes")}>
-        {notes}
-      </DisclosureRow>
       <DisclosureRow id="deal-activity" title="Activity" sub={`Everything that happened on this deal since ${formatDate(deal.created_at)}`}
         open={disclosures.has("activity")} onToggle={() => toggleDisclosure("activity")}>
         <DealTimeline dealId={deal.id} />
@@ -333,16 +326,7 @@ export default function DealDetailPage() {
               {mainTab === "history" && history ? (
                 <div className="bg-surface p-5 ring-1 ring-border">{history}</div>
               ) : mainTab === "activity" ? (
-                <div className="space-y-6 bg-surface p-5 ring-1 ring-border">
-                  <section>
-                    <h3 className="mb-2 text-section font-semibold text-text">Notes</h3>
-                    {notes}
-                  </section>
-                  <section>
-                    <h3 className="mb-3 text-section font-semibold text-text">Activity</h3>
-                    <DealTimeline dealId={deal.id} />
-                  </section>
-                </div>
+                <div className="bg-surface p-5 ring-1 ring-border"><DealTimeline dealId={deal.id} /></div>
               ) : termsTab}
             </div>
             {canSeeRoom && (

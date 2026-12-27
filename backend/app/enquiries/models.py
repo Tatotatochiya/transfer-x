@@ -41,6 +41,10 @@ class Enquiry(Base):
     status: Mapped[EnquiryStatus] = mapped_column(
         SAEnum(EnquiryStatus, name="enquirystatus"), nullable=False, default=EnquiryStatus.OPEN, index=True
     )
+    # The offer that followed it, and so closed it. Null when a club closed it.
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("offers.id", ondelete="SET NULL"), nullable=True
+    )
     # Whoever wrote last; the other club is the one with the next move.
     last_actor_club_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -64,5 +68,11 @@ class EnquiryMessage(Base):
         Uuid(as_uuid=True), ForeignKey("enquiries.id", ondelete="CASCADE"), nullable=False, index=True
     )
     sender_club_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    # Who wrote it: shown to their own club only. Null before migration 0137.
+    sender_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    sender: Mapped["app.auth.models.User | None"] = relationship("User", foreign_keys=[sender_user_id])  # type: ignore[name-defined]

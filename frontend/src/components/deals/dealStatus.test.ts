@@ -25,7 +25,7 @@ function deal(over: Partial<Deal> = {}): Deal {
     buyer_club: { id: "b", name: "Meridian FC" } as Deal["buyer_club"],
     seller_club: { id: "s", name: "Castlebrook" } as Deal["seller_club"],
     player: { id: "p", name: "Bram Wouters", position: "MID" } as Deal["player"],
-    deal_notes: [], agent: null, ...over,
+    agent: null, ...over,
   } as Deal;
 }
 

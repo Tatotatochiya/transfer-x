@@ -370,7 +370,6 @@ async def test_d4_readonly_staff_403_on_every_deal_write(
         ("POST", f"/deals/{deal_id}/advance", None),
         ("POST", f"/deals/{deal_id}/collapse", None),
         ("PATCH", f"/deals/{deal_id}", {"notes": "sneaky"}),
-        ("POST", f"/deals/{deal_id}/notes", {"body": "note"}),
         ("POST", f"/deals/{deal_id}/clauses", {
             "clause_type": "APPEARANCE", "trigger_description": "x", "amount": 1000
         }),
@@ -411,11 +410,6 @@ async def test_manager_staff_can_write_to_deal(
     assert resp.status_code == 201, resp.text
     # Comment is labeled with the club's name, not a generic "Club".
     assert resp.json()["author_label"] == "Cap Club A"
-
-    resp = await client.post(
-        f"/deals/{deal['id']}/notes", json={"body": "internal note"}, headers=headers
-    )
-    assert resp.status_code == 201, resp.text
 
 
 # ── Edge cases ────────────────────────────────────────────────────────────────

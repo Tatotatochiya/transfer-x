@@ -63,7 +63,7 @@ Route: `/messages`, and `/messages/{enquiry|offer|deal}/{id}` for an open one. C
 - **A row a conversation**, newest first: photo and name with the time ("14:32" today, "12 Dec" before), "Buying from Leeds", the last message on one line ("You: …" when it's yours; the other club isn't named twice), "2 new" on grey, then where the transfer is ("Offer open", "Paperwork") and who could read the message when that isn't both clubs.
 - A search box, and All · Unread · Buying · Selling. The open conversation stays listed under Unread.
 - **From 1024px** the list (380px) sits beside the open conversation; nothing is opened for you, because opening marks it read. **Below that** the conversation takes the page, with "← All messages" and no tabs.
-- The open one links to the player, the club (never a hidden one) and "Open the offer →". The conversation itself is the same panel as on the offer, enquiry and deal pages.
+- The open one links to the player, the club (never a hidden one) and "Open the offer →". The conversation itself is the same panel as on the offer, enquiry and deal pages: your club's messages on the right with the colleague's name, the other club's on the left. A note within the club has only your own on the right.
 - It doesn't say whose move it is: that's Transfers' job.
 
 ## Transfers board
@@ -257,7 +257,7 @@ the viewer's move. Hidden once the deal is over, or when it has no dates.
 
 **Sections** — from 1024px, tabs (Terms · How this was agreed · Activity) with a 320px sticky
 rail (336px from 1280px) for Messages · Documents. Below 1024px, tabs (Terms · Messages ·
-Documents · More), where More holds "How this was agreed", Notes and Activity as disclosure rows.
+Documents · More), where More holds "How this was agreed" and Activity as disclosure rows.
 On phones the Messages tab leaves out the steps, panel and dates, and keeps one line for the step.
 `?tab=` names the section on every device; the old `overview` opens Terms.
 

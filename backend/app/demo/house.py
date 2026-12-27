@@ -719,8 +719,11 @@ async def _deal_step(db: AsyncSession, deal_id: uuid.UUID, run_id: uuid.UUID, *,
     house = next((c for c in (await db.get(Club, deal.buyer_club_id),
                               await db.get(Club, deal.seller_club_id) if deal.seller_club_id else None)
                   if c is not None and c.house_club), None)
-    await deals.add_note(db, deal, author_club_id=house.id if house else deal.buyer_club_id,
-                         body=(CHOSEN if chosen else LABEL) + note)
+    from app.deals import room_service
+
+    await room_service.create_comment(
+        db, deal.id, author_user_id=None, author_club_id=house.id if house else None,
+        body=(CHOSEN if chosen else LABEL) + note, parent_id=None, mentioned_user_ids=[])
     await db.commit()
     await deal_updated(db, deal_id)  # open deal pages refetch
     return what
