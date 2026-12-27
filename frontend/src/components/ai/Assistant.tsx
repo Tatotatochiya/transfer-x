@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import AskClubModal from "../enquiries/AskClubModal";
 import { getApiError } from "../../lib/utils";
 import { formatCompactCurrency } from "../../lib/utils";
 import {
@@ -254,9 +255,12 @@ export function BriefingCard() {
 
 // ── Who might want him (counted, no model) ───────────────────────────────────────────────────────
 
-export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
+export function PotentialBuyersPanel({ player, ownClubId }: { player: { id: string; name: string }; ownClubId?: string }) {
   const [asked, setAsked] = useState(false);
-  const { data, isFetching, error } = usePotentialBuyers(playerId, asked);
+  const { data, isFetching, error } = usePotentialBuyers(player.id, asked);
+  // The club to write to; "search" to look for one that isn't suggested.
+  const [asking, setAsking] = useState<{ id: string; name: string } | "search" | null>(null);
+  const link = "inline-flex min-h-11 items-center text-small font-semibold text-accent lg:min-h-0";
   return (
     <AIPanel
       title="Who might want him?"
@@ -271,7 +275,10 @@ export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
           <ul className="space-y-2">
             {data.clubs.map((c) => (
               <li key={c.club_id} className="text-small leading-snug">
-                <Link to={`/clubs/${c.club_id}`} className="font-semibold text-text hover:text-accent">{c.club}</Link>
+                <span className="flex items-baseline justify-between gap-3">
+                  <Link to={`/clubs/${c.club_id}`} className="font-semibold text-text hover:text-accent">{c.club}</Link>
+                  <button type="button" className={link} aria-label={`Ask ${c.club} about him`} onClick={() => setAsking({ id: c.club_id, name: c.club })}>Ask them</button>
+                </span>
                 <span className="flex flex-wrap gap-x-3 text-text-muted">
                   {c.figures.map((f) => (
                     <span key={f.label}><strong className="font-semibold tabular-nums text-text">{String(f.value)}</strong> {f.label}</span>
@@ -281,6 +288,10 @@ export function PotentialBuyersPanel({ playerId }: { playerId: string }) {
             ))}
           </ul>
         </div>
+      )}
+      <button type="button" className={`${link} mt-2`} onClick={() => setAsking("search")}>Ask a club of your choice</button>
+      {asking && (
+        <AskClubModal player={player} club={asking === "search" ? undefined : asking} ownClubId={ownClubId} onClose={() => setAsking(null)} />
       )}
     </AIPanel>
   );

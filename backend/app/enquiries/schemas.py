@@ -13,6 +13,13 @@ class EnquiryCreateRequest(BaseModel):
     is_anonymous: bool = False
 
 
+class ApproachRequest(BaseModel):
+    """The player's own club asks another whether it wants him."""
+    player_id: uuid.UUID
+    club_id: uuid.UUID
+    body: str = Field(min_length=1, max_length=2000)
+
+
 class EnquiryMessageRequest(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
 
@@ -44,6 +51,8 @@ class EnquiryResponse(BaseModel):
     is_anonymous: bool
     asking_club: EnquiryParty
     owning_club: EnquiryParty
+    # The owning club wrote first (an approach), not the asking one.
+    started_by_owner: bool = False
     # Which side the viewer is on: "asking" or "owning".
     role: str
     whose_move: WhoseMove

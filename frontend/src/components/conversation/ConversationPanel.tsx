@@ -5,6 +5,7 @@ import api from "../../lib/api";
 import { formatDateTime, getApiError } from "../../lib/utils";
 import { CONVERSATIONS_KEY } from "../../hooks/useConversations";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
+import { useAuthStore } from "../../store/auth";
 import { DraftButton, useDraftTracking } from "../ai/DraftButton";
 import type { DealParticipant, DraftKind } from "../../types/api";
 import Button from "../ui/Button";
@@ -16,7 +17,9 @@ import Spinner from "../ui/Spinner";
  * Backend: app/conversation. Each message says who can read it.
  */
 
-type Audience = "both_clubs" | "deal_everyone" | "our_club" | "with_agent";
+type Audience = "both_clubs" | "deal_everyone" | "our_club" | "with_agent"
+  // An agent's or a player's, and a question between colleagues.
+  | "with_club" | "with_player" | "with_my_agent" | "colleagues";
 
 // Named on the button, so a private note can't go out by mistake (review R-08).
 const SEND_LABEL: Record<Audience, string> = {
@@ -24,11 +27,15 @@ const SEND_LABEL: Record<Audience, string> = {
   deal_everyone: "Send to both clubs, the agent and the player",
   our_club: "Send to your club only",
   with_agent: "Send to your club and the agent",
+  with_club: "Send to the buying club only",
+  with_player: "Send to the player only",
+  with_my_agent: "Send to your agent only",
+  colleagues: "Send",
 };
 
 interface Message {
   id: string;
-  source: "enquiry" | "offer" | "deal" | "agent";
+  source: "enquiry" | "offer" | "deal" | "agent" | "question";
   audience: Audience;
   audience_label: string;
   author: string;
@@ -57,13 +64,14 @@ export interface TimelineRow {
   text: string;
 }
 
-export type ConversationContext = { offerId?: string; dealId?: string; enquiryId?: string };
+export type ConversationContext = { offerId?: string; dealId?: string; enquiryId?: string; questionId?: string };
 
 function params(ctx: ConversationContext) {
   return {
     ...(ctx.offerId && { offer_id: ctx.offerId }),
     ...(ctx.dealId && { deal_id: ctx.dealId }),
     ...(ctx.enquiryId && { enquiry_id: ctx.enquiryId }),
+    ...(ctx.questionId && { question_id: ctx.questionId }),
   };
 }
 
@@ -115,6 +123,9 @@ export default function ConversationPanel({
 }) {
   const qc = useQueryClient();
   const { can } = useClubCapabilities();
+  // An agent or a player: the API has already limited what they see and where they can write.
+  const userType = useAuthStore((s) => s.user?.user_type);
+  const inClub = userType !== "AGENT" && userType !== "PLAYER";
   const key = ["conversation", params(context)];
   const { data, isLoading, isError } = useQuery<Conversation>({
     queryKey: key,
@@ -147,7 +158,8 @@ export default function ConversationPanel({
   // The AI draft that fits where the message will go (ADR 0006: it drafts,
   // the user edits and sends).
   const draft: { kind: DraftKind; id: string; channel?: string } | null =
-    audience === "deal_everyone" && live?.deal_id ? { kind: "deal_message", id: live.deal_id, channel: "SHARED" }
+    !inClub ? null
+      : audience === "deal_everyone" && live?.deal_id ? { kind: "deal_message", id: live.deal_id, channel: "SHARED" }
       : audience === "our_club" && live?.deal_id ? { kind: "deal_message", id: live.deal_id, channel: "CLUB_ONLY" }
       : audience === "both_clubs" && live?.offer_id ? { kind: "counter_note", id: live.offer_id }
       : audience === "both_clubs" && live?.enquiry_id ? { kind: "enquiry_reply", id: live.enquiry_id }
@@ -191,7 +203,7 @@ export default function ConversationPanel({
 
   // Writing needs the market permission before a deal, and the deal permission after.
   const writeCap = audience === "both_clubs" ? "MARKET_WRITE" : "DEAL_WRITE";
-  const canWrite = data.can_post_to.length > 0 && can(writeCap);
+  const canWrite = data.can_post_to.length > 0 && (!inClub || audience === "colleagues" || can(writeCap));
   const selected = data.can_post_to.find((o) => o.key === audience);
 
   return (
@@ -219,8 +231,8 @@ export default function ConversationPanel({
             >
               <p className="whitespace-pre-wrap">{m.body}</p>
               <p className={`mt-1 text-small ${right ? "text-text-secondary" : "text-text-muted"}`}>
-                {m.author} · {formatDateTime(m.created_at)} · {m.context}
-                {m.audience !== "both_clubs" && <> · <span className="font-semibold">{m.audience_label}</span></>}
+                {m.author} · {formatDateTime(m.created_at)}{m.audience !== "colleagues" && <> · {m.context}</>}
+                {m.audience !== "both_clubs" && m.audience !== "colleagues" && <> · <span className="font-semibold">{m.audience_label}</span></>}
               </p>
             </div>
           </div>

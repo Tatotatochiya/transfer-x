@@ -4,7 +4,6 @@ import api from "../../lib/api";
 import type { AgentNegotiation } from "../../types/api";
 import Button from "../ui/Button";
 import CurrencyInput from "../ui/CurrencyInput";
-import NegotiationMessageThread from "./NegotiationMessageThread";
 import { useToast } from "../../context/ToastContext";
 import { formatCurrency, getApiError } from "../../lib/utils";
 
@@ -152,9 +151,6 @@ export default function AgentNegotiationWorkspace({
             <span className={`text-small ${turn.startsWith("Your move") ? "font-semibold text-accent" : "text-text-muted"}`}>{turn}</span>
           )}
         </div>
-        {negotiation && (
-          <NegotiationMessageThread negotiationId={negotiation.id} thread="CLUB_SIDE" />
-        )}
       </div>
 
       {/* Workspace footer: edit controls */}

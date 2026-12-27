@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import api from "../../lib/api";
 import { getApiError } from "../../lib/utils";
+import { CONVERSATIONS_KEY } from "../../hooks/useConversations";
 import { useTeamContact } from "../../hooks/useLite";
 import { useToast } from "../../context/ToastContext";
 import Modal from "../ui/Modal";
@@ -27,6 +28,7 @@ export default function AskTeamButton({
 }) {
   const { data: contact } = useTeamContact();
   const { addToast } = useToast();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(draft);
   const label = contact?.label ?? "your team";
@@ -37,7 +39,8 @@ export default function AskTeamButton({
     }).then((r) => r.data),
     onSuccess: (r) => {
       setOpen(false);
-      addToast(`Sent to ${r.sent_to === "your team" ? "your team" : r.sent_to}`, "success");
+      addToast(`Sent to ${r.sent_to}. The answer comes to your Messages.`, "success");
+      void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     },
     onError: (e) => addToast(getApiError(e), "error"),
   });
@@ -67,7 +70,7 @@ export default function AskTeamButton({
               className="w-full rounded-xl bg-surface px-4 py-3 text-lite-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
             />
             <p className="text-lite-caption text-text-muted">
-              {contact?.name ? `${contact.name} gets a notification with a link to this.` : "Everyone at your club who can make offers gets it."}
+              {contact?.name ? `${contact.name} gets a notification, and can answer you in Messages.` : "Everyone at your club who can make offers gets it, and can answer you in Messages."}
             </p>
             <button
               type="submit"

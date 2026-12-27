@@ -1,6 +1,6 @@
 ---
 title: "Permissions Model — Risk Posture"
-last_updated: 2026-12-19
+last_updated: 2026-12-27
 status: Active
 owner: "TODO — assign a Security Owner"
 ---
@@ -46,6 +46,10 @@ Out of scope: implementation mechanism (see [`../architecture/authentication-and
 | Anonymous buyer | A buyer who approaches anonymously is shown to the seller as "A {league} club"; ids and names are masked server-side in every offer, enquiry, order book, board card and AI fact. What the same club said by name about the player is kept in a separate conversation until a deal. Revealed only on acceptance ([ADR 0004](../architecture/decisions/0004-anonymous-buyer-masked-server-side.md)) | `offers/service._offer_response`, `common/masking.py`, `conversation/service._side_of` |
 | Which person at a club wrote a message | Their own club only; the other club, the agent and the player see the club | `conversation/service.messages_for`, `deals/room_service.comment_label` |
 | Commission talks between the buying club and the agent (`CLUB_SIDE`) | Buying club and the agent, **not** the selling club or the player | `agents/negotiation_messages.py`, `conversation/service.py` |
+| Messages between a player and their agent (`PLAYER_SIDE`) | The agent and the player, **not** either club | `agents/negotiation_messages.py`, `conversation/representatives.py` |
+| What the clubs said before a deal (enquiry, offer messages) | The two clubs, **not** the agent or the player | `conversation/representatives.py` |
+| A question between colleagues | The person who asked and those asked, while they're at the club; **not** the rest of the club | `conversation/questions.py` |
+| That a club the seller writes to has an anonymous enquiry or offer open | Nobody: the approach goes through as if there were none | `enquiries/service.create_approach` |
 | A club's contract terms (wage, signing date, notes, its own valuation) | Employment terms (`wage_weekly`, `start_date`): holding club, staff, the player himself, and his mandated agent. Club-internal fields (`club_valuation`, `notes`): holding club and staff **only** (never rival clubs, agents, or the player). Rival clubs see only what's public: end date and release clause | `players/service.contract_for_viewer`, Lite `offer_draft`, AI `player-search` and `offer-check`; `tests/test_contract_confidentiality.py`, `tests/test_p0_confidentiality.py` |
 | Private deal-room comments (`BUYER_ONLY` / `SELLER_ONLY`) | Only members of the owning club and staff — notifications for mentions and replies are filtered to participants allowed to read that audience | `deals/room_service.filter_recipients_for_audience`, `tests/test_p0_confidentiality.py` |
 | Private club shortlists | Owning club only — never disclosed to agents via client alerts and club-scoped on AI shortlist reviews | `mandates/alerts_service.py`, `ai/service.review_shortlist`, `tests/test_p0_confidentiality.py` |

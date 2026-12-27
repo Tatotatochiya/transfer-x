@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useAuthStore } from "../../store/auth";
 import ConversationPanel from "./ConversationPanel";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -27,6 +28,21 @@ function renderPanel(qc = new QueryClient({ defaultOptions: { queries: { retry: 
 }
 
 describe("ConversationPanel", () => {
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  it("lets a player write without a club role, saying who reads it, with no draft button", async () => {
+    caps.allowed = false;
+    useAuthStore.setState({ user: { id: "u1", user_type: "PLAYER" } as never });
+    api.get.mockResolvedValue({ data: { messages: [], live: { deal_id: "d1" }, can_post_to: [
+      { key: "deal_everyone", label: "Both clubs, your agent and you" }, { key: "with_my_agent", label: "You and your agent" }] } });
+    renderPanel();
+    await userEvent.selectOptions(await screen.findByRole("combobox"), "You and your agent");
+    await userEvent.type(screen.getByLabelText("Message"), "I want 120k");
+    expect(screen.queryByRole("button", { name: /draft/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Send to your agent only" }));
+    expect(api.post).toHaveBeenCalledWith("/conversation", expect.objectContaining({ deal_id: "d1", audience: "with_my_agent", body: "I want 120k" }));
+  });
+
   beforeEach(() => {
     api.get.mockReset().mockResolvedValue({ data: conversation });
     api.post.mockReset().mockResolvedValue({ data: conversation });

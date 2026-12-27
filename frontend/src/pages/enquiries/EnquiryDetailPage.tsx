@@ -58,7 +58,11 @@ export default function EnquiryDetailPage() {
         <div>
           <h1 className="text-title-sm sm:text-title font-bold text-text"><PlayerLink id={e.player_id} name={e.player_name ?? "Player"} photoUrl={e.player_photo_url ?? null} size="lg" /></h1>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-small text-text-muted">
-            {e.role === "owning" ? (
+            {e.started_by_owner ? (
+              e.role === "owning"
+                ? <>You asked <ClubLink id={other.id} name={other.name} crestUrl={other.crest_url ?? null} /> if they want your player</>
+                : <><ClubLink id={other.id} name={other.name} crestUrl={other.crest_url ?? null} /> asked if you want their player</>
+            ) : e.role === "owning" ? (
               <><ClubLink id={other.id} name={other.name} crestUrl={other.id ? other.crest_url ?? null : undefined} /> is asking about your player</>
             ) : (
               <>You asked <ClubLink id={other.id} name={other.name} crestUrl={other.id ? other.crest_url ?? null : undefined} /></>
@@ -87,7 +91,8 @@ export default function EnquiryDetailPage() {
               size="sm"
               loading={close.isPending}
               onClick={async () => {
-                if (await confirm({ title: "Close this enquiry", message: "Neither club can write in it afterwards.", confirmLabel: "Close" })) {
+                if (await confirm({ title: "Close this enquiry", message: e.started_by_owner && e.role === "asking"
+                  ? `${other.name} will be told, and can't ask you about him again for a month.` : "Neither club can write in it afterwards.", confirmLabel: "Close" })) {
                   close.mutate();
                 }
               }}

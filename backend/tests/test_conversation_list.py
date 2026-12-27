@@ -94,8 +94,9 @@ async def test_private_and_agent_messages_never_show_in_the_other_clubs_list(cli
     [row] = await _list(client, buyer)
     assert row["unread"] == 1 and "agent" in row["last_audience_label"]
     assert await _list(client, seller) == []
-    # The agent has the deal room, not a club's messages.
-    assert (await client.get("/conversations", headers=agent)).status_code == 403
+    # The agent has their own side of it, without the club's note.
+    [row] = await _list(client, agent)
+    assert (row["last_body"], row["side"]) == ("We want 10%", None) and "9%" not in str(row)
 
 
 async def test_reading_a_conversation_clears_its_message_alerts_only(client: AsyncClient, db):

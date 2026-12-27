@@ -49,7 +49,7 @@ async def test_ask_goes_to_the_named_contact_or_the_first_director(client: Async
                                                      "text": "Is he worth £8m?"}, headers=oh)
     assert resp.status_code == 200 and resp.json()["sent_to"] == "Sam"
     (q,) = await _questions(db, "l7_scout@test.com")
-    assert q.message.endswith("asks: Is he worth £8m?") and q.link == f"/players/market/{player['id']}"
+    assert q.message.endswith("asks: Is he worth £8m?") and q.link.startswith("/messages/question/")
     assert await _questions(db, "l7_manager@test.com") == []
 
 

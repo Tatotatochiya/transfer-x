@@ -16,8 +16,11 @@ const canWrite = vi.hoisted(() => ({ value: true }));
 vi.mock("../../hooks/useClubCapabilities", () => ({ useClubCapabilities: () => ({ can: () => canWrite.value }) }));
 // The room's own components are tested elsewhere; here, only where they mount.
 const mounts = vi.hoisted(() => ({ messages: 0 }));
-vi.mock("../../components/deals/DealRoomPanel", () => ({
-  DealMessages: () => { mounts.messages += 1; return <p>MESSAGES</p>; },
+vi.mock("../../components/conversation/ConversationPanel", () => ({
+  default: () => { mounts.messages += 1; return <p>MESSAGES</p>; },
+  useConversationUnread: () => 0,
+}));
+vi.mock("../../components/deals/DealDocuments", () => ({
   DealDocuments: () => <p>DOCUMENTS</p>,
 }));
 vi.mock("../../components/deals/DealTimeline", () => ({ default: () => <p>TIMELINE</p> }));

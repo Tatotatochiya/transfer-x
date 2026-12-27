@@ -6,7 +6,8 @@ the first sporting director or manager who isn't the person asking. With
 nobody to name, the buttons read "your team" and the question goes to
 everyone who can act on the market (owner, sporting directors, managers).
 
-Questions are LITE_QUESTION notifications linking to what they're about.
+Each question is a conversation on the Messages page for the people on it
+(conversation/questions.py), announced by a LITE_QUESTION notification.
 They don't use the offer or agent message tables, which are between clubs.
 """
 import uuid
@@ -18,12 +19,6 @@ from sqlalchemy.orm import selectinload
 from app.auth.models import User
 from app.clubs.capabilities import ROLE_CAPABILITIES, Capability
 from app.clubs.models import ClubStaff, StaffRole
-
-SUBJECT_LINKS = {
-    "player": "/players/market/{id}",
-    "offer": "/offers/{id}",
-    "deal": "/deals/{id}",
-}
 
 
 def _first_name(user: User) -> str:
@@ -63,6 +58,7 @@ async def ask_team(
     db: AsyncSession, club, asker: User, *, subject_type: str, subject_id: uuid.UUID | None, text: str,
 ) -> dict:
     from app.audit import service as audit_service
+    from app.conversation import questions
     from app.notifications import service as notif_service
     from app.notifications.models import NotificationType
 
@@ -70,22 +66,22 @@ async def ask_team(
     if not text:
         raise ValueError("Write your question first")
     related_player_id = None
-    link = "/dashboard"
     if subject_type != "general":
-        if subject_id is None or subject_type not in SUBJECT_LINKS:
+        if subject_id is None or subject_type not in questions.SUBJECT_LINKS:
             raise ValueError("Say what the question is about")
         related_player_id = await _check_subject(db, club, subject_type, subject_id)
-        link = SUBJECT_LINKS[subject_type].format(id=subject_id)
 
     contact = await team_contact(db, club, asker)
     recipients = [contact["user_id"]] if contact else await _market_people(db, club, asker)
     if not recipients:
         raise ValueError("There's nobody else at your club to ask yet. Invite your team from the Team page.")
     asker_name = asker.full_name or _first_name(asker)
+    question = await questions.create(db, club_id=club.id, asker=asker, people=recipients, subject_type=subject_type,
+                                      subject_id=subject_id, player_id=related_player_id, body=text)
     for uid in recipients:
         await notif_service.create_notification(
             db, recipient_user_id=uid, type=NotificationType.LITE_QUESTION,
-            message=f"{asker_name} asks: {text[:300]}", link=link, related_player_id=related_player_id,
+            message=f"{asker_name} asks: {text[:300]}", link=questions.link(question.id), related_player_id=related_player_id,
             title=f"{asker_name} asks", body=text[:120],
         )
     await audit_service.emit(

@@ -115,7 +115,7 @@ HIDDEN_TITLES: dict[T, str] = {
     T.INSTALMENT_DUE: "An instalment is due",
     T.RELEASE_CLAUSE_TRIGGERED: "A release clause was triggered",
     T.LOAN_RECALLED: "A loan was recalled",
-    T.LITE_QUESTION: "A colleague asked you something",
+    T.LITE_QUESTION: "A message from a colleague",
     T.REGISTRATION_UPDATED: "A player's registration changed",
     T.DEADLINE_DAY: "The transfer window closes soon",
     T.REAL_WORLD_MOVES: "Players of yours moved in real life",

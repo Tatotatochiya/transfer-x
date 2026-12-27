@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { ClubPublic, Paginated } from "../../types/api";
+import ClubSearch from "../ui/ClubSearch";
 
 export interface Exclusions {
   clubs: { id: string; name: string }[];
@@ -44,15 +44,6 @@ export default function ExclusionsField({
   const ids = useId();
   const count = value.clubs.length + value.leagues.length;
   const [open, setOpen] = useState(count > 0);
-  const [search, setSearch] = useState("");
-  const term = search.trim();
-
-  const { data: found } = useQuery<Paginated<ClubPublic>>({
-    queryKey: ["clubs", "search", term],
-    queryFn: () => api.get<Paginated<ClubPublic>>("/clubs", { params: { search: term, page_size: 8 } }).then((r) => r.data),
-    enabled: open && term.length >= 2,
-    staleTime: 60_000,
-  });
   const { data: leagues = [] } = useQuery<string[]>({
     queryKey: ["clubs", "leagues"],
     queryFn: () => api.get<string[]>("/clubs/leagues").then((r) => r.data),
@@ -60,8 +51,6 @@ export default function ExclusionsField({
     staleTime: 300_000,
   });
 
-  const chosen = new Set(value.clubs.map((c) => c.id));
-  const matches = (found?.items ?? []).filter((c) => c.id !== ownClubId && !chosen.has(c.id));
   const leagueOptions = leagues.filter((l) => !value.leagues.includes(l));
 
   if (!open) {
@@ -82,32 +71,8 @@ export default function ExclusionsField({
       </p>
 
       <label htmlFor={`${ids}-club`} className="mb-1.5 block text-small font-semibold text-text-secondary">Clubs</label>
-      <input
-        id={`${ids}-club`}
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search for a club"
-        autoComplete="off"
-        className={INPUT_CLASS}
-      />
-      {term.length >= 2 && (
-        <ul aria-label="Matching clubs" className="mt-1 max-h-48 overflow-y-auto rounded-lg ring-1 ring-border">
-          {matches.length === 0 && <li className="px-3 py-2 text-small text-text-muted">No other club matches.</li>}
-          {matches.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => { onChange({ ...value, clubs: [...value.clubs, { id: c.id, name: c.name }] }); setSearch(""); }}
-                className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-small text-text hover:bg-surface-inset"
-              >
-                <span>{c.name}</span>
-                {c.league_name && <span className="text-caption text-text-muted">{c.league_name}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ClubSearch id={`${ids}-club`} exclude={[ownClubId, ...value.clubs.map((c) => c.id)]}
+        onPick={(c) => onChange({ ...value, clubs: [...value.clubs, c] })} />
       {value.clubs.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {value.clubs.map((c) => (

@@ -26,9 +26,9 @@ describe("assistant panels", () => {
   beforeEach(() => api.get.mockReset().mockImplementation((url: string) => Promise.resolve({ data: answers[url] })));
 
   it("Who might want him is counted, so it doesn't say an AI wrote it", async () => {
-    renderWithProviders(<PotentialBuyersPanel playerId="p1" />);
+    renderWithProviders(<PotentialBuyersPanel player={{ id: "p1", name: "J. Bogle" }} />);
     await userEvent.click(screen.getByRole("button", { name: "Find clubs" }));
-    expect((await screen.findByRole("link", { name: "Leeds" })).closest("li")).toHaveTextContent("Leeds3 midfielders2 out of contract within a year");
+    expect((await screen.findByRole("link", { name: "Leeds" })).closest("li")).toHaveTextContent("LeedsAsk them3 midfielders2 out of contract within a year");
     expect(screen.queryByText(/written by AI/)).toBeNull();
   });
 

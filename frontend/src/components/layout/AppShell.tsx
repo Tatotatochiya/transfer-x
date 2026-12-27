@@ -17,7 +17,7 @@ import TwoFactorPrompt from "./TwoFactorPrompt";
 import DemoControl, { DemoPlayAsBanner } from "../demo/DemoControl";
 import { useAuthStore } from "../../store/auth";
 import { everythingWaiting, transfersWaiting, useClubDashboard } from "../../hooks/useClubDashboard";
-import { useUnreadConversations } from "../../hooks/useConversations";
+import { hasMessages, useUnreadConversations } from "../../hooks/useConversations";
 import { markOpenedFromUrl, setAppBadge, syncSubscription } from "../../lib/push";
 
 interface AppShellProps {
@@ -49,7 +49,7 @@ export default function AppShell({ children }: AppShellProps) {
   }, [dashboard]);
 
   // On the menu button below 1024px: Messages is in the menu, not in a tab.
-  const unreadMessages = useUnreadConversations(isAuthenticated && userType === "CLUB" && hasClub);
+  const unreadMessages = useUnreadConversations(isAuthenticated && hasMessages(userType, hasClub));
 
   // Close mobile menu on route change
   useEffect(() => {

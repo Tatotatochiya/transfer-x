@@ -17,11 +17,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User, UserType
-from app.conversation import service
+from app.conversation import questions, service
 from app.notifications.models import Notification
 
-_LINK = re.compile(r"^/(enquiries|offers|deals)/([0-9a-fA-F-]{36})")
-_KIND = {"enquiries": "enquiry", "offers": "offer", "deals": "deal"}
+_LINK = re.compile(r"^/(enquiries|offers|deals|messages/question)/([0-9a-fA-F-]{36})")
+_KIND = {"enquiries": "enquiry", "offers": "offer", "deals": "deal", "messages/question": "question"}
 
 
 async def send_unread_emails(db: AsyncSession, alerts: list[Notification], now: datetime) -> int:
@@ -49,7 +49,7 @@ async def send_unread_emails(db: AsyncSession, alerts: list[Notification], now: 
 
 
 async def _waiting(db: AsyncSession, user_id: uuid.UUID, link: str | None, group: set) -> tuple | None:
-    """(address, how many messages, player, page) for the email, or None for none."""
+    """(address, how many messages, player or None, page) for the email, or None for none."""
     from app.clubs.service import get_club_and_role_for_user
     from app.players.models import Player
 
@@ -61,18 +61,22 @@ async def _waiting(db: AsyncSession, user_id: uuid.UUID, link: str | None, group
     if club is None or club.house_club:
         return None
     kind, entity_id = _KIND[m.group(1)], uuid.UUID(m.group(2))
-    try:
-        t = await service.resolve(db, club.id, **{f"{kind}_id": entity_id})
-    except service.ConversationError:  # they've changed club, or it's gone
-        return None
+    if kind == "question":
+        found = await questions.for_person(db, user, club.id, entity_id)
+        if not found or questions.answered_by_another(found[0], user):
+            return None
+        links, player_id, count = [link], found[0].player_id, questions.unread(found[0], user)
+    else:
+        try:
+            t = await service.resolve(db, club.id, **{f"{kind}_id": entity_id})
+        except service.ConversationError:  # they've changed club, or it's gone
+            return None
+        links, player_id, count = service.links(t), t.player_id, len(await service.unanswered(db, t, user))
     earlier = (await db.execute(select(Notification.id).where(
         Notification.recipient_user_id == user_id, Notification.is_read.is_(False), Notification.emailed_at.is_not(None),
-        Notification.link.in_(service.links(t)), Notification.type.in_(service.MESSAGE_ALERTS),
+        Notification.link.in_(links), Notification.type.in_(service.MESSAGE_ALERTS),
     ).limit(1))).first()
-    if earlier is not None:
+    if earlier is not None or not count:
         return None
-    count = len(await service.unanswered(db, t, user))
-    if not count:
-        return None
-    player = await db.get(Player, t.player_id)
-    return user.email, count, player.name if player else "a player", f"/messages/{kind}/{entity_id}"
+    player = await db.get(Player, player_id) if player_id else None
+    return user.email, count, player.name if player else None, f"/messages/{kind}/{entity_id}"

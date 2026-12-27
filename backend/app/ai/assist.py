@@ -1031,6 +1031,7 @@ async def draft_facts(db: AsyncSession, *, kind: str, ref_id: uuid.UUID, club, c
             masks[other.name] = other_label
         facts = {
             "your_club": club.name, "your_side": "asking club" if asking else "the player's club",
+            "who_wrote_first": "the player's club, to ask if the other club wants him" if enquiry.started_by_owner else "the asking club",
             "the_player_is_under_contract_with": other_label if asking else "you",
             "other_club": other_label, "player": enquiry.player.name if enquiry.player else None,
             "status": enquiry.status.value,
@@ -1299,7 +1300,7 @@ async def potential_buyers(db: AsyncSession, player_id: uuid.UUID, *, viewer_clu
     if target.position is None:
         return {"summary": "He has no position recorded, so there is nothing to match on.", "clubs": []}
     pos = target.position.value
-    clubs = (await db.execute(select(Club).where(Club.id != viewer_club_id))).scalars().all()
+    clubs = (await db.execute(select(Club).where(Club.id != viewer_club_id, Club.playable.is_(True)))).scalars().all()
     from sqlalchemy import func
 
     sizes = dict((await db.execute(
@@ -1443,7 +1444,8 @@ async def ask_facts(db: AsyncSession, club, user) -> dict:
         ],
         "open_enquiries": [
             {"player": e.player.name if e.player else None,
-             "side": "you asked" if e.from_club_id == club.id else "about your player",
+             "side": ("you asked them if they want him" if e.to_club_id == club.id else "they asked if you want him") if e.started_by_owner
+                     else "you asked" if e.from_club_id == club.id else "about your player",
              "path": f"/enquiries/{e.id}"}
             for e in enquiries
         ],

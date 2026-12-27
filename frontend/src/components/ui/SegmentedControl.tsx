@@ -37,7 +37,9 @@ export default function SegmentedControl({ items, active, onChange, size = "md",
 
   const sizing = size === "sm" ? "min-h-9 text-small" : "min-h-12 text-body";
   return (
-    <div role="tablist" aria-label={ariaLabel} className="grid grid-flow-col auto-cols-fr bg-surface ring-1 ring-border">
+    <div role="tablist" aria-label={ariaLabel} className={`grid grid-flow-col bg-surface ring-1 ring-border ${
+      // Past four, equal widths leave no room for a count on a phone.
+      items.length > 4 ? "auto-cols-auto" : "auto-cols-fr"}`}>
       {items.map((item, i) => {
         const selected = item.key === active;
         return (

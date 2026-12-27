@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-26
+last_updated: 2026-12-27
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -25,6 +25,9 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 ## [Unreleased]
 
 ### Added
+- **Messages for agents and players (2026-12-27):** agents and players have the same Messages page and panel as clubs, for the deals they're on, with a count in their menu. An agent writes to everyone on the deal, to the buying club or to the player; a player to everyone or to their agent. The thread between an agent and their player had no screen before. The player's alert opens the deal.
+- **Colleagues can answer a question:** a question from Lite's Ask buttons is now a conversation in Messages for the people on it, and nobody else at the club. An answer sends an alert, and an email if it's unread after 30 minutes. Lite has Messages in its account menu, with a count. `POST /lite/ask-team` is unchanged; `/conversation` takes `question_id`. Migration 0138.
+- **Selling clubs can ask buyers:** "Who might want him?" has Ask them beside each club, and a search for any other. It starts an enquiry the other club can answer, close or follow with an offer (`POST /enquiries/approach`). It's refused for a club the listing excludes, one not taking part, a player already in a deal, or within 30 days of that club closing the last one. If the club has an anonymous enquiry or offer open, nothing says so. Migration 0138.
 - **Emails for unread messages (2026-12-26):** a message still unread after 30 minutes is emailed once: how many are waiting and about whom, never what was said or by which club. Not sent if a colleague has answered, or again until the conversation has been read. Clubs only. It follows the Email switches in notification settings (`conversation/unread_emails.py`).
 - **Who wrote each message:** a club sees which colleague wrote on its enquiries and offers; it used to say "You". The other club still sees only the club. Migration 0137.
 - **A Messages page (2026-12-26):** `/messages`, in the club menu, lists every conversation once: the player, the other club, the last message and how many are new, with search and Unread, Buying and Selling. The open one sits beside the list on a computer and takes the page on a phone. The menu counts conversations with something new, in grey; below 1024px the count is on the menu button too. API: `GET /conversations` and `/conversations/unread-count`. No migration.
@@ -40,6 +43,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- "Who might want him?" suggests only clubs taking part. A club's own messages to others don't count as interest in its player.
 - **An offer closes the enquiry it follows**, so the seller has one thing to answer, and history shows only the offer. The conversation goes on there. If only one of the two is anonymous the enquiry stays open until the offer is accepted, so that closing it can't name the buyer. Asking about a player you already have an open offer for opens that offer. Migration 0137 does the same for enquiries whose offer or deal is under way.
 - **Deal notes are messages now:** the Notes section is gone from the deal page, and its notes are in the deal's conversation. `POST /deals/{id}/notes` and `deal_notes` on a deal are removed. The old table is kept, unused.
 - **Clearer, checked AI answers (2026-12-26):** every AI panel leads with TransferEx's own figures, then a sentence or two with amounts, percentages, dates and statistics in bold (`components/ai/AIText.tsx`). Text is cut to length, and a sentence with an amount or percentage that isn't in the facts is dropped, everywhere rather than only in Ask and drafts (`backend/app/ai/text.py`).

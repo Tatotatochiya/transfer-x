@@ -163,6 +163,19 @@ function LiteRoute({ children }: { children: React.ReactNode }) {
   return <LiteLayout>{children}</LiteLayout>;
 }
 
+/** Messages for whoever has them, in the app they use: a club member's Lite or
+ *  the full one. */
+function MessagesRoute() {
+  const { user, accessToken, refreshToken, isBootstrapping } = useAuthStore();
+  const signedIn = !!(accessToken || refreshToken);
+  const { data: prefs, isLoading } = usePreferences(signedIn && !isBootstrapping);
+  if (isBootstrapping || (signedIn && isLoading)) return <LoadingScreen />;
+  if (!signedIn) return <Navigate to="/login" replace />;
+  return user?.user_type === "CLUB" && prefs?.lite_mode
+    ? <LiteLayout><MessagesPage /></LiteLayout>
+    : <AppShell><MessagesPage /></AppShell>;
+}
+
 /** Deadline day for club members, in whichever app they use: Lite or the full app. */
 function DeadlineRoute() {
   const { user, accessToken, refreshToken, isBootstrapping } = useAuthStore();
@@ -299,7 +312,7 @@ export default function App() {
           <Route path="/club/squad-check" element={<ClubRoute><SquadCheckPage /></ClubRoute>} />
           <Route path="/board" element={<ClubRoute><BoardPage /></ClubRoute>} />
           <Route path="/board/history" element={<ClubRoute><BoardHistoryPage /></ClubRoute>} />
-          <Route path="/messages/:kind?/:id?" element={<ClubRoute><MessagesPage /></ClubRoute>} />
+          <Route path="/messages/:kind?/:id?" element={<MessagesRoute />} />
           <Route path="/ask" element={<ClubRoute><AskPage /></ClubRoute>} />
           <Route path="/club/approvals" element={<ClubRoute><ApprovalsPage /></ClubRoute>} />
 

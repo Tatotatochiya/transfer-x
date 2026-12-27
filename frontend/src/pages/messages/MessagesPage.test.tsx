@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 
 import { renderWithProviders } from "../../test/utils";
 import type { ConversationRow } from "../../hooks/useConversations";
+import { useAuthStore } from "../../store/auth";
 import MessagesPage from "./MessagesPage";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
@@ -28,7 +29,35 @@ const show = (path = "/messages") => renderWithProviders(
   <Routes><Route path="/messages/:kind?/:id?" element={<MessagesPage />} /></Routes>, { initialPath: path });
 const players = () => within(screen.getByRole("list")).getAllByRole("link").map((l) => l.textContent);
 
+const question = row({
+  kind: "question", entity_id: "q1", link: null, refs: ["question/q1"], side: null, parties: "You and Sam", player_id: null,
+  player_name: "Sam", club_id: null, club_name: null, status: "Your question", last_author: "Sam", last_body: "Go to £7m",
+});
+const asUser = (user_type: string) => useAuthStore.setState({ user: { id: "u1", user_type } as never });
+
 describe("MessagesPage", () => {
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  it("shows a question to a colleague, which has no page of its own", async () => {
+    asUser("CLUB");
+    api.get.mockResolvedValue({ data: { total: 2, items: [row({}), question] } });
+    show("/messages/question/q1");
+    expect(await screen.findByText('PANEL {"questionId":"q1"}')).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Open the/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Team" }));
+    expect(players()).toHaveLength(1);
+    expect(players()[0]).toContain("You and Sam");
+  });
+
+  it("gives an agent both clubs on each deal, and no buying or selling", async () => {
+    asUser("AGENT");
+    api.get.mockResolvedValue({ data: { total: 1, items: [row({ kind: "deal", entity_id: "d1", link: "/deals/d1", refs: ["deal/d1"], side: null, club_id: null, club_name: null, parties: "Leeds to Liverpool" })] } });
+    show();
+    expect(await screen.findByRole("link", { name: /Leeds to Liverpool/ })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Buying" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Unread/ })).toBeInTheDocument();
+  });
+
   beforeEach(() => { api.get.mockReset().mockResolvedValue({ data: { total: 2, items: [row({}), masked] } }); });
 
   it("lists each conversation with the club, the last message and what's new, and opens none by itself", async () => {

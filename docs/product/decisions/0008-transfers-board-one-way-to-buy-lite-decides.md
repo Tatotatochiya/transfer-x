@@ -50,3 +50,8 @@ So the pages are gone. Their addresses redirect to the board: `/offers/received`
 ## Update, 2026-11-14: a list below 1280px
 
 Below 1280px the board shows as a list grouped by whose move it is (Waiting on you, In progress, Listed, Completed), with the same data and the board's columns as each row's stage, filterable by stage chips. Rows open the transfer's page. From 1280px it's the board, with empty columns collapsed and a "Waiting on you" strip ([spec](../../feature_spec/transfers-board-mobile/README.md)).
+
+## Update, 2026-12-27: Lite has Messages, and a sale can start with the seller
+
+- Decision 3 kept conversations in the full app. Lite's Ask buttons sent questions nobody could answer, so Lite now opens the Messages page in its own frame, with a count on the account button. The offer, enquiry and deal pages it links to are still the full app's.
+- Decision 2's route can start from either side: a selling club can ask another whether it wants a player. It's an ordinary enquiry from then on, with the asked club as the possible buyer.

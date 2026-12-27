@@ -224,7 +224,7 @@ Opens from the avatar. 380px wide, radius 20, anchored top-right under the bar.
 - Name 18px/800, role and club 15px muted.
 - **Lite mode** row: label 17px/700, helper "Simple home with big buttons", switch 52 × 30. Toggling it navigates immediately: on goes to `/lite`, off goes to `/dashboard`.
 - **Text size**: three buttons "Aa" at 15, 19 and 24px. Selected has a 3px accent ring and accent-subtle fill. It sets a font-size multiplier (100%, 112.5%, 125%) on the Lite layout only (decision 5): the full app uses fixed pixel sizes that would not scale.
-- "Notifications and messages" goes to the existing notification preferences page, which gains WhatsApp in phase 2.
+- "Messages" opens the Messages page in Lite's frame, with how many are unread; "Notifications" goes to the notification preferences page (2026-12-27; one item before).
 - "Sign out".
 - The full app's account menu gets a matching "Switch to Lite mode" item.
 

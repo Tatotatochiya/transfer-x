@@ -57,7 +57,7 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   DEAL_PAPERWORK:             "Paperwork",
   ENQUIRY_RECEIVED:           "Enquiry received",
   ENQUIRY_REPLIED:            "Enquiry reply",
-  LITE_QUESTION:              "Question from your team",
+  LITE_QUESTION:              "Message from a colleague",
   REGISTRATION_UPDATED:       "Squad updated",
   DEADLINE_DAY:               "Deadline day",
   REAL_WORLD_MOVES:           "Moved in real life",

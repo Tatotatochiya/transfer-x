@@ -16,11 +16,11 @@ from app.notifications.models import Notification, NotificationPreference, Notif
 # Alerts that a message came. The offer and deal types also carry other news
 # (a counter taken back, a commission proposal); a message's has a Reply button.
 MESSAGE_ALERTS = (NotificationType.ENQUIRY_RECEIVED, NotificationType.ENQUIRY_REPLIED,
-                  NotificationType.OFFER_MESSAGE, NotificationType.NEGOTIATION_MESSAGE)
+                  NotificationType.OFFER_MESSAGE, NotificationType.NEGOTIATION_MESSAGE, NotificationType.LITE_QUESTION)
 
 
 def is_message_alert(type_: NotificationType, actions: list[dict] | None) -> bool:
-    if type_ in (NotificationType.ENQUIRY_RECEIVED, NotificationType.ENQUIRY_REPLIED):
+    if type_ in (NotificationType.ENQUIRY_RECEIVED, NotificationType.ENQUIRY_REPLIED, NotificationType.LITE_QUESTION):
         return True
     return type_ in MESSAGE_ALERTS and any(a.get("action") == "reply" for a in actions or [])
 

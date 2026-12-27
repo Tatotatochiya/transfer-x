@@ -159,8 +159,8 @@ async def notify_counterparty(
             if pp is not None:
                 await notif_service.create_notification(
                     db, recipient_user_id=pp.user_id,
-                    type=NotificationType.NEGOTIATION_MESSAGE, message=message, link="/player/profile",
-                    related_player_id=deal.player_id, **{**push, "actions": None},
+                    type=NotificationType.NEGOTIATION_MESSAGE, message=message, link=link,
+                    related_player_id=deal.player_id, **push,
                 )
         return
 

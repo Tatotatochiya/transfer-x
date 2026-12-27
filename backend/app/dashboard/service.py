@@ -180,7 +180,8 @@ async def _enquiry_items(db: AsyncSession, club_id: uuid.UUID) -> list[tuple[dat
                 player_name=resp.player_name,
                 player_id=e.player_id, player_photo_url=e.player.photo_url if e.player else None,
                 club_name=other.name,
-                reason="Enquiry to answer" if resp.role == "owning" else "They replied to your enquiry",
+                reason=(("They replied about your player" if resp.role == "owning" else "Asking if you want him") if e.started_by_owner
+                        else "Enquiry to answer" if resp.role == "owning" else "They replied to your enquiry"),
                 link=f"/enquiries/{e.id}",
                 side="SELLING" if resp.role == "owning" else "BUYING",
             ),

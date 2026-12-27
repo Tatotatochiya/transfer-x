@@ -41,6 +41,9 @@ class Enquiry(Base):
     status: Mapped[EnquiryStatus] = mapped_column(
         SAEnum(EnquiryStatus, name="enquirystatus"), nullable=False, default=EnquiryStatus.OPEN, index=True
     )
+    # The player's own club wrote first, to ask whether `from_club` wants him.
+    # from_club is still the possible buyer and to_club the owner. Never anonymous.
+    started_by_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     # The offer that followed it, and so closed it. Null when a club closed it.
     offer_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("offers.id", ondelete="SET NULL"), nullable=True

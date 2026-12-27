@@ -11,7 +11,7 @@ from app.clubs.capabilities import Capability, require_club_capability
 from app.database import get_db
 from app.deps import get_current_user
 from app.enquiries import service
-from app.enquiries.schemas import EnquiryCreateRequest, EnquiryMessageRequest, EnquiryResponse
+from app.enquiries.schemas import ApproachRequest, EnquiryCreateRequest, EnquiryMessageRequest, EnquiryResponse
 
 router = APIRouter(tags=["enquiries"])
 
@@ -24,6 +24,38 @@ async def _club(db: AsyncSession, user: User):
     if club is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No club profile found")
     return club
+
+
+async def _start(db: AsyncSession, user: User, club, creating, **guarded) -> EnquiryResponse:
+    """Run `creating` (an enquiry being made) and answer with it, or with a
+    409 naming the conversation that's already open."""
+    from app.demo.service import guard_counterparty
+
+    try:
+        await guard_counterparty(db, user, **guarded)
+    except PermissionError as exc:
+        creating.close()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    try:
+        enquiry = await creating
+        await db.commit()
+    except FileExistsError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"message": "You already have an open enquiry about him.", "enquiry_id": str(exc)},
+        )
+    except service.OfferOpen as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"message": "There's already an offer open for him. Write to the club there.", "offer_id": str(exc)},
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    enquiry = await service.get_enquiry(db, enquiry.id)
+    return service.to_response(enquiry, club.id, with_messages=True)
 
 
 async def _enquiry_for(db: AsyncSession, enquiry_id: uuid.UUID, club_id: uuid.UUID):
@@ -41,35 +73,25 @@ async def create_enquiry(
     _write: User = Depends(_market_write),
 ):
     club = await _club(db, current_user)
-    from app.demo.service import guard_counterparty
+    return await _start(db, current_user, club, service.create_enquiry(
+        db, player_id=body.player_id, from_club_id=club.id, body=body.body,
+        is_anonymous=body.is_anonymous, actor_user_id=current_user.id,
+    ), player_id=body.player_id)
 
-    try:
-        await guard_counterparty(db, current_user, player_id=body.player_id)
-    except PermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
-    try:
-        enquiry = await service.create_enquiry(
-            db, player_id=body.player_id, from_club_id=club.id, body=body.body,
-            is_anonymous=body.is_anonymous, actor_user_id=current_user.id,
-        )
-        await db.commit()
-    except FileExistsError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"message": "You already have an open enquiry about him.", "enquiry_id": str(exc)},
-        )
-    except service.OfferOpen as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"message": "You already have an offer in for him. Write to the club there.", "offer_id": str(exc)},
-        )
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    enquiry = await service.get_enquiry(db, enquiry.id)
-    return service.to_response(enquiry, club.id, with_messages=True)
+
+@router.post("/enquiries/approach", response_model=EnquiryResponse, status_code=status.HTTP_201_CREATED)
+async def create_approach(
+    body: ApproachRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _write: User = Depends(_market_write),
+):
+    """Ask another club whether it wants one of your players."""
+    club = await _club(db, current_user)
+    return await _start(db, current_user, club, service.create_approach(
+        db, player_id=body.player_id, owner_club_id=club.id, to_club_id=body.club_id, body=body.body,
+        actor_user_id=current_user.id,
+    ), player_id=body.player_id, club_id=body.club_id)
 
 
 @router.get("/enquiries", response_model=list[EnquiryResponse])

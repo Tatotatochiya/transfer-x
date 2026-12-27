@@ -34,9 +34,9 @@ Verified against `backend/app/*/models.py` on 2026-10-11.
 | `players` | `Player`, `Contract`, `PlayerTransfer` (history from API-Football, plus staff-entered rows with `vendor = 'manual'` carrying `fee_basis`, `source_note`, `source_url` and `entered_by_user_id`; migration `0114`), `PlayerInjury`, `PlayerView` (profile views, counts per club per day), `RealWorldDismissal` (real-world moves staff chose to leave as they are; [product ADR 0009](../product/decisions/0009-real-world-moves-flagged-applied-by-staff.md)) |
 | `sales` | `Sale` (a listing), `Bid`, `SaleEvent` |
 | `offers` | `Offer` (permanent or loan, possibly anonymous), `OfferMessage`, `OfferEvent` |
-| `enquiries` | `Enquiry`, `EnquiryMessage` |
+| `enquiries` | `Enquiry` (`started_by_owner` when the player's club wrote first; migration `0138`), `EnquiryMessage` |
 | `reminders` | `MoveReminder` (who reminded whom about which move, escalated or automatic; the cooldown and escalation count read it) |
-| `conversation` | `ConversationRead` (how far each person has read a transfer's conversation, keyed by player and buying club; migration `0110`) |
+| `conversation` | `ConversationRead` (how far each person has read a transfer's conversation, keyed by player and buying club; migration `0110`); `TeamQuestion`, `TeamQuestionPerson`, `TeamQuestionMessage` (questions between colleagues; migration `0138`) |
 | `deals` | `Deal`, `DealClause`, `DealInstalment`, `PersonalTerms` (`proposed_by`: whose terms are on the table), `TermProposal` (every round of the commission and personal-terms negotiations, ADR 0012), `MedicalCheck`, `DealNote`; the deal room: `DealTermsVersion`, `DealComment`, `DealAttachment` |
 | `loans` | `PlayerLoan` |
 | `agents`, `mandates` | `AgentDealInvitation`, `AgentNegotiation` (`proposed_by`: the agent's proposal or the club's counter), `NegotiationMessage`, `AgentCommission`; `Mandate`, `ClientAlert` |

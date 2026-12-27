@@ -465,6 +465,17 @@ async def test_after_a_few_minutes_counts_from_the_testers_move(client: AsyncCli
     assert (await get_personal_terms(db, uuid.UUID(deal_id))).proposed_by == "PLAYER"
 
 
+async def test_a_house_club_asked_if_it_wants_a_player_says_to_list_him(client: AsyncClient, db, demo):
+    await _start(client, demo["tester"])
+    mine = await _create_player_for_seller(client, demo["h"])
+    r = await client.post("/enquiries/approach", headers=demo["h"],
+                          json={"player_id": mine["id"], "club_id": str(demo["house_id"]), "body": "Would you want him?"})
+    assert r.status_code == 201, r.text
+    assert await _tick(demo) == 1
+    msgs = (await client.get(f"/enquiries/{r.json()['id']}", headers=demo["h"])).json()["messages"]
+    assert len(msgs) == 2 and msgs[1]["side"] == "theirs" and "decide whether to make an offer" in msgs[1]["body"]
+
+
 async def test_a_house_club_answers_an_enquiry(client: AsyncClient, db, demo):
     await _start(client, demo["tester"])
     r = await client.post("/enquiries", headers=demo["h"], json={"player_id": demo["player"]["id"], "body": "Is he available?"})
