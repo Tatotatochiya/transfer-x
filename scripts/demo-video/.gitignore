@@ -1,0 +1,3 @@
+# Recordings, voice model and the finished video: render.sh makes them again.
+out/
+.cache/

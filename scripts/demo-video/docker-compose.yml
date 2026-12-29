@@ -1,0 +1,26 @@
+# Added to docker-compose.browser-test.yml by render.sh, under its own project
+# name so the video and the browser test never touch each other's copy.
+# Paths are relative to the repo root (the first file's folder).
+services:
+  recorder:
+    build: ./e2e
+    network_mode: service:web
+    profiles: [tools]
+    ipc: host
+    environment:
+      HOME: /tmp
+      NODE_PATH: /e2e/node_modules
+    working_dir: /demo
+    volumes:
+      - ./scripts/demo-video:/demo
+
+  # The narrator (Kokoro, offline) and ffmpeg.
+  studio:
+    build: ./scripts/demo-video/tools
+    network_mode: none
+    profiles: [tools]
+    environment:
+      HOME: /tmp
+    working_dir: /demo
+    volumes:
+      - ./scripts/demo-video:/demo
