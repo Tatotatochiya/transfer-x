@@ -929,6 +929,7 @@ async def upsert_medical_check(
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
+    await _notify_deal_parties(db, deal_id)
     return mc
 
 
@@ -956,6 +957,7 @@ async def complete_paperwork_step(
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     deal = await service.get_deal_by_id(db, deal_id)
+    await _notify_deal_parties(db, deal_id)
     return await _build_deal_response(db, deal, viewer_club_id=club.id, current_user=current_user)
 
 

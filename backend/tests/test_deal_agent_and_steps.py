@@ -94,6 +94,10 @@ def test_the_commission_step_and_whose_move_agree(neg, step):
     [s] = deal_steps(deal, buyer)
     assert (s["label"], s["owner"]) == step
     assert (compute_deal_whose_move(deal, buyer) == WhoseMove.YOUR) == (step[1] in ("you", "either"))
+    # The seller hears the same thing in every round (ADR 0012), and never has a move.
+    [s] = deal_steps(deal, deal.seller_club_id)
+    assert (s["label"], s["owner"]) == ("Agree the commission with the agent", "them")
+    assert compute_deal_whose_move(deal, deal.seller_club_id) == WhoseMove.NEITHER
 
 
 @pytest.mark.parametrize("by,agent,step", [

@@ -6,6 +6,7 @@ dc() { docker compose -p transferex-demo-video -f docker-compose.browser-test.ym
 case "${1:-}" in
   up)
     dc down --volumes --remove-orphans >/dev/null 2>&1 || true
+    dc build --quiet  # so it films the code as it is now
     dc up --detach --wait db web api >/dev/null
     dc exec -T api python - < scripts/demo-video/seed.py ;;
   down) dc down --volumes --remove-orphans ;;

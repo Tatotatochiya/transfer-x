@@ -175,3 +175,41 @@ async def test_collapsed_deal_refuses_terms_and_consent(client, buyer, seller, d
     )
     assert consent.status_code == 400
     assert "no longer in progress" in consent.json()["detail"]
+
+
+# ── Live updates ─────────────────────────────────────────────────────────────
+
+
+async def test_each_paperwork_step_reaches_both_clubs_open_pages(client, buyer, seller, db, monkeypatch):
+    """Signing, the medical and the registration push DEAL_UPDATED. Without it
+    the other club kept seeing the old step until it reloaded."""
+    from app.auth.models import User
+    from app.ws.manager import manager
+    from tests.test_deals import _advance_through_personal_terms
+
+    deal_id = await _deal_at_personal_terms(client, buyer, seller, db)
+    await _advance_through_personal_terms(client, deal_id, buyer, db)
+    both = set((await db.execute(select(User.id).where(
+        User.email.in_(["buyer_run@test.com", "seller_run@test.com"])))).scalars())
+    assert len(both) == 2
+
+    pushed: list[set] = []
+
+    async def capture(user_ids, payload):
+        if payload == {"type": "DEAL_UPDATED", "id": deal_id}:
+            pushed.append(set(user_ids))
+
+    monkeypatch.setattr(manager, "broadcast_to_users", capture)
+    b, s = _auth_headers(buyer), _auth_headers(seller)
+    done = [
+        await client.post(f"/deals/{deal_id}/paperwork/sign-agreement", headers=b),
+        await client.put(f"/deals/{deal_id}/medical-check", json={"status": "PASSED"}, headers=b),
+        await client.post(f"/deals/{deal_id}/paperwork/submit-registration", headers=b),
+        await client.post(f"/deals/{deal_id}/paperwork/sign-agreement", headers=s),
+    ]
+    assert [r.status_code for r in done] == [200] * 4, [r.text for r in done]
+    assert len(pushed) == 4 and all(both <= ids for ids in pushed)
+
+    # A refused step changes nothing, so it tells nobody.
+    assert (await client.post(f"/deals/{deal_id}/paperwork/sign-agreement", headers=s)).status_code == 400
+    assert len(pushed) == 4

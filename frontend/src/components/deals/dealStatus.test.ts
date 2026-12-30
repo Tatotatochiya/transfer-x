@@ -254,18 +254,15 @@ describe("getDealStatus: agent negotiation", () => {
       .toMatchObject({ tone: "wait", overline: "Waiting on the agent", headline: "Luka Brandt is answering your counter of 4.0% (£216,000)" });
   });
 
-  it("once agreed, the agent and the buyer move on; the seller waits (Q1)", () => {
+  it("once agreed, the agent and the buyer move on (Q1)", () => {
     const agreed = neg({ club_agreement: "AGREED" });
     for (const v of [agentViewer(agreed), viewer({ negotiation: agreed })]) {
       expect(getDealStatus(an(), v)).toMatchObject({ tone: "you", headline: "Move the deal on to personal terms",
         primary: { kind: "advance", label: "Move on to personal terms" } });
     }
-    const seller = getDealStatus(an(), viewer({ side: "seller", negotiation: agreed }));
-    expect(seller).toMatchObject({ tone: "wait", headline: "Meridian FC agreed the agent's commission" });
-    expect(seller.primary).toBeUndefined();
   });
 
-  it("the buyer answers a pending proposal; the seller waits", () => {
+  it("the buyer answers a pending proposal", () => {
     const v = getDealStatus(an(), viewer({ negotiation: neg({ additional_conditions: "Paid in two parts" }) }));
     expect(v).toMatchObject({ tone: "you", headline: "Luka Brandt asks for 6.0% (£324,000)",
       body: "Paid by the buying club. It comes out of your transfer budget. Conditions: Paid in two parts" });
@@ -273,11 +270,19 @@ describe("getDealStatus: agent negotiation", () => {
     expect(v.primary).toMatchObject({ kind: "commission-respond", agreement: "AGREED", label: "Accept proposal" });
     expect(v.secondary).toEqual({ kind: "commission-counter", label: "Counter" });
     expect(v.tertiary).toMatchObject({ kind: "commission-respond", agreement: "DECLINED", danger: true });
-    expect(getDealStatus(an(), viewer({ side: "seller", negotiation: neg() })))
-      .toMatchObject({ tone: "wait", headline: "Meridian FC is answering the agent's commission proposal" });
   });
 
-  it("with no negotiation record, a club waits on the agent", () => {
+  it("tells the seller only that the commission is being agreed, whatever the round (ADR 0012)", () => {
+    // The API refuses the seller the negotiation, so its page never has one.
+    for (const negotiation of [undefined, neg(), neg({ proposed_by: "BUYER" }), neg({ club_agreement: "AGREED" })]) {
+      const v = getDealStatus(an(), viewer({ side: "seller", negotiation }));
+      expect(v).toMatchObject({ tone: "wait", overline: "Waiting on the agent's commission",
+        headline: "Meridian FC and Luka Brandt are agreeing the commission", body: "Personal terms come next. Nothing for you to do." });
+      expect(v.primary).toBeUndefined();
+    }
+  });
+
+  it("with no negotiation record, the buyer waits on the agent", () => {
     expect(getDealStatus(an(), viewer({ negotiation: undefined })))
       .toMatchObject({ tone: "wait", headline: "Luka Brandt hasn't proposed their commission yet" });
   });

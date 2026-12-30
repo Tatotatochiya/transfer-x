@@ -830,7 +830,8 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
     The commission and personal terms follow whose terms are on the table
     (`proposed_by`, ADR 0012), as deals.service.compute_deal_whose_move does.
     Needs `agent_negotiation` and `personal_terms` loaded. With no
-    negotiation yet, the agent opens it with a proposal."""
+    negotiation yet, the agent opens it with a proposal. The selling club is
+    told only that the commission is being agreed."""
     from app.deals.models import DealStage, DealStatus
     from app.deals.service import paperwork_steps
 
@@ -848,7 +849,10 @@ def deal_steps(deal, viewer_club_id: uuid.UUID, player_has_account: bool | None 
     elif stage == DealStage.AGENT_NEGOTIATION:
         neg = deal.agent_negotiation
         agreement = getattr(neg.club_agreement, "value", neg.club_agreement) if neg is not None else None
-        if neg is None or (neg.commission_pct is None and neg.commission_amount is None):
+        if side == "seller":
+            # The rounds are the buying club's and the agent's business (ADR 0012).
+            steps.append({"label": "Agree the commission with the agent", "owner": "them"})
+        elif neg is None or (neg.commission_pct is None and neg.commission_amount is None):
             steps.append({"label": "Propose the commission terms", "owner": "agent"})
         elif agreement == "AGREED":
             steps.append({"label": "Move the deal on to personal terms", "owner": "either"})

@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -111,6 +111,8 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **Paperwork reaches the other side's open page (2026-12-29):** signing the agreement, submitting the registration and recording the medical now update every open page of the deal at once. Before, the other club saw the old step until it reloaded.
+- **The selling club isn't told about commission rounds (2026-12-29):** its deal page said the agent "hasn't proposed their commission yet" at every point of that stage, and Lite and Deadline day named the round. All three now say only that the buying club and the agent are agreeing the commission.
 - **The selling club could read, and write in, the buying club's commission talks with the agent** (2026-12-26). The transfer's conversation showed them to both clubs, though the thread itself refused the seller. They're now the buying club's and the agent's only.
 - **An anonymous offer could name the buyer.** Its conversation also showed what that club had said by name about the same player, in an earlier enquiry, offer or deal. While a buyer is hidden, its named and anonymous messages are now separate conversations, for both clubs; a deal joins up everything before it. Each has its own unread count (migration 0136).
 - **Deal messages told nobody unless they were mentioned.** A message to everyone now alerts both clubs, the agent and the player; a club-only one alerts the club's own people. The alert says who wrote and about which player. Scouts, finance and read-only staff aren't alerted, as with other transfer news, unless mentioned.
