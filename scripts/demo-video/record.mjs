@@ -257,9 +257,11 @@ try {
     await sleep(1000);
   });
 
-  // A signature isn't pushed to the other pages, so they're refreshed off camera.
-  await laptop.goto(deal, btn(laptop, "Complete transfer"));
-  await tablet.goto(deal, headline(tablet));
+  // The signature reaches the other two pages by itself.
+  await btn(laptop, "Complete transfer").waitFor();
+  await expect(headline(tablet)).toHaveText("The clubs can now complete the transfer");
+  for (const d of [laptop, tablet]) await d.page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(500);
   await shot("complete", async () => {
     await sleep(700);
     await laptop.press(btn(laptop, "Complete transfer"));

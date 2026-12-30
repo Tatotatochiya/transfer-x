@@ -20,6 +20,4 @@ are invented (`seed.py`, `assets/`): keep it that way, because this repository i
   the page while filming; the app itself isn't changed.
 - If a button in the offer, Lite or deal screens is reworded, `record.mjs` needs the new words. When it stops,
   it leaves what each device showed in `out/failed-*.png`.
-- After the seller signs, the buyer's page is reloaded off camera, because the app doesn't
-  push that step to the other side.
 - The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), run offline.

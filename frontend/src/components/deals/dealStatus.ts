@@ -296,8 +296,13 @@ function row(deal: Deal, v: StatusViewer): Row {
 
   // 16–23: agent negotiation. The agent proposes, the buying club accepts,
   // counters or declines (ending the transfer); a counter is the agent's to
-  // accept or answer with a new proposal (ADR 0012).
+  // accept or answer with a new proposal (ADR 0012). The selling club isn't
+  // shown the rounds, so it's told only that the commission is being agreed.
   if (deal.stage === "AGENT_NEGOTIATION") {
+    if (party && v.side === "seller") {
+      return { tone: "wait", overline: "Waiting on the agent's commission", headline: `${B} and ${A} are agreeing the commission`,
+        body: "Personal terms come next. Nothing for you to do.", secondary: { kind: "open-messages", label: "Open messages" } };
+    }
     const neg = v.negotiation ?? null;
     const proposed = !!neg && (neg.commission_pct != null || neg.commission_amount != null);
     const commission = commissionText(neg?.commission_pct, neg?.commission_amount);
@@ -313,35 +318,24 @@ function row(deal: Deal, v: StatusViewer): Row {
       if (open) return { tone: "wait", overline: `Waiting on ${B}`,
         headline: `${B} is considering your proposal`, body: `You asked for ${commission}.` };
     }
-    if (neg?.club_agreement === "AGREED" && proposed) {
-      if (v.isAgent || (party && v.side === "buyer")) {
-        return { tone: "you", overline: "Your move", headline: "Move the deal on to personal terms",
-          body: `${B} agreed ${commission} with ${A}.`, primary: { kind: "advance", label: "Move on to personal terms" } };
-      }
-      if (party) {
-        return { tone: "wait", overline: `Waiting on ${B}`, headline: `${B} agreed the agent's commission`,
-          body: `${B} or ${A} moves the deal on to personal terms next.`, secondary: { kind: "open-messages", label: `Message ${B}` } };
-      }
+    if (neg?.club_agreement === "AGREED" && proposed && (v.isAgent || party)) {
+      return { tone: "you", overline: "Your move", headline: "Move the deal on to personal terms",
+        body: `${B} agreed ${commission} with ${A}.`, primary: { kind: "advance", label: "Move on to personal terms" } };
     }
     if (party) {
       if (!proposed) return { tone: "wait", overline: "Waiting on the agent", headline: `${A} hasn't proposed their commission yet`,
         body: `Personal terms start once ${B} agrees the commission.`, secondary: { kind: "open-messages", label: "Open messages" } };
       if (countered) {
         return { tone: "wait", overline: "Waiting on the agent",
-          headline: v.side === "buyer" ? `${A} is answering your counter of ${commission}` : `${A} is answering ${B}'s counter`,
-          body: v.side === "buyer" ? payer || undefined : undefined,
+          headline: `${A} is answering your counter of ${commission}`, body: payer || undefined,
           secondary: { kind: "open-messages", label: "Open messages" } };
       }
       if (open) {
-        if (v.side === "buyer") {
-          return { tone: "you", overline: "Your move", headline: `${A} asks for ${commission}`,
-            body: [payer, neg!.commission_payer === "PLAYER" ? "" : "It comes out of your transfer budget.", neg!.additional_conditions ? `Conditions: ${neg!.additional_conditions}` : ""].filter(Boolean).join(" ") || undefined,
-            primary: { kind: "commission-respond", agreement: "AGREED", label: "Accept proposal" },
-            secondary: { kind: "commission-counter", label: "Counter" },
-            tertiary: { kind: "commission-respond", agreement: "DECLINED", label: "Decline", danger: true } };
-        }
-        return { tone: "wait", overline: `Waiting on ${B}`, headline: `${B} is answering the agent's commission proposal`,
-          secondary: { kind: "open-messages", label: `Message ${B}` } };
+        return { tone: "you", overline: "Your move", headline: `${A} asks for ${commission}`,
+          body: [payer, neg!.commission_payer === "PLAYER" ? "" : "It comes out of your transfer budget.", neg!.additional_conditions ? `Conditions: ${neg!.additional_conditions}` : ""].filter(Boolean).join(" ") || undefined,
+          primary: { kind: "commission-respond", agreement: "AGREED", label: "Accept proposal" },
+          secondary: { kind: "commission-counter", label: "Counter" },
+          tertiary: { kind: "commission-respond", agreement: "DECLINED", label: "Decline", danger: true } };
       }
     }
   }
