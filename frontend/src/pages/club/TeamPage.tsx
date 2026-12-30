@@ -192,18 +192,16 @@ export default function TeamPage() {
             ) : (
               <div className="divide-y divide-rule-faint">
                 {staff.map((member) => (
+                  // The name has its own line until there's room for it beside the controls.
                   <div key={member.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-medium text-text">{member.name ?? member.email}</p>
-                      {member.name && <p className="truncate text-small text-text-muted">{member.email}</p>}
+                    <div className="min-w-0 basis-full break-words 2xl:flex-1 2xl:basis-0">
+                      <p className="text-body font-medium text-text">{member.name ?? member.email}</p>
+                      {member.name && <p className="text-small text-text-muted">{member.email}</p>}
                       <p className="mt-0.5 text-small text-text-muted">
                         Joined {formatDateTime(member.created_at)}
                       </p>
                     </div>
                     {member.is_lite_contact && <Badge variant="neutral">Team contact</Badge>}
-                    <Badge variant={ROLE_INFO[member.role].badge}>
-                      {ROLE_INFO[member.role].label}
-                    </Badge>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -214,12 +212,13 @@ export default function TeamPage() {
                       {member.is_lite_contact ? "Not the contact" : "Make team contact"}
                     </Button>
                     <select
+                      aria-label={`Role for ${member.name ?? member.email}`}
                       value={member.role}
                       onChange={(e) =>
                         roleMutation.mutate({ staffId: member.id, role: e.target.value as StaffRole })
                       }
                       disabled={roleMutation.isPending}
-                      className="rounded-lg bg-surface-inset px-2 py-1.5 text-caption text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+                      className="min-h-11 rounded-lg bg-surface-inset px-2 py-1.5 text-caption lg:min-h-0 text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
                     >
                       {ROLE_ORDER.map((r) => (
                         <option key={r} value={r}>{ROLE_INFO[r].label}</option>
@@ -253,7 +252,7 @@ export default function TeamPage() {
                 {invitations.map((inv) => (
                   <div key={inv.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-medium text-text">{inv.email}</p>
+                      <p className="break-words text-body font-medium text-text">{inv.email}</p>
                       <p className="mt-0.5 text-small text-text-muted">
                         Expires {formatDateTime(inv.expires_at)}
                       </p>
