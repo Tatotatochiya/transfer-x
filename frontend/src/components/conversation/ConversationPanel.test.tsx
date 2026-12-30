@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "../../store/auth";
 import ConversationPanel from "./ConversationPanel";
+import { goToMessageBox } from "../../lib/messageBox";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("../../lib/api", () => ({ default: api }));
@@ -48,6 +49,13 @@ describe("ConversationPanel", () => {
     api.post.mockReset().mockResolvedValue({ data: conversation });
     caps.allowed = true;
     sessionStorage.clear();
+  });
+
+  it("takes someone who pressed Message to the box they write in", async () => {
+    renderPanel();
+    await screen.findByText("Would you sell?");
+    goToMessageBox();
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
   });
 
   it("marks the conversation read when it shows unread messages, and not otherwise", async () => {

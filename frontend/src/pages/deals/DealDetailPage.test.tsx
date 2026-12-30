@@ -17,7 +17,7 @@ vi.mock("../../hooks/useClubCapabilities", () => ({ useClubCapabilities: () => (
 // The room's own components are tested elsewhere; here, only where they mount.
 const mounts = vi.hoisted(() => ({ messages: 0 }));
 vi.mock("../../components/conversation/ConversationPanel", () => ({
-  default: () => { mounts.messages += 1; return <p>MESSAGES</p>; },
+  default: () => { mounts.messages += 1; return <div data-conversation><p>MESSAGES</p><textarea aria-label="Message" /></div>; },
   useConversationUnread: () => 0,
 }));
 vi.mock("../../components/deals/DealDocuments", () => ({
@@ -137,6 +137,20 @@ describe("DealDetailPage, answer first", () => {
     expect(screen.getAllByText("MESSAGES")).toHaveLength(1);
     const sections = screen.getByRole("tablist", { name: "Deal sections" });
     expect(within(sections).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Terms", "Activity"]);
+  });
+
+  it("from 1024px, Message goes to the message box, from Documents too", async () => {
+    desktop(true);
+    current = deal({ paperwork: steps.map((s) => ({ ...s, done: s.owner === "buyer" })) });
+    renderPage();
+    const message = await screen.findByRole("button", { name: "Message Castlebrook" });
+    await userEvent.click(message);
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
+
+    await userEvent.click(screen.getByRole("tab", { name: "Documents" }));
+    expect(screen.queryByLabelText("Message")).toBeNull();
+    await userEvent.click(message);
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
   });
 
   it("collapse is in the More menu only, for a club that can write, and opens the dialog", async () => {

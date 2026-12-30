@@ -30,6 +30,7 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
 import { modelReference } from "../../lib/offerTerms";
+import { goToMessageBox } from "../../lib/messageBox";
 import { formatDate } from "../../lib/utils";
 import MoveReminder from "../../components/transfer/MoveReminder";
 
@@ -194,7 +195,7 @@ export default function DealDetailPage() {
     setDisclosures((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   }
   function openMessages() {
-    if (isDesktop) { setRailTab("messages"); writeTab("messages"); return; }
+    if (isDesktop) { setRailTab("messages"); writeTab("messages"); goToMessageBox(); return; }
     writeTab("messages");
     requestAnimationFrame(() => document.getElementById("deal-sections")?.scrollIntoView({ block: "start" }));
   }
