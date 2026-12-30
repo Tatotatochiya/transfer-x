@@ -58,7 +58,7 @@ About 4,000 calls in all. The script caps itself per minute and resumes where it
   - club seasons, one row per season and club, with a sub-row per competition, a career total, and internationals kept apart;
   - transfers placed in seasons;
   - injury periods with games missed (missed matches inside each `/sidelined` period), plus each season's injuries, games missed, longest and availability;
-  - form and the last 5 games.
+  - form and the last 5 games he played (not ones spent on the bench).
 
   Injuries are only sent to signed-in users, as the old tab did. Tests in `tests/test_player_ledger.py`.
 - **Deviations in P2:**

@@ -3,7 +3,7 @@
 One read model for the Overview, Career and Injuries tabs: club seasons
 (one row per season and club, with a sub-row per competition), internationals
 kept apart, a career total, transfers placed in their seasons, injury
-periods with games missed, availability, and his last five games. Every
+periods with games missed, availability, and the last five games he played. Every
 figure is computed here from stored API-Football data (app/vendor/history.py);
 nothing comes from a model.
 
@@ -17,7 +17,7 @@ import uuid
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 COUNTS = ("apps", "starts", "minutes", "goals", "assists", "shots", "key_passes", "passes",
@@ -212,10 +212,14 @@ async def build_ledger(db: AsyncSession, player, *, include_injuries: bool) -> d
             }
         injuries = {"periods": items, "by_season": by_season}
 
-    # ── Form and his last five games ───────────────────────────────────────
+    # ── Form and the last five games he played ─────────────────────────────
     form = (await db.execute(select(PlayerForm).where(PlayerForm.player_id == player.id))).scalars().first()
-    recent = (await db.execute(select(PlayerFixtureRating).where(PlayerFixtureRating.player_id == player.id)
-                               .order_by(PlayerFixtureRating.fixture_date.desc()).limit(5))).scalars().all()
+    # API-Football lists the whole squad for a match, so one spent on the bench
+    # has a row too: 0 minutes and no rating.
+    recent = (await db.execute(select(PlayerFixtureRating).where(
+        PlayerFixtureRating.player_id == player.id,
+        or_(PlayerFixtureRating.minutes > 0, PlayerFixtureRating.rating > 0),
+    ).order_by(PlayerFixtureRating.fixture_date.desc()).limit(5))).scalars().all()
 
     return {
         "player_id": str(player.id),

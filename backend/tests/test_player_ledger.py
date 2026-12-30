@@ -100,6 +100,29 @@ async def test_ledger_builds_seasons_injuries_and_recent_games(client: AsyncClie
 
 
 @pytest.mark.asyncio
+async def test_games_spent_on_the_bench_dont_take_a_place_in_the_last_five(client: AsyncClient, db):
+    """API-Football lists the whole squad, so a match he watched has a row."""
+    from app.players.models import Player
+    from app.stats.models import PlayerFixtureRating
+
+    player = Player(name="Bench Lad", position="FWD", nationality="England", vendor_id="999003")
+    db.add(player)
+    await db.flush()
+    games = [  # oldest first: opponent, minutes, rating
+        ("Six ago", 90, "6.5"), ("Started", 90, "6.7"), ("Unrated cameo", 4, None), ("No minutes sent", None, "7.1"),
+        ("Bench", 0, None), ("Old zero", 0, "0"), ("Nothing sent", None, None), ("Late on", 12, "6.4"), ("Latest", 90, "7.0"),
+    ]
+    for i, (opponent, minutes, rating) in enumerate(games):
+        db.add(PlayerFixtureRating(player_id=player.id, fixture_vendor_id=f"b{i}", fixture_date=date(2026, 12, 1 + i),
+                                   opponent_name=opponent, minutes=minutes, rating=Decimal(rating) if rating else None))
+    await db.commit()
+    viewer = await _register(client, "bench_viewer@clubs-example.com", club_name="Viewers FC")
+    ledger = (await client.get(f"/players/market/{player.id}/ledger", headers=_auth_headers(viewer))).json()
+    assert [g["opponent"] for g in ledger["form"]["recent"]] == [
+        "Latest", "Late on", "No minutes sent", "Unrated cameo", "Started"]
+
+
+@pytest.mark.asyncio
 async def test_a_league_one_season_shows_injuries_but_no_games_missed_or_availability(client: AsyncClient, db):
     """API-Football records no matches missed in League One or League Two:
     zero there means not recorded, so it mustn't read as 100% available."""
