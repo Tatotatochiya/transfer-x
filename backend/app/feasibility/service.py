@@ -6,7 +6,7 @@ they did would give them away.
 """
 import uuid
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,7 @@ from app.feasibility.engine import Inputs, Level, assess
 from app.feasibility.rivals import are_rivals
 from app.feasibility.schemas import Feasibility
 from app.players.models import Contract, Player, PlayerStatus, PlayerVisibility
-from app.stats.models import PlayerInjuryFixture, PlayerStats, TeamSeasonFixtures
+from app.stats.models import PlayerFixtureRating, PlayerInjuryFixture, PlayerStats, TeamSeasonFixtures
 from app.valuation.constants_v2 import LEAGUE_COEFFICIENTS
 from app.vendor.client import VENDOR
 
@@ -121,13 +121,20 @@ class _Season:
         self.europe: dict[tuple[str, str], str] = {}        # (season, team) -> league id
         self.rows: dict[uuid.UUID, list] = defaultdict(list)
         self.missed: Counter = Counter()                    # (player, season, team, league)
+        self.missed_matches: set[tuple[uuid.UUID, str]] = set()   # (player, fixture)
+        self.today = today
+        # This season's matches we hold line-ups for, newest first, by (team,
+        # competition name), and minutes by (player, fixture). A player who
+        # wasn't in the squad has no entry.
+        self.fixtures: dict[tuple[str, str], list[tuple[date, str]]] = defaultdict(list)
+        self.minutes: dict[tuple[uuid.UUID, str], int] = {}
 
     async def load(self, db: AsyncSession, player_ids: list[uuid.UUID], injured_ids: list[uuid.UUID],
                    our_team: str | None, their_teams: set[str]) -> None:
         seasons = (self.now, self.last)
         for r in (await db.execute(
             select(PlayerStats.player_id, PlayerStats.season, PlayerStats.team_vendor_id, PlayerStats.league_id,
-                   PlayerStats.team_name, PlayerStats.minutes)
+                   PlayerStats.league_name, PlayerStats.team_name, PlayerStats.minutes)
             .where(PlayerStats.player_id.in_(player_ids), PlayerStats.vendor == VENDOR,
                    PlayerStats.season.in_(seasons), PlayerStats.league_id.in_(list(LEAGUE_COEFFICIENTS)),
                    PlayerStats.team_vendor_id.is_not(None))
@@ -148,14 +155,47 @@ class _Season:
                     self.europe[season, team] = league
             else:
                 self.played[season, team, league] = played or 0
-        for pid, season, team, league, reason in (await db.execute(
+        for pid, season, team, league, reason, fixture in (await db.execute(
             select(PlayerInjuryFixture.player_id, PlayerInjuryFixture.season, PlayerInjuryFixture.team_vendor_id,
-                   PlayerInjuryFixture.league_id, PlayerInjuryFixture.reason)
+                   PlayerInjuryFixture.league_id, PlayerInjuryFixture.reason, PlayerInjuryFixture.fixture_vendor_id)
             .where(PlayerInjuryFixture.player_id.in_(injured_ids), PlayerInjuryFixture.season.in_(seasons),
                    PlayerInjuryFixture.injury_type == "Missing Fixture")
         )).all():
             if (reason or "").strip().lower() not in c.NOT_MISSED:
                 self.missed[pid, season, team, league] += 1
+                self.missed_matches.add((pid, fixture))
+        await self._load_matches(db, injured_ids, teams)
+
+    async def _load_matches(self, db: AsyncSession, player_ids: list[uuid.UUID], teams: set[str]) -> None:
+        start = date(int(self.now), 7, 1)
+        match = PlayerFixtureRating
+        for team, competition, fixture, day in (await db.execute(
+            select(match.team_vendor_id, match.league_name, match.fixture_vendor_id, func.max(match.fixture_date))
+            .where(match.team_vendor_id.in_(teams), match.fixture_date >= start)
+            .group_by(match.team_vendor_id, match.league_name, match.fixture_vendor_id)
+        )).all():
+            self.fixtures[team, competition].append((day, fixture))
+        for matches in self.fixtures.values():
+            matches.sort(reverse=True)
+        for pid, fixture, minutes in (await db.execute(
+            select(match.player_id, match.fixture_vendor_id, match.minutes)
+            .where(match.player_id.in_(player_ids), match.fixture_date >= start)
+        )).all():
+            self.minutes[pid, fixture] = minutes or 0
+
+    def lost_place(self, player_id: uuid.UUID, team: str, competition: str | None) -> tuple[float, float] | None:
+        """(minutes a match recently, before that) for a regular who has been
+        dropped. He must have been in the squad for one of the recent matches:
+        with no trace of him he may have left, or be hurt and not reported."""
+        matches = self.fixtures.get((team, competition), [])
+        if not matches or matches[0][0] < self.today - timedelta(days=c.PLACE_FRESH_DAYS):
+            return None
+        available = [f for _, f in matches if (player_id, f) not in self.missed_matches]
+        recent, earlier = available[:c.PLACE_MATCHES], available[c.PLACE_MATCHES:]
+        if len(earlier) < c.PLACE_MIN_EARLIER or not any((player_id, f) in self.minutes for f in recent):
+            return None
+        now, before = (sum(self.minutes.get((player_id, f), 0) for f in part) / len(part) for part in (recent, earlier))
+        return (now, before) if before >= c.PLACE_BEFORE and now <= c.PLACE_NOW else None
 
     def level(self, team: str | None) -> Level | None:
         """A club's level this season, or last season's until this one is known."""
@@ -181,7 +221,9 @@ class _Season:
             available = self.played.get((season, r.team_vendor_id, r.league_id), 0) - missed
             if available < c.MIN_MATCHES:
                 continue
-            return {"share": min(1.0, (r.minutes or 0) / (available * 90)), "last": season == self.last,
+            dropped = self.lost_place(player_id, r.team_vendor_id, r.league_name) if season == self.now else None
+            share = dropped[0] / 90 if dropped else (r.minutes or 0) / (available * 90)
+            return {"share": min(1.0, share), "last": season == self.last, "lost_place": dropped,
                     "missed": missed > 0, "team": r.team_vendor_id, "team_name": r.team_name}
         return None
 
@@ -248,6 +290,7 @@ async def _inputs(db: AsyncSession, club, players: list[Player], owners: dict, c
             "minutes_share": share["share"] if share else None,
             "last_season": bool(share and share["last"]),
             "missed_some": bool(share and share["missed"]),
+            "lost_place": share["lost_place"] if share else None,
             "minutes_club": share["team_name"] if share and share["team"] != team else None,
             "regular_teammates": sum(season.is_regular(pid, seasons) for pid in mates) if counted else None,
             "position": p.position.value if p.position else None,

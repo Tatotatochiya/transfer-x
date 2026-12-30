@@ -68,6 +68,8 @@ Each part scores 0 to 1, in straight lines between the points given, and is mult
 
 - **Club level** is the league's coefficient (`LEAGUE_COEFFICIENTS`) plus 0.2 for the Champions League, 0.1 for the Europa League or 0.05 for the Conference League, from this season's `TeamSeasonFixtures`.
 - **Share of minutes** uses the club he has played most for this season. After a move he has no minutes at the new club, and would look like a fringe player. Leave out matches missed injured or banned. With fewer than 5 matches left to count, use last season. No minutes in either: unknown.
+- **Lost his place.** A regular who has been dropped is judged on his club's last 5 league matches instead of the season, so the regular starter limit no longer applies. He averaged 60 minutes or more a league match before those, and 30 or less in them. Matches missed injured or banned don't count. He must have been in the squad for at least one of the five (otherwise he may have left), with 5 or more matches before them and the latest within 45 days. If he isn't listed and has a year or more left, he is still Challenging at best.
+- **Match ratings aren't used.** Over 5 matches a rating drop is mostly chance: on 269 players in production, the spread of drops (0.37) was about what random match-to-match swings would give (0.36). His form is already on the player page.
 - **Expected cost** is the lower of asking price and release clause, else fair value.
 - **A regular** has 900 league minutes this season or, until his club has played 15 matches, last season.
 - **Money we hold for him.** What our own open offer reserves counts as available, so bidding doesn't make him look less affordable.
@@ -87,12 +89,13 @@ The built rules, run read-only over about 620 players for each of three buying c
 | Smaller club | 9% | 59% | 27% | 2% | 2% |
 
 - Haaland came out Unlikely for all three.
+- Lost his place, added the same day, applied to 7 or 8 players for each club and moved at most two of them up a band.
 - About 170 players had no contract date and about 160 no fair value.
 - Most players are Challenging, so the reasons matter more than the band. That is expected: most players aren't for sale.
 
 ## Decisions
 
-> **TODO (D1): the rules.** They are judgement, not measured. Before release, two football people each band the same 30 cases without seeing the results. Aim for the same band, or the one next to it, in 27 of 30.
+> **TODO (D1): the rules.** They are judgement, not measured, including the 60 and 30 minutes for a lost place. Before release, two football people each band the same 30 cases without seeing the results. Aim for the same band, or the one next to it, in 27 of 30.
 
 > **TODO (D2): rivals.** Confirm the draft list: Arsenal–Tottenham, Liverpool–Everton, Liverpool–Manchester United, Manchester City–Manchester United, Leeds–Manchester United, Newcastle–Sunderland, Chelsea–Tottenham, West Ham–Tottenham, Brighton–Crystal Palace, Aston Villa–Birmingham, Nottingham Forest–Derby, Ipswich–Norwich, Wolves–West Brom, Burnley–Blackburn, West Ham–Millwall. Arsenal–Chelsea is left out because players often move between them.
 

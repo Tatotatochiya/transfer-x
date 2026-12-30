@@ -38,6 +38,9 @@ class Inputs:
     last_season: bool = False       # the share is last season's
     missed_some: bool = False       # it leaves out matches he missed injured or banned
     minutes_club: str | None = None  # where he played them, if not his club now
+    # Set when he has lost his place, with minutes_share then from his recent
+    # matches: minutes a league match (recently, before that).
+    lost_place: tuple[float, float] | None = None
     regular_teammates: int | None = None  # in his position; None when we can't tell
     position: str | None = None
     # The two clubs
@@ -96,6 +99,17 @@ def _importance(i: Inputs) -> tuple[float | None, str]:
     if i.minutes_share is None:
         return None, "We don't know how much he plays"
     score = interpolate(i.minutes_share, c.MINUTES_SHARE)
+    if i.regular_teammates is not None:
+        score += c.DEPTH_STEP if i.regular_teammates >= c.DEPTH_COVER else -c.DEPTH_STEP if i.regular_teammates == 0 else 0
+    score = min(1.0, max(0.0, score))
+    if i.listed:
+        score = max(score, c.LISTED_IMPORTANCE)
+    if i.lost_place:
+        now, before = i.lost_place
+        minutes = f"{round(now)} minutes a match" if round(now) else "no minutes"
+        at = f" at {i.minutes_club}" if i.minutes_club else ""
+        return score, (f"Has lost his place{at}: {minutes} in the last {c.PLACE_MATCHES} league matches, "
+                       f"{round(before)} {'a match ' if not round(now) else ''}before")
     played = "Played" if i.last_season else "Plays"
     reason = f"{played} {round(i.minutes_share * 100)}% of league minutes"
     if i.minutes_club:
@@ -108,13 +122,10 @@ def _importance(i: Inputs) -> tuple[float | None, str]:
         one, many = _POSITION[i.position]
         n = i.regular_teammates
         if n >= c.DEPTH_COVER:
-            score += c.DEPTH_STEP
             reason += f", and {i.club_name} have {n} other regular {many}"
         elif n == 0:
-            score -= c.DEPTH_STEP
             reason += f", and {i.club_name} have no other regular {one}"
-    score = min(1.0, max(0.0, score))
-    return (max(score, c.LISTED_IMPORTANCE) if i.listed else score), reason
+    return score, reason
 
 
 def _pull(i: Inputs) -> tuple[float | None, str]:
