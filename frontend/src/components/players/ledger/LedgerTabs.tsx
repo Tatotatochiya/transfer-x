@@ -125,7 +125,7 @@ function Internationals({ seasons, set }: { seasons: LedgerSeason[]; set: (typeo
   );
 }
 
-/** His last five games, oldest first; a game he wasn't rated in arrives as 0 or nothing. The form score they make is in the facts above. */
+/** The last five games he played, oldest first; one he wasn't rated in arrives as 0 or nothing. The form score they make is in the facts above. */
 function RecentGames({ games }: { games: PlayerLedger["form"]["recent"] }) {
   if (games.length === 0) return null;
   return (
