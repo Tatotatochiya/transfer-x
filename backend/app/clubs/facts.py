@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.dates import add_months
 from app.players.models import Contract, Player, PlayerTransfer, PlayerVisibility
 
 ENDING_MONTHS = 18
@@ -60,12 +61,6 @@ class _Move:
     other: str | None    # the club he came from, or went to
 
 
-def _months_on(day: date, months: int) -> date:
-    years, month = divmod(day.month - 1 + months, 12)
-    # The 28th stands for any later day, so the date always exists.
-    return date(day.year + years, month + 1, min(day.day, 28))
-
-
 def _count(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
@@ -102,7 +97,7 @@ async def for_club(db: AsyncSession, club, *, own: bool = False, today: date | N
     facts = []
     known, ending = await _ending(db, club.id, squad, today)
     if ending:
-        in_a_year = sum(end <= _months_on(today, 12) for _, end in ending)
+        in_a_year = sum(end <= add_months(today, 12) for _, end in ending)
         if in_a_year == len(ending):
             text = f"{_ends(in_a_year)} within a year"
         else:
@@ -161,7 +156,7 @@ async def for_player(db: AsyncSession, club, player: Player, *, today: date | No
         lines.append(f"{_count(came or went, word)} {'joined' if came else 'left'} {period}")
     mates = [p for p in await _squad(db, club.id, False) if p.position == player.position and p.id != player.id]
     _, ending = await _ending(db, club.id, mates, today)
-    soon = sum(end <= _months_on(today, 12) for _, end in ending)
+    soon = sum(end <= add_months(today, 12) for _, end in ending)
     if soon:
         lines.append(f"{soon} other {word}{'' if soon == 1 else 's'} {'has a contract' if soon == 1 else 'have contracts'} ending within a year")
     return lines
@@ -193,7 +188,7 @@ async def _ending(db: AsyncSession, club_id: uuid.UUID, players: list[Player], t
                Contract.end_date.is_not(None))
         .order_by(Contract.created_at)
     )).all() if pid not in loans}
-    limit = _months_on(today, ENDING_MONTHS)
+    limit = add_months(today, ENDING_MONTHS)
     soon = [(by_id[pid], end) for pid, end in ends.items() if today <= end <= limit]
     return len(ends), sorted(soon, key=lambda x: (x[1], x[0].name))
 
@@ -210,7 +205,7 @@ async def _moves(db: AsyncSession, club_id: uuid.UUID, team: str | None, own: bo
     from app.deals.models import Deal, DealStatus, DealType
     from app.demo.service import fee_evidence_deals
 
-    since = _months_on(today, -MOVES_MONTHS)
+    since = add_months(today, -MOVES_MONTHS)
     found: dict[tuple[str, uuid.UUID], list[tuple[date, str | None]]] = defaultdict(list)
     if team:
         t = PlayerTransfer

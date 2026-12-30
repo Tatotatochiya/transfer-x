@@ -2,10 +2,11 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import and_, case, func, nullslast, or_, select, update
+from sqlalchemy import and_, case, exists, func, nullslast, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.common.dates import add_months
 from app.common.folding import fold, folded
 from app.players.models import (
     Contract,
@@ -536,6 +537,20 @@ async def open_listing_terms(
     }
 
 
+def _contract_end():
+    """When his contract on TransferEx ends, as SQL. On loan, the active
+    contract is the loan's, so its end isn't his."""
+    from app.loans.models import LoanStatus, PlayerLoan
+
+    return (
+        select(func.max(Contract.end_date))
+        .where(Contract.player_id == Player.id, Contract.is_active.is_(True),
+               ~exists().where(PlayerLoan.player_id == Player.id, PlayerLoan.status == LoanStatus.ACTIVE))
+        .correlate(Player)
+        .scalar_subquery()
+    )
+
+
 async def list_market_players(
     db: AsyncSession,
     *,
@@ -670,8 +685,11 @@ async def list_market_players(
     if max_market_value is not None:
         q = q.where(Player.market_value <= max_market_value)
     if contract_expiry_within_months is not None:
-        cutoff = date.today() + timedelta(days=30 * contract_expiry_within_months)
-        q = q.where(Player.contract_expiry.is_not(None), Player.contract_expiry <= cutoff)
+        # As the player page shows it: his contract on TransferEx, else the
+        # imported date. A visitor sees only the imported one.
+        end = func.coalesce(_contract_end(), Player.contract_expiry) if is_authenticated else Player.contract_expiry
+        today = date.today()
+        q = q.where(end.between(today, add_months(today, contract_expiry_within_months)))
 
     price_col = None
     if min_price is not None or max_price is not None:
