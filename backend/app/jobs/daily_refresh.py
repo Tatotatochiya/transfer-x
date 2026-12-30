@@ -212,6 +212,7 @@ async def step_injuries(db, client, leagues, summary: dict, failures: list) -> N
 async def step_form(db, client, leagues, summary: dict, failures: list) -> None:
     from app.stats.models import PlayerFixtureRating
     from app.vendor.history import store_fixture_ratings, sync_team_fixture_count
+    from app.vendor.ratings import correct_season_averages
     from app.vendor.sync import compute_all_form
 
     by_vendor = await _players_by_vendor(db)
@@ -261,6 +262,9 @@ async def step_form(db, client, leagues, summary: dict, failures: list) -> None:
         except Exception as exc:  # noqa: BLE001
             await db.rollback()
             failures.append(f"form · team {team}: {type(exc).__name__}")
+    # With the new matches in, before the form score and values read them.
+    for season in sorted({s for _, s, _ in leagues}):
+        summary["ratings_corrected"] = summary.get("ratings_corrected", 0) + await correct_season_averages(db, season)
     summary["form_updated"] = await compute_all_form(db)
     await db.commit()
     logger.info("Form · %s players updated", summary["form_updated"])
