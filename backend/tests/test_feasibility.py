@@ -14,7 +14,7 @@ from app.feasibility.rivals import RIVALS, are_rivals
 from app.feasibility.schemas import Band
 from app.players.ledger import season_of
 from app.players.models import Contract, Player, PlayerPosition, PlayerStatus
-from app.stats.models import PlayerInjuryFixture, PlayerStats, TeamSeasonFixtures
+from app.stats.models import PlayerFixtureRating, PlayerInjuryFixture, PlayerStats, TeamSeasonFixtures
 from tests.conftest import _auth_headers, _register
 from tests.test_isolation import _register_agent
 from tests.test_stage5_performance_and_small_fixes import _QueryCounter
@@ -118,6 +118,17 @@ def test_a_free_agent_has_no_club_to_weigh():
 def test_a_listed_regular_isnt_shown_as_a_point_in_favour():
     p = _part(assess(_inputs(listed=True, minutes_share=0.91)), "importance")
     assert (p.helps, p.reason) == ("neutral", "Plays 91% of league minutes")
+
+
+def test_a_regular_who_has_lost_his_place_isnt_held_to_the_starters_limit():
+    r = assess(_inputs(minutes_share=0.2, lost_place=(18.2, 72.4), our_level=PL_EUROPE, mid_season=True))
+    assert r.band == Band.CHALLENGING  # still not listed, with two years left
+    p = _part(r, "importance")
+    assert (p.helps, p.limits) == ("for", False)
+    assert p.reason == "Has lost his place: 18 minutes a match in the last 5 league matches, 72 before"
+    assert _part(r, "timing").helps == "neutral"
+    none = _part(assess(_inputs(minutes_share=0.0, lost_place=(0.0, 90.0), minutes_club="Hull")), "importance")
+    assert none.reason == "Has lost his place at Hull: no minutes in the last 5 league matches, 90 a match before"
 
 
 def test_a_fringe_player_may_step_down_for_minutes():
@@ -273,6 +284,69 @@ async def test_matches_missed_injured_dont_make_him_a_fringe_player(client, db, 
     await db.commit()
     # 10 matches missed injured; left out of one more, which does count.
     assert "Plays 90% of league minutes when available" in _reason(await _get(client, market["us"], p), "importance")
+
+
+async def _matches(db, club, player, minutes, *, ago=3, competition="Premier League"):
+    """His club's league matches, oldest first and a week apart, the latest
+    `ago` days back. None: he wasn't in the squad, but a teammate was."""
+    mate = Player(name="Teammate", position=PlayerPosition.GK, status=PlayerStatus.CONTRACTED, current_club_id=club["id"])
+    db.add(mate)
+    await db.flush()
+    for row in (await db.execute(select(PlayerStats).where(PlayerStats.player_id == player.id))).scalars():
+        row.league_name = "Premier League"
+    fixtures = []
+    for n, m in enumerate(minutes):
+        fixtures.append(f"{competition}-{n}")
+        day = date.today() - timedelta(days=ago + 7 * (len(minutes) - 1 - n))
+        for who, played in ((mate, 90), (player, m)):
+            if played is not None:
+                db.add(PlayerFixtureRating(player_id=who.id, fixture_vendor_id=fixtures[-1], fixture_date=day,
+                                           league_name=competition, team_vendor_id=club["team"], minutes=played))
+    await db.commit()
+    return fixtures
+
+
+# The matches have to fall in this season, which starts in July.
+needs_a_season = pytest.mark.skipif(
+    date.today() - timedelta(days=80) < date(int(SEASON), 7, 1), reason="too early in the season for ten matches")
+
+
+@needs_a_season
+async def test_a_dropped_regular_is_judged_on_his_recent_matches(client, db, market):
+    p = await _player(db, market["them"], "Dropped", minutes=1500)
+    assert _reason(await _get(client, market["us"], p), "importance") == "Plays 83% of league minutes"
+    await _matches(db, market["them"], p, [90, 90, 80, 90, 90, 0, 20, None, 0, 10])
+    r = await _get(client, market["us"], p)
+    assert _reason(r, "importance") == "Has lost his place: 6 minutes a match in the last 5 league matches, 88 before"
+    assert r["band"] == "CHALLENGING"
+
+
+@needs_a_season
+@pytest.mark.parametrize("minutes,ago", [
+    ([90] * 5 + [0, 60, 45, 0, 60], 3),      # 33 a match: still playing some
+    ([50] * 5 + [0] * 5, 3),                 # never a regular
+    ([90] * 5 + [None] * 5, 3),              # no trace of him: he may have left
+    ([90] * 4 + [0] * 5, 3),                 # too few before to know
+    ([90] * 5 + [0] * 5, 46),                # out of date
+])
+async def test_when_we_dont_say_he_has_lost_his_place(client, db, market, minutes, ago):
+    p = await _player(db, market["them"], "Regular", minutes=1500)
+    await _matches(db, market["them"], p, minutes, ago=ago)
+    assert _reason(await _get(client, market["us"], p), "importance").startswith("Plays 83%")
+
+
+@needs_a_season
+async def test_matches_missed_injured_or_in_a_cup_dont_cost_him_his_place(client, db, market):
+    p = await _player(db, market["them"], "Hurt", minutes=1500)
+    fixtures = await _matches(db, market["them"], p, [90] * 6 + [0] * 4)
+    for f in fixtures[-4:]:
+        db.add(PlayerInjuryFixture(player_id=p.id, fixture_vendor_id=f, league_id="39", season=SEASON,
+                                   team_vendor_id=market["them"]["team"], injury_type="Missing Fixture", reason="Knee Injury"))
+    await db.commit()
+    assert "lost his place" not in _reason(await _get(client, market["us"], p), "importance")
+    rested = await _player(db, market["them"], "Rested", minutes=1500)
+    await _matches(db, market["them"], rested, [90] * 5 + [0] * 5, competition="League Cup")
+    assert "lost his place" not in _reason(await _get(client, market["us"], rested), "importance")
 
 
 async def test_too_few_matches_this_season_uses_the_last(client, db, market):

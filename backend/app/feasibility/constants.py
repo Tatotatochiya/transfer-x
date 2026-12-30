@@ -27,6 +27,14 @@ REGULAR_MINUTES = 900       # league minutes that make a teammate a regular
 REGULAR_MIN_MATCHES = 15    # before this many matches, last season counts too
 MIN_MATCHES = 5             # fewer matches available to him than this: use last season
 
+# Lost his place: from at least this many minutes a league match to at most
+# that, over his club's last few he was available for.
+PLACE_BEFORE = 60
+PLACE_NOW = 30
+PLACE_MATCHES = 5
+PLACE_MIN_EARLIER = 5       # matches needed before those, to know he was a regular
+PLACE_FRESH_DAYS = 45       # say nothing when the latest match is older than this
+
 # Added to the league's coefficient for the season's European competition.
 EUROPE = {"2": (0.20, "Champions League"), "3": (0.10, "Europa League"), "848": (0.05, "Conference League")}
 # A window opening in one of these months is between seasons.
