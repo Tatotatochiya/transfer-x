@@ -79,10 +79,22 @@ async def test_contracts_ending(client, db, clubs):
     assert (await _facts(client, clubs["us"], them))["contracts"]["text"] == "1 contract ends within a year"
 
 
+async def test_an_imported_date_fills_in_for_a_contract_without_one(client, db, clubs):
+    them, soon, later = clubs["them"], TODAY + timedelta(days=100), TODAY + timedelta(days=900)
+    imported = await _player(db, them, "Imported", contract_expiry=soon)
+    past = await _player(db, them, "Imported, passed", contract_expiry=TODAY - timedelta(days=1))
+    both = await _player(db, them, "Both", contract_expiry=soon)
+    for player, end in ((imported, None), (past, None), (both, later)):
+        await _ends(db, player, end)
+    f = (await _facts(client, clubs["us"], them))["contracts"]
+    assert _names(f) == ["Imported"]
+    assert f["note"] == "We know the end date for 2 of 3 players."
+
+
 async def test_a_loan_ending_isnt_a_contract_ending(client, db, clubs):
     from app.loans.models import LoanStatus, PlayerLoan
 
-    p = await _player(db, clubs["them"], "Borrowed")
+    p = await _player(db, clubs["them"], "Borrowed", contract_expiry=TODAY + timedelta(days=100))
     await _ends(db, p, TODAY + timedelta(days=100))
     db.add(PlayerLoan(player_id=p.id, parent_club_id=clubs["us"]["id"], loanee_club_id=clubs["them"]["id"],
                       status=LoanStatus.ACTIVE, start_date=TODAY, end_date=TODAY + timedelta(days=100)))
