@@ -1,7 +1,7 @@
 ---
 title: "Feature Spec: Licensed Market Data and a Last-Fee Anchor for Valuations"
-last_updated: 2026-11-13
-status: Phase 1 implemented (simplified) 2026-11-10, fee anchor switched off pending its production backtest; Phases 2–4 not built
+last_updated: 2026-12-30
+status: Phase 1 implemented (simplified) 2026-11-10, fee anchor switched off after its production backtest; Phases 2–4 not built
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -9,7 +9,7 @@ owner: "TODO — assign a Product Owner"
 
 ## What was built, and how it differs from this spec
 
-Phase 1 — the last-fee anchor, `market-v3` and the fee display — is implemented in a simplified form. The anchor itself is **switched off in production** (`VALUATION_FEE_ANCHOR_ENABLED=false`) until its backtest has been run against production and reviewed. The licensed market-value phases are not built.
+Phase 1 — the last-fee anchor, `market-v3` and the fee display — is implemented in a simplified form. The anchor itself is **switched off in production** (`VALUATION_FEE_ANCHOR_ENABLED=false`): in the production backtest of 2026-11-22 it did worse than `market-v2` ([results](./model.md#calibration-archetypes-not-a-backtest)). The licensed market-value phases are not built.
 
 | This spec | What shipped |
 |---|---|
@@ -21,7 +21,7 @@ Phase 1 — the last-fee anchor, `market-v3` and the fee display — is implemen
 | Fewer than 450 minutes before the move → no anchor | Implemented. Evidence weight is `min(1, minutes / 1800)`; when **no** pre-move stats are on record the evidence weight is **0.60**, not zero |
 | Outgrown-fee rule: age under 25, fee older than 2 years, score improvement ≥ 15 points | Implemented as age ≤ 24, at least 2 years since the fee, and a score gain of at least 15. The anchor is skipped and `fee_anchor.reason` says why |
 | A later free move | Implemented. A permanent free transfer after the fee sets `later_free_move`; the anchor is skipped with "He has moved on a free transfer since the {year} fee", because the old fee no longer describes his market. Loans and undisclosed ("N/A") moves do not trigger it, and the "Last transfer" display still shows the last **paid** move |
-| Feature flag; staff-first rollout | **One switch, off by default:** `VALUATION_FEE_ANCHOR_ENABLED`. While it is `false` the fee is not loaded into the features, and rows are computed, labelled (`market-v2`) and replayed exactly as before; staff-entered fees and the fee's provenance work either way. It ships off because the production backtest and outcome report have not been run. Set it to `true` on the API and `stats-worker` services once they have been reviewed; `market-v3` rows are written from the next recompute |
+| Feature flag; staff-first rollout | **One switch, off by default:** `VALUATION_FEE_ANCHOR_ENABLED`. While it is `false` the fee is not loaded into the features, and rows are computed, labelled (`market-v2`) and replayed exactly as before; staff-entered fees and the fee's provenance work either way. It is off because it did worse in the 2026-11-22 production backtest. If a later run passes, set it to `true` on the API and `stats-worker` services; `market-v3` rows are written from the next recompute |
 | `external_values`, `market_consensus`, provider adapters | Not built. PlayerElo is the recommended pilot and the next step |
 | Admin → Data providers page | Only a **Transfer fees** card on the admin player page: list, add and delete staff rows, each audited |
 
