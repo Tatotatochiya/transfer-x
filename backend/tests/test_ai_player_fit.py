@@ -244,7 +244,7 @@ async def test_the_stats_are_the_whole_season_not_one_competition(client: AsyncC
     pid = await _target(db)
     for league, season, apps, minutes, goals in (("Premier League", "2026", 8, 527, 2), ("Champions League", "2026", 3, 209, 1),
                                                  ("Friendlies Clubs", "2026", 4, 300, 5), ("Bundesliga", "2025", 30, 2500, 4)):
-        db.add(PlayerStats(player_id=pid, vendor="api_football", season=season, team_name="Aston Villa", league_name=league,
+        db.add(PlayerStats(player_id=pid, vendor="api_football", season=season, team_name="Aston Villa", league_id=league, league_name=league,
                            appearances=apps, minutes=minutes, goals=goals, assists=0))
     await db.commit()
     assert (await client.get(f"/ai/player-fit/{pid}", headers=headers)).status_code == 200

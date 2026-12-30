@@ -45,7 +45,7 @@ Verified against `backend/app/*/models.py` on 2026-10-11.
 | `notifications` | `Notification`, `NotificationPreference`, `PushSubscription`, `PushDelivery` |
 | `scouting` | `Shortlist`, `ShortlistItem`, `PlayerInterest` |
 | `valuation` | `PlayerValuation` (append-only; `inputs_json` replays each value) |
-| `stats` | `PlayerStats` (per competition, season and club), `PlayerStatsSnapshot`, `PlayerForm`, `PlayerInjuryFixture`, `PlayerFixtureRating`, `TeamSeasonFixtures`, `VendorSyncState`, `VendorSyncRun`, `VendorFetchLog` |
+| `stats` | `PlayerStats` (one row per player, source, season, competition and club, by a unique index since migration `0139`), `PlayerStatsSnapshot`, `PlayerForm`, `PlayerInjuryFixture`, `PlayerFixtureRating`, `TeamSeasonFixtures`, `VendorSyncState`, `VendorSyncRun`, `VendorFetchLog` |
 | `world` | `WorldLeague` (the competitions the data refresh syncs, with their current season), `WorldTeam` |
 | `transfer_window` | `TransferWindow` |
 | `verification` | `VerificationRequest` |

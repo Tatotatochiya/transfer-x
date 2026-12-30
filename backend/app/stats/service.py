@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.stats.models import PlayerForm, PlayerStats, PlayerStatsSnapshot, VendorSyncRun, VendorSyncState
@@ -25,6 +26,33 @@ async def get_player_stats(
         q = q.where(PlayerStats.season == season)
     result = await db.execute(q)
     return list(result.scalars())
+
+
+async def insert_stats_row(db: AsyncSession, **values) -> PlayerStats:
+    """Add a PlayerStats row the caller has looked for and not found.
+
+    An overlapping import may have added the same row since that look. The
+    unique index refuses the second one, and the values update the first
+    instead, so the clash can't fail the rest of the import."""
+    row = PlayerStats(**values)
+    try:
+        async with db.begin_nested():
+            db.add(row)
+        return row
+    except IntegrityError:
+        q = select(PlayerStats).where(
+            PlayerStats.player_id == values["player_id"], PlayerStats.vendor == values["vendor"]
+        )
+        for key in ("season", "league_id", "team_vendor_id", "team_name"):
+            q = q.where(func.coalesce(getattr(PlayerStats, key), "") == (values.get(key) or ""))
+        existing = (await db.execute(q)).scalars().first()
+        if existing is None:
+            raise  # some other rule was broken
+        for key, value in values.items():
+            if value is not None:
+                setattr(existing, key, value)
+        await db.flush()
+        return existing
 
 
 async def upsert_player_stats(
@@ -67,7 +95,8 @@ async def upsert_player_stats(
         await db.flush()
         return existing
     else:
-        stats = PlayerStats(
+        return await insert_stats_row(
+            db,
             player_id=player_id,
             vendor=vendor,
             league_id=league_id,
@@ -78,9 +107,6 @@ async def upsert_player_stats(
             avg_rating=avg_rating,
             form_score=form_score,
         )
-        db.add(stats)
-        await db.flush()
-        return stats
 
 
 async def batch_get_form(

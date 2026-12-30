@@ -59,6 +59,7 @@ async def sync_player_season(db: AsyncSession, player, season: int, client: ApiF
     the rows stored. Rows are keyed by club as well as competition, so two
     spells in one league in one season stay apart."""
     from app.stats.models import PlayerStats
+    from app.stats.service import insert_stats_row
     from app.vendor.sync import _extract_stat_fields
     from app.vendor.sync import _now as _naive_now  # player_stats.updated_at has no timezone
 
@@ -76,13 +77,14 @@ async def sync_player_season(db: AsyncSession, player, season: int, client: ApiF
                 PlayerStats.player_id == player.id, PlayerStats.vendor == VENDOR,
                 PlayerStats.league_id == league_id, PlayerStats.season == str(season),
                 (PlayerStats.team_vendor_id == fields["team_vendor_id"]) | PlayerStats.team_vendor_id.is_(None),
-            ))).scalars().first()
+                # This club's own row first: giving its club to a row with none
+                # recorded would make a second row for the same spell.
+            ).order_by(PlayerStats.team_vendor_id.is_(None)))).scalars().first()
             values = {k: v for k, v in fields.items() if k not in ("league_id", "season", "position")}
             values.update(league_name=league.get("name"), league_logo=league.get("logo"), team_logo=team.get("logo"))
             if row is None:
-                row = PlayerStats(player_id=player.id, vendor=VENDOR, league_id=league_id, season=str(season),
-                                  updated_at=_naive_now(), **values)
-                db.add(row)
+                await insert_stats_row(db, player_id=player.id, vendor=VENDOR, league_id=league_id,
+                                       season=str(season), updated_at=_naive_now(), **values)
             else:
                 for k, v in values.items():
                     if v is not None:

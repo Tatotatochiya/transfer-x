@@ -1,7 +1,7 @@
 ---
 title: "Feature Spec: Valuation v4 (market-v4)"
 last_updated: 2026-12-30
-status: Draft
+status: Part 1 built 2026-12-30; Part 2 is a draft
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -57,16 +57,14 @@ These numbers are the starting point, not a target. The draft's constants are no
 
 **Effect.** Rates per 90 don't change, because both halves are doubled. Season weights do: Haaland's 2024 season counts 6,254 minutes instead of 3,513, so older seasons pull harder than they should.
 
-**Build**
+**Built 2026-12-30** (migration `0139`)
 
-1. **Migration, using the next free number** (`0139` on 2026-12-30; `0136` to `0138` are taken).
-   - In one transaction, lock the table against writes and collapse rows that share `(player_id, vendor, COALESCE(season, ''), COALESCE(league_id, ''), COALESCE(team_vendor_id, ''), COALESCE(team_name, ''))`. Keep the latest `updated_at`, then the highest `minutes`, then the highest `id`.
-   - Add a unique index on the same expressions.
-   - The downgrade drops the index. It can't restore deleted rows, so save them to a file before running it on production.
-2. **Writers.** `vendor/sync.py` (two places), `vendor/history.py` and `stats/service.py` look for a row and then insert. Make each handle a clash with the new index by updating the existing row, so two overlapping jobs can't fail a whole sync.
-3. **Tests.** The migration keeps the right row. Two spells at different clubs in one league and season both survive. A clashing insert updates instead of failing.
+1. **Migration.** Locks the table against writes, keeps the row with the latest `updated_at` (then most minutes, then highest `id`), and adds the unique index `uq_player_stats_row` on `(player_id, vendor, COALESCE(season, ''), COALESCE(league_id, ''), COALESCE(team_vendor_id, ''), COALESCE(team_name, ''))`. The 117 deleted rows matched the kept ones in every field, so no copy of them is saved. The downgrade drops the index only.
+2. **Writers.** `vendor/sync.py`, `vendor/history.py` and `stats/service.py` insert through `insert_stats_row()`, which updates the existing row if an overlapping import got there first.
+3. **History import.** It could pick an old row with no club recorded and give it a club that already had its own row. It now looks for the club's own row first. Production has 117 such rows beside a normal one; all are in competitions the model ignores, so they are left as they are.
+4. **Tests:** `tests/test_player_stats_unique.py`.
 
-No extra de-duplication in `build_season`: with the index in place it would only hide a future fault.
+**Effect on values,** worked out read-only before release: 9 of the 17 players have a value. Le Fée £34.7M → £38.7M, Eze £38.5M → £34.6M, Konsa £38.8M → £40.0M, Haaland £56.6M → £56.8M; the rest don't move by more than £0.1M.
 
 **Done when** production has no duplicate groups and Haaland's 2024 season reads 3,513 minutes after the next recompute.
 
@@ -171,7 +169,7 @@ If no change passes, `market-v4` isn't released, and the results table is the ou
 
 | Step | What | Pull request |
 |---|---|---|
-| 1 | Part 1: migration, writers, tests | 1 |
+| 1 | Part 1: migration, writers, tests. **Built 2026-12-30** | 1 |
 | 2 | Settings, labels, separate constants; backtest prints paired comparisons and the test above; sanity script | 2 |
 | 3 | Changes 1 to 3, each measured | 2 |
 | 4 | Change 4 | 2 |

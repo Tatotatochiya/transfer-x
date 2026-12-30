@@ -146,6 +146,7 @@ async def sync_player_stats(
     """
     from app.players.models import Player
     from app.stats.models import PlayerStats, PlayerStatsSnapshot
+    from app.stats.service import insert_stats_row
 
     player_uuid = uuid.UUID(str(player_db_id))
     result = await db.execute(select(Player).where(Player.id == player_uuid))
@@ -209,7 +210,8 @@ async def sync_player_stats(
                     setattr(stats_row, k, v)
             stats_row.updated_at = _now()
         else:
-            stats_row = PlayerStats(
+            await insert_stats_row(
+                db,
                 player_id=player_uuid,
                 vendor=VENDOR,
                 league_id=api_league_id,
@@ -217,7 +219,6 @@ async def sync_player_stats(
                 updated_at=_now(),
                 **stat_kwargs,
             )
-            db.add(stats_row)
         stats_updated = True
 
         if fields["position"] and not player.position:
@@ -268,6 +269,7 @@ async def _upsert_player_from_api_data(
     """
     from app.players.models import Player, PlayerStatus, PlayerVisibility
     from app.stats.models import PlayerStats, PlayerStatsSnapshot
+    from app.stats.service import insert_stats_row
 
     api_player = player_data.get("player") or {}
     statistics = player_data.get("statistics") or []
@@ -397,7 +399,8 @@ async def _upsert_player_from_api_data(
                     setattr(stats_row, k, v)
             stats_row.updated_at = _now()
         else:
-            stats_row = PlayerStats(
+            await insert_stats_row(
+                db,
                 player_id=player_uuid,
                 vendor=VENDOR,
                 league_id=api_league_id,
@@ -405,7 +408,6 @@ async def _upsert_player_from_api_data(
                 updated_at=_now(),
                 **stat_kwargs,
             )
-            db.add(stats_row)
 
     return player_created, snapshots_created
 

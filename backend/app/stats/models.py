@@ -1,13 +1,23 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, JSON, Numeric, String, UniqueConstraint, Uuid, func
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, UniqueConstraint, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 
 class PlayerStats(Base):
     __tablename__ = "player_stats"
+    # One row per player, source, season, competition and club (migration 0139).
+    # Insert through stats.service.insert_stats_row, which handles a clash.
+    __table_args__ = (
+        Index(
+            "uq_player_stats_row", "player_id", "vendor",
+            text("COALESCE(season, '')"), text("COALESCE(league_id, '')"),
+            text("COALESCE(team_vendor_id, '')"), text("COALESCE(team_name, '')"),
+            unique=True,
+        ),
+    )
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     player_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), index=True)
     vendor: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -73,7 +83,6 @@ class PlayerStats(Base):
     team_logo: Mapped[str | None] = mapped_column(String(512), nullable=True)
     is_loan: Mapped[bool | None] = mapped_column(nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
-    # No DB-level unique constraint here — handle in service with IS NULL logic
 
 
 class PlayerStatsSnapshot(Base):
