@@ -132,6 +132,16 @@ export default function PlayerMarketPage() {
   const [recsOpen, setRecsOpen] = useState(false);
   const [describe, setDescribe] = useState(false);
   const nl = useNLPlayerSearch();
+  const describing = describe && (nl.data || nl.isPending || nl.error);
+  function leaveDescribe() {
+    setDescribe(false);
+    nl.reset();
+  }
+  // The AI search's results stand in for the list, so choosing a view, filter
+  // or sort goes back to it: otherwise the controls change and the players don't.
+  function showList() {
+    if (describing) leaveDescribe();
+  }
   const defaultApplied = useRef(false);
 
   // ── Search views ─────────────────────────────────────────────────────────
@@ -205,6 +215,7 @@ export default function PlayerMarketPage() {
     const next = id === null ? DEFAULT_PLAYER_FILTERS : v ? applySavedFilters(v.filters, filters) : filters;
     setFilters(next);
     setPage(1);
+    showList();
     return next;
   }
 
@@ -214,6 +225,7 @@ export default function PlayerMarketPage() {
   function handleFiltersChange(next: PlayerFilterState) {
     setFilters(next);
     setPage(1);
+    showList();
   }
 
   const handleSearch = useCallback((search: string) => {
@@ -337,14 +349,8 @@ export default function PlayerMarketPage() {
 
   // ── Layout ────────────────────────────────────────────────────────────────
 
-  const describing = describe && (nl.data || nl.isPending || nl.error);
   const showRecs = isClub;
   const filterCount = activeFilterCount(filters);
-
-  function leaveDescribe() {
-    setDescribe(false);
-    nl.reset();
-  }
 
   const search = (
     <MarketSearch

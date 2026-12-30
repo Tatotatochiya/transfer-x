@@ -188,6 +188,33 @@ describe("PlayerMarketPage, players first", () => {
     expect(await screen.findByRole("link", { name: /Player 01/ })).toBeInTheDocument();
   });
 
+  it.each([
+    ["a saved view", () => screen.getByRole("button", { name: "Midfielders" }), { position: "MID" }],
+    ["All players", () => screen.getByRole("button", { name: "All players" }), {}],
+    ["a filter", () => within(screen.getByRole("complementary", { name: "Filters" })).getByRole("button", { name: "GK" }), { position: "GK" }],
+  ])("choosing %s after an AI search goes back to the list", async (_what, control, asked) => {
+    viewport(1280);
+    views = [{ id: "v1", name: "Midfielders", is_default: false, filters: { position: "MID" } }];
+    api.post.mockResolvedValue({ data: {
+      total: 1, filters: { position: "DEF", interpreted_as: "Defenders" },
+      players: [{ player_id: "n1", name: "Young Fullback", age: 21, position: "DEF", nationality: "Spain", current_club: "Valencia", form_score: 64, open_to_offers: false, price: null, price_basis: null, why: [] }],
+    } });
+    renderWithProviders(<PlayerMarketPage />);
+    await screen.findByText("1–24 of 60");
+    // Setting a filter before searching leaves Describe on.
+    await userEvent.click(screen.getByRole("button", { name: "Describe" }));
+    await userEvent.click(screen.getByRole("button", { name: "FWD" }));
+    expect(screen.getByRole("button", { name: "Describe" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search players" }), "left back{Enter}");
+    expect(await screen.findByText("Young Fullback")).toBeInTheDocument();
+
+    await userEvent.click(control());
+    expect(await screen.findByRole("link", { name: /Player 01/ })).toBeInTheDocument();
+    expect(screen.queryByText("How the AI read it:")).toBeNull();
+    expect(screen.queryByText("Young Fullback")).toBeNull();
+    await waitFor(() => expect(lastOf(marketCalls())).toMatchObject(asked));
+  });
+
   it("from 1024px: a rail with saved views and filters, pagination, and no Filters button", async () => {
     viewport(1280);
     renderWithProviders(<PlayerMarketPage />);
