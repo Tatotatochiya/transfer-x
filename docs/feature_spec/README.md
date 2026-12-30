@@ -1,6 +1,6 @@
 ---
 title: "Feature Specs"
-last_updated: 2026-12-25
+last_updated: 2026-12-30
 status: Active
 owner: "TODO — assign a Product Owner"
 ---
@@ -40,7 +40,9 @@ Statuses verified against the code and `CHANGELOG.md` on 2026-10-11. Once a spec
 | [`marketing-page/`](./marketing-page/README.md): TransferEx's public marketing page at `/` for signed-out visitors, with "Book a demo" and a contact form. For internal demos first; what's ahead of the product is listed in its §16. Mock in the same folder | Built 2026-12-12 (branch `marketing-page`); internal demos only until its §16 is clear |
 | [`leagues-and-club-teams/`](./leagues-and-club-teams/README.md): the Championship, League One and League Two (Phase A); a club as an organisation with teams (B); women's teams (C); with the business decisions they need | Draft: decisions D1 to D6 needed; nothing built |
 | [`ai-analyst/`](./ai-analyst/README.md): Ask TransferX as an analyst: read-only, club-scoped tools, tables, charts, Excel, "Ask about this" | Phases A and B built; Phase C not started |
-| [`valuation/`](./valuation/README.md): the fair-value model ([`model.md`](./valuation/model.md)), market data and the last-fee anchor, the `market-v3` plan and log | `market-v2` shipped 2026-10-07, calibrated 2026-10-17; `market-v3` built 2026-11-10 and switched off until its production backtest is reviewed |
+| [`valuation/`](./valuation/README.md): the fair-value model ([`model.md`](./valuation/model.md)), market data and the last-fee anchor, the `market-v3` plan and log, and the draft [`market-v4.md`](./valuation/market-v4.md) | `market-v2` shipped 2026-10-07, calibrated 2026-10-17; `market-v3` built 2026-11-10 and switched off, as it did worse in the 2026-11-22 production backtest; `market-v4` draft 2026-12-30, nothing built |
+| [`deal-feasibility.md`](./deal-feasibility.md): how realistic a signing is for the viewing club, as a band with reasons | Draft 2026-12-30; waits for `market-v4`; decisions D1 and D2 needed |
+| [`player-news.md`](./player-news.md): recent, sourced headlines on the player page | Draft 2026-12-30; decisions D1 to D3 needed first |
 | [`scheduled-data-refresh.md`](./scheduled-data-refresh.md): twice-daily API-Football refresh in the `stats-worker`, Admin Jobs and Errors, request health, Slack | Live 2026-10-11; Slack webhook pending |
 | [`injury-availability-risk-profile.md`](./injury-availability-risk-profile.md): an availability risk score per player | Not built as specified (availability is on the ledger and in the valuation) |
 | [`demo-scenario-generator.md`](./demo-scenario-generator.md): demo deals at every stage | Phase 1 built; M1–M4, S1–S2 not built |

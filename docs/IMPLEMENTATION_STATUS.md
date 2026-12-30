@@ -1,6 +1,6 @@
 ---
 title: "Implementation Status"
-last_updated: 2026-12-27
+last_updated: 2026-12-30
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -68,7 +68,7 @@ Each item was checked against the code on 2026-10-11 unless it says otherwise.
 
 **Product and data**
 - **Valuation, after calibration:** small fees (under £5m) are over-predicted and £25m+ fees still under; smaller leagues' coefficients look low but rest on 2–4 transfers each. Needs more fees to fit.
-- **`market-v3` is off until it is backtested:** the last-fee anchor ships behind `VALUATION_FEE_ANCHOR_ENABLED` (default `false`) because no production `DATABASE_URL` was available to the build, so it has never been checked against a real fee. Turn it on only after the run below has been reviewed. `scripts/valuation_backtest.py` and `scripts/valuation_outcome_report.py` are written and read-only; run them against production and fill the comparison table in the [model spec](./feature_spec/valuation/model.md#calibration-archetypes-not-a-backtest).
+- **`market-v3` is off because it did worse in its backtest:** the last-fee anchor sits behind `VALUATION_FEE_ANCHOR_ENABLED` (default `false`). In the production run of 2026-11-22, on the 12 repeat transfers it applied to, 33% were within ±25% of the fee, against 42% without it. Run it again once there are at least 15 ([model spec](./feature_spec/valuation/model.md#calibration-archetypes-not-a-backtest), [the switch](./operations/environments-and-deployment.md#the-last-fee-anchor-switch)).
 - **Contract end dates are mock data** for demos.
 - **Money not moved:** add-on and clause payments are tracked by status only. Present-value figures on instalments aren't shown (no discount rate).
 - **Not built:**

@@ -1,7 +1,7 @@
 ---
 title: "Feature Spec: Valuation Model v2 (market-v2)"
-last_updated: 2026-11-13
-status: Implemented and shipped 2026-10-07; calibrated against production 2026-10-17 (see Calibration); market-v3 (last-fee anchor) built 2026-11-10 and switched off until its production backtest is reviewed
+last_updated: 2026-12-30
+status: Implemented and shipped 2026-10-07; calibrated against production 2026-10-17 (see Calibration); market-v3 (last-fee anchor) built 2026-11-10 and switched off, as it did worse in the 2026-11-22 production backtest
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -13,7 +13,7 @@ Replaces the fair-value engine behind the [Fair-Value-vs-Asking Signal](./fair-v
 
 `market-v2` remains deterministic and fully explainable (no trained model). Every factor is persisted as a *driver*, so any number can be rebuilt by hand, and every stored row replays exactly from its own `inputs_json`.
 
-`market-v3` is this model plus one stage: the player's own last fee, restated to today and bounded (see [Last-fee anchor](#last-fee-anchor--stage-g2-market-v3)). Players without a usable fee are valued exactly as before. **`market-v3` is switched off:** `VALUATION_FEE_ANCHOR_ENABLED` defaults to `false`, and while it is off the fee is not loaded into the features, so every row is computed, labelled and replayed as `market-v2` (`test_fee_anchor_switched_off_stores_a_market_v2_row`). It stays off until the [backtest below](#calibration-archetypes-not-a-backtest) has been run against production and reviewed.
+`market-v3` is this model plus one stage: the player's own last fee, restated to today and bounded (see [Last-fee anchor](#last-fee-anchor--stage-g2-market-v3)). Players without a usable fee are valued exactly as before. **`market-v3` is switched off:** `VALUATION_FEE_ANCHOR_ENABLED` defaults to `false`, and while it is off the fee is not loaded into the features, so every row is computed, labelled and replayed as `market-v2` (`test_fee_anchor_switched_off_stores_a_market_v2_row`). It stays off because it did worse than `market-v2` in the [production backtest](#calibration-archetypes-not-a-backtest) of 2026-11-22.
 
 ## Why v1 needed replacing
 
@@ -191,9 +191,9 @@ A robust fit of the gap against the score gave ×2.16 at 50, falling 5.9% a poin
 | League One | £1.7m |
 | League Two | £0.8m |
 
-**Backtest, `market-v3` (pending).** The comparison is implemented in `scripts/valuation_backtest.py`: for players with an earlier fee-bearing permanent move it prints `v2_market` and `v3_anchor` side by side (n, median |error|, ±25%, ±50%, median bias), split by whether the anchor applied, plus a count of skip reasons. The deciding sample is the rows where the anchor **applied**; under 15, the default constants stand. `--grid` sweeps REPORTED credibility {0.50, 0.65, 0.80, 0.90} × recency years {2, 3, 4, 5} (16 settings) in memory, with `v2_market` recomputed on each setting's applied rows. `scripts/valuation_outcome_report.py` prints named players' before/after values with the reason, the 10 largest rises and falls among anchor-applied players, and the min/max factor against the bounds.
+**Backtest, `market-v3` (run 2026-11-22).** The comparison is implemented in `scripts/valuation_backtest.py`: for players with an earlier fee-bearing permanent move it prints `v2_market` and `v3_anchor` side by side (n, median |error|, ±25%, ±50%, median bias), split by whether the anchor applied, plus a count of skip reasons. The deciding sample is the rows where the anchor **applied**; under 15, the default constants stand. `--grid` sweeps REPORTED credibility {0.50, 0.65, 0.80, 0.90} × recency years {2, 3, 4, 5} (16 settings) in memory, with `v2_market` recomputed on each setting's applied rows. `scripts/valuation_outcome_report.py` prints named players' before/after values with the reason, the 10 largest rises and falls among anchor-applied players, and the min/max factor against the bounds.
 
-Neither has been run: no production `DATABASE_URL` was available to the build (the env file supplied on 2026-11-13 holds only the local Docker database). That is why the anchor ships switched off. Both scripts are read-only and compute the anchor in memory whatever the switch says, so they can run against production as soon as migration `0114` is deployed there:
+The outcome report, which includes this comparison, ran read-only against production on 2026-11-22. The anchor applied to 73 of 1,689 players. On the 12 repeat transfers it applied to, it predicted worse than `market-v2`, so it stays off ([the switch](../../operations/environments-and-deployment.md#the-last-fee-anchor-switch)). The grid's result isn't recorded. To run them again:
 
 ```powershell
 cd D:\Repo\transfer-x\backend
@@ -204,11 +204,9 @@ python -m scripts.valuation_outcome_report --players "Rice,Palmer,Yamal" --also 
 
 | Segment | n | `v2_market` ±25% | `v3_anchor` ±25% | `v2_market` bias | `v3_anchor` bias |
 |---|---|---|---|---|---|
-| All repeat transfers | — | — | — | — | — |
-| Anchor applied | — | — | — | — | — |
-| Anchor not applied | — | — | — | — | — |
+| Anchor applied (2026-11-22) | 12 | 42% | 33% | not recorded | not recorded |
 
-> **TODO:** fill this table from the production run, with the sample size for each segment. The gate is that `v3_anchor` is no worse than `v2_market` on ±25% and |median bias| for repeat transfers. Players without a fee are untouched by construction, so they enter no comparison. Do not tune a constant without the 16-row grid from `--grid`. Only then set `VALUATION_FEE_ANCHOR_ENABLED=true`.
+> **TODO:** run it again once at least 15 repeat transfers have the anchor applied, and record the bias too. The gate is that `v3_anchor` is no worse than `v2_market` on ±25% and |median bias| for repeat transfers. Players without a fee are untouched by construction, so they enter no comparison. Do not tune a constant without the 16-row grid from `--grid`. Only then set `VALUATION_FEE_ANCHOR_ENABLED=true`.
 
 ## Decisions for the product owner
 
