@@ -41,6 +41,7 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 | `conversation` | One conversation per transfer, read across the existing message stores ([ADR 0008](./decisions/0008-one-conversation-read-across-existing-messages.md)) |
 | `transfer_window` | Transfer windows per country, and the completion hold while the buying club's window is closed |
 | `valuation` | The fair-value model: `market-v2` engine, comparables, append-only `PlayerValuation` history ([spec](../feature_spec/valuation/model.md)) |
+| `feasibility` | "Can we sign him?": pure rules (`engine.py`) over what the viewing club can already see (`service.py`). Nothing stored ([spec](../feature_spec/deal-feasibility.md)) |
 | `scouting` | Shortlists and player interest |
 
 **Clubs and people**

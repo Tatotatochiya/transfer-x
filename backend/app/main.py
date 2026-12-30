@@ -25,6 +25,7 @@ from app.enquiries import router as enquiries_router
 from app.lite import router as lite_router
 from app.notifications import router as notifications_router
 from app.offers import router as offers_router
+from app.feasibility import router as feasibility_router
 from app.players import router as players_router
 from app.routers import health, search as search_router
 from app.deadline import router as deadline_router
@@ -610,6 +611,7 @@ app.include_router(auth_router.router, prefix="/auth")
 app.include_router(marketing_router.router)
 app.include_router(clubs_router.router, prefix="/clubs")
 app.include_router(players_router.router, prefix="/players")
+app.include_router(feasibility_router.router, prefix="/players")
 app.include_router(sales_router.router, prefix="")
 app.include_router(offers_router.router, prefix="")
 app.include_router(deals_router.router, prefix="")
