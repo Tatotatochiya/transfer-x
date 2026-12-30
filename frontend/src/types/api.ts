@@ -1706,6 +1706,24 @@ export interface PlayerFitResponse {
   cached: boolean;
 }
 
+export type FeasibilityBand = "FEASIBLE" | "CHALLENGING" | "UNLIKELY" | "VERY_UNLIKELY" | "NOT_ENOUGH_INFORMATION";
+
+export interface FeasibilityPart {
+  key: "availability" | "importance" | "pull" | "rivalry" | "affordability" | "timing";
+  known: boolean;
+  helps: "for" | "neutral" | "against";
+  reason: string;
+  /** An obstacle that caps the band whatever the rest say. */
+  limits: boolean;
+}
+
+/** "Can we sign him?" (backend/app/feasibility). No total: it isn't a probability. */
+export interface Feasibility {
+  band: FeasibilityBand;
+  /** The strongest first, then what isn't known. */
+  parts: FeasibilityPart[];
+}
+
 export interface PlayerRecommendation {
   player_id: string;
   sale_id: string | null;

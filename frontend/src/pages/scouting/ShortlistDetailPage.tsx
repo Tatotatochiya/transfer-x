@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
-import type { FairValueSignal, Player, Shortlist } from "../../types/api";
+import type { FairValueSignal, Feasibility, Player, Shortlist } from "../../types/api";
 import { ShortlistReviewPanel } from "../../components/ai/ShortlistReviewPanel";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -14,6 +14,8 @@ import { positionVariant } from "../../lib/badges";
 import { formatCompactIn, getApiError } from "../../lib/utils";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useClubCapabilities } from "../../hooks/useClubCapabilities";
+import { useFeasibilityBatch } from "../../hooks/useFeasibility";
+import { FEASIBILITY_BAND, feasibilityText } from "../../lib/feasibility";
 import type { PlayerPosition } from "../../types/enums";
 import type { ShortlistItem } from "../../types/api";
 import FallbackImage from "../../components/ui/FallbackImage";
@@ -224,6 +226,8 @@ export default function ShortlistDetailPage() {
     staleTime: 300_000,
   });
 
+  const { data: feasibility = {} } = useFeasibilityBatch(playerIds);
+
   const removeMutation = useMutation({
     mutationFn: (playerId: string) =>
       api
@@ -308,6 +312,7 @@ export default function ShortlistDetailPage() {
         <ShortlistItemsTable
           items={shortlist.items.slice().sort((a, b) => a.priority - b.priority)}
           fairValues={fairValues}
+          feasibility={feasibility}
           onOpenPlayer={(playerId) => navigate(`/players/market/${playerId}`)}
           onUpdate={canWrite ? (playerId, body) => updateMutation.mutate({ playerId, body }) : undefined}
           onRemove={canWrite ? async (item) => {
@@ -455,22 +460,34 @@ function PriorityBadgeControl({
 }
 
 function ShortlistItemsTable({
-  items, fairValues, onOpenPlayer, onUpdate, onRemove,
+  items, fairValues, feasibility, onOpenPlayer, onUpdate, onRemove,
 }: {
   items: ShortlistItem[];
   fairValues: Record<string, FairValueSignal>;
+  feasibility: Record<string, Feasibility>;
   onOpenPlayer: (playerId: string) => void;
   onUpdate?: (playerId: string, body: { priority?: number; notes?: string }) => void;
   onRemove?: (item: ShortlistItem) => void;
 }) {
   const columns: ResponsiveColumn<ShortlistItem>[] = [
     { key: "player", header: "Player", priority: 1, render: (item) => (
-      <button
-        onClick={() => onOpenPlayer(item.player_id)}
-        className="font-medium text-text hover:text-accent transition-colors"
-      >
-        {item.player?.name ?? "Unknown"}
-      </button>
+      <>
+        <button
+          onClick={() => onOpenPlayer(item.player_id)}
+          className="text-left font-medium text-text hover:text-accent transition-colors"
+        >
+          {item.player?.name ?? "Unknown"}
+        </button>
+        {/* On a tablet the table has no room for the column. */}
+        {feasibility[item.player_id] && (
+          <p className="text-small text-text-muted lg:hidden">
+            Can we sign him?{" "}
+            <span className={`font-semibold ${feasibilityText(feasibility[item.player_id].band)}`}>
+              {FEASIBILITY_BAND[feasibility[item.player_id].band]}
+            </span>
+          </p>
+        )}
+      </>
     ) },
     { key: "position", header: "Position", priority: 3, render: (item) =>
       item.player?.position ? (
@@ -501,6 +518,16 @@ function ShortlistItemsTable({
         );
       }
       return <span className="text-text-muted font-normal">—</span>;
+    } },
+    { key: "feasibility", header: "Can we sign him?", priority: 3, className: "hidden lg:table-cell", render: (item) => {
+      const f = feasibility[item.player_id];
+      if (!f) return <span className="text-text-muted">—</span>;
+      return (
+        <div className="max-w-[240px]">
+          <p className={`text-body font-semibold ${feasibilityText(f.band)}`}>{FEASIBILITY_BAND[f.band]}</p>
+          <p className="text-small text-text-muted">{f.parts[0]?.reason}</p>
+        </div>
+      );
     } },
     { key: "priority", header: "Priority", priority: 5, className: "text-center", render: (item) => (
       <PriorityBadgeControl
@@ -558,6 +585,15 @@ function ShortlistItemsTable({
               </span>
             ) : null}
           </div>
+          {feasibility[item.player_id] && (
+            <p className="mt-1.5 text-small text-text-muted">
+              Can we sign him?{" "}
+              <span className={`font-semibold ${feasibilityText(feasibility[item.player_id].band)}`}>
+                {FEASIBILITY_BAND[feasibility[item.player_id].band]}
+              </span>
+              . {feasibility[item.player_id].parts[0]?.reason}.
+            </p>
+          )}
           <div className="mt-1.5">
             <InlineNotesCell
               item={item}

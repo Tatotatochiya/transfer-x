@@ -21,6 +21,7 @@ vi.mock("../../hooks/useListing", () => ({ useOpenListings: () => ({ byPlayer: l
 vi.mock("../../components/players/ledger/FactsStrip", () => ({ default: () => null }));
 vi.mock("../../components/players/ledger/LedgerTabs", () => ({ OverviewLedger: () => null, CareerLedger: () => null, InjuriesLedger: () => null }));
 vi.mock("../../components/ai/PlayerFitCard", () => ({ PlayerFitCard: () => null }));
+vi.mock("../../components/players/FeasibilityCard", () => ({ default: () => <p>Can we sign him?</p> }));
 vi.mock("../../components/ai/Assistant", () => ({ PotentialBuyersPanel: () => null }));
 vi.mock("../../components/players/PlayerAccountCard", () => ({ default: () => null }));
 vi.mock("../../components/scouting/AddToShortlistButton", () => ({
@@ -196,6 +197,19 @@ describe("PlayerMarketDetailPage actions", () => {
     expect(screen.queryByRole("link", { name: "View the deal" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Make an offer" })).toBeNull();
     expect(primaries()).toHaveLength(0);
+  });
+
+  it("asks whether we can sign him, but not for our own player or one at a club off TransferEx", async () => {
+    const first = renderPage();
+    expect(await screen.findByText("Can we sign him?")).toBeInTheDocument();
+    first.unmount();
+    for (const other of [{ current_club: ME }, { status: "EXTERNAL", current_club: null, team_name: "Outside FC" }]) {
+      player = playerFixture(other);
+      const page = renderPage();
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByText("Can we sign him?")).not.toBeInTheDocument();
+      page.unmount();
+    }
   });
 
   it("a recent transfer with an undisclosed fee says so instead of a figure", async () => {

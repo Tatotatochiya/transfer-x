@@ -33,6 +33,7 @@ import FactsStrip from "../../components/players/ledger/FactsStrip";
 import RealWorldMoveBanner from "../../components/players/RealWorldMoveBanner";
 import { CareerLedger, InjuriesLedger, OverviewLedger, type StatSet } from "../../components/players/ledger/LedgerTabs";
 import { PlayerFitCard } from "../../components/ai/PlayerFitCard";
+import FeasibilityCard from "../../components/players/FeasibilityCard";
 import { useConfirm } from "../../context/ConfirmContext";
 import { useToast } from "../../context/ToastContext";
 import { isOpenDeal } from "../../lib/openDeal";
@@ -666,7 +667,12 @@ export default function PlayerMarketDetailPage() {
         </section>
 
         <div className="flex min-w-0 flex-col gap-5">
-          {isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer && <PlayerFitCard playerId={player.id} />}
+          {isAuthenticated && user?.user_type === "CLUB" && !isMyPlayer && (
+            <>
+              {player.status !== "EXTERNAL" && <FeasibilityCard playerId={player.id} />}
+              <PlayerFitCard playerId={player.id} />
+            </>
+          )}
           {isMyPlayer && competition && <OffersPanel book={competition} onOpen={() => navigate("/board?side=SELLING")} />}
           {isAgent && !isMyPlayer && id && (
             <AgentRepresentationCard playerId={id} />
