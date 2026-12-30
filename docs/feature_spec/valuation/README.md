@@ -44,4 +44,4 @@ Everything about TransferX's fair value in one folder: the model, the signal it 
 
 - [Injury-availability risk profile](../injury-availability-risk-profile.md): availability terms the model shares
 - [Scheduled data refresh](../scheduled-data-refresh.md): the daily recompute
-- [Deal feasibility](../deal-feasibility.md) and [player news](../player-news.md): drafts split out of the first v4 spec
+- [Deal feasibility](../deal-feasibility.md) and [news headlines](../news-headlines.md): drafts split out of the first v4 spec
