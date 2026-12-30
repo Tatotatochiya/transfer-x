@@ -15,7 +15,7 @@ Everything about TransferX's fair value in one folder: the model, the signal it 
 
 - **Live:** `market-v2`. Each player's last transfer fee is shown beside the value, with its source. Staff can record a fee by hand from Admin → player → Transfer fees.
 - **Built, switched off:** the `market-v3` last-fee anchor, behind `VALUATION_FEE_ANCHOR_ENABLED` (default `false`). In the production backtest of 2026-11-22 it did worse than `market-v2` on the 12 repeat transfers it applied to (33% within ±25%, against 42%). Run it again once there are at least 15 ([the switch](../../operations/environments-and-deployment.md#the-last-fee-anchor-switch)).
-- **Draft:** [`market-v4`](./market-v4.md). A data fix for duplicate statistics rows, then changes tried one at a time behind a switch. The first set of numbers tried did not beat `market-v2` on real fees.
+- **Draft:** [`market-v4`](./market-v4.md). The fix for duplicate statistics rows is built (migration `0139`); the model changes are to be tried one at a time behind a switch. The first set of numbers tried did not beat `market-v2` on real fees.
 - **Not built:** licensed market values from a provider. PlayerElo is the recommended pilot.
 
 ## Documents

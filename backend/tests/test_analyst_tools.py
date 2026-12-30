@@ -116,7 +116,7 @@ async def _stats(db, player_id, season, minutes, goals, assists, rating, league=
 
     from app.stats.models import PlayerStats
 
-    db.add(PlayerStats(player_id=uuid.UUID(player_id), vendor="test", season=season, league_name=league,
+    db.add(PlayerStats(player_id=uuid.UUID(player_id), vendor="test", season=season, league_id=league, league_name=league,
                        minutes=minutes, goals=goals, assists=assists, appearances=minutes // 80,
                        avg_rating=Decimal(str(rating)), key_passes=10, tackles_total=5))
     await db.commit()
