@@ -124,9 +124,10 @@ async def nl_player_search(
 
     # Step 3: price, contract end and wage for each, the filters that need
     # them, and why each player matched.
-    from datetime import date, timedelta
+    from datetime import date
 
     from app.ai.assist import _contract_ends
+    from app.common.dates import add_months
     from app.lite.service import player_prices
     from app.players.models import Contract
 
@@ -142,7 +143,8 @@ async def nl_player_search(
             Contract.club_id == viewer_club_id,
         )
     )).all()) if pool and viewer_club_id is not None else {}
-    horizon = (date.today() + timedelta(days=30 * parsed.contract_ends_within_months)
+    today = date.today()
+    horizon = (add_months(today, parsed.contract_ends_within_months)
                if parsed.contract_ends_within_months is not None else None)
 
     def money(v: float) -> str:
@@ -158,7 +160,7 @@ async def nl_player_search(
             continue
         if parsed.max_value is not None and (price is None or price > parsed.max_value):
             continue
-        if horizon is not None and (end is None or end > horizon):
+        if horizon is not None and (end is None or not today <= end <= horizon):
             continue
         if parsed.max_wage_weekly is not None and (wage is None or wage > parsed.max_wage_weekly):
             continue

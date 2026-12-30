@@ -72,7 +72,8 @@ async def test_ai_search_filters_by_price_and_contract_and_says_why(client: Asyn
     club = await _register(client, "nl_price@clubs-example.com", club_name="Price FC")
     soon = date.today() + timedelta(days=200)
     cases = {"Cheap Soon": (6_000_000, soon), "Dear Soon": (16_000_000, soon),
-             "Cheap Later": (6_000_000, date.today() + timedelta(days=900)), "Unpriced Soon": (None, soon)}
+             "Cheap Later": (6_000_000, date.today() + timedelta(days=900)), "Unpriced Soon": (None, soon),
+             "Cheap Ended": (6_000_000, date.today() - timedelta(days=1))}
     for name, (fair, ends) in cases.items():
         created = await _player(client, club, name)
         row = await db.get(Player, uuid.UUID(created["id"]))

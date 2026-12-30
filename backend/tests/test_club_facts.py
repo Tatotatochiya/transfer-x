@@ -8,7 +8,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from app.clubs.facts import _months_on
+from app.common.dates import add_months
 from app.config import settings
 from app.players.models import Contract, Player, PlayerPosition, PlayerStatus, PlayerTransfer, PlayerVisibility
 from app.stats.models import PlayerInjuryFixture, PlayerStats
@@ -57,9 +57,10 @@ async def _gone(db, name="Gone", position=MID, club=None):
 
 
 def test_months_are_calendar_months():
-    assert _months_on(date(2026, 12, 30), 18) == date(2028, 6, 28)
-    assert _months_on(date(2027, 2, 28), -12) == date(2026, 2, 28)
-    assert _months_on(date(2026, 1, 5), -1) == date(2025, 12, 5)
+    assert add_months(date(2026, 12, 30), 18) == date(2028, 6, 30)
+    assert add_months(date(2026, 8, 31), 6) == date(2027, 2, 28)
+    assert add_months(date(2027, 2, 28), -12) == date(2026, 2, 28)
+    assert add_months(date(2026, 1, 5), -1) == date(2025, 12, 5)
 
 
 async def test_contracts_ending(client, db, clubs):
