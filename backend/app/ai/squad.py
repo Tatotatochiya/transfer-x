@@ -324,7 +324,8 @@ async def review_shortlist(db: AsyncSession, shortlist_id: uuid.UUID, club, user
         facts_json=_dumps(facts)) if told else {}
     answers = {str(a.get("player_id")): a for a in data.get("players") or [] if isinstance(a, dict)}
     for out in reviewed:
-        own = next((t for t in told if t["player_id"] == out["player_id"]), None)
+        # Without his id: its digits aren't figures, and would let an invented one through.
+        own = next(({k: v for k, v in t.items() if k != "player_id"} for t in told if t["player_id"] == out["player_id"]), None)
         if own:
             note = answers.get(out["player_id"], {}).get("note")
             out["note"] = fit.usable(_without_form(clean(note)), own) or ""
