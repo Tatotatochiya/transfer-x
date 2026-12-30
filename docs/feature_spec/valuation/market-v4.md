@@ -14,7 +14,7 @@ Fix two things about today's fair values:
 - **Part 1: duplicate statistics rows.** A small data fix that ships on its own.
 - **Part 2: `market-v4`.** Rankings at the top look wrong (J. Manzambi £75.7M, E. Haaland £56.9M). Changes are tried one at a time behind a switch that is off, and only those that predict real fees better are kept.
 
-Deal feasibility and player news were part of the first draft. They are now separate specs: [`deal-feasibility.md`](../deal-feasibility.md) and [`player-news.md`](../player-news.md).
+Deal feasibility and player news were part of the first draft. They are now separate specs, and neither waits for this one: [`deal-feasibility.md`](../deal-feasibility.md) and [`news-headlines.md`](../news-headlines.md).
 
 ## What is wrong today
 
