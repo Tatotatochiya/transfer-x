@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.vendor.client import ApiFootballClient, VENDOR
 from app.vendor.form import compute_form_score, compute_trend
+from app.vendor.ratings import correct_season_averages, parse_rating, season_averages, with_average
 
 POSITION_MAP = {
     "goalkeeper": "GK",
@@ -50,7 +51,6 @@ def _extract_stat_fields(stat_entry: dict) -> dict:
           "penalty":    {"won": 2, "commited": 1, "scored": 2, "missed": 0, "saved": null}
         }
     """
-    from decimal import Decimal
 
     games       = stat_entry.get("games")       or {}
     goals_data  = stat_entry.get("goals")       or {}
@@ -67,7 +67,7 @@ def _extract_stat_fields(stat_entry: dict) -> dict:
     league      = stat_entry.get("league")      or {}
 
     rating_raw = games.get("rating")
-    avg_rating = Decimal(str(round(float(rating_raw), 2))) if rating_raw else None
+    avg_rating = parse_rating(rating_raw)
 
     return {
         # Identifiers
@@ -231,6 +231,7 @@ async def sync_player_stats(
             if fields["team_name"].lower() not in await _clubs_he_left(db, player):
                 player.team_name = fields["team_name"]
 
+    await correct_season_averages(db, season, player_id=player_uuid)
     await db.flush()
     return {
         "player_id": str(player_uuid),
@@ -379,8 +380,9 @@ async def _upsert_player_from_api_data(
 
         # A snapshot only when something changed: the scheduled refresh syncs
         # twice a day, and a player who hasn't played since adds nothing new.
+        # Not the average: ours can differ from the one sent (vendor/ratings.py).
         unchanged = stats_row is not None and all(
-            getattr(stats_row, k) == fields.get(k) for k in ("appearances", "minutes", "avg_rating")
+            getattr(stats_row, k) == fields.get(k) for k in ("appearances", "minutes")
         )
         if not unchanged:
             db.add(PlayerStatsSnapshot(
@@ -479,6 +481,7 @@ async def sync_league(
         if sleep_ms > 0:
             await asyncio.sleep(sleep_ms / 1000)
         page += 1
+    await correct_season_averages(db, season, league_id=league_id)
 
     return {
         "league_id": league_id,
@@ -525,6 +528,7 @@ async def sync_team(
         if sleep_ms > 0:
             await asyncio.sleep(sleep_ms / 1000)
         page += 1
+    await correct_season_averages(db, season, team_vendor_id=team_id)
 
     return {
         "team_id": team_id,
@@ -555,6 +559,7 @@ async def compute_all_form(
     )
     player_ids = [uuid.UUID(str(r)) for r in pid_result.scalars()]
 
+    averages = await season_averages(db)
     count = 0
     for player_id in player_ids:
         # Load all snapshots for this player, ordered newest first
@@ -571,7 +576,7 @@ async def compute_all_form(
         if not snapshots:
             continue
 
-        payloads = [s.payload for s in snapshots]
+        payloads = [with_average(player_id, s.payload, averages) for s in snapshots]
         form_data = compute_form_score(payloads, window_games)
         if form_data is None:
             continue

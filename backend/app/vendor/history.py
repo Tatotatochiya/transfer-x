@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
-from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.vendor.client import VENDOR, ApiFootballClient
+from app.vendor.ratings import correct_season_averages, parse_rating
 
 
 def _now() -> datetime:
@@ -91,6 +91,7 @@ async def sync_player_season(db: AsyncSession, player, season: int, client: ApiF
                         setattr(row, k, v)
                 row.updated_at = _naive_now()
             stored += 1
+    await correct_season_averages(db, season, player_id=player.id)
     await db.flush()
     return stored
 
@@ -266,7 +267,6 @@ async def store_fixture_ratings(db: AsyncSession, f: dict, client: ApiFootballCl
             if pid is None:
                 continue
             games = ((entry.get("statistics") or [{}])[0] or {}).get("games") or {}
-            rating = games.get("rating")
             row = (await db.execute(select(PlayerFixtureRating).where(
                 PlayerFixtureRating.player_id == pid, PlayerFixtureRating.fixture_vendor_id == fid
             ))).scalar_one_or_none()
@@ -275,7 +275,7 @@ async def store_fixture_ratings(db: AsyncSession, f: dict, client: ApiFootballCl
                 team_vendor_id=str(side_team.get("id")) if side_team.get("id") else None,
                 opponent_name=opponent.get("name"), opponent_logo=opponent.get("logo"), home=is_home,
                 minutes=games.get("minutes"),
-                rating=Decimal(str(round(float(rating), 2))) if rating else None, fetched_at=_now(),
+                rating=parse_rating(games.get("rating")), fetched_at=_now(),
             )
             if row is None:
                 db.add(PlayerFixtureRating(player_id=pid, fixture_vendor_id=fid, **values))

@@ -1,6 +1,8 @@
 """Form score computation (mirrors Django's compute_player_form algorithm)."""
 from decimal import Decimal
 
+from app.vendor.ratings import LOWEST_BELIEVABLE, parse_rating
+
 
 def clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
@@ -14,12 +16,12 @@ def _extract_metrics(payload: dict) -> dict:
     """
     games = payload.get("games") or {}
     goals_data = payload.get("goals") or {}
-    rating_raw = games.get("rating")
+    rating = parse_rating(games.get("rating"))
     return {
         "minutes": int(games["minutes"]) if games.get("minutes") else 0,
         "goals": int(goals_data["total"]) if goals_data.get("total") else 0,
         "assists": int(goals_data["assists"]) if goals_data.get("assists") else 0,
-        "avg_rating": float(rating_raw) if rating_raw else None,
+        "avg_rating": float(rating) if rating is not None and rating >= LOWEST_BELIEVABLE else None,
     }
 
 
