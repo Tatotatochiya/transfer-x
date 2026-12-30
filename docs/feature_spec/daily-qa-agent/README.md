@@ -32,7 +32,7 @@ It comes in two parts:
 |---|---|---|
 | **D1** | Where do findings go? | A **private** repository that holds only the nightly workflow. [Why](#findings-stay-private) |
 | **D2** | Which Slack channel hears about failures? | A new private channel, with its own webhook |
-| **D3** | Who reads a failure each morning and decides what happens? | One named person. Without one, don't build this |
+| **D3** | Who reads a failure each morning and decides what happens? | **Decided 2026-12-30: the product owner** |
 | **D4** | Part 2 only: which model, and how much a month? | DeepSeek, as for the rest of the product, capped at $1 a run. Decide after the first runs by hand |
 
 ## Rules
@@ -171,7 +171,7 @@ First goals: the offer form with odd values and double clicks; Lite on a phone; 
 
 One commit per step. Steps 1 to 4 are Part 1.
 
-1. **Seed.** `seed_nightly.py`, with a test that it fills an empty database and refuses any other name.
+1. **Seed** (built 2026-12-30). `seed_nightly.py`, with a test that it fills an empty database and refuses any other name.
 2. **Crawler.** The config, script, watchers, page list and dead-button check.
 3. **Workflows.** Approval, loan, and the player's own terms.
 4. **Schedule.** The private repository's workflow and Slack messages. Needs D1, D2 and D3.
