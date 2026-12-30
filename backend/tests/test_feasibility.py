@@ -368,6 +368,21 @@ async def test_our_own_offer_doesnt_make_him_look_less_affordable(client, db, ma
     assert await _get(client, market["us"], market["player"]) == before
 
 
+async def test_an_imported_date_is_used_when_his_contract_has_none(client, db, market):
+    p = market["player"]
+    contract = (await db.execute(select(Contract).where(Contract.player_id == p.id))).scalar_one()
+    end, p.contract_expiry = contract.end_date, contract.end_date
+    contract.end_date = None
+    await db.commit()
+    assert _reason(await _get(client, market["us"], p), "availability") == "Not listed, with 2 years left on his contract"
+    contract.end_date = end.replace(year=end.year + 1)  # his contract here comes first
+    await db.commit()
+    assert _reason(await _get(client, market["us"], p), "availability") == "Not listed, with 3 years left on his contract"
+    contract.end_date, p.contract_expiry = None, date.today() - timedelta(days=1)
+    await db.commit()
+    assert _reason(await _get(client, market["us"], p), "availability").endswith("we don't know when his contract ends")
+
+
 async def test_a_loaned_player_belongs_to_his_parent_club(client, db, market):
     from app.loans.models import LoanStatus, PlayerLoan
 

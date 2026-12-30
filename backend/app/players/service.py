@@ -537,6 +537,14 @@ async def open_listing_terms(
     }
 
 
+def imported_contract_end(player: Player, today: date) -> date | None:
+    """The end date that came with his imported record, for when his TransferEx
+    contract has none (ADR 0001: a contract here always comes first). One
+    that has passed says nothing: he may have signed a new deal since."""
+    end = player.contract_expiry
+    return end if end is not None and end >= today else None
+
+
 def _contract_end():
     """When his contract on TransferEx ends, as SQL. On loan, the active
     contract is the loan's, so its end isn't his."""

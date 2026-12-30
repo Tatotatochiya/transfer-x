@@ -254,7 +254,7 @@ class Season:
 
 async def _inputs(db: AsyncSession, club, players: list[Player], owners: dict, clubs: dict, today: date) -> dict:
     from app.players.real_world import club_teams
-    from app.players.service import open_listing_terms
+    from app.players.service import imported_contract_end, open_listing_terms
     from app.sales.models import ListingAvailability
     from app.valuation.service import get_latest_valuations
 
@@ -296,7 +296,7 @@ async def _inputs(db: AsyncSession, club, players: list[Player], owners: dict, c
         seasons = season.regular_seasons(team)
         mates = [pid for pid, position in squads[seller.id] if pid != p.id and position == p.position]
         counted = p.position is not None and any(season.rows[pid] for pid, _ in squads[seller.id] if pid != p.id)
-        end = contract.end_date if contract else None
+        end = (contract.end_date if contract else None) or imported_contract_end(p, today)
         out[p.id] = {
             "listed": listed,
             "loan_only": availability == ListingAvailability.LOAN,
