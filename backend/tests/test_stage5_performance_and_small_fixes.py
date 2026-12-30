@@ -221,6 +221,7 @@ async def test_emails_open_with_a_neutral_preview_and_pushes_hide_amounts_for_ev
 
     body = _render_html("Leeds offered £15m for Sam", "https://example.com/offers/1")
     assert body.index(PREVIEW_LINE) < body.index("Leeds offered")
+    assert body.count("View in TransferEx") == 1
     migration = (Path(__file__).parents[1] / "migrations/versions/0131_backfill_push_hide_amounts.py").read_text()
     assert "SET push_hide_amounts = true" in migration
 

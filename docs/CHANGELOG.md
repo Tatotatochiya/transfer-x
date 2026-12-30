@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -43,6 +43,7 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Visual elevation & mockup parity:** added optional `side` on `DashboardItem` (`backend/app/dashboard/schemas.py`, `service.py`); wired `<DirectionBadge />` (`BUY` / `SELL` / `LOAN`) across `YourTransfersCard`, `TransferRow`, `BoardHistoryPage`, `DeadlinePage`, `LiteOffersPage`, and `OfferHeader`; upgraded `OfferStanding` with shaded model confidence range, high-contrast dark `Model` anchor chip + dashed line, blue bid-progression fill, and side-aware `% vs model` pill; upgraded `BudgetImpactCard` with `If accepted` / `If counter lands` segmented toggle, `Wage room freed`, and live recalculation synced from `CounterForm` and `CreateOfferPage`; upgraded `FactsStrip` into a 3-module hero band (valuation spectrum bar + active bid pin, contract urgency pill + 5-bar form visual, and promoted `bg-ai-bg` `PlayerFitCard`); added `< 640px` competition cards in `SeasonLedger` and `< 768px` mobile cards in `AdminDealsPage` and `AdminJobsPage`.
 
 ### Changed
+- **Emails match the app (2026-12-30):** the app's colours, type sizes and square corners replace the older green and rounded design, and they fit a phone's width. An offer's email keeps its answer buttons; "View in TransferEx" is a plain link beneath them (`notifications/email.py`).
 - "Who might want him?" suggests only clubs taking part. A club's own messages to others don't count as interest in its player.
 - **An offer closes the enquiry it follows**, so the seller has one thing to answer, and history shows only the offer. The conversation goes on there. If only one of the two is anonymous the enquiry stays open until the offer is accepted, so that closing it can't name the buyer. Asking about a player you already have an open offer for opens that offer. Migration 0137 does the same for enquiries whose offer or deal is under way.
 - **Deal notes are messages now:** the Notes section is gone from the deal page, and its notes are in the deal's conversation. `POST /deals/{id}/notes` and `deal_notes` on a deal are removed. The old table is kept, unused.

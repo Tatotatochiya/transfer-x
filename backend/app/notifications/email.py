@@ -42,19 +42,28 @@ EMAIL_ENABLED_TYPES = {
 }
 
 
+# The app's own look (frontend/src/index.css, light theme): square corners, one
+# accent colour. Written out here because email clients ignore stylesheets.
+_PAGE, _SURFACE, _BORDER, _INPUT_BORDER = "#f7f8fa", "#ffffff", "#e4e7ec", "#d0d5dd"
+_TEXT, _TEXT_SECONDARY, _TEXT_MUTED = "#14171f", "#475467", "#667085"
+_ACCENT, _BRAND = "#215fbc", "#0b7a69"
+_FONT = "Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+
+
+def _button(label: str, url: str, *, primary: bool = True) -> str:
+    look = (f"background:{_ACCENT};color:#ffffff;border:1px solid {_ACCENT};" if primary
+            else f"background:{_SURFACE};color:{_TEXT};border:1px solid {_INPUT_BORDER};")
+    return (f'<a href="{html.escape(url)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;{look}'
+            f'text-decoration:none;font-weight:600;font-size:15px;line-height:20px;">{html.escape(label)}</a>')
+
+
 def _action_buttons(actions: list[tuple[str, str]] | None) -> str:
     """One-tap decisions (Lite L8): the first is the suggested one. Each
     opens a confirm page; nothing happens until the recipient confirms."""
     if not actions:
         return ""
-    out = []
-    for i, (label, url) in enumerate(actions):
-        style = ("background:#2563eb;color:#ffffff;" if i == 0 else "background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;")
-        out.append(
-            f'<a href="{html.escape(url)}" style="display:inline-block;margin:12px 8px 0 0;padding:9px 16px;'
-            f'{style}text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;">{html.escape(label)}</a>'
-        )
-    return "<div>" + "".join(out) + "</div>"
+    return ('<div style="margin-top:16px;">'
+            + "".join(_button(label, url, primary=i == 0) for i, (label, url) in enumerate(actions)) + "</div>")
 
 
 # A figure in a symbol or a currency code, either side, with an optional
@@ -98,15 +107,15 @@ def _preheader(text: str = PREVIEW_LINE) -> str:
 
 
 def _render_html(message: str, link: str | None, actions: list[tuple[str, str]] | None = None) -> str:
-    button = (
-        f'<a href="{html.escape(link)}" style="display:inline-block;margin-top:20px;padding:10px 20px;'
-        f'background:#10b981;color:#ffffff;text-decoration:none;border-radius:8px;'
-        f'font-weight:600;">View in TransferEx</a>'
-        if link else ""
-    )
+    view = ""
+    if link and actions:  # the decisions are the buttons, so this is only a link
+        view = (f'<p style="margin:8px 0 0;"><a href="{html.escape(link)}" style="color:{_ACCENT};font-size:15px;'
+                f'font-weight:600;text-decoration:none;">View in TransferEx</a></p>')
+    elif link:
+        view = f'<div style="margin-top:20px;">{_button("View in TransferEx", link)}</div>'
     return _wrap(
-        f'<p style="margin:0;color:#0f172a;font-size:15px;line-height:1.6;">{html.escape(message)}</p>'
-        f"{_action_buttons(actions)}{button}"
+        f'<p style="margin:0;color:{_TEXT};font-size:15px;line-height:24px;">{html.escape(message)}</p>'
+        f"{_action_buttons(actions)}{view}"
     )
 
 
@@ -117,30 +126,26 @@ def render_digest_html(lines: list[tuple], dashboard_url: str, briefing: dict | 
     one thing to focus on."""
     # A line is (text, url) or (text, url, one-tap decision buttons).
     rows = "".join(
-        f'<tr><td style="padding:10px 0;border-bottom:1px solid #eef0f3;">'
-        f'<a href="{html.escape(line[1])}" style="color:#0f172a;text-decoration:none;font-size:14px;'
-        f'line-height:1.5;">{html.escape(line[0])} &rarr;</a>'
+        f'<tr><td style="padding:12px 0;border-bottom:1px solid {_BORDER};">'
+        f'<a href="{html.escape(line[1])}" style="color:{_TEXT};text-decoration:none;font-size:15px;'
+        f'line-height:24px;">{html.escape(line[0])} &rarr;</a>'
         f"{_action_buttons(line[2] if len(line) > 2 else None)}</td></tr>"
         for line in lines
     )
-    button = (
-        f'<a href="{html.escape(dashboard_url)}" style="display:inline-block;margin-top:20px;'
-        f'padding:10px 20px;background:#10b981;color:#ffffff;text-decoration:none;'
-        f'border-radius:8px;font-weight:600;">Open your dashboard</a>'
-    )
+    button = f'<div style="margin-top:20px;">{_button("Open your dashboard", dashboard_url)}</div>'
     intro = ""
     if briefing and briefing.get("headline"):
         intro = (
-            f'<p style="margin:0 0 6px;color:#0f172a;font-size:15px;line-height:1.5;">{html.escape(briefing["headline"])}</p>'
+            f'<p style="margin:0 0 6px;color:{_TEXT};font-size:15px;line-height:24px;">{html.escape(briefing["headline"])}</p>'
             + (
-                f'<p style="margin:0 0 20px;color:#334155;font-size:14px;line-height:1.5;">'
+                f'<p style="margin:0 0 20px;color:{_TEXT_SECONDARY};font-size:15px;line-height:24px;">'
                 f'<strong>Today&rsquo;s focus:</strong> {html.escape(briefing["focus"])}</p>'
                 if briefing.get("focus") else ""
             )
         )
     return _wrap(
         intro
-        + '<p style="margin:0 0 8px;color:#0f172a;font-size:15px;font-weight:600;">'
+        + f'<p style="margin:0 0 4px;color:{_TEXT};font-size:17px;line-height:24px;font-weight:600;">'
         "Waiting on you</p>"
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
         f"{button}"
@@ -151,15 +156,16 @@ def _wrap(inner_html: str) -> str:
     return f"""\
 <!doctype html>
 <html>
-  <body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+  <body style="margin:0;padding:0;background:{_PAGE};font-family:{_FONT};">
     {_preheader()}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{_PAGE};">
       <tr>
-        <td align="center">
-          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;">
+        <td align="center" style="padding:32px 12px;">
+          <!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:{_SURFACE};border:1px solid {_BORDER};">
             <tr>
-              <td style="background:#14171f;padding:20px 28px;">
-                <span style="color:#ffffff;font-size:18px;font-weight:800;letter-spacing:-0.02em;">Transfer<span style="color:#2dd4bf;">Ex</span></span>
+              <td style="padding:18px 28px;border-bottom:1px solid {_BORDER};">
+                <span style="color:{_TEXT};font-size:20px;line-height:28px;font-weight:800;letter-spacing:-0.02em;">Transfer<span style="color:{_BRAND};">Ex</span></span>
               </td>
             </tr>
             <tr>
@@ -168,13 +174,14 @@ def _wrap(inner_html: str) -> str:
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 28px;border-top:1px solid #e5e7eb;">
-                <p style="margin:0;color:#9ca3af;font-size:12px;">
+              <td style="padding:16px 28px;border-top:1px solid {_BORDER};">
+                <p style="margin:0;color:{_TEXT_MUTED};font-size:13px;line-height:18px;">
                   You're receiving this because of your TransferEx notification preferences.
                 </p>
               </td>
             </tr>
           </table>
+          <!--[if mso]></td></tr></table><![endif]-->
         </td>
       </tr>
     </table>
