@@ -1,7 +1,7 @@
 ---
 title: "Feature Spec: Valuation v4 (market-v4)"
 last_updated: 2026-12-30
-status: Part 1 built 2026-12-30; Part 2 is a draft
+status: Part 1 built 2026-12-30; Part 2 is a draft, with change 4 tried and dropped
 owner: "TODO — assign a Product Owner"
 ---
 
@@ -188,7 +188,21 @@ One commit per step.
 
 ## Results
 
-> **TODO:** one row per change: date, number of fees, before, after, kept or dropped.
+`v2 + market`, on the same fees before and after. Nothing was stored.
+
+| Date | Change | Fees | Median error | Within ±25% | Within ±50% | Better in resamples | Outcome |
+|---|---|---|---|---|---|---|---|
+| 2026-12-30 | 4, starter share, as written | 137 | 88.9% → 83.8% | 19.7% → 18.2% | 32.8% → 32.8% | 68% | **Dropped** |
+| 2026-12-30 | 4, but only lowering values (×0.85 to ×1.00) | 137 | 88.9% → 85.2% | 19.7% → 18.2% | 32.8% → 32.1% | 55% | **Dropped** |
+
+> **TODO:** add a row for each further change tried.
+
+**Notes on change 4**
+
+- It fails on ±25% and on the 80% of resamples. The pass rules were used as written above; D1 hasn't confirmed them yet.
+- 55 fees came out closer and 61 further away. Cross-validation chose no adjustment in 177 of 200 rounds.
+- **It doesn't show that playing time is irrelevant.** The share was known for 93 of the 137 fees, and only 14 of those players had under half of their club's league minutes. The rest had two clubs that season (30) or no league minutes (14), and stayed neutral.
+- Try it again when there are more recent fees. See [where recent fees could come from](./market-data.md#where-recent-fees-could-come-from-2026-12-30).
 
 ## Related documents
 
