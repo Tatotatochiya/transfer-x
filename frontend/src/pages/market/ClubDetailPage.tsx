@@ -7,6 +7,7 @@ import type { ClubPublic, FairValueSignal, Paginated, PlayerDetail, PlayerForm, 
 import { useAuthStore } from "../../store/auth";
 import SaleCard from "../../components/sales/SaleCard";
 import SquadTable from "../../components/players/SquadTable";
+import ClubFactsPanel from "../../components/clubs/ClubFactsPanel";
 import ClubInfoPanel from "../../components/clubs/ClubInfoPanel";
 import TopPerformers from "../../components/clubs/TopPerformers";
 import SquadStatsPanel from "../../components/clubs/SquadStatsPanel";
@@ -191,6 +192,7 @@ export default function ClubDetailPage() {
           {/* Squad tab */}
           {tab === "squad" && (
             <>
+              {isAuthenticated && user?.user_type === "CLUB" && <ClubFactsPanel key={club.id} clubId={club.id} />}
               {squadLoading ? (
                 <div className="flex justify-center py-12"><Spinner size="lg" /></div>
               ) : players.length === 0 ? (

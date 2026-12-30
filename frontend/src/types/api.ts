@@ -1724,6 +1724,23 @@ export interface Feasibility {
   parts: FeasibilityPart[];
 }
 
+/** One line of "At a glance" on a club's page, and the players behind it (backend/app/clubs/facts.py). */
+export interface ClubFact {
+  key: "contracts" | "regulars" | "little_played" | "joined" | "left";
+  text: string;
+  note: string | null;
+  players: { id: string; name: string; position: string | null; detail: string }[];
+}
+
+export interface ClubFacts {
+  facts: ClubFact[];
+}
+
+export interface PlayerClubFacts {
+  club_name: string;
+  lines: string[];
+}
+
 export interface PlayerRecommendation {
   player_id: string;
   sale_id: string | null;
