@@ -122,7 +122,9 @@ Only if the goal is fee or rumour data — **not valuation**.
 
 **The problem.** API-Football now writes "Transfer" where it used to give a fee. Across 16 large clubs it lists 138 fees dated 2024, 4 dated 2025 and 1 dated 2026. Production holds 207, 3 and 1. The model compares a player with sales from the last three years (`COMPS_LOOKBACK_DAYS`), so the 2024 fees drop out during 2027 and the market step will have almost nothing left.
 
-**What is missing.** 1,602 moves since January 2025 are marked "Transfer" with no fee. 1,294 of them have enough statistics to use, and 402 of those are players now at a TransferEx club.
+**What is missing.** Since January 2025, 1,070 moves are marked "Transfer" with no fee. 856 of them have enough statistics to use, and 243 of those (225 players) are players now at a TransferEx club.
+
+These are counts of moves, not rows. API-Football often lists one move two or three times, a day or so apart or with a club's name spelled differently, so the same search finds 1,602, 1,294 and 402 rows. The rows that carry a fee have no such repeats, so the model doesn't count a sale twice. It also sometimes names "Ashington AFC" as the buyer in Nottingham Forest's signings.
 
 | Source | Fees | History | Price | Can we use it? |
 |---|---|---|---|---|
@@ -139,9 +141,9 @@ FootballTransfers' pages refused automated reading, so whether it licenses actua
 
 **Recommendation**
 
-1. **Enter the most useful fees by hand first,** from Admin → player → Transfer fees. It costs nothing, needs no code, and the model reads those rows already. Start with the 402 players at TransferEx clubs, largest moves first. Some fees will never have been disclosed.
+1. **Enter the most useful fees by hand first,** from Admin → player → Transfer fees. It costs nothing, needs no code, and the model reads those rows already. Start with the 243 moves by players at TransferEx clubs, highest current value first: the first 100 hold about 70% of the combined value. Some fees will never have been disclosed.
 2. **Ask Enetpulse for a quote and a sample.** It is the only one that says it confirms fees, and it covers second tiers.
-3. **Ask Sportmonks for written consent,** then use its trial to count how many of our 1,294 moves have an amount. Don't store trial data before the consent arrives.
+3. **Ask Sportmonks for written consent,** then use its trial to count how many of our 856 moves have an amount. Don't store trial data before the consent arrives.
 4. **Keep iSports as a fallback.** Its two-year limit means the January 2025 window is already dropping out.
 
 **Ask every provider**
