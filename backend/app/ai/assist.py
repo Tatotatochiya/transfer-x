@@ -1080,14 +1080,21 @@ async def draft_message(db: AsyncSession, *, kind: str, ref_id: uuid.UUID, club,
 
 async def briefing_facts(db: AsyncSession, club, user) -> dict:
     from app.dashboard import service as dashboard_service
-    from app.notifications.models import Notification
+    from app.notifications.models import Notification, NotificationType as T
     from app.players.models import Player
+
+    # Alerts that asked for an answer. One still open is in waiting_on_you;
+    # any other has been dealt with, and nobody is alerted to their own
+    # answer, so the model would report an accepted counter as still open.
+    asked = (T.OFFER_RECEIVED, T.OFFER_COUNTERED, T.APPROVAL_REQUESTED, T.DEAL_PERSONAL_TERMS_SENT,
+             T.MOVE_REMINDER, T.MOVE_ESCALATED)
 
     waiting = (await dashboard_service.get_dashboard(db, club=club, current_user=user)).waiting_on_you
     since = datetime.now(timezone.utc) - timedelta(hours=24)
     recent = (await db.execute(
         select(Notification.message, Player.name).outerjoin(Player, Player.id == Notification.related_player_id)
-        .where(Notification.recipient_user_id == user.id, Notification.created_at >= since)
+        .where(Notification.recipient_user_id == user.id, Notification.created_at >= since,
+               Notification.type.not_in(asked))
         .order_by(Notification.created_at.desc()).limit(15)
     )).all()
     # "An offer has been withdrawn" says nothing without the player.
