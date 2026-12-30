@@ -418,7 +418,7 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
                 db,
                 uuid.UUID(str(other_club_id)),
                 type=NotificationType.OFFER_COUNTERED,
-                message="A counter offer has been submitted",
+                message=await push_copy.countered_message(db, offer, recipient_club_id=other_club_id),
                 link=f"/offers/{offer.id}",
                 related_player_id=offer.player_id,
                 **await push_copy.offer_countered(db, offer, recipient_club_id=other_club_id, previous=previous),
@@ -457,7 +457,7 @@ async def _execute(db: AsyncSession, approval: PendingApproval) -> None:
                 db,
                 uuid.UUID(str(offer.to_club_id)),
                 type=NotificationType.OFFER_COUNTERED,
-                message="The buyer has raised their offer",
+                message=await push_copy.countered_message(db, offer, recipient_club_id=offer.to_club_id, raised=True),
                 link=f"/offers/{offer.id}",
                 related_player_id=offer.player_id,
                 **await push_copy.offer_countered(

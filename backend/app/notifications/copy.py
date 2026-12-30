@@ -2,7 +2,8 @@
 
 Each builder returns the keyword arguments `create_notification` and
 `notify_club` take for a push: `title`, `body`, `group_key`, `deadline_at`
-and up to two `actions`. The in-app `message` stays as it was (email uses it).
+and up to two `actions`. The in-app `message`, which email uses too, is
+separate: `countered_message` writes the one for a counter.
 
 - Money is written the way the app writes it: £18m, £19.5m, £850k.
 - A buyer is named through app.common.masking, so an anonymous one stays
@@ -175,6 +176,16 @@ async def offer_countered(db: AsyncSession, offer, *, recipient_club_id, previou
         "title": title, "body": " · ".join(parts), "group_key": f"offer:{offer.id}",
         "deadline_at": offer.expires_at, "actions": actions,
     }
+
+
+async def countered_message(db: AsyncSession, offer, *, recipient_club_id, raised: bool = False) -> str:
+    """The alert and email for the same move: who and which player, no
+    figure. A hidden buyer stays hidden, as in the push."""
+    player, buyer, seller = await _offer_facts(db, offer)
+    if str(recipient_club_id) != str(offer.to_club_id):
+        return f"{seller.name if seller else 'The seller'} countered your offer for {player}"
+    who = buyer_name(offer, buyer, recipient_club_id)
+    return f"{who} raised their offer for {player}" if raised else f"{who} made a counter-offer for {player}"
 
 
 async def offer_message(db: AsyncSession, offer, *, sender_club_id, text: str) -> dict:
