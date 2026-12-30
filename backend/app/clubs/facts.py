@@ -174,15 +174,18 @@ async def _squad(db: AsyncSession, club_id: uuid.UUID, own: bool) -> list[Player
 
 
 async def _ending(db: AsyncSession, club_id: uuid.UUID, players: list[Player], today: date) -> tuple[int, list[tuple[Player, date]]]:
-    """(contracts with a known end, those ending soon, soonest first). A player
-    on loan here isn't counted: his contract here ends when the loan does."""
+    """(contracts with a known end, those ending soon, soonest first). The
+    contract here comes before the imported date, as on the player page. A
+    player on loan here isn't counted: his contract here ends when the loan does."""
     from app.loans.service import get_active_loans_for_players
+    from app.players.service import imported_contract_end
 
     by_id = {p.id: p for p in players}
     if not by_id:
         return 0, []
     loans = await get_active_loans_for_players(db, list(by_id))
-    ends = {pid: end for pid, end in (await db.execute(
+    ends = {p.id: end for p in players if p.id not in loans and (end := imported_contract_end(p, today))}
+    ends |= {pid: end for pid, end in (await db.execute(
         select(Contract.player_id, Contract.end_date)
         .where(Contract.player_id.in_(list(by_id)), Contract.club_id == club_id, Contract.is_active.is_(True),
                Contract.end_date.is_not(None))

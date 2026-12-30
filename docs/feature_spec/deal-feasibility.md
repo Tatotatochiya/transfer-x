@@ -45,7 +45,7 @@ Each part scores 0 to 1, in straight lines between the points given, and is mult
 
 | Part | Weight | Score |
 |---|---|---|
-| Contract and availability | 25 | Listed, free agent, or a release clause within our budget: 1. Otherwise by years left: 0 → 1, 0.5 → 0.9, 1 → 0.7, 2 → 0.4, 3 → 0.2, 4 or more → 0.1. No date: unknown |
+| Contract and availability | 25 | Listed, free agent, or a release clause within our budget: 1. Otherwise by years left: 0 → 1, 0.5 → 0.9, 1 → 0.7, 2 → 0.4, 3 → 0.2, 4 or more → 0.1. The date is his TransferEx contract's, else the imported one unless it has passed. No date: unknown |
 | Importance to his club | 20 | By share of league minutes: 25% or less → 1, 50% → 0.6, 70% → 0.35, 85% or more → 0.1. Add 0.1 if three or more teammates in his position are regulars, take off 0.1 if none are. At least 0.7 if he is listed |
 | Pull of our club | 20 | Our level minus his club's: −0.2 or less → 0, equal → 0.5, +0.2 or more → 1. At least 0.4 if he plays under 35% of minutes |
 | Rivalry | 15 | Rival clubs 0, same league 0.6, different league 1 |
