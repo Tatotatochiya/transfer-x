@@ -309,3 +309,29 @@ async def test_under_a_listed_price_the_suggestion_is_that_price(client, buyer, 
     assert card["counter_suggestion"] == 25_000_000
     advice = (await client.get(f"/ai/offers/{offer['id']}/advice", headers=_auth_headers(seller))).json()
     assert advice["suggested_terms"]["fee_amount"] == 25_000_000
+
+
+@pytest.mark.asyncio
+async def test_the_briefing_never_reports_a_counter_the_club_has_answered(client: AsyncClient, db, buyer, seller):
+    """The buyer accepted, so there's no alert to say so: the counter alone
+    read as still open ("Ashcombe's counter is on the table")."""
+    from sqlalchemy import select
+
+    from app.ai.assist import briefing_facts
+    from app.auth.models import User
+    from app.clubs.models import Club
+
+    offer = await _offer(client, buyer, seller, db)
+    countered = await client.post(f"/offers/{offer['id']}/counter", json={"fee_amount": 6_000_000}, headers=_auth_headers(seller))
+    assert countered.status_code == 200, countered.text
+    user = (await db.execute(select(User).where(User.email == "buyer_ai@test.com"))).scalar_one()
+    club = (await db.execute(select(Club).where(Club.name == "Hidden Buyer FC"))).scalar_one()
+
+    # Still open: it is in the list of what needs an answer.
+    facts = await briefing_facts(db, club, user)
+    assert [w["club"] for w in facts["waiting_on_you"]] == ["Selling Side FC"]
+
+    accepted = await client.post(f"/offers/{offer['id']}/accept", headers=_auth_headers(buyer))
+    assert accepted.status_code == 200, accepted.text
+    facts = await briefing_facts(db, club, user)
+    assert not any("counter" in line for line in facts["last_24_hours"])
