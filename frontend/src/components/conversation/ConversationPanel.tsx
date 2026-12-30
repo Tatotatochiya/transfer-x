@@ -207,7 +207,7 @@ export default function ConversationPanel({
   const selected = data.can_post_to.find((o) => o.key === audience);
 
   return (
-    <div className="space-y-3">
+    <div data-conversation className="space-y-3">
       <div ref={listRef} className={`space-y-2.5 overflow-y-auto ${compact ? "max-h-[50vh]" : "max-h-[60vh]"}`}>
         {data.messages.length === 0 && timeline.length === 0 && <p className="text-small text-text-muted">Nothing said yet.</p>}
         {[...data.messages.map((m) => ({ at: m.created_at, m })), ...timeline.map((e) => ({ at: e.created_at, e }))]
@@ -252,7 +252,7 @@ export default function ConversationPanel({
             maxLength={4000}
             placeholder={placeholder}
             aria-label="Message"
-            className="w-full resize-y rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-accent"
+            className="w-full resize-y rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-2 focus:ring-accent"
           />
           {mentionable && participants.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">

@@ -16,7 +16,7 @@ const canWrite = vi.hoisted(() => ({ value: true }));
 vi.mock("../../hooks/useClubCapabilities", () => ({ useClubCapabilities: () => ({ can: () => canWrite.value }) }));
 // The page's own sections are tested elsewhere; here, only where they mount.
 const unread = vi.hoisted(() => ({ n: 0 }));
-vi.mock("../../components/conversation/ConversationPanel", () => ({ default: () => <p>MESSAGES</p>, useConversationUnread: () => unread.n }));
+vi.mock("../../components/conversation/ConversationPanel", () => ({ default: () => <div data-conversation><p>MESSAGES</p><textarea aria-label="Message" /></div>, useConversationUnread: () => unread.n }));
 vi.mock("../../components/sales/SellerOrderBook", () => ({ default: () => <p>ORDER BOOK</p> }));
 vi.mock("../../components/sales/BuyerOrderBook", () => ({ default: () => <p>RANKING</p> }));
 vi.mock("../../components/demo/DemoOfferControls", () => ({ default: () => null }));
@@ -302,6 +302,14 @@ describe("OfferDetailPage, answer first", () => {
     // Two tabs now: the ranking isn't a tab of its own.
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Terms", "Messages"]);
     expect(screen.getByRole("tab", { name: "Terms" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("from 1024px, Message goes to the message box", async () => {
+    desktop(true);
+    current = offer({ status: "COUNTERED", last_actor_club_id: SELLER });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: /^Message / }));
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
   });
 
   it("from 1024px the ranking is in the main column and the rail is messages only", async () => {

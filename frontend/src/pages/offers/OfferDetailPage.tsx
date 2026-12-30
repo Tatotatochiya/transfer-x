@@ -7,6 +7,7 @@ import Spinner from "../../components/ui/Spinner";
 import Tabs from "../../components/ui/Tabs";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import OfferThread, { offerTimeline } from "../../components/offers/OfferThread";
+import { goToMessageBox } from "../../lib/messageBox";
 import ConversationPanel, { useConversationUnread } from "../../components/conversation/ConversationPanel";
 import SellerOrderBook from "../../components/sales/SellerOrderBook";
 import BuyerOrderBook from "../../components/sales/BuyerOrderBook";
@@ -181,7 +182,8 @@ export default function OfferDetailPage() {
   const section: "terms" | "messages" = param === "messages" ? param : "terms";
   function openMessages() {
     writeTab("messages");
-    if (!isDesktop) requestAnimationFrame(() => document.getElementById("offer-sections")?.scrollIntoView({ block: "start" }));
+    if (isDesktop) goToMessageBox();
+    else requestAnimationFrame(() => document.getElementById("offer-sections")?.scrollIntoView({ block: "start" }));
   }
   function showTerms() {
     if (isDesktop) setMainTab("terms");
