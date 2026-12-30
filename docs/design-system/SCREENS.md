@@ -305,7 +305,7 @@ With a panel, both buttons are in it from 1024px; without one they're in the hea
 
 **Tabs:** Overview, Career, Injuries. Overview is "Season stats" (`SeasonLedger`), a real table with Output, Passing and Defending. Phones show four columns, and "All columns" opens the rest in a `Sheet`.
 
-**Right column from 1280px**, below the table on anything narrower: Squad fit or Offers or Representation, then On record (`OnRecordCard`). A missing value is said in words ("None known", "Not public").
+**Right column from 1280px**, below the table on anything narrower: "Can we sign him?" (`FeasibilityCard`: the band, three reasons, "All reasons") and Squad fit, or Offers, or Representation, then On record (`OnRecordCard`). A missing value is said in words ("None known", "Not public").
 
 ---
 
