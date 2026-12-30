@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { usePlayerClubFacts } from "../../hooks/useClubFacts";
 import { useFeasibility } from "../../hooks/useFeasibility";
 import { FEASIBILITY_BAND, feasibilityText } from "../../lib/feasibility";
 import { getApiError } from "../../lib/utils";
@@ -13,11 +14,13 @@ const SHOWN = 3;
 /**
  * "Can we sign him?": how realistic a signing is for the viewer's club, as a
  * band and the reasons. The rules decide it, not AI, and it's never a
- * percentage. Shows nothing for a player the server has no answer for.
+ * percentage. Under them, up to two facts about his club that bear on him; they
+ * don't change the band. Shows nothing for a player the server has no answer for.
  */
 export default function FeasibilityCard({ playerId }: { playerId: string }) {
   const [open, setOpen] = useState(false);
   const { data, isLoading, error, refetch } = useFeasibility(playerId);
+  const { data: club } = usePlayerClubFacts(playerId);
   if (data === null) return null;
 
   // What isn't known only shows with the rest, unless it's an obstacle.
@@ -58,6 +61,14 @@ export default function FeasibilityCard({ playerId }: { playerId: string }) {
             >
               {open ? "Fewer reasons" : "All reasons"}
             </button>
+          )}
+          {!!club?.lines.length && (
+            <div className="mt-2.5 border-t border-rule pt-2.5">
+              <h3 className="text-small font-semibold text-text">At {club.club_name}</h3>
+              <ul className="mt-1 space-y-1">
+                {club.lines.map((line) => <li key={line} className="text-small text-text-secondary">{line}</li>)}
+              </ul>
+            </div>
           )}
         </>
       )}
