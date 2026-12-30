@@ -362,7 +362,7 @@ async def counter_offer(db: AsyncSession, user: User, club, offer, body: OfferCo
         other_club_id = offer.to_club_id if offer.from_club_id == club.id else offer.from_club_id
         await notify_offer(
             db, offer, recipient_club_id=other_club_id, ntype=NotificationType.OFFER_COUNTERED,
-            message="A counter offer has been submitted",
+            message=await push_copy.countered_message(db, offer, recipient_club_id=other_club_id),
             push=await push_copy.offer_countered(db, offer, recipient_club_id=other_club_id, previous=previous),
         )
         if body.ai_assisted:
@@ -422,7 +422,7 @@ async def improve_offer(db: AsyncSession, user: User, club, offer, body: OfferIm
         await service.notify_competition(db, offer.player_id, before, actor_club_id=club.id)
         await notify_offer(
             db, offer, recipient_club_id=offer.to_club_id, ntype=NotificationType.OFFER_COUNTERED,
-            message="The buyer has raised their offer",
+            message=await push_copy.countered_message(db, offer, recipient_club_id=offer.to_club_id, raised=True),
             push=await push_copy.offer_countered(db, offer, recipient_club_id=offer.to_club_id, previous=previous, raised=True),
         )
         await db.commit()

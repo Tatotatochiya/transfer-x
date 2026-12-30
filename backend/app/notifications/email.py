@@ -57,6 +57,11 @@ def _button(label: str, url: str, *, primary: bool = True) -> str:
             f'text-decoration:none;font-weight:600;font-size:15px;line-height:20px;">{html.escape(label)}</a>')
 
 
+# The email names the player and the club; its subject, which a lock screen
+# shows, doesn't.
+SUBJECTS = {NotificationType.OFFER_COUNTERED: "An offer is waiting for your answer"}
+
+
 def _action_buttons(actions: list[tuple[str, str]] | None) -> str:
     """One-tap decisions (Lite L8): the first is the suggested one. Each
     opens a confirm page; nothing happens until the recipient confirms."""
@@ -346,7 +351,7 @@ async def maybe_send_notification_email(
 
         full_link = f"{settings.frontend_base_url}{link}" if link else None
         html_body = _render_html(message, full_link, actions)
-        subject = f"TransferEx — {_scrub_subject_amounts(message)}"
+        subject = f"TransferEx — {SUBJECTS.get(type_) or _scrub_subject_amounts(message)}"
         await asyncio.to_thread(_send_sync, to_email, subject, html_body)
     except Exception:
         logger.exception("Failed to send notification email to user %s", recipient_user_id)

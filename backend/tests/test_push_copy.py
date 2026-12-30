@@ -168,6 +168,48 @@ async def test_a_counter_says_who_how_much_and_which_way(client: AsyncClient, db
     assert n.body == f"{player['name']} · up from £5m · {TIME_LEFT} to reply"
     assert [a["title"] for a in n.actions_json] == ["Accept £7m", "Open"]
     assert n.actions_json[0]["url"] == f"/offers/{offer['id']}?action=accept"
+    assert n.message == f"Copy Sellers FC countered your offer for {player['name']}"
+
+
+@pytest.mark.asyncio
+async def test_a_buyers_counter_and_raise_name_the_club_only_if_it_isnt_hidden(client: AsyncClient, db):
+    seller, buyer = await _clubs(client)
+    player, offer = await _offer_for(client, db, seller, buyer, anonymous=True)
+    raised = await client.post(f"/offers/{offer['id']}/improve", json={"fee_amount": 5_500_000}, headers=_auth_headers(buyer))
+    assert raised.status_code == 200, raised.text
+    n = await _latest(db, NotificationType.OFFER_COUNTERED)
+    assert n.message.endswith(f" raised their offer for {player['name']}") and "Copy Buyers" not in n.message
+    for who, fee in ((seller, 7_000_000), (buyer, 6_000_000)):
+        resp = await client.post(f"/offers/{offer['id']}/counter", json={"fee_amount": fee}, headers=_auth_headers(who))
+        assert resp.status_code == 200, resp.text
+    messages = (await db.execute(select(Notification.message).where(Notification.type == NotificationType.OFFER_COUNTERED))).scalars().all()
+    mine = [m for m in messages if m.endswith(f" made a counter-offer for {player['name']}")]
+    assert mine and not any("Copy Buyers" in m for m in messages)
+
+
+@pytest.mark.asyncio
+async def test_a_counter_email_names_player_and_club_but_its_subject_doesnt(client: AsyncClient, db, monkeypatch):
+    from app.auth.models import User
+    from app.notifications import email
+
+    await _register(client, "copy_mail@test.com", club_name="Copy Mail FC")
+    user = (await db.execute(select(User).where(User.email == "copy_mail@test.com"))).scalar_one()
+    sent = []
+    monkeypatch.setattr(email, "_send_sync", lambda *args: sent.append(args))
+
+    class Session:
+        async def __aenter__(self):
+            return db
+
+        async def __aexit__(self, *exc):
+            return False
+
+    monkeypatch.setattr("app.database.AsyncSessionLocal", Session)
+    await email.maybe_send_notification_email(
+        user.id, NotificationType.OFFER_COUNTERED, "Leeds countered your offer for Sam Hill", None)
+    [(to, subject, body)] = sent
+    assert to == "copy_mail@test.com" and "Leeds countered your offer for Sam Hill" in body
+    assert subject == "TransferEx — An offer is waiting for your answer"
 
 
 @pytest.mark.asyncio
