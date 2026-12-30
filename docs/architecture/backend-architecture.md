@@ -49,7 +49,7 @@ Modules live under `backend/app/` and mostly follow `models.py` / `schemas.py` /
 | Module | Responsibility |
 |---|---|
 | `auth` | Sign-in by email or username, JWT, refresh sessions and signed-in devices, password reset, account data export and deletion |
-| `clubs` | Clubs, staff and the capability matrix (`capabilities.py`), invitations, finance and budget reservations, the squad check |
+| `clubs` | Clubs, staff and the capability matrix (`capabilities.py`), invitations, finance and budget reservations, the squad check, and facts about another club (`facts.py`) |
 | `approvals` | Spending approvals above a club's thresholds |
 | `agents`, `mandates` | Agent profiles, deal invitations, negotiation and commission; representation mandates and client alerts |
 | `verification` | Verification requests for clubs, agents and players |

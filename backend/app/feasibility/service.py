@@ -107,7 +107,7 @@ async def _mid_season(db: AsyncSession, country: str | None) -> bool | None:
     return w.opens_at.month not in c.SUMMER_MONTHS if w is not None else None
 
 
-class _Season:
+class Season:
     """Matches played and minutes, this season and last, for the clubs and
     players in one request. Leagues only; cups count toward nothing here
     except which European competition a club is in."""
@@ -227,9 +227,26 @@ class _Season:
                     "missed": missed > 0, "team": r.team_vendor_id, "team_name": r.team_name}
         return None
 
+    def share_here(self, player_id: uuid.UUID, team: str | None) -> float | None:
+        """His share of this season's league minutes at this club, over the
+        matches he was available for. None with no record of him here."""
+        rows = [r for r in self.rows[player_id] if r.season == self.now and r.team_vendor_id == team]
+        if not rows:
+            return None
+        r = max(rows, key=lambda r: r.minutes or 0)
+        available = self.played.get((self.now, team, r.league_id), 0) - self.missed[player_id, self.now, team, r.league_id]
+        return min(1.0, (r.minutes or 0) / (available * 90)) if available >= c.MIN_MATCHES else None
+
+    def league_minutes(self, player_id: uuid.UUID, season: str) -> int:
+        return sum(r.minutes or 0 for r in self.rows[player_id] if r.season == season)
+
     def is_regular(self, player_id: uuid.UUID, seasons: tuple[str, ...]) -> bool:
-        return any(sum(r.minutes or 0 for r in self.rows[player_id] if r.season == s) >= c.REGULAR_MINUTES
-                   for s in seasons)
+        return any(self.league_minutes(player_id, s) >= c.REGULAR_MINUTES for s in seasons)
+
+    def regular_seasons(self, team: str | None) -> tuple[str, ...]:
+        """The seasons that make a regular at this club: last season's too
+        until enough of this one has been played."""
+        return (self.now,) if self.matches(team) >= c.REGULAR_MIN_MATCHES else (self.now, self.last)
 
     def matches(self, team: str | None) -> int:
         return max((n for (s, t, _), n in self.played.items() if s == self.now and t == team), default=0)
@@ -251,7 +268,7 @@ async def _inputs(db: AsyncSession, club, players: list[Player], owners: dict, c
     )).all():
         squads[club_id].append((pid, position))
     everyone = {pid for squad in squads.values() for pid, _ in squad} | set(ids)
-    season = _Season(today)
+    season = Season(today)
     await season.load(db, list(everyone), ids, teams.get(club.id), {teams[s] for s in sellers if s in teams})
 
     listings = await open_listing_terms(db, players, viewer_club_id=club.id)
@@ -276,7 +293,7 @@ async def _inputs(db: AsyncSession, club, players: list[Player], owners: dict, c
         listed = availability is not None and availability != ListingAvailability.LOAN
         contract = contracts.get(p.id)
         share = season.share(p.id)
-        seasons = (season.now,) if season.matches(team) >= c.REGULAR_MIN_MATCHES else (season.now, season.last)
+        seasons = season.regular_seasons(team)
         mates = [pid for pid, position in squads[seller.id] if pid != p.id and position == p.position]
         counted = p.position is not None and any(season.rows[pid] for pid, _ in squads[seller.id] if pid != p.id)
         end = contract.end_date if contract else None
