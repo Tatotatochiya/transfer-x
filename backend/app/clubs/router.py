@@ -10,13 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user
 from app.auth.models import User
-from app.clubs import service as clubs_service
+from app.clubs import facts as club_facts, service as clubs_service
 from app.clubs.capabilities import (
     Capability,
     capabilities_for_role,
     ensure_club_capability,
     require_club_capability,
 )
+from app.clubs.facts import ClubFacts
 from app.clubs.schemas import (
     ClubMembershipResponse,
     ClubPublicResponse,
@@ -143,6 +144,21 @@ async def get_club(club_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> Cl
     if club is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club not found")
     return ClubPublicResponse.model_validate(club)
+
+
+@router.get("/{club_id}/facts", response_model=ClubFacts)
+async def get_club_facts(
+    club_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user),
+) -> ClubFacts:
+    """Contracts ending, regulars, and who has come and gone. For clubs' own
+    staff: visitors, agents and players don't see contract dates."""
+    viewer = await clubs_service.get_club_for_user(db, current_user.id)
+    if viewer is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only a club's own staff can see this.")
+    club = await clubs_service.get_club_by_id(db, club_id)
+    if club is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Club not found")
+    return ClubFacts(facts=await club_facts.for_club(db, club, own=viewer.id == club.id))
 
 
 class _PlayerFlagsBody(BaseModel):

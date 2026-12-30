@@ -109,7 +109,7 @@ The built rules, run read-only over about 620 players for each of three buying c
 ## Screens
 
 - **Player page:** a "Can we sign him?" card directly above "AI squad fit" (`PlayerMarketDetailPage`). The band, then the two or three strongest reasons, limits first. "All reasons" opens the rest, with unknown parts listed as "Not known".
-- **The same card** later holds the [club facts](./club-facts.md) that matter to this deal, and [headlines](./news-headlines.md) if they are built. One place, not three panels.
+- **The same card** holds up to two [club facts](./club-facts.md) that matter to this deal, and will hold [headlines](./news-headlines.md) if they are built. One place, not three panels.
 - **Shortlist review:** a column.
 - **Example:** "Unlikely. Not listed, 3.5 years left. Plays 88% of league minutes. Within your budget."
 - Read [`docs/design-system/`](../design-system/) first. The band must not rely on colour alone.

@@ -305,7 +305,13 @@ With a panel, both buttons are in it from 1024px; without one they're in the hea
 
 **Tabs:** Overview, Career, Injuries. Overview is "Season stats" (`SeasonLedger`), a real table with Output, Passing and Defending. Phones show four columns, and "All columns" opens the rest in a `Sheet`.
 
-**Right column from 1280px**, below the table on anything narrower: "Can we sign him?" (`FeasibilityCard`: the band, three reasons, "All reasons") and Squad fit, or Offers, or Representation, then On record (`OnRecordCard`). A missing value is said in words ("None known", "Not public").
+**Right column from 1280px**, below the table on anything narrower: "Can we sign him?" (`FeasibilityCard`: the band, three reasons, "All reasons", then up to two lines headed "At Leeds") and Squad fit, or Offers, or Representation, then On record (`OnRecordCard`). A missing value is said in words ("None known", "Not public").
+
+---
+
+## Club page
+
+Header, then Squad, Stats, Listings and Fixtures tabs, with Club info beside them from 1280px. For clubs' own staff the Squad tab starts with **"At a glance"** (`ClubFactsPanel`): up to five facts, one line each. "Show" opens the players behind a line, one line at a time. A fact with nothing to say is left out, and so is the section.
 
 ---
 

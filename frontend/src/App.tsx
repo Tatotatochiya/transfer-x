@@ -129,6 +129,9 @@ function GlobalSetup() {
 // ── Route wrappers ────────────────────────────────────────────────────────────
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
+  // Someone signed in mustn't get the visitor's version of the page. A visitor has nothing to wait for.
+  const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
+  if (isBootstrapping) return <LoadingScreen />;
   return <AppShell>{children}</AppShell>;
 }
 

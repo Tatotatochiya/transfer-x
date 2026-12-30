@@ -18,10 +18,13 @@ const unlikely = {
     part("pull", "neutral", "We can't compare the two clubs' levels", { known: false }),
   ],
 };
+/** The card's own answer, with nothing to say about his club unless given. */
+const answer = (data: unknown, club: unknown = null) =>
+  api.get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith("/club-facts") ? club : data }));
 const rows = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 
 describe("FeasibilityCard", () => {
-  beforeEach(() => { api.get.mockReset().mockResolvedValue({ data: unlikely }); });
+  beforeEach(() => { api.get.mockReset(); answer(unlikely); });
 
   it("leads with the band in words and the three strongest reasons, with no percentage of its own", async () => {
     renderWithProviders(<FeasibilityCard playerId="p1" />);
@@ -43,7 +46,7 @@ describe("FeasibilityCard", () => {
 
   it("shows an obstacle first even when part of it isn't known", async () => {
     const parts = [part("availability", "against", "Not listed, and we don't know when his contract ends", { known: false, limits: true })];
-    api.get.mockResolvedValue({ data: { band: "CHALLENGING", parts } });
+    answer({ band: "CHALLENGING", parts });
     renderWithProviders(<FeasibilityCard playerId="p1" />);
     expect(await screen.findByText("Challenging")).toBeInTheDocument();
     expect(rows()).toEqual(["AgainstNot listed, and we don't know when his contract ends"]);
@@ -51,7 +54,7 @@ describe("FeasibilityCard", () => {
   });
 
   it("shows nothing when there's no answer for him", async () => {
-    api.get.mockResolvedValue({ data: null });
+    answer(null);
     const { container } = renderWithProviders(<FeasibilityCard playerId="p1" />);
     await waitFor(() => expect(container.querySelector("section")).toBeNull());
   });
@@ -60,8 +63,23 @@ describe("FeasibilityCard", () => {
     api.get.mockRejectedValue(new Error("down"));
     renderWithProviders(<FeasibilityCard playerId="p1" />);
     const again = await screen.findByRole("button", { name: "Try again" });
-    api.get.mockResolvedValue({ data: unlikely });
+    answer(unlikely);
     await userEvent.click(again);
     expect(await screen.findByText("Unlikely")).toBeInTheDocument();
+  });
+
+  it("adds what we know about his club, under the reasons", async () => {
+    answer(unlikely, { club_name: "Leeds", lines: ["2 defenders joined in the last 12 months", "1 other defender has a contract ending within a year"] });
+    renderWithProviders(<FeasibilityCard playerId="p1" />);
+    expect(await screen.findByRole("heading", { name: "At Leeds" })).toBeInTheDocument();
+    expect(rows().slice(3)).toEqual(["2 defenders joined in the last 12 months", "1 other defender has a contract ending within a year"]);
+  });
+
+  it("still answers when his club's facts can't be loaded", async () => {
+    api.get.mockImplementation((url: string) => url.endsWith("/club-facts") ? Promise.reject(new Error("down")) : Promise.resolve({ data: unlikely }));
+    renderWithProviders(<FeasibilityCard playerId="p1" />);
+    expect(await screen.findByText("Unlikely")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 });
