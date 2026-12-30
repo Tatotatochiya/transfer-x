@@ -86,8 +86,8 @@ All pricing is indicative and must be confirmed in a written quote. "Quote-only"
 
 | Provider | Official API / licence | Current market value? | Transfer fees? | Coverage claimed | Cadence | Indicative price | Verdict |
 |---|---|---|---|---|---|---|---|
-| **API-Football** (existing) | Yes, paid plan | **No** | Yes, last transfer fee on `/transfers` | Broad; 11 competitions synced in production | Twice daily (existing) | Already paid | Keep. The fee source and stats backbone |
-| **Sportmonks** | Yes, licensed API | **No** — no market-value field in the Player entity | Yes, transfer `amount` (structured) | 2,300+ leagues on top tiers | Real-time / daily | €29–€249/mo public plans; enterprise custom | Fee/statistics fallback only. **Not a valuation provider** |
+| **API-Football** (existing) | Yes, paid plan | **No** | **Hardly any since January 2025** ([below](#where-recent-fees-could-come-from-2026-12-30)); good before that | Broad; 11 competitions synced in production | Twice daily (existing) | Already paid | Keep for statistics and older fees. No longer a source of new ones |
+| **Sportmonks** | Yes, licensed API | **No** — no market-value field in the Player entity | Yes, transfer `amount` (structured) | 2,300+ leagues on top tiers | Real-time / daily | €29–€249/mo public plans; enterprise custom | Possible fee source, but **its standard terms rule out our use** without written consent. **Not a valuation provider** |
 | **SciSports ETV** (via FootballTransfers) | Yes, JSON API, contact-form licensing | **Yes** — ETV, range, history | Indirectly, via model | 240,000+ players, 250+ leagues | Monthly | Quote-only; enterprise | **Recommended primary market-value provider**, subject to quote and licence |
 | **Off The Pitch Player Valuation** | Yes, API; enterprise sales | **Yes** — Expected Transfer Value and Fair Market Value | Yes, as a model input | 10,000+ players, 34 leagues | Monthly | Quote-only | **Recommended second quote / independent cross-check** |
 | **PlayerElo** | Yes, self-serve, commercial licence on Business | **Yes** — `/v1/players/{id}/value` | Ratings, not fees | 79,000+ players, 176 competitions | Daily | €19 / €49 / €199 per month; Business includes commercial licence and SLA | **Recommended pilot and low-cost fallback**; quality unproven, treat as a third opinion |
@@ -101,7 +101,7 @@ All pricing is indicative and must be confirmed in a written quote. "Quote-only"
 1. **Primary:** SciSports ETV. It has the strongest coverage, an explicit range, a documented methodology and a real licensing channel. Get a quote and a sample payload before committing.
 2. **Pilot and fallback:** PlayerElo. It is the only provider with public self-serve pricing and API-Football-compatible IDs, so it can be integrated in days and used to prove the pipeline while the enterprise contract is negotiated.
 3. **Second opinion:** Off The Pitch, if its quote is acceptable. Its "Fair Market Value" (standardised to a three-year contract) is a useful independent check on the contract-adjusted ETV.
-4. **Fees:** keep API-Football; add Sportmonks only if fee coverage or structure proves insufficient. Sportmonks' `amount` is structured, which is useful, but it is not a current valuation.
+4. **Fees:** API-Football has almost stopped publishing them. See [where recent fees could come from](#where-recent-fees-could-come-from-2026-12-30).
 5. **Do not use:** TransferRoom (competitor), Transfermarkt (no licence), and any "API" that resells scraped Transfermarkt data.
 
 > **Correction to the 30 October conversation:** "Sportsmonks" (Sportmonks) does **not** offer a dynamic estimate price. It offers transfer records with an `amount` field and broad statistics. If a sales representative claims a market-value field exists, ask for a sample response and a contractual description before signing.
@@ -117,6 +117,43 @@ Only if the goal is fee or rumour data — **not valuation**.
 | Transfer Rumours (paid add-on powered by FootballFeeds, €99/mo on Growth) | Rumoured `amount`, `currency`, `transfer_fee_id`, `probability`, `source_name`, `source_url` — a rumour, not a valuation | **No**; a separate early-signal feature at most |
 
 **Decision rule:** integrate Sportmonks only if (a) the Phase 1 API-Football fee backfill leaves a material coverage gap, (b) you need a second independent fee source for disputes, or (c) you want transfer rumours as a separate product. Do not buy it expecting a live or historical market value; the schema does not have one.
+
+### Where recent fees could come from (2026-12-30)
+
+**The problem.** API-Football now writes "Transfer" where it used to give a fee. Across 16 large clubs it lists 138 fees dated 2024, 4 dated 2025 and 1 dated 2026. Production holds 207, 3 and 1. The model compares a player with sales from the last three years (`COMPS_LOOKBACK_DAYS`), so the 2024 fees drop out during 2027 and the market step will have almost nothing left.
+
+**What is missing.** 1,602 moves since January 2025 are marked "Transfer" with no fee. 1,294 of them have enough statistics to use, and 402 of those are players now at a TransferEx club.
+
+| Source | Fees | History | Price | Can we use it? |
+|---|---|---|---|---|
+| **Entered by staff** | Whatever clubs announce or the press reports | Any | Free | Yes. Record the source with each fee, and don't copy another provider's database in bulk |
+| **Enetpulse** Football Transfer Center | Confirmed fees in euros, including future payments and bonuses; also rumoured fees | Not stated | Quote only | Not known. Its public terms cover the website, not the data feed. Selected first and second tiers, including the five largest leagues |
+| **iSports API** | `money`, in thousands of euros | Up to 2 years | Probably the $449 a month plan, whose page mentions "5 major league transfer". 15-day trial | Not known. The terms say nothing on storage, commercial use or rights to the data, and name no company |
+| **Sportmonks** | `amount`; sometimes empty, and no currency is documented | Not stated; about three seasons seem to be included | €29 a month (5 leagues), €99 (30), €249 (120). 14-day trial, card needed | **Not on the standard terms:** storage needs written consent (6.2), and use is "only for personal and non-commercial purposes" (6.3) |
+| **Zyla** Football Transfer Data API | Yes, "top transfers" for 8 leagues | Not stated | From £21.99 a month | Commercial use only while subscribed. Doesn't say which provider the fees come from |
+| **Sportradar** | None in its transfers feed | – | – | No use for fees |
+| **Wikidata** (CC0) | None: 708 moves dated 2025 record the type of move, never the fee | – | Free | No use for fees |
+| **Transfermarkt**, and services that scrape it | Yes | Long | – | **No.** Its terms prohibit automated copying |
+
+FootballTransfers' pages refused automated reading, so whether it licenses actual fees is unknown. API-Football's documentation did too, so it isn't known whether the change is permanent. None of this is legal advice.
+
+**Recommendation**
+
+1. **Enter the most useful fees by hand first,** from Admin → player → Transfer fees. It costs nothing, needs no code, and the model reads those rows already. Start with the 402 players at TransferEx clubs, largest moves first. Some fees will never have been disclosed.
+2. **Ask Enetpulse for a quote and a sample.** It is the only one that says it confirms fees, and it covers second tiers.
+3. **Ask Sportmonks for written consent,** then use its trial to count how many of our 1,294 moves have an amount. Don't store trial data before the consent arrives.
+4. **Keep iSports as a fallback.** Its two-year limit means the January 2025 window is already dropping out.
+
+**Ask every provider**
+
+- What share of permanent moves since January 2025 in our leagues have a fee, and in what currency?
+- Is it the initial fee, or does it include add-ons? Is a reported fee marked apart from a confirmed one?
+- May we store fees, show them to paying clubs, and use them to calibrate a model? What must we delete if we leave?
+- Do you own the data or hold the right to license it?
+
+**Before paying:** compare a sample with 30 fees we already hold for 2024. Buy only if at least 60% of the sampled 2025 and 2026 moves have a fee.
+
+> **TODO (D1):** confirm the 60%, and who enters the fees by hand.
 
 ## Architecture
 
@@ -697,4 +734,5 @@ Rules:
 - [Sportmonks Plans & Pricing](https://raw.githubusercontent.com/api-evangelist/sportmonks/refs/heads/main/plans/sportmonks-plans-pricing.yml): public plan ranges
 - [Sportmonks Transfers endpoint](https://docs.sportmonks.com/v3/endpoints-and-entities/endpoints/transfers/get-all-transfers.md): transfer `amount`, no market value
 - [Transfermarkt Terms of Use](https://www.transfermarkt.com/intern/anb): §11.1 prohibits bots, spiders, scraping and TDM; database rights reserved
+- Read 2026-12-30: [Sportmonks plans](https://www.sportmonks.com/football-api/plans-pricing), [entities](https://docs.sportmonks.com/v3/endpoints-and-entities/entities/other) and [terms](https://www.sportmonks.com/terms-of-service/); [Enetpulse transfer data](https://enetpulse.com/football-transfer-center/) and [website terms](https://enetpulse.com/terms-of-use-2/); iSports [transfer endpoint](https://www.isportsapi.com/docs.html?id=69), [plans](https://www.isportsapi.com/en/products/football.html) and [terms](https://www.isportsapi.com/en/home/terms.html); Zyla [transfer API](https://zylalabs.com/id/5972) and [terms](https://zylalabs.com/terms); [Sportradar season transfers](https://developer.sportradar.com/soccer/reference/soccer-season-transfers); [Wikidata licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
 - [Transfermarkt API: does it exist?](https://5dollarfootballapi.com/transfermarkt-api): no official API or licence scheme
