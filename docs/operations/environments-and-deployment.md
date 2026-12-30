@@ -145,7 +145,7 @@ These one-off scripts aren't migrations, so nothing runs them on deploy. All of 
 - `backfill_contract_wages.py`
 - `onboard_premier_league_clubs.py`
 - `repair_player_statuses.py`
-- `mock_contract_end_dates.py`. **Mock data:** it gives contracts plausible end dates for demos. Replace them with real dates before real use.
+- `mock_contract_end_dates.py`. **Mock data:** it gives contracts plausible end dates for demos. Replace them with real dates before real use. On 2026-12-30 production had no real ones: 479 of its 544 contract dates are from here, and 65 from `backfill_demo_squad_contracts.py`.
 - `repair_listings_left_open_after_offer_accepted.py` (a no-op there).
 
 If a new repair script is written, list it here until it has been run on Railway.

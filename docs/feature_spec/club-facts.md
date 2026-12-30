@@ -27,6 +27,7 @@ Tell a buying club what is going on at another club, from data TransferEx alread
 - **Positions are goalkeeper, defender, midfielder and forward.** The data doesn't separate left-backs from centre-backs, so don't imply it does.
 - **Facts, not conclusions.** "Two regular forwards", never "they need a forward". The reader decides.
 - **Imported dates fill gaps.** Where a contract on TransferEx has no end date, the one imported with the player is used, as on the player page, unless it has passed.
+- **Production's dates are made up.** All 544 came from demo scripts (checked 2026-12-30). Replace or clear them before a club relies on this.
 - **Dates may be missing.** 544 of 731 contracts have an end date, so the fact says how many are known: "We know the end date for 26 of 32 players."
 - **Form was left out.** There is room for five lines, and the last results are one tab away under Fixtures, which asks the data provider for them.
 
