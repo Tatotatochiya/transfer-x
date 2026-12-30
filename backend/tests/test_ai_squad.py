@@ -173,6 +173,20 @@ async def test_a_shortlist_and_a_player_page_give_the_same_verdict(client, club,
         assert r.json()["verdict"] == players[p.name]["verdict"], r.text
 
 
+async def test_digits_in_a_players_id_arent_figures_for_his_note(client, club, model, db):
+    """The note's figures are checked against what the model was told, which includes his id."""
+    p = await _add(db, "Worse Mid", 10, id=uuid.UUID("0b99c3e2-99aa-4a99-8b99-99aa123456ff"))
+    await db.commit()
+    h = _auth_headers(club)
+    sl = (await client.post("/scouting/shortlists", json={"name": "Midfield"}, headers=h)).json()
+    r = await client.post(f"/scouting/shortlists/{sl['id']}/items", json={"player_id": str(p.id), "priority": 1}, headers=h)
+    assert r.status_code in (200, 201), r.text
+    model.answer = {"summary": "One player.", "players": [{"player_id": str(p.id), "note": "Scored 99 goals"}]}
+    r = await client.get(f"/ai/shortlist-review/{sl['id']}", headers=h)
+    assert r.status_code == 200, r.text
+    assert [x["note"] for x in r.json()["players"]] == [""]
+
+
 async def test_a_failure_never_shows_what_went_wrong_inside(client, club, model):
     model.answer = RuntimeError("password=hunter2 at db:5432")
     r = await client.post("/ai/squad-analysis", headers=_auth_headers(club))
