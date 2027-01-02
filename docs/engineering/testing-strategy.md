@@ -1,6 +1,6 @@
 ---
 title: "Testing Strategy"
-last_updated: 2026-12-23
+last_updated: 2027-01-02
 status: Active
 owner: "TODO — assign a Technical Owner"
 ---
@@ -20,6 +20,7 @@ In scope: frameworks, conventions, commands, CI, current totals.
 - [Backend](#backend)
 - [Frontend](#frontend)
 - [Browser test](#browser-test)
+- [Nightly run](#nightly-run)
 - [CI](#ci)
 - [Beyond the suites](#beyond-the-suites)
 - [Current totals](#current-totals)
@@ -63,7 +64,19 @@ docker compose run --rm --no-deps -T api python -m pytest -q -p no:cacheprovider
 - **Upgrading Playwright:** change the version in `e2e/package.json` and the image tag in `e2e/Dockerfile` together.
 - **Not covered:** loans, free agents, players answering for themselves, spending approvals, document uploads, and other browsers.
 
-It should stay one test of the main path. Rules and edge cases belong in the backend and component tests, which are faster and say more precisely what broke.
+On pull requests it should stay one test of the main path. Rules and edge cases belong in the backend and component tests, which are faster and say more precisely what broke.
+
+## Nightly run
+
+`scripts/nightly-qa.sh` visits every page as every kind of user, on desktop and phone, and presses what's on it ([spec](../feature_spec/daily-qa-agent/README.md)). It takes about 20 minutes, isn't on a schedule yet, and pull requests never run it. Set `NIGHTLY_WORKERS=1` if the computer is short of memory. It uses the browser test's stack under its own project name, with `backend/scripts/seed_nightly.py` for data.
+
+- **What fails it:** a crash, a 5xx answer or an unexpected 4xx, a control that does nothing or is covered by another, a broken image, a page wider than the phone, and a route in `App.tsx` that isn't in `e2e/nightly/pages.ts`.
+- **Adding a page:** add its route to `PAGES` in that file with who visits it, or to `EXCLUDED` with the reason.
+- **Nothing is changed:** every write is stopped in the browser and answered with a refusal, so the crawler can press almost everything. That also tests what the app does when the server says no.
+- **"Does nothing" for an option that's already chosen** means the option doesn't say so. Give it `aria-pressed`, `aria-selected` or `aria-checked`.
+- **One part only:** `NIGHTLY_ONLY=/scouting scripts/nightly-qa.sh --project=phone -g owner`.
+- **After a failure:** each person's test lists what they found, with a screenshot of each in `e2e/results/nightly`.
+- **The watchers are tested too:** `e2e/nightly/faults.spec.ts` puts each fault in on purpose and checks it's found.
 
 ## CI
 

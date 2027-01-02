@@ -21,6 +21,7 @@ Read by Antigravity, Claude Code and other agents. Project skills live in
 - Frontend: `docker run --rm -v "$PWD":/app -v txfe_nm:/app/node_modules -w /app node:20-alpine sh -c "./node_modules/.bin/tsc -b"` from `frontend/`, then the same with `./node_modules/.bin/vitest run <paths>`. Run `tsc` and `vitest` in separate containers: together they can run out of memory (exit 137).
 - Lint: the same container with `npm run lint` (React hooks rules only).
 - Browser test: `scripts/browser-test.sh` takes a transfer from listing to completion on desktop and phone, on its own throwaway copy of the app (about 2 minutes once the images are built). Run it after changing the offer, Lite or deal screens; if you reword a button it presses, update `e2e/tests/transfer.spec.ts`.
+- Nightly crawler: a new page must be added to `e2e/nightly/pages.ts`, or `scripts/nightly-qa.sh` fails ([how it works](docs/engineering/testing-strategy.md#nightly-run)).
 - `src/test/designSystem.test.ts` guards the design system (type roles only, no raw sizes, no `uppercase`, colour rules). Read `docs/design-system/` before UI work.
 - Report failures as they are. Don't commit with a failing test.
 

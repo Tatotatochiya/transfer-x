@@ -33,7 +33,7 @@ export interface Person {
  * still looks right: an error the page didn't catch, one the error screen
  * caught (React logs those), or a server error.
  */
-function watch(page: Page, who: string, problems: string[]) {
+export function watch(page: Page, who: string, problems: string[]) {
   const add = (what: string) => problems.push(`${who} at ${new URL(page.url()).pathname}: ${what}`);
   page.on("pageerror", (e) => add(`page error: ${e.message}`));
   page.on("console", (m) => {
@@ -45,14 +45,16 @@ function watch(page: Page, who: string, problems: string[]) {
   });
 }
 
-export async function signIn(
-  browser: Browser, info: TestInfo, role: "buyer" | "seller" | "agent", problems: string[],
-): Promise<Person> {
+/**
+ * Sign in as a seeded person: `buyer`, `seller` or `agent` here, or a nightly
+ * one by set and role, as in `crawl.owner` (backend/scripts/seed_nightly.py).
+ */
+export async function signIn(browser: Browser, info: TestInfo, who: string, problems: string[]): Promise<Person> {
   const context = await browser.newContext(info.project.use);
   const page = await context.newPage();
-  watch(page, role, problems);
+  watch(page, who, problems);
   await page.goto("/login");
-  await page.getByLabel(/email/i).fill(`${role}.${info.project.name}@browser.test`);
+  await page.getByLabel(/email/i).fill(`${who}.${info.project.name}@${who.includes(".") ? "nightly" : "browser"}.test`);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);

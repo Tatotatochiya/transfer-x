@@ -61,7 +61,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 **Risks**
 - **Every contract end date in production is made up.** On 2026-12-30 all 544 were traced to `mock_contract_end_dates.py` (479, and the 524 imported dates) and `backfill_demo_squad_contracts.py` (65, at Liverpool, Chelsea and Arsenal). The contract facts, "Can we sign him?", the contract filter and the valuation's contract factor all rest on them. Players whose date passes become free agents: 67 at the other 20 clubs on 1 July 2027. Contract wages are from a script too.
-- **The data refresh** has brought nothing in since 2026-12-21 (API-Football allowance, then a suspended account, since resolved). Check Admin → Jobs that the runs of 2026-12-30 worked: the newest ratings were from 21 December, and three known wrong values (A. Heaven, M. van Ewijk, T. Tomiyasu) should change when values are next worked out.
+- **Some player values jump overnight.** About 1% move by more than 10% in a day (38 of 3,492 on 2027-01-01), because one comparable transfer dropping in or out moves the whole market adjustment. M. van Ewijk went from £12.4M to £19.0M on 2026-12-31 after one assist and one comparable. The refresh itself has worked every night since 2026-12-30.
 - **Production sends no email,** password resets included.
 - **A merge restarts the worker** that runs the refresh at 17:00 and 22:00 UK time. Don't merge while it runs.
 - The price filter on Browse players uses a listing's asking price for every viewer, so a club shut out of it could narrow the price down by filtering.
@@ -69,7 +69,7 @@ Overwritten at the end of each session by the [`session-lifecycle`](../.claude/s
 
 **Recommended next task**
 - Decide what production should show until there are real contract dates: clear the made-up ones, so the app says "not known", or enter real ones.
-- Then [nightly QA](./feature_spec/daily-qa-agent/README.md), step 2, the crawler. Step 1, the test data, has its own pull request from the branch `nightly-qa`.
+- Then [nightly QA](./feature_spec/daily-qa-agent/README.md), step 3: the approval, loan and player's-own-terms workflows. Steps 1 and 2, the test data and the crawler, are built. Five passing runs in a row on `main` are still to be shown.
 
 ## Related documents
 

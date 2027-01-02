@@ -96,6 +96,7 @@ As of 2026-12-21:
 - **Frontend:** vitest 701 passed (115 files, 2026-12-23), including the design-system guard (`0 files {}`) and contrast tests.
 - **Lint:** the React hooks rules, no errors (2026-12-23).
 - **Browser test:** one transfer from listing to completion, on desktop and phone, passes (2026-12-23).
+- **Nightly run:** a crawler visits every page as every kind of user, by hand for now (2027-01-02, [testing strategy](./engineering/testing-strategy.md#nightly-run)).
 - **Type check:** `tsc -b` has 0 errors.
 
 ## Related documents

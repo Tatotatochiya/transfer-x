@@ -1,4 +1,5 @@
-# The browser test's own copy of the app (scripts/browser-test.sh). It builds
+# The browser test's own copy of the app (scripts/browser-test.sh, and nightly
+# scripts/nightly-qa.sh under its own project name). It builds
 # the same images production runs, on an empty database held in memory. It
 # publishes no ports and reads no .env, so it can run beside the local app and
 # never reaches its data.
@@ -55,8 +56,14 @@ services:
     ipc: host
     environment:
       CI: ${CI:-}
+      NIGHTLY_ONLY: ${NIGHTLY_ONLY:-}
+      NIGHTLY_WORKERS: ${NIGHTLY_WORKERS:-}
       HOME: /tmp
     volumes:
       - ./e2e/tests:/e2e/tests:ro
       - ./e2e/playwright.config.ts:/e2e/playwright.config.ts:ro
+      # The nightly run's (scripts/nightly-qa.sh). App.tsx is read for its routes.
+      - ./e2e/nightly:/e2e/nightly:ro
+      - ./e2e/playwright.nightly.config.ts:/e2e/playwright.nightly.config.ts:ro
+      - ./frontend/src/App.tsx:/e2e/App.tsx:ro
       - ./e2e/results:/e2e/results

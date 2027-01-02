@@ -1,6 +1,6 @@
 ---
 title: "Feature Spec: Nightly QA"
-last_updated: 2026-12-30
+last_updated: 2027-01-02
 status: Draft
 owner: "TODO — assign a Product Owner"
 ---
@@ -88,7 +88,7 @@ It signs in as each person in the Crawl set and visits every page they can reach
 - a 5xx answer
 - a 4xx answer that isn't on the list of expected ones. Some are normal, so the list starts from what the first runs find, and each entry says why it's there
 - a visible image that didn't load
-- on the phone, a page wider than the screen (`scrollWidth > innerWidth + 2`)
+- on the phone, a page more than 2px wider than the 390px screen. Not compared with `innerWidth`: a phone browser widens that to fit the page, so the fault never shows
 
 **Then** it opens every tab, filter, sort menu and drawer, and checks the page again.
 
@@ -96,7 +96,9 @@ It signs in as each person in the Crawl set and visits every page they can reach
 
 ### Dead buttons
 
-The crawler presses only controls that change nothing on the server: links, tabs, `View`, `Details`, `Open`, `Back` and anything else on a reviewed list.
+The crawler presses almost everything: each different control once, not every row. Nothing is changed, because every write is stopped in the browser before it reaches the server and answered with a refusal. That covers more than a reviewed list of safe buttons would, needs no upkeep, and shows what the app does when it's refused. Only signing out is never pressed.
+
+Who presses what is in `e2e/nightly/crawl.spec.ts`: the owner and a visitor press everything, and the others the pages only they have. Everyone visits every page listed for them.
 
 A press worked if, within 1.5 seconds, at least one of these happened:
 
@@ -104,7 +106,7 @@ A press worked if, within 1.5 seconds, at least one of these happened:
 - a dialog, sheet, menu or drawer opened or closed
 - the control's own state changed (expanded, selected, pressed or checked)
 - the focus moved to another field
-- the press itself caused a request
+- the press itself caused a request, or changed the text on the page
 
 **The last one needs care.** The app refreshes itself on more than 20 timers and a WebSocket, so counting any request, or any change on the page, would let a dead button pass. The crawler therefore pauses the page's clock (`page.clock`), blocks the WebSocket (`routeWebSocket`), waits for requests to finish, and only then presses. Time is moved on by hand afterwards, so a control that waits a moment still works.
 
@@ -172,9 +174,9 @@ First goals: the offer form with odd values and double clicks; Lite on a phone; 
 One commit per step. Steps 1 to 4 are Part 1.
 
 1. **Seed** (built 2026-12-30). `seed_nightly.py`, with a test that it fills an empty database and refuses any other name.
-2. **Crawler.** The config, script, watchers, page list and dead-button check.
+2. **Crawler** (built 2027-01-02). The config, script, watchers, page list and dead-button check.
 3. **Workflows.** Approval, loan, and the player's own terms.
-4. **Schedule.** The private repository's workflow and Slack messages. Needs D1, D2 and D3.
+4. **Schedule.** The private repository's workflow and Slack messages. Needs D1, D2 and D3. A full run took 19 minutes here with three browsers at once, and about 1 GB of memory for them; a smaller machine needs desktop and phone as two jobs to stay under 30.
 5. **AI tester, by hand.** The tools, limits, replay and report. Needs [Part 2 to be earned](#when-to-start-part-2), and D4.
 6. **AI tester, on a schedule.** Issues and duplicate checks, weekly at first.
 
