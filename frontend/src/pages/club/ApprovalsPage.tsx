@@ -225,6 +225,7 @@ export default function ApprovalsPage() {
         {(["PENDING", "ALL"] as Filter[]).map((f) => (
           <button
             key={f}
+            aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
               filter === f ? SEGMENT_ON : "text-text-muted hover:text-text"

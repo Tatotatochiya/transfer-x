@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import api from "../lib/api";
+import { useAuthStore } from "../store/auth";
 import type {
   AskAnswer,
   ClubBriefing,
@@ -21,9 +22,11 @@ import type {
  */
 
 export function useAIStatus() {
+  const signedIn = useAuthStore((s) => !!s.accessToken); // visitors have no AI help
   return useQuery<{ available: boolean }>({
     queryKey: ["ai", "status"],
     queryFn: () => api.get<{ available: boolean }>("/ai/status").then((r) => r.data),
+    enabled: signedIn,
     staleTime: 10 * 60 * 1000,
     retry: false,
   });

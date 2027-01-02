@@ -294,6 +294,7 @@ export default function AdminRealWorldMovesPage() {
                 <button
                   key={k}
                   type="button"
+                  aria-pressed={kind === k}
                   onClick={() => setKind(k)}
                   className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-body font-medium transition-colors ${
                     kind === k ? SEGMENT_ON : "text-text-muted hover:text-text"

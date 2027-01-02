@@ -742,7 +742,7 @@ async def get_activity_feed(db: AsyncSession, limit: int = 50) -> list[dict]:
         items.append({
             "event_type": "SALE_CREATED",
             "message": f"{club_name} listed {player_name} for sale",
-            "link": f"/market/sales/{s.id}",
+            "link": f"/sales/{s.id}",
             "entity_id": str(s.id),
             "occurred_at": s.created_at,
         })

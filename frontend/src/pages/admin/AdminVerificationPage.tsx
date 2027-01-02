@@ -128,6 +128,7 @@ export default function AdminVerificationPage() {
         {STATUS_TABS.map((t) => (
           <button
             key={t.value}
+            aria-pressed={tab === t.value}
             onClick={() => setTab(t.value)}
             className={`rounded-lg px-4 py-1.5 text-body font-medium transition-colors ${
               tab === t.value ? SEGMENT_ON : "text-text-muted hover:text-text"

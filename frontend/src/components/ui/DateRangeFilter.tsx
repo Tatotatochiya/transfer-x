@@ -56,6 +56,7 @@ export default function DateRangeFilter({ value, onChange, accent = "emerald" }:
     <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
+        aria-pressed={isAllTime}
         onClick={() => { onChange(EMPTY_DATE_RANGE); setCustomOpen(false); }}
         className={pill(isAllTime)}
       >
@@ -65,6 +66,7 @@ export default function DateRangeFilter({ value, onChange, accent = "emerald" }:
         <button
           key={y}
           type="button"
+          aria-pressed={activeYear === y}
           onClick={() => { onChange(yearRange(y)); setCustomOpen(false); }}
           className={pill(activeYear === y)}
         >
@@ -73,6 +75,7 @@ export default function DateRangeFilter({ value, onChange, accent = "emerald" }:
       ))}
       <button
         type="button"
+        aria-expanded={customOpen || isCustomActive}
         onClick={() => setCustomOpen((v) => !v)}
         className={pill(isCustomActive || customOpen)}
       >

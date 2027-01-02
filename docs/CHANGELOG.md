@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-last_updated: 2026-12-30
+last_updated: 2027-01-02
 status: Active
 owner: "TODO — assign a Documentation Owner"
 ---
@@ -114,6 +114,15 @@ Maintained by the [`documentation-standards`](../.claude/skills/documentation-st
 - **Two-factor isn't required yet:** asking owners, approvers and staff for two-factor, and requiring it after 14 days, now waits for `TWO_FACTOR_REQUIRED_FOR_APPROVERS` (off by default). Anyone can still turn it on. Migration 0132 clears the 14-day clocks already started, so they start afresh when it's turned on.
 
 ### Fixed
+- **Found by the first nightly crawl (2027-01-02):**
+  - Admin home: "listed for sale" in Recent activity opened a page that doesn't exist. It opens the listing.
+  - Admin deals: the Pipeline view showed every stage as empty, because it asked for more deals than the API allows. It shows them, and says so if they can't be loaded.
+  - Club pages told visitors a club had nothing listed for sale. They now say to sign in to see listings.
+  - Agent roster: when a mandate can't be revoked, it says why.
+  - On a phone, the "Date" filter covered part of "For your information" on Notifications, and two admin pages (Users, and a club's invite form) scrolled sideways.
+  - Shortlists: each card had a wide button reading "Actions for" and its name, which took presses meant for the card. It says "More".
+  - Admin offers: a row opened the offer page, which refuses staff. Rows no longer open anything.
+  - Filters, views and choices on 13 screens now tell screen readers which one is chosen.
 - **Imported contract dates (2026-12-30):** "At a glance" and "Can we sign him?" said a contract's end wasn't known when the player page showed one. Where the contract on TransferEx has no end date, both now use the imported date, unless it has passed.
 - **Contract ends within (2026-12-30):** the Browse players filter and the AI search counted a month as 30 days, so "within 6 months" on 30 December stopped on 28 June and missed every contract ending on 30 June. They now count calendar months and leave out dates already past. For signed-in users the filter uses the contract on TransferEx before the imported date, as the player page does. "At a glance" could miss a contract by up to three days at the end of a month; it now uses the same rule (`common/dates.add_months`).
 - **Team page (2026-12-30):** staff names were cut off on a laptop-width screen. The name now has its own line until there's room beside the controls, and the role shows once, in the menu that changes it.

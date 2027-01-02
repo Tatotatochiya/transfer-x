@@ -360,6 +360,7 @@ export default function CreateOfferPage() {
                     key={value}
                     type="button"
                     disabled={!!blocked}
+                    aria-pressed={dealType === value}
                     // An error about the other form's fields no longer applies.
                     onClick={() => { setDealType(value); setError(null); }}
                     className={`rounded-lg px-3.5 py-2.5 text-left ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${

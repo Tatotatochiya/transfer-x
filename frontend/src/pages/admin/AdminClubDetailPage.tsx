@@ -433,7 +433,7 @@ function StaffPanel({ clubId }: { clubId: string }) {
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as StaffRoleOption)}
-              className="rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
+              className="w-full rounded-lg bg-surface px-3 py-2 text-input lg:text-body text-text ring-1 ring-input-border focus:outline-none focus:ring-warning-fill"
             >
               <option value="SPORTING_DIRECTOR">Sporting director — decides deals and approvals</option>
               <option value="MANAGER">Transfer manager — listings, offers &amp; deals</option>

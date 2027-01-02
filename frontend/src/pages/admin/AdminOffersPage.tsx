@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import type { Offer, Paginated } from "../../types/api";
@@ -26,7 +25,6 @@ const STATUS_VARIANT: Record<string, "success" | "info" | "warning" | "neutral" 
 const TERMINAL = new Set(["ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED"]);
 
 export default function AdminOffersPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
   const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
@@ -120,8 +118,7 @@ export default function AdminOffersPage() {
                 {data.items.map((o) => (
                   <tr
                     key={o.id}
-                    onClick={() => navigate(`/offers/${o.id}`)}
-                    className="cursor-pointer bg-surface hover:bg-surface-inset transition-colors"
+                    className="bg-surface"
                   >
                     <td className="px-4 py-3 font-medium text-text">{o.player?.name ?? "—"}</td>
                     <td className="px-4 py-3 text-caption text-text-muted">{o.from_club?.name ?? "—"}</td>
@@ -135,7 +132,7 @@ export default function AdminOffersPage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-caption text-text-muted">{formatDate(o.last_action_at)}</td>
-                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-4 py-3 text-right">
                       {!TERMINAL.has(o.status) && (
                         <button
                           disabled={withdrawMutation.isPending}

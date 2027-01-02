@@ -36,4 +36,26 @@ describe("AdminDealsPage test transfers", () => {
     const open = screen.getAllByText("D. Rice")[1].closest("tr")!;
     expect(within(open).queryByRole("button", { name: "Mark as test" })).not.toBeInTheDocument();
   });
+
+  it("shows open deals by stage, asking for no more than the API allows", async () => {
+    const byStatus: Record<string, unknown[]> = {
+      IN_PROGRESS: [deal({ id: "d2", status: "IN_PROGRESS", stage: "PAPERWORK" })],
+      PENDING_COMPLETION: [deal({ id: "d4", status: "PENDING_COMPLETION", stage: "CONFIRMED", player: { id: "r", name: "C. Palmer", position: "MID" } })],
+    };
+    api.get.mockImplementation((_url: string, { params }: { params: { status?: string; page_size: number } }) =>
+      params.page_size > 100 ? Promise.reject(new Error("422")) : Promise.resolve({ data: { items: byStatus[params.status ?? ""] ?? [], total: 0 } }));
+    renderWithProviders(<AdminDealsPage />);
+    await userEvent.click(screen.getByRole("button", { name: "pipeline" }));
+    expect(screen.getByRole("button", { name: "pipeline" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("D. Rice")).toBeInTheDocument();
+    expect(screen.getByText("C. Palmer")).toBeInTheDocument();
+  });
+
+  it("says when the pipeline couldn't be loaded, not that it's empty", async () => {
+    renderWithProviders(<AdminDealsPage />);
+    api.get.mockRejectedValue(new Error("down"));
+    await userEvent.click(screen.getByRole("button", { name: "pipeline" }));
+    expect(await screen.findByText(/couldn't load the deals/)).toBeInTheDocument();
+    expect(screen.queryByText("No deals in this stage")).not.toBeInTheDocument();
+  });
 });

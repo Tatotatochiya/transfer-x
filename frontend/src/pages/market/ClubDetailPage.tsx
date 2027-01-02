@@ -86,7 +86,7 @@ export default function ClubDetailPage() {
     queryFn: () =>
       api.get<Paginated<Sale>>("/sales", { params: { seller_club_id: id, status: "OPEN", page_size: 20 } })
         .then((r) => r.data),
-    enabled: !!id && tab === "listings",
+    enabled: !!id && isAuthenticated && tab === "listings",
   });
 
   const { data: listingsCount } = useQuery<number>({
@@ -94,7 +94,7 @@ export default function ClubDetailPage() {
     queryFn: () =>
       api.get<Paginated<Sale>>("/sales", { params: { seller_club_id: id, status: "OPEN", page_size: 1 } })
         .then((r) => r.data.total),
-    enabled: !!id,
+    enabled: !!id && isAuthenticated,
   });
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -235,7 +235,9 @@ export default function ClubDetailPage() {
           {/* Listings tab */}
           {tab === "listings" && (
             <>
-              {salesLoading ? (
+              {!isAuthenticated ? (
+                <EmptyState title="Sign in to see listings" body="Clubs and agents on TransferEx can see who this club has listed." />
+              ) : salesLoading ? (
                 <div className="flex justify-center py-12"><Spinner size="lg" /></div>
               ) : !salesData || salesData.items.length === 0 ? (
                 <EmptyState title="No open listings" body="This club has no players currently listed for sale." />

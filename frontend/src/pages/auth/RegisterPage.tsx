@@ -20,6 +20,7 @@ function TypeCard({ icon, title, description, selected, onSelect }: TypeCardProp
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onSelect}
       className={`flex flex-col items-start gap-1 rounded-xl p-4 text-left ring-1 transition-all ${
         selected

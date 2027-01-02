@@ -157,7 +157,8 @@ export default function ShortlistListPage() {
                 {can("SCOUTING_WRITE") && (
                   <div className="shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     <MoreMenu
-                      label={`Actions for ${sl.name}`}
+                      label="More"
+                      triggerAriaLabel={`Actions for ${sl.name}`}
                       items={[
                         {
                           label: "Open shortlist",

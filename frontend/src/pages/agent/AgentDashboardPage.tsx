@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
+import { useToast } from "../../context/ToastContext";
 import type {
   AgentDealInvitation,
   AgentPipelineResponse,
@@ -12,7 +13,7 @@ import Badge from "../../components/ui/Badge";
 import Card from "../../components/ui/Card";
 import PageHeader from "../../components/ui/PageHeader";
 import Spinner from "../../components/ui/Spinner";
-import { formatCurrency, formatDate } from "../../lib/utils";
+import { formatCurrency, formatDate, getApiError } from "../../lib/utils";
 import { positionVariant } from "../../lib/badges";
 import type { PlayerPosition } from "../../types/enums";
 import IntelligenceFeed from "../../components/agent/IntelligenceFeed";
@@ -40,6 +41,7 @@ const CLIENT_STATUS_COLOUR: Record<string, string> = {
 
 function ClientCard({ client }: { client: RepresentedPlayerItem }) {
   const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const [revoking, setRevoking] = useState(false);
 
   async function handleRevoke(e: React.MouseEvent) {
@@ -49,6 +51,8 @@ function ClientCard({ client }: { client: RepresentedPlayerItem }) {
       await api.post(`/mandates/${client.mandate_id}/revoke`);
       queryClient.invalidateQueries({ queryKey: ["agents", "me", "players"] });
       queryClient.invalidateQueries({ queryKey: ["players", client.player_id, "representation"] });
+    } catch (err) {
+      addToast(getApiError(err, "Couldn't revoke that mandate."), "error");
     } finally {
       setRevoking(false);
     }

@@ -125,6 +125,7 @@ export default function ViewSwitcher({
       <div className={`space-y-0.5 ${sheet ? "mt-1.5" : ""}`}>
         <button
           type="button"
+          aria-pressed={activeViewId === null}
           onClick={() => { onSelect(null); setRenamingId(null); setConfirmDeleteId(null); }}
           className={`flex w-full items-center rounded-md px-2 text-left transition-colors ${rowText} ${
             activeViewId === null ? "font-semibold text-ink" : "text-text-secondary hover:text-text"
@@ -167,6 +168,7 @@ export default function ViewSwitcher({
             <div key={view.id} className="group flex items-center rounded-md hover:bg-surface-inset">
               <button
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => { onSelect(view.id); setConfirmDeleteId(null); setRenamingId(null); }}
                 className={`flex min-w-0 flex-1 items-center gap-1.5 px-2 text-left transition-colors ${rowText} ${
                   isActive ? "font-semibold text-ink" : "text-text-secondary group-hover:text-text"
