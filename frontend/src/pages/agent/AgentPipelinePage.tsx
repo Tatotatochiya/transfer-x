@@ -341,6 +341,7 @@ export default function AgentPipelinePage() {
         {tab === "pipeline" && (
           <div className="flex shrink-0 items-center bg-surface ring-1 ring-border">
             <button
+              aria-pressed={view === "kanban"}
               onClick={() => setView("kanban")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
                 view === "kanban" ? SEGMENT_ON : "text-text-muted hover:text-text"
@@ -349,6 +350,7 @@ export default function AgentPipelinePage() {
               Kanban
             </button>
             <button
+              aria-pressed={view === "list"}
               onClick={() => setView("list")}
               className={`rounded px-3 py-1.5 text-caption font-medium transition-colors ${
                 view === "list" ? SEGMENT_ON : "text-text-muted hover:text-text"
@@ -365,6 +367,7 @@ export default function AgentPipelinePage() {
         {(["pipeline", "commissions"] as const).map((t) => (
           <button
             key={t}
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
             className={`px-4 py-2 text-body font-medium capitalize transition-colors border-b-2 -mb-px ${
               tab === t
@@ -455,6 +458,7 @@ export default function AgentPipelinePage() {
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             <button
               type="button"
+              aria-pressed={stageFilter === "all"}
               onClick={() => setStageFilter("all")}
               className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                 stageFilter === "all"
@@ -468,6 +472,7 @@ export default function AgentPipelinePage() {
               <button
                 key={s.key}
                 type="button"
+                aria-pressed={stageFilter === s.key}
                 onClick={() => setStageFilter(s.key)}
                 className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-caption font-semibold transition-colors ${
                   stageFilter === s.key

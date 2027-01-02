@@ -39,6 +39,8 @@ function SegmentedControl<T extends string>({
       {options.map((opt) => (
         <button
           key={opt.value}
+          type="button"
+          aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
           className={`rounded-md px-3 py-1.5 text-caption font-medium transition-colors ${
             value === opt.value

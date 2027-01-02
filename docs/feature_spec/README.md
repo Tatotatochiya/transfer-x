@@ -45,7 +45,7 @@ Statuses verified against the code and `CHANGELOG.md` on 2026-10-11. Once a spec
 | [`club-facts.md`](./club-facts.md): contracts ending, regulars by position, who hardly plays, and who has joined and left at another club, from data already held | Built 2026-12-30 |
 | [`news-headlines.md`](./news-headlines.md): recent, sourced headlines about players and clubs | Draft 2026-12-30; last of the three; decisions D1 to D3 needed first |
 | [`scheduled-data-refresh.md`](./scheduled-data-refresh.md): twice-daily API-Football refresh in the `stats-worker`, Admin Jobs and Errors, request health, Slack | Live 2026-10-11; Slack webhook pending |
-| [`daily-qa-agent/`](./daily-qa-agent/README.md): a nightly browser run over every page and three workflows, with findings kept private; then, if it earns it, an AI tester | Draft 2026-12-30; nothing built; decisions D1 to D3 needed first |
+| [`daily-qa-agent/`](./daily-qa-agent/README.md): a nightly browser run over every page and three workflows, with findings kept private; then, if it earns it, an AI tester | Draft 2026-12-30; test data and crawler built 2027-01-02; decisions D1 and D2 needed first |
 | [`injury-availability-risk-profile.md`](./injury-availability-risk-profile.md): an availability risk score per player | Not built as specified (availability is on the ledger and in the valuation) |
 | [`demo-scenario-generator.md`](./demo-scenario-generator.md): demo deals at every stage | Phase 1 built; M1–M4, S1–S2 not built |
 | [`demo-mode.md`](./demo-mode.md): try transfers on real data against house clubs, then reset | Step 1 built (runs, journal, reset, play-as) |

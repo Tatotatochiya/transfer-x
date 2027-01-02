@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useAuthStore } from "../../store/auth";
 import { renderWithProviders } from "../../test/utils";
 import type { Offer } from "../../types/api";
 import { BriefingCard, OfferAdvisor, PotentialBuyersPanel } from "./Assistant";
@@ -23,7 +24,10 @@ const advice = {
 const offer = { id: "o1", last_action_at: "2026-12-26T10:00:00Z", sale_id: null } as unknown as Offer;
 
 describe("assistant panels", () => {
-  beforeEach(() => api.get.mockReset().mockImplementation((url: string) => Promise.resolve({ data: answers[url] })));
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "t" });
+    api.get.mockReset().mockImplementation((url: string) => Promise.resolve({ data: answers[url] }));
+  });
 
   it("Who might want him is counted, so it doesn't say an AI wrote it", async () => {
     renderWithProviders(<PotentialBuyersPanel player={{ id: "p1", name: "J. Bogle" }} />);

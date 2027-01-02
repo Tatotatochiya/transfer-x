@@ -302,6 +302,7 @@ export default function SaleDetailPage() {
             {(["detail", "context"] as const).map((section) => (
               <button
                 key={section}
+                aria-pressed={mobileSection === section}
                 onClick={() => setMobileSection(section)}
                 className={`flex-1 py-2.5 text-body font-semibold transition-colors ${
                   mobileSection === section

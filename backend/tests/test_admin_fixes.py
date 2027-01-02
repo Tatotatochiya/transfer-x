@@ -399,3 +399,12 @@ async def test_view_as_is_read_only_audited_and_short_lived(client: AsyncClient,
 async def test_me_says_whether_someone_has_a_club(client: AsyncClient, admin):
     me = (await client.get("/auth/me", headers=admin["headers"])).json()
     assert me["has_club"] is True and me["viewed_by"] is None  # this test admin registered with a club
+
+
+async def test_the_activity_feed_links_to_the_listing(client: AsyncClient, admin):
+    """It linked to /market/sales/…, which the app has no page for."""
+    seller = await _register(client, "feed_seller@test.com", club_name="Feed Sellers")
+    player = (await client.post("/players", json={"name": "Listed Man", "position": "FWD"}, headers=_auth_headers(seller))).json()
+    sale = (await client.post("/sales", json={"player_id": player["id"], "sale_type": "OPEN_TO_OFFERS"}, headers=_auth_headers(seller))).json()
+    feed = (await client.get("/admin/activity", headers=admin["headers"])).json()
+    assert [i["link"] for i in feed if i["event_type"] == "SALE_CREATED"] == [f"/sales/{sale['id']}"]

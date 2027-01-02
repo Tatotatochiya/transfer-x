@@ -184,6 +184,7 @@ export default function AdminAnalyticsPage() {
         {(["pages", "users", "sessions"] as const).map((tab) => (
           <button
             key={tab}
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 text-body font-medium capitalize transition-colors border-b-2 -mb-px ${
               activeTab === tab
@@ -204,6 +205,7 @@ export default function AdminAnalyticsPage() {
             {[7, 14, 30].map((d) => (
               <button
                 key={d}
+                aria-pressed={pagesDays === d}
                 onClick={() => setPagesDays(d)}
                 className={`rounded-md px-3 py-1 text-caption font-medium transition-colors ${
                   pagesDays === d
@@ -258,6 +260,7 @@ export default function AdminAnalyticsPage() {
             {[7, 14, 30].map((d) => (
               <button
                 key={d}
+                aria-pressed={usersDays === d}
                 onClick={() => setUsersDays(d)}
                 className={`rounded-md px-3 py-1 text-caption font-medium transition-colors ${
                   usersDays === d

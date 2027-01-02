@@ -157,15 +157,19 @@ function PipelineView({
   onCollapse: (id: string) => void;
   isPending: boolean;
 }) {
-  const { data, isLoading } = useQuery<Paginated<AdminDeal>>({
+  // Only open deals belong here, and the API returns at most 100 at a time.
+  const { data, isLoading, isError } = useQuery<AdminDeal[]>({
     queryKey: ["admin", "deals", "pipeline"],
-    queryFn: () =>
-      api
-        .get<Paginated<AdminDeal>>("/admin/deals", { params: { page: 1, page_size: 200 } })
-        .then((r) => r.data),
+    queryFn: async () => {
+      const pages = await Promise.all(["IN_PROGRESS", "PENDING_COMPLETION"].map((status) =>
+        api.get<Paginated<AdminDeal>>("/admin/deals", { params: { status, page: 1, page_size: 100 } })));
+      return pages.flatMap((r) => r.data.items);
+    },
   });
 
   if (isLoading) return <div className="flex justify-center py-12"><Spinner size="lg" /></div>;
+
+  if (isError) return <p className="py-8 text-center text-small text-danger-text">We couldn't load the deals. Try again in a minute.</p>;
 
   const byStage: Record<string, AdminDeal[]> = {
     AGENT_NEGOTIATION: [],
@@ -173,8 +177,7 @@ function PipelineView({
     PAPERWORK: [],
     CONFIRMED: [],
   };
-  for (const d of data?.items ?? []) {
-    if (d.status !== "IN_PROGRESS" && d.status !== "PENDING_COMPLETION") continue;
+  for (const d of data ?? []) {
     // Map legacy AGREEMENT rows into PERSONAL_TERMS column so they stay visible.
     const bucket = d.stage === "AGREEMENT" ? "PERSONAL_TERMS" : d.stage;
     if (bucket in byStage) byStage[bucket].push(d);
@@ -313,6 +316,7 @@ export default function AdminDealsPage() {
             {(["table", "pipeline"] as const).map((v) => (
               <button
                 key={v}
+                aria-pressed={view === v}
                 onClick={() => setView(v)}
                 className={`rounded-md px-3 py-1.5 text-caption font-medium capitalize transition-colors ${
                   view === v ? SEGMENT_ON : "text-text-muted hover:text-text-secondary"

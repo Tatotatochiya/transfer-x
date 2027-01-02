@@ -35,6 +35,7 @@ from app.clubs.models import Club, ClubFinance, ClubStaff, StaffRole
 from app.clubs.service import create_club, create_club_finance
 from app.database import AsyncSessionLocal
 from app.fixtures.models import Fixture
+from app.lite.models import UserPreference
 from app.main import app
 from app.mandates.models import Mandate, MandateStatus
 from app.players.models import Contract, Player, PlayerPosition, PlayerStatus
@@ -94,6 +95,8 @@ class Seeder:
                     first_name=who.split(".")[1].capitalize(), last_name=self.size.capitalize())
         self.db.add(user)
         await self.db.flush()
+        if kind == UserType.CLUB:  # Lite is the default; one person in the crawl uses it
+            self.db.add(UserPreference(user_id=user.id, lite_mode=who == "crawl.director"))
         self.tokens[who], _ = await start_session(self.db, user)
         return user
 
@@ -216,7 +219,7 @@ class Seeder:
                 home_goals=2 if days < 0 else None, away_goals=1 if days < 0 else None,
             ))
 
-        await self.player("Outside", None, world_team=away)
+        outside = await self.player("Outside", None, world_team=away)
         await self.player("Freeman", None, age=30, value=3)
         await self.player("Keeper", buying, position="GK")
         await self.player("Backline", buying, position="DEF")
@@ -238,6 +241,7 @@ class Seeder:
         await self.offer(seller, ours_wanted, buying, 9_000_000)
         await self.call(owner, "POST", "/conversation", json={"offer_id": sent, "audience": "both_clubs", "body": "We can move quickly on this one."})
         await self.call(manager, "POST", "/enquiries", json={"player_id": str(theirs["Asked"].id), "body": "Is he available?"})
+        await self.call(owner, "POST", f"/players/{outside.id}/bring-in")  # so staff have a request to read
         # At the threshold, so it waits for approval.
         await self.call(manager, "POST", "/offers", expect=(202,), json={
             "player_id": str(theirs["Approval"].id), "to_club_id": str(selling.id), "fee_amount": 10_000_000})

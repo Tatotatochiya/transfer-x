@@ -47,6 +47,7 @@ function TabNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void 
       {tabs.map((t) => (
         <button
           key={t.id}
+          aria-pressed={active === t.id}
           onClick={() => onChange(t.id)}
           className={`rounded-lg px-5 py-2 text-body font-medium transition-colors ${
             active === t.id

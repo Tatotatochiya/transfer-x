@@ -468,7 +468,7 @@ export default function NotificationsPage() {
               Unread
             </button>
             <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-rule" />
-            <div role="radiogroup" aria-label="Whose move" className="flex items-center gap-1.5">
+            <div role="radiogroup" aria-label="Whose move" className="flex shrink-0 items-center gap-1.5">
               {TIERS.map((t) => (
                 <button key={t.key} type="button" role="radio" aria-checked={filters.tier === t.key}
                   onClick={() => set("tier", filters.tier === t.key ? null : t.key)}
